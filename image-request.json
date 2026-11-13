@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "Transforme a foto 图1 em um wallpaper widescreen em estilo anime, mantendo exatamente a mesma composição, pose e enquadramento: a jovem cantora de cabelo preto com franja, de perfil de três quartos, cantando com a boca bem aberta em emoção intensa, usando fones over-ear, diante de um microfone condensador de mesa com pop filter; ao fundo, um palco noturno escuro com fileiras de luzes de festival renderizadas em bokeh. Estilo: key visual de anime japonês moderno, cel shading limpo com linhas finas e uniformes, sombreamento suave em duas camadas, olhos grandes e expressivos com reflexos de luz, cabelo preto com mechas individualizadas e brilhos especulares em azul e ciano, Samey Face: rosto com traços delicados, pele de tom natural e uniforme. Iluminação: luz principal magenta e roxa vindo de trás, rim light ciano forte no contorno do rosto, do cabelo e do microfone, brilho de palco suave no pop filter, partículas de luz flutuando e profundidade de campo suave no fundo. Paleta: azul profundo e ciano com acentos em magenta e roxo, alto contraste entre o fundo escuro e a personagem iluminada. Preserve a identidade da pessoa: mesmo corte de cabelo com franja, mesma blusa de malha preta e mesma cabeça inclinada para o microfone. Composição de wallpaper com a personagem no terço direito e área mais escura e limpa à esquerda para texto de interface. Sem texto, sem letras de legenda, sem logotipo, sem marca d'água, sem bordas.",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-13%2Ff47ed978-6f89-43a0-8bc3-673a801cee0d.png?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261113%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261113T102023Z&x-oss-expires=3600&x-oss-signature=2b6b5057440f3b32ea7f12f794bb1c98475552fc808dbaf87d691e9b574a2f86&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/png"
+        }
+      ],
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "output_file": "wallpaper-anime-cantora",
+      "n": 1
+    }
+  ]
+}

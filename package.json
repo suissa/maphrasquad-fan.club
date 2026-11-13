@@ -1,0 +1,16 @@
+{
+  "name": "maphra-reactions",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arquivo gotico das reacoes do YouTube aos covers vocais da MAPHRA",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "collect": "node scripts/fetch-youtube.mjs && node scripts/fetch-reactions.mjs && node scripts/prepare-data.mjs && node scripts/check-thumbs.mjs",
+    "start": "node server/index.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "three": "0.160.1"
+  }
+}

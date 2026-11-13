@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "Transforme a Picture 1 em uma cena cyberpunk gótica cinematográfica, mantendo a mesma mulher: identidade, rosto, traços faciais, cabelo preto e liso com franja, fones de ouvido over-ear, microfone de estúdio grande com grade metálica, braço erguido, boca aberta cantando, mão levantada, enquadramento em plano médio. Mude apenas o estilo e a atmosfera: estética cyberpunk gótica somada a dark gothic, iluminação de palco em magenta neon e ciano, alto contraste, reflexos molhados, névoa e fumaça volumétrica no ar, gotas de chuva numa janela ao fundo, vitrais góticos escuros e arcos ogivais ao longe misturados com letreiros de neon desfocados, luz de borda intensa no cabelo e no contorno do corpo, سطح da pele com brilho suado, atmosfera de show noturno em uma catedral industrial. Paleta: preto, magenta, ciano e violeta profundo. maintained a mesma composição, a mesma pose e o mesmo enquadramento da imagem original; sem texto, sem letras, sem logotipos, sem marca d'água, sem texto ilegível, sem letras distorcidas.",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-13%2Fe3704839-177a-4982-a9f4-21a0e854b2d5.png?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261113%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261113T102149Z&x-oss-expires=3600&x-oss-signature=7e8073669a187d1b41f8b725c073bbb0767da20b56cb71b5fba3e186ff77718e&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/png"
+        }
+      ],
+      "aspect_ratio": "auto",
+      "area": "4K",
+      "n": 1,
+      "output_format": "jpeg",
+      "output_file": "cyberpunk-gothic-singer"
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
+const OUT = join(ROOT, 'dist');
+const data = JSON.parse(readFileSync(join(ROOT, 'data', 'site.json'), 'utf8'));
+
+/* ---------- formatting ---------- */
+const MONTHS_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const pad = (n) => (n < 10 ? '0' + n : String(n));
+const dur = (sec) => {
+  sec = Number(sec || 0);
+  if (!sec) return '';
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h > 0 ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+};
+const compactPt = (v) => {
+  v = Number(v || 0);
+  if (v >= 1e9) return (v / 1e9).toFixed(1).replace('.0','').replace('.',',') + ' bi';
+  if (v >= 1e6) return (v / 1e6).toFixed(1).replace('.0','').replace('.',',') + ' mi';
+  if (v >= 1e3) return (v / 1e3).toFixed(1).replace('.0','').replace('.',',') + ' mil';
+  return String(v);
+};
+const exactPt = (v) => Number(v || 0).toLocaleString('pt-BR');
+const agoPt = (iso) => {
+  if (!iso) return '';
+  const then = new Date(iso).getTime();
+  if (isNaN(then)) return '';
+  const diff = Math.floor((Date.now() - then) / 1000);
+  if (diff < 60) return 'agora';
+  const m = Math.floor(diff / 60);
+  if (m < 60) return 'há ' + m + ' min';
+  const h = Math.floor(m / 60);
+  if (h < 24) return 'há ' + h + ' h';
+  const d = Math.floor(h / 24);
+  if (d === 1) return 'há 1 dia';
+  if (d < 30) return 'há ' + d + ' dias';
+  const mo = Math.floor(d / 30);
+  if (mo === 1) return 'há 1 mês';
+  if (mo < 12) return 'há ' + mo + ' meses';
+  const y = Math.floor(mo / 12);
+  return y === 1 ? 'há 1 ano' : 'há ' + y + ' anos';
+};
+
+/* ---------- shared chrome ---------- */
+const SEARCH_ICON = '<svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const FLOURISH = '<svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 12h16M42 12h16"/><path d="M30 3l4 9-4 9-4-9z"/><path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3"/></svg>';
+const CREST = '<svg class="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1"><path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z"/><path d="M14 27V13l6 8 6-8v14"/></svg>';
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0a15'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23c9a8ff' font-family='Georgia,serif'%3EM%3C/text%3E%3C/svg%3E";
+
+function header(active, filterFor, filterPhKey) {
+  return `<header class="site-header">
+  <a class="brand" href="index.html" aria-label="Maphra Reactions">
+    <picture class="brand__logo">
+      <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
+      <img src="assets/logo-desktop.png" alt="Maphra Reactions" width="1900" height="350" />
+    </picture>
+  </a>
+  <nav class="nav">
+    <a href="index.html" class="${active === 'gallery' ? 'is-active' : ''}" data-i18n="nav.gallery">Galeria</a>
+    <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
+  </nav>
+  <div class="header-right">
+    <div class="search">
+      <input type="search" id="q" placeholder="Buscar covers..." data-i18n-placeholder="${filterPhKey}" data-filter-for="${filterFor}" aria-label="search" />
+      ${SEARCH_ICON}
+    </div>
+    <div class="lang-toggle" role="group" data-i18n-aria="nav.langAria" aria-label="Alternar idioma">
+      <button type="button" data-lang="pt">PT</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>`;
+}
+
+function footer() {
+  const d = data.generatedAt.slice(0, 10);
+  return `<footer class="site-footer">
+  ${CREST}
+  <p data-i18n="footer.made">MAPHRA REACTIONS</p>
+  <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
+  <p data-i18n="footer.collected" data-i18n-vars='{"date":"${d}"}'>Dados coletados do YouTube em ${d}</p>
+</footer>`;
+}
+
+function head(title, desc, bodyClass, htmlClass) {
+  return `<!DOCTYPE html>
+<html lang="pt" class="${htmlClass || ''}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}" />
+<meta name="theme-color" content="#0c0a15" />
+<link rel="icon" href="${FAVICON}" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/styles.css?v=${V.css}" />
+</head>
+<body class="${bodyClass || ''}">`;
+}
+
+/* ---------- versao dos assets (cache-busting) ---------- */
+const ASSETS_DIR = join(ROOT, 'src', 'assets');
+const hashOf = (rel) => {
+  try {
+    return createHash('md5').update(readFileSync(join(ASSETS_DIR, rel))).digest('hex').slice(0, 8);
+  } catch { return '0'; }
+};
+const V = {
+  css: hashOf('styles.css'),
+  app: hashOf('app.js'),
+  carousel: hashOf('carousel.js'),
+  favorites: hashOf('favorites.js'),
+  three: hashOf('vendor/three.module.js')
+};
+
+const totals = data.totals;
+const totalViews = data.songs.reduce((s, x) => s + (x.views || 0), 0);
+
+/* ---------- index: carousel 3D, sem barra de rolagem ---------- */
+const covers = data.songs.map((s) => ({
+  id: s.id,
+  key: s.key,
+  title: s.title,
+  artist: s.artist,
+  song: s.song,
+  views: s.views,
+  reactions: s.totalReactions,
+  url: s.key + '.html',
+  texture: 'assets/covers/' + s.id + '.jpg'
+}));
+
+const indexHtml = head('Maphra Reactions', 'As reações mais acessadas do YouTube aos covers vocais da MAPHRA.', 'page-fixed', 'no-scroll') + `
+${header('gallery', 'carousel', 'nav.searchPh')}
+<main class="index">
+  <section class="hero hero--compact">
+    <h1 class="hero__title fade-up">
+      <picture class="hero__logo">
+        <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
+        <img src="assets/logo-desktop.png" alt="Maphra Reactions" width="1900" height="350" />
+      </picture>
+    </h1>
+    <div class="hero__rule fade-up" style="--d:.1s">${FLOURISH}</div>
+    <p class="hero__sub fade-up" style="--d:.14s" data-i18n="hero.sub" data-i18n-vars='{"n":${totals.reactions}}'>As reações mais acessadas do YouTube.</p>
+    <div class="hero__stats fade-up" style="--d:.18s">
+      <div class="stat"><b data-count-to="${totals.songs}">${totals.songs}</b><span data-i18n="hero.stat.covers">Covers</span></div>
+      <div class="stat"><b data-count-to="${totalViews}">${exactPt(totalViews)}</b><span data-i18n="hero.stat.views">Visualizações</span></div>
+      <div class="stat"><b data-count-to="${totals.reactions}">${totals.reactions}</b><span data-i18n="hero.stat.reactions">Reações</span></div>
+    </div>
+  </section>
+
+  <section class="carousel" id="carousel">
+    <canvas id="carousel-canvas"></canvas>
+    <div class="carousel__scrim"></div>
+    <button class="carousel__arrow carousel__arrow--prev" type="button" aria-label="Anterior" data-i18n-aria="carousel.prev">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="carousel__arrow carousel__arrow--next" type="button" aria-label="Próximo" data-i18n-aria="carousel.next">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <div class="carousel__meta">
+      <span class="carousel__index" id="carousel-index">01 / ${String(covers.length).padStart(2, '0')}</span>
+      <h2 class="carousel__title" id="carousel-title"></h2>
+      <p class="carousel__stats" id="carousel-stats"></p>
+      <a class="carousel__cta" id="carousel-cta" href="index.html"></a>
+    </div>
+    <div class="carousel__dots" id="carousel-dots"></div>
+    <p class="carousel__hint" data-i18n="carousel.hint">Role o mouse ou deslize para o lado</p>
+  </section>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three.module.js?v=${V.three}"}}</script>
+<script type="application/json" id="covers-data">${JSON.stringify(covers)}</script>
+<script type="module" src="assets/carousel.js?v=${V.carousel}"></script>
+</body>
+</html>`;
+
+/* ---------- paginas de video ---------- */
+function rxItem(r, i) {
+  const hay = (r.title + ' ' + r.channel).toLowerCase();
+  const durTxt = dur(r.lengthSeconds) || r.length;
+  return `<article class="rx reveal" style="--d:${(Math.min(i, 7) * 0.06).toFixed(2)}s" data-searchable="${esc(hay)}">
+  <button class="rx__media" type="button" data-embed="${esc(r.embed)}" aria-label="Tocar esta reação" data-i18n-aria="rx.playAria">
+    <img src="${r.thumb}" data-fallback="${r.thumbFallback}" alt="" loading="lazy" width="320" height="180" />
+    <span class="rx__dur">${esc(durTxt)}</span>
+    <span class="rx__play"></span>
+  </button>
+  <div class="rx__meta">
+    <span class="rx__rank">#${r.rank} · <span data-i18n="rx.rank">Reação</span></span>
+    <a class="rx__title" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>
+    <div class="rx__chan">
+      ${r.avatar ? '<img src="' + esc(r.avatar) + '" alt="" loading="lazy" />' : '<span class="mono">' + esc((r.channel || '?').trim().charAt(0).toUpperCase()) + '</span>'}
+      <span>${esc(r.channel)}</span>
+    </div>
+    <p class="rx__stats">
+      <span data-views="${r.views}" data-views-unit="watch.views">${compactPt(r.views)} visualizações</span>
+      <span class="dot">·</span>
+      <span data-ago="${esc(r.published || '')}">${esc(agoPt(r.published))}</span>
+    </p>
+  </div>
+</article>`;
+}
+
+function watchPage(s) {
+  return head(s.title + ' — Maphra Reactions', 'Todas as reações do YouTube para ' + s.title + ', em ordem de visualizações.') + `
+${header('reactions', 'rx-grid', 'nav.searchPhRx')}
+<main>
+  <section class="watch">
+    <p class="fade-up" style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--silver-dim);margin:0 0 14px">
+      <a href="index.html" data-i18n="watch.breadcrumb">Galeria</a> <span style="opacity:.5">/</span> ${esc(s.artist)} — ${esc(s.song)}
+    </p>
+    <div class="player fade-up" style="--d:.06s">
+      <iframe src="${esc(s.embed)}" title="${esc(s.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+    </div>
+    <h1 class="watch__title fade-up" style="--d:.1s">${esc(s.title)}</h1>
+    <div class="watch__row fade-up" style="--d:.14s">
+      <div class="chan">
+        ${s.avatar ? '<img class="chan__avatar" src="' + esc(s.avatar) + '" alt="" />' : '<span class="chan__avatar" style="display:grid;place-items:center;font-family:var(--font-display);color:var(--violet-soft)">M</span>'}
+        <div>
+          <div class="chan__name">${esc(s.channel)}</div>
+          <div class="chan__meta">${esc(s.artist)}</div>
+        </div>
+      </div>
+
+      <button class="fav" id="fav-btn" type="button" data-video="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
+        <span class="fav__star" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.9 7.4.5-5.7 4.8 1.9 7.3L12 17.6 5.8 21.5l1.9-7.3L2 9.4l7.4-.5z"/></svg>
+        </span>
+        <span class="fav__text">
+          <span class="fav__label" data-i18n="fav.label">Minha favorita</span>
+          <span class="fav__state" id="fav-state">0 cliques</span>
+        </span>
+        <span class="fav__count" id="fav-count">0</span>
+      </button>
+
+      <div class="watch__stats">
+        <span class="pill" data-views="${s.views}" data-views-mode="exact" data-views-unit="watch.views">${exactPt(s.views)} visualizações</span>
+        <span class="pill" data-ago="${esc(s.publish || '')}">${esc(agoPt(s.publish))}</span>
+        <span class="pill"><span data-i18n="watch.duration">Duração</span>: ${esc(dur(s.lengthSeconds))}</span>
+        <a class="pill pill--accent" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-i18n="watch.openYt">Abrir no YouTube</a>
+      </div>
+    </div>
+    <p class="blurb fade-up" style="--d:.18s" data-i18n="watch.blurb" data-i18n-html="1" data-i18n-vars='{"song":"${esc(s.song)}","artist":"${esc(s.artist)}"}'>Cover vocal.</p>
+  </section>
+
+  <section class="section" id="reacoes">
+    <div class="count-hero reveal">
+      <div class="count-hero__num" data-count-to="${s.totalReactions}">${s.totalReactions}</div>
+      <div class="count-hero__label">
+        <span data-i18n="count.label">Reações</span>
+        <small data-i18n="count.sub">Encontradas no YouTube</small>
+      </div>
+      <div class="count-hero__spark">${CREST}</div>
+    </div>
+
+    <div class="section__head reveal">
+      <h2 class="section__title"><span class="st-main" data-i18n="count.label">Reações</span><span class="st-sub" data-i18n="count.sub">Encontradas no YouTube · do mais visto para o menos visto</span></h2>
+      <div class="section__aside"><span class="pill pill--accent" data-i18n="rx.sort">Mais vistos primeiro</span></div>
+    </div>
+
+    <div class="rx-grid" id="rx-grid">
+      ${s.reactions.map(rxItem).join('\n      ')}
+    </div>
+    <p class="empty" id="rx-empty" style="display:none" data-empty-for="rx-grid" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
+  </section>
+</main>
+${footer()}
+<script src="assets/app.js"></script>
+<script src="assets/favorites.js?v=${V.favorites}"></script>
+</body>
+</html>`;
+}
+
+/* ---------- write ---------- */
+if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
+mkdirSync(join(OUT, 'assets'), { recursive: true });
+mkdirSync(join(OUT, 'assets', 'covers'), { recursive: true });
+mkdirSync(join(OUT, 'assets', 'vendor'), { recursive: true });
+
+writeFileSync(join(OUT, 'index.html'), indexHtml);
+for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
+
+copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'styles.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'favorites.js'), join(OUT, 'assets', 'favorites.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
+copyFileSync(join(ROOT, 'src', 'assets', 'logo-mobile.png'), join(OUT, 'assets', 'logo-mobile.png'));
+copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));
+for (const f of readdirSync(join(ROOT, 'src', 'assets', 'covers'))) {
+  copyFileSync(join(ROOT, 'src', 'assets', 'covers', f), join(OUT, 'assets', 'covers', f));
+}
+
+console.log('built ->', OUT);
+console.log('pages:', data.songs.length + 1, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length);

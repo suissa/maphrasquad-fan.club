@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "Picture 1 e a cena atual. Adicione maquiagem gótica na cantora, sem alterar identidade, rosto nem enquadramento: pele muito clara e palida, base desaturada com acabamento poroso, sombras pretas e grafite difusas ao redor dos olhos (smoky eye gótico profundo), delineado preto gatinho bem desenhado alongando o canto externo dos olhos, cílios longos e definidos, batom preto profundo quase total, contorno leve em preto nas macas do rosto e nas sobrancelhas, e um brilho frio de iluminador nas maes do rosto e no osso do nariz. Mantenha exatamente a mesma pessoa: rosto, franja, cabelo preto, fones de ouvido over-ear, microfone de estudio, braco erguido, mao levantada, expressao cantando, pose e enquadramento. Mantenha a cena cyberpunk gótica e reforce o gotico: iluminacao neon magenta e ciano com alto contraste, neblina e fumaca volumetrica, chuva na janela, arcos ogivais de pedra, vitrais góticos escuros, velas e letreiros de neon desfocados ao fundo, contornos de luz intensa no cabelo e no corpo. Paleta preto, magenta, ciano e violeta profundo. Sem texto, sem letras, sem logotipos, sem marca d'agua.",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-13%2Fcccba93c-9e2e-4a51-aaba-55c4fe3b1e90.jpg?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261113%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261113T102454Z&x-oss-expires=3600&x-oss-signature=451f5b892b1ec3cdbf7c71ba984f0c6a0489346f26d63495635396e24ea57001&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "aspect_ratio": "auto",
+      "area": "4K",
+      "n": 1,
+      "output_format": "jpeg",
+      "output_file": "cyberpunk-gothic-makeup"
+    }
+  ]
+}

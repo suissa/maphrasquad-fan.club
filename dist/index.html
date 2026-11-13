@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt" class="no-scroll">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Maphra Reactions</title>
+<meta name="description" content="As reações mais acessadas do YouTube aos covers vocais da MAPHRA." />
+<meta name="theme-color" content="#0c0a15" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0a15'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23c9a8ff' font-family='Georgia,serif'%3EM%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/styles.css?v=891cf0fd" />
+</head>
+<body class="page-fixed">
+<header class="site-header">
+  <a class="brand" href="index.html" aria-label="Maphra Reactions">
+    <picture class="brand__logo">
+      <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
+      <img src="assets/logo-desktop.png" alt="Maphra Reactions" width="1900" height="350" />
+    </picture>
+  </a>
+  <nav class="nav">
+    <a href="index.html" class="is-active" data-i18n="nav.gallery">Galeria</a>
+    <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
+  </nav>
+  <div class="header-right">
+    <div class="search">
+      <input type="search" id="q" placeholder="Buscar covers..." data-i18n-placeholder="nav.searchPh" data-filter-for="carousel" aria-label="search" />
+      <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </div>
+    <div class="lang-toggle" role="group" data-i18n-aria="nav.langAria" aria-label="Alternar idioma">
+      <button type="button" data-lang="pt">PT</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+<main class="index">
+  <section class="hero hero--compact">
+    <h1 class="hero__title fade-up">
+      <picture class="hero__logo">
+        <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
+        <img src="assets/logo-desktop.png" alt="Maphra Reactions" width="1900" height="350" />
+      </picture>
+    </h1>
+    <div class="hero__rule fade-up" style="--d:.1s"><svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 12h16M42 12h16"/><path d="M30 3l4 9-4 9-4-9z"/><path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3"/></svg></div>
+    <p class="hero__sub fade-up" style="--d:.14s" data-i18n="hero.sub" data-i18n-vars='{"n":186}'>As reações mais acessadas do YouTube.</p>
+    <div class="hero__stats fade-up" style="--d:.18s">
+      <div class="stat"><b data-count-to="7">7</b><span data-i18n="hero.stat.covers">Covers</span></div>
+      <div class="stat"><b data-count-to="94372990">94.372.990</b><span data-i18n="hero.stat.views">Visualizações</span></div>
+      <div class="stat"><b data-count-to="186">186</b><span data-i18n="hero.stat.reactions">Reações</span></div>
+    </div>
+  </section>
+
+  <section class="carousel" id="carousel">
+    <canvas id="carousel-canvas"></canvas>
+    <div class="carousel__scrim"></div>
+    <button class="carousel__arrow carousel__arrow--prev" type="button" aria-label="Anterior" data-i18n-aria="carousel.prev">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="carousel__arrow carousel__arrow--next" type="button" aria-label="Próximo" data-i18n-aria="carousel.next">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <div class="carousel__meta">
+      <span class="carousel__index" id="carousel-index">01 / 07</span>
+      <h2 class="carousel__title" id="carousel-title"></h2>
+      <p class="carousel__stats" id="carousel-stats"></p>
+      <a class="carousel__cta" id="carousel-cta" href="index.html"></a>
+    </div>
+    <div class="carousel__dots" id="carousel-dots"></div>
+    <p class="carousel__hint" data-i18n="carousel.hint">Role o mouse ou deslize para o lado</p>
+  </section>
+</main>
+<footer class="site-footer">
+  <svg class="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1"><path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z"/><path d="M14 27V13l6 8 6-8v14"/></svg>
+  <p data-i18n="footer.made">MAPHRA REACTIONS</p>
+  <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
+  <p data-i18n="footer.collected" data-i18n-vars='{"date":"2026-11-13"}'>Dados coletados do YouTube em 2026-11-13</p>
+</footer>
+<script src="assets/app.js?v=3db9619c"></script>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three.module.js?v=4d8e72af"}}</script>
+<script type="application/json" id="covers-data">[{"id":"sZALWV6Af_A","key":"kill-or-be-killed","title":"Jutes - Kill or be Killed (MAPHRA Vocal Cover)","artist":"Jutes","song":"Kill or be Killed","views":7813342,"reactions":35,"url":"kill-or-be-killed.html","texture":"assets/covers/sZALWV6Af_A.jpg"},{"id":"r6L-GUOAhGo","key":"doomed","title":"Bring Me The Horizon - Doomed (MAPHRA Vocal Cover)","artist":"Bring Me The Horizon","song":"Doomed","views":39414796,"reactions":29,"url":"doomed.html","texture":"assets/covers/r6L-GUOAhGo.jpg"},{"id":"j9kwNByV-ww","key":"emptiness-machine","title":"Linkin Park - The Emptiness Machine (MAPHRA Vocal Cover)","artist":"Linkin Park","song":"The Emptiness Machine","views":8141505,"reactions":28,"url":"emptiness-machine.html","texture":"assets/covers/j9kwNByV-ww.jpg"},{"id":"uGSxkRifGPc","key":"unethical","title":"Faouzia - Unethical (MAPHRA Vocal Cover)","artist":"Faouzia","song":"Unethical","views":11949678,"reactions":19,"url":"unethical.html","texture":"assets/covers/uGSxkRifGPc.jpg"},{"id":"LUiL0qsNg9w","key":"circle-with-me","title":"Spiritbox - Circle With Me (MAPHRA Vocal Cover)","artist":"Spiritbox","song":"Circle With Me","views":13725523,"reactions":27,"url":"circle-with-me.html","texture":"assets/covers/LUiL0qsNg9w.jpg"},{"id":"M1IZdScIFew","key":"silence","title":"The Plot In You - Silence (MAPHRA Vocal Cover)","artist":"The Plot In You","song":"Silence","views":9033620,"reactions":33,"url":"silence.html","texture":"assets/covers/M1IZdScIFew.jpg"},{"id":"MhHvH1h7hzI","key":"end-of-you","title":"POPPY, AMY LEE, COURTNEY LAPLANTE - End of You (MAPHRA Vocal Cover)","artist":"POPPY, Amy Lee, Courtney LaPlante","song":"End of You","views":4294526,"reactions":15,"url":"end-of-you.html","texture":"assets/covers/MhHvH1h7hzI.jpg"}]</script>
+<script type="module" src="assets/carousel.js?v=77004bc9"></script>
+</body>
+</html>

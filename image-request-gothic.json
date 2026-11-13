@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "Edite 图1 e transforme a arte em um wallpaper de estética gótica, no estilo key visual de anime gótico (dark fantasy). Preserve a personagem, a pose de canto, o microfone com pop filter, os fones over-ear, o cabelo preto com franja e a blusa de malha preta, além do enquadramento widescreen e da personagem no terço direito com a área esquerda mais escura e limpa.\n\nTransformações: ambiente agora gótico — arquitetura de catedral e arcos ogivais ao fundo, neblina baixa, vitrais quebrados e velas com chamas em bokeh no lugar das luzes de festival, um grande luar frio atrás dela recortando a silhueta.\n\nPaleta gótica: preto absoluto, cinza-carvão e violeta profundo como base, com acentos em crimson escuro, sangue e dourado velho; a luz ciano e magenta original é substituída por um contraste entre luar azul-gelo e velas âmbar/quase brancas.\n\nEstilo: sombreamento mais dramático e contrastado (cel shading com volume), preto denso, linhas finas,Expressions mais intensas e melancolicas da personagem, olhos com reflexo de chama, cabelo preto com mechas em tom de vinho e brilho especular frio,bloom suave nas velas.\n\nAtmosfera sombria e elegante, sombreadas profundas, névoa e partículas de poeira iluminada no ar. Sem texto, sem letras de legenda, sem logotipo, sem marca d'água, sem bordas.",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-13%2F851c0740-2cb6-41e6-b747-1191e60ee275.jpg?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261113%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261113T102221Z&x-oss-expires=3600&x-oss-signature=609e8fe84188e1431c5ce0de02ab2cf00cc53527b618f1dae36139c39060cae4&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "output_file": "wallpaper-anime-gotico",
+      "n": 1
+    }
+  ]
+}
