@@ -1,5 +1,5 @@
 /**
- * MAPHRA REACTIONS — carousel 3D (three.js)
+ * maphrasquad-br — carousel 3D (three.js)
  * Coverflow: item atual na frente, laterais rotacionadas, luz deslizando,
  * mouse wheel / swipe / setas movem a faixa. Pagina sem barra de rolagem.
  */
@@ -32,34 +32,98 @@ async function boot(COVERS) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x07060c, 0.085);
+  scene.fog = new THREE.FogExp2(0x07050a, 0.075);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0.15, 6.2);
 
-  /* ---------- lights ---------- */
-  scene.add(new THREE.AmbientLight(0x4c3a75, 1.0));
+  /* ---------- a vela: facho que REVELA a foto ---------- */
+  // Nao existem luzes three.js aqui: o cover usa um shader proprio em que a
+  // imagem comeca escura e o facho da vela apenas revela a foto original
+  // (multiplicativo, sem brilho nenhum somado por cima).
+  const vela = new THREE.Vector3(-1.25, 0, 0);
+  const RIM_TINT = new THREE.Color(0x49d6cf);
 
-  const key = new THREE.DirectionalLight(0xffffff, 1.7);
-  key.position.set(2.6, 3.4, 5);
-  scene.add(key);
+  const coverVert = [
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vUv = uv;',
+    '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+    '}'
+  ].join('\n');
 
-  const rim = new THREE.DirectionalLight(0x9d5cd0, 2.1);
-  rim.position.set(-4.5, -0.5, 2.2);
-  scene.add(rim);
+  const coverFrag = [
+    'uniform sampler2D uMap;',
+    'uniform vec2  uLight;',
+    'uniform float uRadius;',
+    'uniform float uDark;',
+    'uniform float uFocus;',
+    'uniform float uOpacity;',
+    'uniform float uAmbient;',
+    'uniform vec3  uRim;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vec4 t = texture2D(uMap, vUv);',
+    '  vec2 d = (vUv - uLight) * vec2(1.12, 1.0);',
+    '  float len = length(d);',
+    '  float core = 1.0 - smoothstep(uRadius * 0.05, uRadius * 0.60, len);',
+    '  float halo = 1.0 - smoothstep(uRadius * 0.20, uRadius * 1.35, len);',
+    '  float key = smoothstep(0.62, 0.02, vUv.x) * 0.16;',
+    '  float rim = smoothstep(0.58, 1.0, vUv.x);',
+    '  float lit = clamp(uAmbient + halo * 0.46 + core * 0.46 + key, 0.0, 1.0);',
+    '  vec3 col = t.rgb * mix(uDark, 1.0, lit * uFocus);',
+    '  col *= mix(vec3(1.0), uRim, rim * 0.22 * uFocus);',
+    '  float vig = 1.0 - smoothstep(0.46, 1.05, length((vUv - 0.5) * vec2(1.22, 1.0)));',
+    '  col *= mix(0.78, 1.0, vig);',
+    '  gl_FragColor = vec4(col, t.a * uOpacity);',
+    '}'
+  ].join('\n');
 
-  const back = new THREE.DirectionalLight(0x6f3fa8, 1.1);
-  back.position.set(0, 2.5, -4);
-  scene.add(back);
-
-  // luz que desliza junto com o item em foco -> efeito de iluminacao
-  const sweep = new THREE.PointLight(0xd9c2ff, 2.1, 0, 0);
-  sweep.position.set(0, 1.1, 4.2);
-  scene.add(sweep);
-
-  const floorGlow = new THREE.PointLight(0x7b3fa0, 1.4, 0, 0);
-  floorGlow.position.set(0, -1.6, 2.4);
-  scene.add(floorGlow);
+  // brasas em suspension (as luzes fairy em bokeh do video)
+  const emberTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rad.addColorStop(0, 'rgba(255,255,255,1)');
+    rad.addColorStop(0.22, 'rgba(205,185,255,0.85)');
+    rad.addColorStop(1, 'rgba(150,110,235,0)');
+    g.fillStyle = rad;
+    g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const EMBERS = 170;
+  const embers = new Float32Array(EMBERS * 3);
+  const emberTint = [];
+  for (let i = 0; i < EMBERS; i++) {
+    embers[i * 3] = (Math.random() - 0.5) * 26;
+    embers[i * 3 + 1] = Math.random() * 11 - 2;
+    embers[i * 3 + 2] = -Math.random() * 12 + 2;
+    emberTint.push(Math.random() < 0.16 ? 0x49d6cf : 0xb18cff);
+  }
+  const emberGeo = new THREE.BufferGeometry();
+  emberGeo.setAttribute('position', new THREE.BufferAttribute(embers, 3));
+  const emberMat = new THREE.PointsMaterial({
+    map: emberTex,
+    size: 0.34,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true
+  });
+  const emberColors = new Float32Array(EMBERS * 3);
+  const tmpC = new THREE.Color();
+  for (let i = 0; i < EMBERS; i++) {
+    tmpC.set(emberTint[i]);
+    emberColors[i * 3] = tmpC.r; emberColors[i * 3 + 1] = tmpC.g; emberColors[i * 3 + 2] = tmpC.b;
+  }
+  emberGeo.setAttribute('color', new THREE.BufferAttribute(emberColors, 3));
+  const emberPoints = new THREE.Points(emberGeo, emberMat);
+  scene.add(emberPoints);
 
   /* ---------- itens ---------- */
   const group = new THREE.Group();
@@ -67,7 +131,6 @@ async function boot(COVERS) {
   scene.add(group);
 
   const geo = new THREE.PlaneGeometry(W, H);
-  const haloGeo = new THREE.PlaneGeometry(W * 1.1, H * 1.18);
 
   const loader = new THREE.TextureLoader();
   const items = [];
@@ -79,36 +142,32 @@ async function boot(COVERS) {
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-        const material = new THREE.MeshStandardMaterial({
-          map: tex,
-          roughness: 0.34,
-          metalness: 0.18,
-          emissive: new THREE.Color(0x2a1442),
-          emissiveIntensity: 0.28,
+        // a foto e lida como sRGB crua: dentro do facho da vela ela sai
+        // exatamente como a imagem original, sem nenhum brilho extra
+        tex.colorSpace = THREE.NoColorSpace;
+
+        const material = new THREE.ShaderMaterial({
+          vertexShader: coverVert,
+          fragmentShader: coverFrag,
+          uniforms: {
+            uMap: { value: tex },
+            uLight: { value: new THREE.Vector2(0.2, 0.5) },
+            uRadius: { value: 1.70 },
+            uDark: { value: 0.16 },
+            uAmbient: { value: 0.16 },
+            uFocus: { value: 0 },
+            uOpacity: { value: 0 },
+            uRim: { value: RIM_TINT }
+          },
           transparent: true
         });
         const mesh = new THREE.Mesh(geo, material);
 
-        const halo = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({
-          color: 0x9d5cd0,
-          transparent: true,
-          opacity: 0.16,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        }));
-        halo.position.z = -0.06;
-
-        const frame = new THREE.Mesh(
-          new THREE.PlaneGeometry(W + 0.07, H + 0.07),
-          new THREE.MeshBasicMaterial({ color: 0xc8c4d4, transparent: true, opacity: 0.22 })
-        );
-        frame.position.z = -0.04;
-
         const holder = new THREE.Group();
-        holder.add(halo, frame, mesh);
+        holder.add(mesh);
         group.add(holder);
 
-        items.push({ holder, mesh, material, halo, cover, index });
+        items.push({ holder, mesh, material, cover, index });
         resolve();
       },
       undefined,
@@ -149,12 +208,12 @@ async function boot(COVERS) {
       item.holder.rotation.x = Math.min(abs, 3) * 0.015;
       item.holder.scale.setScalar(scale);
 
-      item.material.opacity = Math.max(0.16, 1 - abs * 0.17);
-      item.material.emissiveIntensity = 0.2 + 0.62 * Math.max(0, 1 - abs);
-      item.halo.material.opacity = 0.07 + 0.22 * Math.max(0, 1 - abs * 0.8);
-      item.halo.rotation.y = rot;
-      item.halo.position.set(0, 0, -0.06);
-      item.halo.scale.setScalar(1 + 0.05 * Math.max(0, 1 - abs));
+      const u = item.material.uniforms;
+      // quanto mais longe do centro, mais escuro o cover
+      u.uFocus.value = Math.max(0.24, 1 - abs * 0.42);
+      u.uOpacity.value = Math.max(0.16, 1 - abs * 0.17);
+      // posicao do facho da vela em relacao a ESTE cover
+      u.uLight.value.x = Math.max(-0.7, Math.min(1.7, (vela.x - item.holder.position.x) / W + 0.5));
     }
   }
 
@@ -208,6 +267,21 @@ async function boot(COVERS) {
     return String(v);
   };
 
+  // views ao vivo: registro global (live-views.js) + evento
+  const liveViews = window.MaphraLive || {};
+  COVERS.forEach((c) => {
+    if (liveViews[c.id]) c.views = liveViews[c.id];
+  });
+  document.addEventListener('maphra:liveviews', (e) => {
+    const d = e.detail || {};
+    if (!d.id) return;
+    liveViews[d.id] = d.views;
+    const c = COVERS.find((x) => x.id === d.id);
+    if (c) c.views = d.views;
+    lastIdx = -1;
+    renderUI();
+  });
+
   let lastIdx = -1;
   function renderUI() {
     const idx = wrap(Math.round(pos));
@@ -223,6 +297,9 @@ async function boot(COVERS) {
     elCta.href = c.url;
     if (elIndex) elIndex.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
     Array.from(elDots.children).forEach((dot, i) => dot.classList.toggle('is-active', i === idx));
+    document.dispatchEvent(new CustomEvent('maphra:coverchange', {
+      detail: { id: c.id, title: c.title, artist: c.artist, index: idx }
+    }));
   }
 
   /* ---------- interacao: wheel / swipe / teclado / clique ---------- */
@@ -325,11 +402,27 @@ async function boot(COVERS) {
     layout();
 
     const active = items[wrap(Math.round(pos))];
+    const t = clock.elapsedTime;
     if (active) {
-      const px = active.holder.position.x * 0.55;
-      sweep.position.x += (px - sweep.position.x) * Math.min(1, dt * 3.2);
-      floorGlow.position.x = sweep.position.x * 0.8;
+      // a vela fica a esquerda do cover em foco e desliza junto com a faixa
+      const targetX = active.holder.position.x - 1.25 + Math.sin(t * 0.33) * 0.22;
+      vela.x += (targetX - vela.x) * Math.min(1, dt * 2.6);
+      // tremula de chama: o facho abre e fecha
+      const flick = 1 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 3.1);
+      for (const it of items) it.material.uniforms.uRadius.value = 1.70 * flick;
+      // push-in lento (o movimento de camera do video)
+      const push = 1 + 0.035 * (0.5 + 0.5 * Math.sin(t * 0.62));
+      active.holder.scale.multiplyScalar(push);
     }
+
+    // brasas subindo devagar
+    const ep = emberGeo.attributes.position.array;
+    for (let i = 0; i < EMBERS; i++) {
+      ep[i * 3 + 1] += dt * (0.12 + (i % 7) * 0.012);
+      ep[i * 3] += Math.sin(clock.elapsedTime * 0.4 + i) * dt * 0.035;
+      if (ep[i * 3 + 1] > 9) ep[i * 3 + 1] = -2;
+    }
+    emberGeo.attributes.position.needsUpdate = true;
 
     group.rotation.y = Math.sin(clock.elapsedTime * 0.25) * 0.035;
 
@@ -338,6 +431,25 @@ async function boot(COVERS) {
     requestAnimationFrame(animate);
   }
   animate();
+
+  /* ---------- tema: cor de contorno e brasas ---------- */
+  var EMBER_PALETTE = {
+    gothic: { rim: 0x49d6cf, embers: [0xb18cff, 0x49d6cf] },
+    cyber: { rim: 0x22f0ff, embers: [0xff2d95, 0x22f0ff] }
+  };
+  function applyTheme(theme) {
+    var p = EMBER_PALETTE[theme] || EMBER_PALETTE.gothic;
+    RIM_TINT.set(p.rim);
+    for (var i = 0; i < EMBERS; i++) {
+      var c = new THREE.Color(p.embers[i % p.embers.length]);
+      emberColors[i * 3] = c.r; emberColors[i * 3 + 1] = c.g; emberColors[i * 3 + 2] = c.b;
+    }
+    emberGeo.attributes.color.needsUpdate = true;
+  }
+  document.addEventListener('themechange', function (e) {
+    applyTheme(e.detail && e.detail.theme);
+  });
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'gothic');
 
   // primeira renderizacao: centraliza no 0 e mostra a UI
   renderUI();

@@ -7,6 +7,11 @@ const videos = JSON.parse(readFileSync(new URL('../data/videos.json', import.met
 const OFFICIAL = /official music video|official audio|lyrics|official visualizer/i;
 const MAP = /maphra|maprha/i;
 
+/* O sufixo "(MAPHRA Vocal Cover)" foi retirado: no canal da MAPHRA todas as
+   musicas sao covers, entao o rotulo nao acrescenta nada. */
+const COVER_LABEL = /\s*[\(\[]\s*maphra\s+vocal\s+cover\s*[\)\]]\s*$/i;
+const stripCoverLabel = (t) => String(t == null ? '' : t).replace(COVER_LABEL, '').trim();
+
 function extractJson(html, marker) {
   const i = html.indexOf(marker); if (i === -1) return null;
   const start = html.indexOf('{', i + marker.length); if (start === -1) return null;
@@ -46,12 +51,7 @@ for (const [key, entry] of Object.entries(db)) {
     if (r.id === entry.song.originalId) return false;
     return true;
   });
-  list.sort((a,b) => {
-    const ta = a.publish ? Date.parse(a.publish) : 0;
-    const tb = b.publish ? Date.parse(b.publish) : 0;
-    if (tb !== ta) return tb - ta;
-    return (b.views||0) - (a.views||0);
-  });
+  list.sort((a,b) => (b.views||0) - (a.views||0));
   const reactions = list.map((r, i) => ({
     rank: i + 1,
     id: r.id,
@@ -72,7 +72,7 @@ for (const [key, entry] of Object.entries(db)) {
   songs.push({
     key,
     id: entry.song.originalId,
-    title: entry.song.title,
+    title: stripCoverLabel(entry.song.title),
     artist: entry.song.artist,
     song: entry.song.song,
     views: orig.views,

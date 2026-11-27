@@ -6,11 +6,20 @@
   "description": "Arquivo gotico das reacoes do YouTube aos covers vocais da MAPHRA",
   "scripts": {
     "build": "node scripts/build-site.mjs",
+    "build:api": "tsc -p tsconfig.json",
     "collect": "node scripts/fetch-youtube.mjs && node scripts/fetch-reactions.mjs && node scripts/prepare-data.mjs && node scripts/check-thumbs.mjs",
-    "start": "node server/index.mjs"
+    "start": "npm run build:api && node server/dist/index.js",
+    "stats": "npm run build:api && node server/dist/cli.js stats",
+    "cli": "npm run build:api && node server/dist/cli.js",
+    "admin": "npm run build:api && node server/dist/cli.js create-admin"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
     "three": "0.160.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3"
   }
 }

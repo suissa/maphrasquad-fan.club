@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>MAPHRA — Kill or be Killed (cover de Jutes) — v2</title>
+    <script src="assets/js/gsap.min.js"></script>
+    <script src="media/audio-data.js"></script>
+    <style>
+
+@font-face { font-family: "Blackletter"; src: url("assets/fonts/BLACEB__.TTF") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "BlackletterAlt"; src: url("assets/fonts/Blacklettersh.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+
+:root {
+  --void: #05030a;
+  --violet-deep: #2a1247;
+  --amethyst: #8f6ad1;
+  --violet-glow: #b892ff;
+  --bone: #efe7fb;
+  --ash: #b9a7d6;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--void); }
+
+#root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--void); font-family: sans-serif; }
+
+.clip { position: absolute; inset: 0; overflow: hidden; }
+.scene { position: absolute; inset: 0; }
+
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+
+.void-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 18%, rgba(75, 42, 122, 0.55) 0%, rgba(42, 18, 71, 0.26) 42%, rgba(5, 3, 10, 0) 78%),
+    linear-gradient(180deg, #0a0614 0%, #05030a 62%, #05030a 100%);
+}
+
+.grade {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 98% at 50% 4%, rgba(var(--tint, 150, 100, 244), 0.60) 0%, rgba(86, 38, 140, 0.40) 50%, rgba(34, 14, 60, 0.26) 100%);
+  mix-blend-mode: color;
+  opacity: 0.54;
+  will-change: opacity;
+}
+
+.scrim {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 3, 10, 0.78) 0%, rgba(5, 3, 10, 0.10) 26%, rgba(5, 3, 10, 0.14) 58%, rgba(5, 3, 10, 0.90) 100%),
+    radial-gradient(70% 60% at 50% 50%, rgba(5, 3, 10, 0) 40%, rgba(5, 3, 10, 0.58) 100%);
+}
+
+.fore {
+  position: absolute; top: 0; height: 100%; width: 44%;
+  will-change: transform;
+}
+.fore-left { left: 0; background: linear-gradient(90deg, rgba(5, 3, 10, 0.97) 0%, rgba(5, 3, 10, 0.72) 34%, rgba(5, 3, 10, 0) 100%); }
+.fore-right { right: 0; background: linear-gradient(270deg, rgba(5, 3, 10, 0.97) 0%, rgba(5, 3, 10, 0.72) 34%, rgba(5, 3, 10, 0) 100%); }
+
+.ghost-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ghost {
+  font-family: "Blackletter"; font-size: 520px; line-height: 0.8;
+  color: var(--bone); opacity: 0.07; white-space: nowrap;
+  will-change: transform;
+}
+
+.stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+
+.display {
+  font-family: "Blackletter"; color: var(--bone); line-height: 1.02; letter-spacing: 0.01em;
+  text-shadow: 0 0 26px rgba(143, 106, 209, 0.6), 0 0 78px rgba(42, 18, 71, 0.9), 0 2px 0 rgba(5, 3, 10, 0.65);
+}
+.display .ch { display: inline-block; will-change: transform, opacity; }
+.display .sp { display: inline-block; }
+.title-xl { font-size: 138px; }
+.title-lg { font-size: 112px; }
+.title-md { font-size: 82px; }
+
+.label {
+  position: absolute; left: 104px; bottom: 88px;
+  font-family: sans-serif; font-size: 28px; font-weight: 600; letter-spacing: 0.38em; text-transform: uppercase;
+  color: var(--ash); text-shadow: 0 0 18px rgba(5, 3, 10, 0.92);
+  will-change: transform, opacity;
+}
+.label.right { left: auto; right: 104px; }
+
+.tag {
+  position: absolute; right: 104px; bottom: 88px;
+  font-family: sans-serif; font-size: 28px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
+  color: rgba(185, 167, 214, 0.78);
+  will-change: transform, opacity;
+}
+
+.rule { width: 420px; height: 1px; background: linear-gradient(90deg, rgba(184, 146, 255, 0) 0%, rgba(184, 146, 255, 0.9) 50%, rgba(184, 146, 255, 0) 100%); will-change: transform, opacity; }
+
+.streak { position: absolute; left: 50%; top: 50%; width: 1500px; height: 3px; margin-left: -750px; margin-top: -1.5px;
+  background: linear-gradient(90deg, rgba(184, 146, 255, 0) 0%, rgba(184, 146, 255, 0.95) 42%, rgba(245, 238, 255, 1) 50%, rgba(184, 146, 255, 0.95) 58%, rgba(184, 146, 255, 0) 100%);
+  box-shadow: 0 0 70px rgba(143, 106, 209, 0.95), 0 0 180px rgba(84, 40, 138, 0.7);
+  will-change: transform, opacity; }
+.streak-halo { position: absolute; left: 50%; top: 50%; width: 1560px; height: 340px; margin-left: -780px; margin-top: -170px;
+  background: radial-gradient(46% 50% at 50% 50%, rgba(143, 106, 209, 0.36) 0%, rgba(42, 18, 71, 0.12) 55%, rgba(5, 3, 10, 0) 78%);
+  will-change: transform, opacity; }
+
+.wordmark { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+
+/* global moving layers */
+.vignette { position: absolute; inset: 0; pointer-events: none; z-index: 40;
+  background: radial-gradient(72% 62% at 50% 48%, rgba(5, 3, 10, 0) 40%, rgba(5, 3, 10, 0.9) 100%); }
+.grain { position: absolute; inset: 0; pointer-events: none; z-index: 41; opacity: 0.055; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.grain-b { position: absolute; inset: 0; pointer-events: none; z-index: 41; opacity: 0.03; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='340'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='4' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"); }
+.fog { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; pointer-events: none; z-index: 36;
+  background: radial-gradient(38% 26% at 22% 68%, rgba(143, 106, 209, 0.18) 0%, rgba(5, 3, 10, 0) 70%),
+              radial-gradient(44% 30% at 74% 38%, rgba(75, 42, 122, 0.22) 0%, rgba(5, 3, 10, 0) 72%);
+  will-change: transform; }
+.shaft { position: absolute; left: -30%; top: -60%; width: 70%; height: 220%; pointer-events: none; z-index: 37;
+  background: linear-gradient(90deg, rgba(184, 146, 255, 0) 0%, rgba(184, 146, 255, 0.16) 45%, rgba(245, 238, 255, 0.24) 52%, rgba(184, 146, 255, 0.10) 60%, rgba(184, 146, 255, 0) 100%);
+  filter: blur(18px); will-change: transform, opacity; }
+.shaft-b { position: absolute; left: 20%; top: -70%; width: 60%; height: 240%; pointer-events: none; z-index: 37;
+  background: linear-gradient(90deg, rgba(184, 146, 255, 0) 0%, rgba(184, 146, 255, 0.12) 46%, rgba(245, 238, 255, 0.18) 53%, rgba(184, 146, 255, 0.08) 60%, rgba(184, 146, 255, 0) 100%);
+  filter: blur(26px); will-change: transform, opacity; }
+.bloom { position: absolute; left: 50%; top: 52%; width: 1200px; height: 1200px; margin: -600px 0 0 -600px; pointer-events: none; z-index: 35;
+  background: radial-gradient(circle, rgba(184, 146, 255, 0.16) 0%, rgba(75, 42, 122, 0.08) 45%, rgba(5, 3, 10, 0) 70%);
+  will-change: transform, opacity; }
+.flash { position: absolute; inset: 0; pointer-events: none; z-index: 45; opacity: 0;
+  background: radial-gradient(46% 46% at 50% 46%, rgba(245, 238, 255, 0.92) 0%, rgba(184, 146, 255, 0.45) 42%, rgba(5, 3, 10, 0) 74%); }
+.exposure { position: absolute; inset: 0; pointer-events: none; z-index: 44; opacity: 0;
+  background: radial-gradient(80% 70% at 50% 50%, rgba(184, 146, 255, 0.55) 0%, rgba(75, 42, 122, 0.25) 55%, rgba(5, 3, 10, 0) 100%); }
+
+#embers { position: absolute; inset: 0; pointer-events: none; z-index: 42; }
+.ember { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(233, 222, 255, 0.95) 0%, rgba(184, 146, 255, 0.55) 45%, rgba(75, 42, 122, 0) 75%);
+  will-change: transform, opacity; }
+.spark-stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 30; }
+.spark { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="201.72" data-width="1920" data-height="1080" data-fps="30">
+
+    <section class="clip" id="sh0" data-start="0" data-duration="5.1499999999999995" data-track-index="0">
+      <div class="scene" id="sh0-in">
+        <div class="void-bg"></div>
+        <div class="streak-halo" id="sh0-halo"></div>
+        <div class="streak" id="sh0-streak"></div>
+        <div class="spark-stage" id="sh0-spark"></div>
+        <div class="wordmark">
+          <h1 class="display title-xl" id="sh0-title">Kill or be Killed</h1>
+          <p class="display title-md" id="sh0-artist">Maphra</p>
+          <div class="rule" id="sh0-rule"></div>
+          <p class="tag" id="sh0-tag" style="position: static; letter-spacing: 0.26em;">COVER OF JUTES</p>
+        </div>
+      </div>
+    </section>
+    <section class="clip" id="sh1" data-start="4.6" data-duration="7.95" data-track-index="1">
+      <div class="scene" id="sh1-in">
+        <img class="bg" id="sh1-bg" src="assets/img/makeup-wide-s1.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 100, 244"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh1-fore"></div>
+        
+        <div class="label" id="sh1-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh2" data-start="12" data-duration="6.55" data-track-index="2">
+      <div class="scene" id="sh2-in">
+        <img class="bg" id="sh2-bg" src="assets/img/makeup-zoomc-s2.jpg" alt="" />
+        <div class="grade" style="--tint: 160, 96, 238"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh2-fore"></div>
+        
+        <div class="label" id="sh2-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh3" data-start="18" data-duration="7.6499999999999995" data-track-index="3">
+      <div class="scene" id="sh3-in">
+        <img class="bg" id="sh3-bg" src="assets/img/singer-zoomc-s3.jpg" alt="" />
+        <div class="grade" style="--tint: 138, 92, 236"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh3-fore"></div>
+        
+        <div class="label right" id="sh3-label">Circle With Me</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh4" data-start="25.1" data-duration="5.2" data-track-index="4">
+      <div class="scene" id="sh4-in">
+        <div class="void-bg"></div>
+        <div class="streak-halo" id="sh4-halo"></div>
+        <div class="streak" id="sh4-streak"></div>
+        <div class="wordmark">
+          <h1 class="display title-xl" id="sh4-word">Kill</h1>
+        </div>
+      </div>
+    </section>
+    <section class="clip" id="sh5" data-start="30.3" data-duration="8.25" data-track-index="5">
+      <div class="scene" id="sh5-in">
+        <img class="bg" id="sh5-bg" src="assets/img/anime-gothic-wide-s5.jpg" alt="" />
+        <div class="grade" style="--tint: 146, 100, 240"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh5-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh5-ghost">Doomed</div></div>
+        <div class="label" id="sh5-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh6" data-start="38" data-duration="8.55" data-track-index="6">
+      <div class="scene" id="sh6-in">
+        <img class="bg" id="sh6-bg" src="assets/img/anime-gothic-zoomr-s6.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 96, 240"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh6-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh6-ghost">Kill</div></div>
+        <div class="label" id="sh6-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh7" data-start="46" data-duration="7.55" data-track-index="7">
+      <div class="scene" id="sh7-in">
+        <img class="bg" id="sh7-bg" src="assets/img/cathedral-zoomc-s7.jpg" alt="" />
+        <div class="grade" style="--tint: 158, 104, 242"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh7-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh7-ghost">Killed</div></div>
+        <div class="label right" id="sh7-label">Kill or be Killed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh8" data-start="53" data-duration="7.55" data-track-index="8">
+      <div class="scene" id="sh8-in">
+        <img class="bg" id="sh8-bg" src="assets/img/singer-wide-s8.jpg" alt="" />
+        <div class="grade" style="--tint: 144, 96, 238"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh8-fore"></div>
+        
+        <div class="label right" id="sh8-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh9" data-start="60" data-duration="6.35" data-track-index="9">
+      <div class="scene" id="sh9-in">
+        <img class="bg" id="sh9-bg" src="assets/img/makeup-zooml-s9.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 100, 244"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh9-fore"></div>
+        
+        <div class="label" id="sh9-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh10" data-start="65.8" data-duration="1.8" data-track-index="10">
+      <div class="scene" id="sh10-in">
+        <img class="bg" id="sh10-bg" src="assets/img/cathedral-zoomr-s10.jpg" alt="" />
+        <div class="grade" style="--tint: 164, 108, 246"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh10-fore"></div>
+        
+        
+        <div class="spark-stage" id="sh10-spark"></div>
+        <div class="stage"><h2 class="display title-lg" id="sh10-title"><span class="ch">K</span><span class="ch">i</span><span class="ch">l</span><span class="ch">l</span><span class="sp">&nbsp;</span><span class="ch">o</span><span class="ch">r</span><span class="sp">&nbsp;</span><span class="ch">b</span><span class="ch">e</span><span class="sp">&nbsp;</span><span class="ch">K</span><span class="ch">i</span><span class="ch">l</span><span class="ch">l</span><span class="ch">e</span><span class="ch">d</span></h2></div>
+      </div>
+    </section>
+    <section class="clip" id="sh11" data-start="67.6" data-duration="8.950000000000001" data-track-index="11">
+      <div class="scene" id="sh11-in">
+        <img class="bg" id="sh11-bg" src="assets/img/cathedral-wide-s11.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 98, 240"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh11-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh11-ghost">Kill</div></div>
+        <div class="label" id="sh11-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh12" data-start="76" data-duration="8.55" data-track-index="12">
+      <div class="scene" id="sh12-in">
+        <img class="bg" id="sh12-bg" src="assets/img/singer-zoomr-s12.jpg" alt="" />
+        <div class="grade" style="--tint: 146, 92, 236"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh12-fore"></div>
+        
+        <div class="label right" id="sh12-label">Kill or be Killed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh13" data-start="84" data-duration="8.05" data-track-index="13">
+      <div class="scene" id="sh13-in">
+        <img class="bg" id="sh13-bg" src="assets/img/anime-gothic-zoomc-s13.jpg" alt="" />
+        <div class="grade" style="--tint: 152, 100, 242"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh13-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh13-ghost">Killed</div></div>
+        <div class="label" id="sh13-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh14" data-start="91.5" data-duration="5" data-track-index="14">
+      <div class="scene" id="sh14-in">
+        <div class="void-bg"></div>
+        <div class="streak-halo" id="sh14-halo"></div>
+        <div class="streak" id="sh14-streak"></div>
+        <div class="wordmark">
+          <h1 class="display title-xl" id="sh14-word">Be</h1>
+        </div>
+      </div>
+    </section>
+    <section class="clip" id="sh15" data-start="96.5" data-duration="9.05" data-track-index="15">
+      <div class="scene" id="sh15-in">
+        <img class="bg" id="sh15-bg" src="assets/img/cemetery-wide-s15.jpg" alt="" />
+        <div class="grade" style="--tint: 142, 94, 236"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh15-fore"></div>
+        
+        <div class="label" id="sh15-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh16" data-start="105" data-duration="8.55" data-track-index="16">
+      <div class="scene" id="sh16-in">
+        <img class="bg" id="sh16-bg" src="assets/img/makeup-zoomc-s16.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 100, 244"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh16-fore"></div>
+        
+        <div class="label right" id="sh16-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh17" data-start="113" data-duration="7.55" data-track-index="17">
+      <div class="scene" id="sh17-in">
+        <img class="bg" id="sh17-bg" src="assets/img/anime-gothic-zoomr-s17.jpg" alt="" />
+        <div class="grade" style="--tint: 146, 98, 240"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh17-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh17-ghost">Kill</div></div>
+        <div class="label" id="sh17-label">Circle With Me</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh18" data-start="120" data-duration="7.55" data-track-index="18">
+      <div class="scene" id="sh18-in">
+        <img class="bg" id="sh18-bg" src="assets/img/singer-zoomr-s18.jpg" alt="" />
+        <div class="grade" style="--tint: 154, 98, 242"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh18-fore"></div>
+        
+        <div class="label" id="sh18-label">Kill or be Killed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh19" data-start="127" data-duration="5.55" data-track-index="19">
+      <div class="scene" id="sh19-in">
+        <img class="bg" id="sh19-bg" src="assets/img/cathedral-zoomc-s19.jpg" alt="" />
+        <div class="grade" style="--tint: 158, 104, 242"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh19-fore"></div>
+        
+        <div class="label right" id="sh19-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh20" data-start="132" data-duration="5.1" data-track-index="20">
+      <div class="scene" id="sh20-in">
+        <div class="void-bg"></div>
+        <div class="streak-halo" id="sh20-halo"></div>
+        <div class="streak" id="sh20-streak"></div>
+        <div class="wordmark">
+          <h1 class="display title-xl" id="sh20-word">Doomed</h1>
+        </div>
+      </div>
+    </section>
+    <section class="clip" id="sh21" data-start="137.1" data-duration="2.2" data-track-index="21">
+      <div class="scene" id="sh21-in">
+        <img class="bg" id="sh21-bg" src="assets/img/cemetery-zoomr-s21.jpg" alt="" />
+        <div class="grade" style="--tint: 136, 86, 232"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh21-fore"></div>
+        
+        
+        <div class="spark-stage" id="sh21-spark"></div>
+        <div class="stage"><h2 class="display title-lg" id="sh21-title"><span class="ch">K</span><span class="ch">i</span><span class="ch">l</span><span class="ch">l</span></h2></div>
+      </div>
+    </section>
+    <section class="clip" id="sh22" data-start="139.3" data-duration="3" data-track-index="22">
+      <div class="scene" id="sh22-in">
+        <img class="bg" id="sh22-bg" src="assets/img/makeup-wide-s22.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 100, 244"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh22-fore"></div>
+        
+        <div class="label" id="sh22-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh23" data-start="142.3" data-duration="3.2" data-track-index="23">
+      <div class="scene" id="sh23-in">
+        <img class="bg" id="sh23-bg" src="assets/img/singer-zoomr-s23.jpg" alt="" />
+        <div class="grade" style="--tint: 144, 92, 236"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh23-fore"></div>
+        
+        
+        <div class="spark-stage" id="sh23-spark"></div>
+        
+      </div>
+    </section>
+    <section class="clip" id="sh24" data-start="145.5" data-duration="4" data-track-index="24">
+      <div class="scene" id="sh24-in">
+        <img class="bg" id="sh24-bg" src="assets/img/cathedral-wide-s24.jpg" alt="" />
+        <div class="grade" style="--tint: 152, 100, 242"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh24-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh24-ghost">Killed</div></div>
+        <div class="label right" id="sh24-label">Kill or be Killed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh25" data-start="149.5" data-duration="3.5" data-track-index="25">
+      <div class="scene" id="sh25-in">
+        <img class="bg" id="sh25-bg" src="assets/img/anime-gothic-zoomr-s25.jpg" alt="" />
+        <div class="grade" style="--tint: 146, 98, 240"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh25-fore"></div>
+        
+        
+        <div class="spark-stage" id="sh25-spark"></div>
+        
+      </div>
+    </section>
+    <section class="clip" id="sh26" data-start="153" data-duration="4" data-track-index="26">
+      <div class="scene" id="sh26-in">
+        <img class="bg" id="sh26-bg" src="assets/img/cemetery-zoomc-s26.jpg" alt="" />
+        <div class="grade" style="--tint: 140, 92, 234"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh26-fore"></div>
+        
+        <div class="label" id="sh26-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh27" data-start="157" data-duration="3" data-track-index="27">
+      <div class="scene" id="sh27-in">
+        <div class="void-bg"></div>
+        <div class="streak-halo" id="sh27-halo"></div>
+        <div class="streak" id="sh27-streak"></div>
+        <div class="wordmark">
+          <h1 class="display title-xl" id="sh27-word">Killed</h1>
+        </div>
+      </div>
+    </section>
+    <section class="clip" id="sh28" data-start="160" data-duration="8.55" data-track-index="28">
+      <div class="scene" id="sh28-in">
+        <img class="bg" id="sh28-bg" src="assets/img/anime-cantora-wide-s28.jpg" alt="" />
+        <div class="grade" style="--tint: 150, 104, 240"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh28-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh28-ghost">Doomed</div></div>
+        <div class="label" id="sh28-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh29" data-start="168" data-duration="9.05" data-track-index="29">
+      <div class="scene" id="sh29-in">
+        <img class="bg" id="sh29-bg" src="assets/img/anime-cantora-zoomc-s29.jpg" alt="" />
+        <div class="grade" style="--tint: 148, 100, 238"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh29-fore"></div>
+        
+        <div class="label right" id="sh29-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh30" data-start="176.5" data-duration="2.55" data-track-index="30">
+      <div class="scene" id="sh30-in">
+        <img class="bg" id="sh30-bg" src="assets/img/cathedral-wide-s30.jpg" alt="" />
+        <div class="grade" style="--tint: 164, 108, 246"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh30-fore"></div>
+        
+        
+        <div class="spark-stage" id="sh30-spark"></div>
+        <div class="stage"><h2 class="display title-lg" id="sh30-title"><span class="ch">K</span><span class="ch">i</span><span class="ch">l</span><span class="ch">l</span><span class="sp">&nbsp;</span><span class="ch">o</span><span class="ch">r</span><span class="sp">&nbsp;</span><span class="ch">b</span><span class="ch">e</span><span class="sp">&nbsp;</span><span class="ch">K</span><span class="ch">i</span><span class="ch">l</span><span class="ch">l</span><span class="ch">e</span><span class="ch">d</span></h2></div>
+      </div>
+    </section>
+    <section class="clip" id="sh31" data-start="178.5" data-duration="8.05" data-track-index="31">
+      <div class="scene" id="sh31-in">
+        <img class="bg" id="sh31-bg" src="assets/img/singer-wide-s31.jpg" alt="" />
+        <div class="grade" style="--tint: 144, 94, 236"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh31-fore"></div>
+        <div class="ghost-wrap"><div class="ghost" id="sh31-ghost">Kill</div></div>
+        <div class="label" id="sh31-label">Maphra</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh32" data-start="186" data-duration="7.55" data-track-index="32">
+      <div class="scene" id="sh32-in">
+        <img class="bg" id="sh32-bg" src="assets/img/makeup-zooml-s32.jpg" alt="" />
+        <div class="grade" style="--tint: 152, 100, 244"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-left" id="sh32-fore"></div>
+        
+        <div class="label right" id="sh32-label">Kill or be Killed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh33" data-start="193" data-duration="3.4" data-track-index="33">
+      <div class="scene" id="sh33-in">
+        <img class="bg" id="sh33-bg" src="assets/img/cemetery-zoomr-s33.jpg" alt="" />
+        <div class="grade" style="--tint: 138, 90, 234"></div>
+        <div class="scrim"></div>
+        <div class="fore fore-right" id="sh33-fore"></div>
+        
+        <div class="label" id="sh33-label">Doomed</div>
+        
+        
+      </div>
+    </section>
+    <section class="clip" id="sh34" data-start="196.4" data-duration="5.32" data-track-index="34">
+      <div class="scene" id="sh34-in">
+        <div class="void-bg"></div>
+        <div class="streak-halo" id="sh34-halo"></div>
+        <div class="spark-stage" id="sh34-spark"></div>
+        <div class="wordmark">
+          <h1 class="display title-xl" id="sh34-word">Maphra</h1>
+          <div class="rule" id="sh34-rule"></div>
+          <p class="tag" id="sh34-tag" style="position: static; letter-spacing: 0.26em;">KILL OR BE KILLED &middot; COVER OF JUTES</p>
+        </div>
+      </div>
+    </section>
+      <div class="bloom" id="bloom"></div>
+      <div class="fog" id="fog-a"></div>
+      <div class="fog" id="fog-b" style="opacity: 0.34;"></div>
+      <div class="shaft" id="shaft-a"></div>
+      <div class="shaft-b" id="shaft-b"></div>
+      <div id="embers"></div>
+      <div class="exposure" id="exposure"></div>
+      <div class="flash" id="flash"></div>
+      <div class="grain" id="grain-a"></div>
+      <div class="grain-b" id="grain-b"></div>
+      <div class="vignette" id="vignette"></div>
+      <audio id="track" src="media/track.mp3" data-start="0" data-duration="201.72" data-track-index="99" data-volume="1"></audio>
+    </div>
+    <script>
+      const DURATION = 201.72;
+      const tl = gsap.timeline({ paused: true });
+
+      const prand = (n) => {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return x - Math.floor(x);
+      };
+
+      /* deterministic split for blackletter titles */
+      document.querySelectorAll(".display .ch, .display .sp").forEach(() => {});
+      document.querySelectorAll(".display").forEach((el) => {
+        if (el.querySelector(".ch")) return;
+        const text = el.textContent.replace(/s+/g, " ").trim();
+        el.textContent = "";
+        for (const ch of text) {
+          const span = document.createElement("span");
+          if (ch === " ") { span.className = "sp"; span.innerHTML = "&nbsp;"; }
+          else { span.className = "ch"; span.textContent = ch; }
+          span.setAttribute("data-layout-allow-occlusion", "");
+          el.appendChild(span);
+        }
+      });
+      document.querySelectorAll(".label, .tag, .rule, .ghost, .void-bg").forEach((el) => {
+        el.setAttribute("data-layout-allow-occlusion", "");
+      });
+      document.getElementById("vignette").setAttribute("data-layout-allow-occlusion", "");
+      document.getElementById("flash").setAttribute("data-layout-allow-occlusion", "");
+      document.getElementById("exposure").setAttribute("data-layout-allow-occlusion", "");
+
+      /* ---------------- ambers ---------------- */
+      const emberHost = document.getElementById("embers");
+      for (let i = 0; i < 52; i++) {
+        const el = document.createElement("div");
+        el.className = "ember";
+        const size = 3 + prand(i * 23 + 4) * 6;
+        el.style.width = size + "px";
+        el.style.height = size + "px";
+        emberHost.appendChild(el);
+        const dur = 9 + prand(i * 13 + 5) * 13;
+        const delay = prand(i * 17 + 3) * (DURATION - dur);
+        const reps = Math.max(0, Math.floor((DURATION - delay) / dur) - 1);
+        const x0 = prand(i * 29 + 11) * 1920;
+        const drift = (prand(i * 31 + 13) * 2 - 1) * 260;
+        tl.fromTo(el, { x: x0, y: 1120 }, { x: x0 + drift, y: -100, duration: dur, ease: "none", repeat: reps }, delay);
+        tl.fromTo(el, { opacity: 0 }, { opacity: 0.55, duration: dur * 0.4, ease: "sine.inOut", repeat: reps, yoyo: true }, delay);
+      }
+
+      /* ---------------- spark bursts ---------------- */
+      function burst(stageId, at, count, palette) {
+        const stage = document.getElementById(stageId);
+        if (!stage) return;
+        const parts = [];
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("div");
+          el.className = "spark";
+          const size = 3 + prand(i * 7 + 2) * 6;
+          el.style.width = size + "px";
+          el.style.height = size + "px";
+          el.style.background = palette[i % palette.length];
+          stage.appendChild(el);
+          const angle = -Math.PI / 2 + (prand(i * 5 + 1) * 2 - 1) * 1.35;
+          const speed = 260 + prand(i * 11 + 7) * 560;
+          parts.push({ el, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: (prand(i * 3 + 9) * 2 - 1) * 560 });
+        }
+        const state = { T: 0 };
+        const FLIGHT = 1.7, GRAVITY = 900;
+        tl.to(state, {
+          T: 1, duration: FLIGHT, ease: "none",
+          onUpdate() {
+            const T = state.T;
+            for (const p of parts) {
+              const x = p.vx * T * FLIGHT;
+              const y = p.vy * T * FLIGHT + 0.5 * GRAVITY * T * T * FLIGHT;
+              const fade = T > 0.68 ? Math.max(0, 1 - (T - 0.68) / 0.32) : 1;
+              p.el.style.transform = "translate(" + x + "px," + y + "px) rotate(" + p.spin * T * FLIGHT + "deg)";
+              p.el.style.opacity = String(fade);
+            }
+          },
+        }, at);
+      }
+      burst("sh0-spark", 0.9, 46, ["#efe7fb", "#b892ff", "#8f6ad1"]);
+      burst("sh10-spark", 65.9, 54, ["#efe7fb", "#b892ff", "#8f6ad1"]);
+      burst("sh21-spark", 137.3, 60, ["#efe7fb", "#b892ff", "#8f6ad1"]);
+      burst("sh23-spark", 145.0, 58, ["#efe7fb", "#b892ff", "#8f6ad1"]);
+      burst("sh25-spark", 149.6, 50, ["#efe7fb", "#b892ff"]);
+      burst("sh30-spark", 176.7, 66, ["#efe7fb", "#b892ff", "#8f6ad1"]);
+      burst("sh34-spark", 197.2, 40, ["#efe7fb", "#b892ff"]);
+
+      /* ---------------- shot choreography ---------------- */
+      tl.fromTo("#sh0-rule", { scaleX: 0.2 }, { scaleX: 1, duration: 1.2, ease: "expo.out" }, 0.25);
+      tl.fromTo("#sh0-title .ch:first-child", { scale: 1.12, filter: "blur(5px)" }, { scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power3.out" }, 0.08);
+      tl.fromTo("#sh0-title .ch:not(:first-child)", { opacity: 0, y: 54, scale: 1.25, filter: "blur(12px)" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.85, ease: "power4.out", stagger: 0.05 }, 0.42);
+      tl.fromTo("#sh0-artist .ch", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.9, ease: "back.out(1.7)", stagger: 0.045 }, 2.30);
+      tl.fromTo("#sh0-tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, ease: "circ.out" }, 3.00);
+      tl.fromTo("#sh0-halo", { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.3, ease: "power3.out" }, 0.15);
+      tl.fromTo("#sh0-streak", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 0.15);
+      tl.to("#sh0-streak", { opacity: 0, duration: 1.1, ease: "power2.in" }, 3.30);
+      tl.to("#sh0-halo", { opacity: 0, duration: 1.2, ease: "power2.in" }, 3.30);
+      tl.to("#sh0-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 4.60);
+      tl.fromTo("#sh1-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 4.60);
+      tl.fromTo("#sh1-bg", {"scale":1.08,"x":70}, {"scale":1.17,"x":-70}, { duration: 7.40, ease: "none" }, 4.60);
+      tl.fromTo("#sh1-fore", { x: -70 }, { x: 70, duration: 7.40, ease: "none" }, 4.60);
+      tl.fromTo("#sh1-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "back.out(1.6)" }, 4.88);
+      tl.to("#sh1-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 12.00);
+      tl.fromTo("#sh2-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 12.00);
+      tl.fromTo("#sh2-bg", {"scale":1.03}, {"scale":1.18}, { duration: 6.00, ease: "none" }, 12.00);
+      tl.fromTo("#sh2-fore", { x: 70 }, { x: -70, duration: 6.00, ease: "none" }, 12.00);
+      tl.fromTo("#sh2-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "power4.out" }, 12.40);
+      tl.to("#sh2-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 18.00);
+      tl.fromTo("#sh3-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 18.00);
+      tl.fromTo("#sh3-bg", {"scale":1.08,"x":-70}, {"scale":1.17,"x":70}, { duration: 7.10, ease: "none" }, 18.00);
+      tl.fromTo("#sh3-fore", { x: -70 }, { x: 70, duration: 7.10, ease: "none" }, 18.00);
+      tl.fromTo("#sh3-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "circ.out" }, 18.16);
+      tl.to("#sh3-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 25.10);
+      tl.fromTo("#sh4-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 25.10);
+      tl.fromTo("#sh4-word .ch", { opacity: 0, scale: 1.9, y: -40, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "back.out(2.4)", stagger: 0.05 }, 25.28);
+      tl.fromTo("#sh4-halo", { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.3, ease: "power3.out" }, 25.25);
+      tl.fromTo("#sh4-streak", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 25.25);
+      tl.to("#sh4-streak", { opacity: 0, duration: 1.1, ease: "power2.in" }, 29.00);
+      tl.to("#sh4-halo", { opacity: 0, duration: 1.2, ease: "power2.in" }, 29.00);
+      tl.fromTo("#sh5-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 30.30);
+      tl.fromTo("#sh5-bg", {"scale":1.12,"y":80}, {"scale":1.19,"y":-80}, { duration: 7.70, ease: "none" }, 30.30);
+      tl.fromTo("#sh5-fore", { x: -70 }, { x: 70, duration: 7.70, ease: "none" }, 30.30);
+      tl.fromTo("#sh5-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 7.70, ease: "none" }, 30.30);
+      tl.fromTo("#sh5-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "expo.out" }, 30.70);
+      tl.to("#sh5-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 38.00);
+      tl.fromTo("#sh6-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 38.00);
+      tl.fromTo("#sh6-bg", {"scale":1.07,"x":-80,"rotation":-1.5}, {"scale":1.16,"x":80,"rotation":1.5}, { duration: 8.00, ease: "none" }, 38.00);
+      tl.fromTo("#sh6-fore", { x: 70 }, { x: -70, duration: 8.00, ease: "none" }, 38.00);
+      tl.fromTo("#sh6-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 8.00, ease: "none" }, 38.00);
+      tl.fromTo("#sh6-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "back.out(1.6)" }, 38.16);
+      tl.to("#sh6-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 46.00);
+      tl.fromTo("#sh7-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 46.00);
+      tl.set("#sh7-bg", { transformPerspective: 1200 });
+      tl.fromTo("#sh7-bg", {"scale":1.06,"rotationY":-10}, {"scale":1.17,"rotationY":-2}, { duration: 7.00, ease: "none" }, 46.00);
+      tl.fromTo("#sh7-fore", { x: -70 }, { x: 70, duration: 7.00, ease: "none" }, 46.00);
+      tl.fromTo("#sh7-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 7.00, ease: "none" }, 46.00);
+      tl.fromTo("#sh7-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "power4.out" }, 46.28);
+      tl.to("#sh7-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 53.00);
+      tl.fromTo("#sh8-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 53.00);
+      tl.fromTo("#sh8-bg", {"scale":1.08,"x":70}, {"scale":1.17,"x":-70}, { duration: 7.00, ease: "none" }, 53.00);
+      tl.fromTo("#sh8-fore", { x: 70 }, { x: -70, duration: 7.00, ease: "none" }, 53.00);
+      tl.fromTo("#sh8-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "circ.out" }, 53.40);
+      tl.to("#sh8-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 60.00);
+      tl.fromTo("#sh9-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 60.00);
+      tl.fromTo("#sh9-bg", {"scale":1.04,"y":-30,"rotation":-0.7}, {"scale":1.11,"y":30,"rotation":0.7}, { duration: 5.80, ease: "none" }, 60.00);
+      tl.fromTo("#sh9-fore", { x: -70 }, { x: 70, duration: 5.80, ease: "none" }, 60.00);
+      tl.fromTo("#sh9-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "elastic.out(1, 0.6)" }, 60.16);
+      tl.to("#sh9-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 65.80);
+      tl.fromTo("#sh10-bg", {"scale":1.26}, {"scale":1.05}, { duration: 0.55, ease: "expo.out", immediateRender: false }, 65.80);
+      tl.to("#sh10-bg", { scale: 1.14, x: 40, duration: 1.25, ease: "none" }, 66.35);
+      tl.fromTo("#sh10-fore", { x: 70 }, { x: -70, duration: 1.80, ease: "none" }, 65.80);
+      tl.fromTo("#sh10-title .ch", { opacity: 0, scale: 2.1, y: -46, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.52, ease: "back.out(2.6)", stagger: 0.03 }, 65.86);
+      tl.fromTo("#sh10-in", { scale: 1.06 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 65.80);
+      tl.fromTo("#sh11-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 67.60);
+      tl.fromTo("#sh11-bg", {"scale":1.2}, {"scale":1.05}, { duration: 8.40, ease: "none" }, 67.60);
+      tl.fromTo("#sh11-fore", { x: -70 }, { x: 70, duration: 8.40, ease: "none" }, 67.60);
+      tl.fromTo("#sh11-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 8.40, ease: "none" }, 67.60);
+      tl.fromTo("#sh11-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "back.out(1.6)" }, 68.00);
+      tl.to("#sh11-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 76.00);
+      tl.fromTo("#sh12-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 76.00);
+      tl.fromTo("#sh12-bg", {"scale":1.12,"y":80}, {"scale":1.19,"y":-80}, { duration: 8.00, ease: "none" }, 76.00);
+      tl.fromTo("#sh12-fore", { x: 70 }, { x: -70, duration: 8.00, ease: "none" }, 76.00);
+      tl.fromTo("#sh12-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "power4.out" }, 76.16);
+      tl.to("#sh12-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 84.00);
+      tl.fromTo("#sh13-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 84.00);
+      tl.fromTo("#sh13-bg", {"scale":1.08,"x":70}, {"scale":1.17,"x":-70}, { duration: 7.50, ease: "none" }, 84.00);
+      tl.fromTo("#sh13-fore", { x: -70 }, { x: 70, duration: 7.50, ease: "none" }, 84.00);
+      tl.fromTo("#sh13-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 7.50, ease: "none" }, 84.00);
+      tl.fromTo("#sh13-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "circ.out" }, 84.28);
+      tl.to("#sh13-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 91.50);
+      tl.fromTo("#sh14-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 91.50);
+      tl.fromTo("#sh14-word .ch", { opacity: 0, scale: 1.9, y: -40, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "back.out(2.4)", stagger: 0.05 }, 91.68);
+      tl.fromTo("#sh14-halo", { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.3, ease: "power3.out" }, 91.65);
+      tl.fromTo("#sh14-streak", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 91.65);
+      tl.to("#sh14-streak", { opacity: 0, duration: 1.1, ease: "power2.in" }, 95.20);
+      tl.to("#sh14-halo", { opacity: 0, duration: 1.2, ease: "power2.in" }, 95.20);
+      tl.fromTo("#sh15-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 96.50);
+      tl.fromTo("#sh15-bg", {"scale":1.08,"x":-70}, {"scale":1.17,"x":70}, { duration: 8.50, ease: "none" }, 96.50);
+      tl.fromTo("#sh15-fore", { x: -70 }, { x: 70, duration: 8.50, ease: "none" }, 96.50);
+      tl.fromTo("#sh15-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "expo.out" }, 96.66);
+      tl.to("#sh15-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 105.00);
+      tl.fromTo("#sh16-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 105.00);
+      tl.fromTo("#sh16-bg", {"scale":1.03}, {"scale":1.18}, { duration: 8.00, ease: "none" }, 105.00);
+      tl.fromTo("#sh16-fore", { x: 70 }, { x: -70, duration: 8.00, ease: "none" }, 105.00);
+      tl.fromTo("#sh16-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "back.out(1.6)" }, 105.28);
+      tl.to("#sh16-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 113.00);
+      tl.fromTo("#sh17-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 113.00);
+      tl.fromTo("#sh17-bg", {"scale":1.07,"x":-80,"rotation":-1.5}, {"scale":1.16,"x":80,"rotation":1.5}, { duration: 7.00, ease: "none" }, 113.00);
+      tl.fromTo("#sh17-fore", { x: -70 }, { x: 70, duration: 7.00, ease: "none" }, 113.00);
+      tl.fromTo("#sh17-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 7.00, ease: "none" }, 113.00);
+      tl.fromTo("#sh17-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "power4.out" }, 113.40);
+      tl.to("#sh17-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 120.00);
+      tl.fromTo("#sh18-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 120.00);
+      tl.set("#sh18-bg", { transformPerspective: 1200 });
+      tl.fromTo("#sh18-bg", {"scale":1.06,"rotationY":-10}, {"scale":1.17,"rotationY":-2}, { duration: 7.00, ease: "none" }, 120.00);
+      tl.fromTo("#sh18-fore", { x: 70 }, { x: -70, duration: 7.00, ease: "none" }, 120.00);
+      tl.fromTo("#sh18-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "circ.out" }, 120.16);
+      tl.to("#sh18-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 127.00);
+      tl.fromTo("#sh19-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 127.00);
+      tl.fromTo("#sh19-bg", {"scale":1.03}, {"scale":1.18}, { duration: 5.00, ease: "none" }, 127.00);
+      tl.fromTo("#sh19-fore", { x: -70 }, { x: 70, duration: 5.00, ease: "none" }, 127.00);
+      tl.fromTo("#sh19-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "elastic.out(1, 0.6)" }, 127.28);
+      tl.to("#sh19-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 132.00);
+      tl.fromTo("#sh20-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 132.00);
+      tl.fromTo("#sh20-word .ch", { opacity: 0, scale: 1.9, y: -40, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "back.out(2.4)", stagger: 0.05 }, 132.18);
+      tl.fromTo("#sh20-halo", { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.3, ease: "power3.out" }, 132.15);
+      tl.fromTo("#sh20-streak", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 132.15);
+      tl.to("#sh20-streak", { opacity: 0, duration: 1.1, ease: "power2.in" }, 135.80);
+      tl.to("#sh20-halo", { opacity: 0, duration: 1.2, ease: "power2.in" }, 135.80);
+      tl.fromTo("#sh21-bg", {"scale":1.26}, {"scale":1.05}, { duration: 0.55, ease: "expo.out", immediateRender: false }, 137.10);
+      tl.to("#sh21-bg", { scale: 1.14, x: 40, duration: 1.65, ease: "none" }, 137.65);
+      tl.fromTo("#sh21-fore", { x: -70 }, { x: 70, duration: 2.20, ease: "none" }, 137.10);
+      tl.fromTo("#sh21-title .ch", { opacity: 0, scale: 2.1, y: -46, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.52, ease: "back.out(2.6)", stagger: 0.03 }, 137.16);
+      tl.fromTo("#sh21-in", { scale: 1.06 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 137.10);
+      tl.fromTo("#sh22-bg", {"scale":1.16,"y":-70}, {"scale":1.09,"y":60}, { duration: 3.00, ease: "none" }, 139.30);
+      tl.fromTo("#sh22-fore", { x: 70 }, { x: -70, duration: 3.00, ease: "none" }, 139.30);
+      tl.fromTo("#sh22-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "power4.out" }, 139.58);
+      tl.fromTo("#sh23-bg", {"scale":1.26}, {"scale":1.05}, { duration: 0.55, ease: "expo.out", immediateRender: false }, 142.30);
+      tl.to("#sh23-bg", { scale: 1.14, x: 40, duration: 2.65, ease: "none" }, 142.85);
+      tl.fromTo("#sh23-fore", { x: -70 }, { x: 70, duration: 3.20, ease: "none" }, 142.30);
+      tl.fromTo("#sh23-in", { scale: 1.06 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 142.30);
+      tl.fromTo("#sh24-bg", {"scale":1.08,"x":70}, {"scale":1.17,"x":-70}, { duration: 4.00, ease: "none" }, 145.50);
+      tl.fromTo("#sh24-fore", { x: 70 }, { x: -70, duration: 4.00, ease: "none" }, 145.50);
+      tl.fromTo("#sh24-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 4.00, ease: "none" }, 145.50);
+      tl.fromTo("#sh24-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "elastic.out(1, 0.6)" }, 145.66);
+      tl.fromTo("#sh25-bg", {"scale":1.26}, {"scale":1.05}, { duration: 0.55, ease: "expo.out", immediateRender: false }, 149.50);
+      tl.to("#sh25-bg", { scale: 1.14, x: 40, duration: 2.95, ease: "none" }, 150.05);
+      tl.fromTo("#sh25-fore", { x: -70 }, { x: 70, duration: 3.50, ease: "none" }, 149.50);
+      tl.fromTo("#sh25-in", { scale: 1.06 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 149.50);
+      tl.fromTo("#sh26-bg", {"scale":1.03}, {"scale":1.18}, { duration: 4.00, ease: "none" }, 153.00);
+      tl.fromTo("#sh26-fore", { x: 70 }, { x: -70, duration: 4.00, ease: "none" }, 153.00);
+      tl.fromTo("#sh26-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "back.out(1.6)" }, 153.40);
+      tl.fromTo("#sh27-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 157.00);
+      tl.fromTo("#sh27-word .ch", { opacity: 0, scale: 1.9, y: -40, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "back.out(2.4)", stagger: 0.05 }, 157.18);
+      tl.fromTo("#sh27-halo", { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.3, ease: "power3.out" }, 157.15);
+      tl.fromTo("#sh27-streak", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 157.15);
+      tl.to("#sh27-streak", { opacity: 0, duration: 1.1, ease: "power2.in" }, 158.70);
+      tl.to("#sh27-halo", { opacity: 0, duration: 1.2, ease: "power2.in" }, 158.70);
+      tl.fromTo("#sh28-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 160.00);
+      tl.fromTo("#sh28-bg", {"scale":1.12,"y":80}, {"scale":1.19,"y":-80}, { duration: 8.00, ease: "none" }, 160.00);
+      tl.fromTo("#sh28-fore", { x: 70 }, { x: -70, duration: 8.00, ease: "none" }, 160.00);
+      tl.fromTo("#sh28-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 8.00, ease: "none" }, 160.00);
+      tl.fromTo("#sh28-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "circ.out" }, 160.28);
+      tl.to("#sh28-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 168.00);
+      tl.fromTo("#sh29-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 168.00);
+      tl.fromTo("#sh29-bg", {"scale":1.08,"x":-70}, {"scale":1.17,"x":70}, { duration: 8.50, ease: "none" }, 168.00);
+      tl.fromTo("#sh29-fore", { x: -70 }, { x: 70, duration: 8.50, ease: "none" }, 168.00);
+      tl.fromTo("#sh29-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "elastic.out(1, 0.6)" }, 168.40);
+      tl.to("#sh29-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 176.50);
+      tl.fromTo("#sh30-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 176.50);
+      tl.fromTo("#sh30-bg", {"scale":1.26}, {"scale":1.05}, { duration: 0.55, ease: "expo.out", immediateRender: false }, 176.50);
+      tl.to("#sh30-bg", { scale: 1.14, x: 40, duration: 1.45, ease: "none" }, 177.05);
+      tl.fromTo("#sh30-fore", { x: 70 }, { x: -70, duration: 2.00, ease: "none" }, 176.50);
+      tl.fromTo("#sh30-title .ch", { opacity: 0, scale: 2.1, y: -46, filter: "blur(16px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.52, ease: "back.out(2.6)", stagger: 0.03 }, 176.56);
+      tl.fromTo("#sh30-in", { scale: 1.06 }, { scale: 1, duration: 0.5, ease: "expo.out" }, 176.50);
+      tl.to("#sh30-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 178.50);
+      tl.fromTo("#sh31-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 178.50);
+      tl.fromTo("#sh31-bg", {"scale":1.08,"x":70}, {"scale":1.17,"x":-70}, { duration: 7.50, ease: "none" }, 178.50);
+      tl.fromTo("#sh31-fore", { x: -70 }, { x: 70, duration: 7.50, ease: "none" }, 178.50);
+      tl.fromTo("#sh31-ghost", { x: 160, rotation: -3 }, { x: -160, rotation: 3, duration: 7.50, ease: "none" }, 178.50);
+      tl.fromTo("#sh31-label", { opacity: 0, x: 0, y: 46, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "back.out(1.6)" }, 178.78);
+      tl.to("#sh31-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 186.00);
+      tl.fromTo("#sh32-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 186.00);
+      tl.fromTo("#sh32-bg", {"scale":1.03}, {"scale":1.18}, { duration: 7.00, ease: "none" }, 186.00);
+      tl.fromTo("#sh32-fore", { x: 70 }, { x: -70, duration: 7.00, ease: "none" }, 186.00);
+      tl.fromTo("#sh32-label", { opacity: 0, x: 60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "power4.out" }, 186.40);
+      tl.to("#sh32-in", { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 193.00);
+      tl.fromTo("#sh33-bg", {"scale":1.07,"x":-80,"rotation":-1.5}, {"scale":1.16,"x":80,"rotation":1.5}, { duration: 3.40, ease: "none" }, 193.00);
+      tl.fromTo("#sh33-fore", { x: -70 }, { x: 70, duration: 3.40, ease: "none" }, 193.00);
+      tl.fromTo("#sh33-label", { opacity: 0, x: -60, y: 0, filter: "blur(6px)" }, { opacity: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.62, ease: "circ.out" }, 193.16);
+      tl.fromTo("#sh34-in", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 196.40);
+      tl.fromTo("#sh34-word .ch", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.0, ease: "power3.out", stagger: 0.075 }, 196.80);
+      tl.fromTo("#sh34-rule", { scaleX: 0.25 }, { scaleX: 1, duration: 1.1, ease: "expo.out" }, 197.50);
+      tl.fromTo("#sh34-tag", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, ease: "circ.out" }, 197.90);
+      tl.fromTo("#sh34-halo", { scaleX: 0.15, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.3, ease: "power3.out" }, 196.50);
+      tl.fromTo("#sh34-streak", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 196.50);
+      tl.to("#sh34-streak", { opacity: 0, duration: 1.1, ease: "power2.in" }, 200.42);
+      tl.to("#sh34-halo", { opacity: 0, duration: 1.2, ease: "power2.in" }, 200.42);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 65.90);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 65.95);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 71.50);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 71.55);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 79.60);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 79.65);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 84.40);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 84.45);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 90.20);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 90.25);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 104.50);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 104.55);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 121.40);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 121.45);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 137.15);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 137.20);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 142.40);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 142.45);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 145.00);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 145.05);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 149.60);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 149.65);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 157.10);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 157.15);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 176.60);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 176.65);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 186.80);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 186.85);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.5, duration: 0.04, ease: "none", immediateRender: false }, 191.20);
+      tl.to("#flash", { opacity: 0, duration: 0.6, ease: "power2.out" }, 191.25);
+
+      /* ---------------- global moving layers ---------------- */
+      tl.to("#fog-a", { x: 240, y: -60, duration: DURATION, ease: "none" }, 0);
+      tl.to("#fog-b", { x: -260, y: 80, duration: DURATION, ease: "none" }, 0);
+      tl.to("#shaft-a", { x: 1500, rotation: 9, duration: 9.5, ease: "sine.inOut", repeat: 20, yoyo: true }, 0);
+      tl.to("#shaft-a", { y: 120, duration: 7.5, ease: "sine.inOut", repeat: 26, yoyo: true }, 0);
+      tl.to("#shaft-b", { x: -1400, rotation: -12, duration: 11.5, ease: "sine.inOut", repeat: 16, yoyo: true }, 0);
+      tl.to("#shaft-b", { y: -160, duration: 8.5, ease: "sine.inOut", repeat: 23, yoyo: true }, 0);
+      tl.to("#bloom", { scale: 1.22, rotation: 12, duration: 12, ease: "sine.inOut", repeat: 15, yoyo: true }, 0);
+      tl.fromTo("#grain-b", { opacity: 0.015 }, { opacity: 0.055, duration: 2.3, ease: "steps(6)", repeat: 43, yoyo: true }, 0);
+
+      /* ---------------- audio reactive layer (pure function of time) ---------------- */
+      const AUDIO = window.__AUDIO_DATA;
+      const bloom = document.getElementById("bloom");
+      const shaftA = document.getElementById("shaft-a");
+      const shaftB = document.getElementById("shaft-b");
+      const fogA = document.getElementById("fog-a");
+      const fogB = document.getElementById("fog-b");
+      const grainA = document.getElementById("grain-a");
+      const exposure = document.getElementById("exposure");
+      const vignette = document.getElementById("vignette");
+
+      function applyReactive(t) {
+        if (!AUDIO) return;
+        const idx = Math.max(0, Math.min(AUDIO.totalFrames - 1, Math.round(t * AUDIO.fps)));
+        const f = AUDIO.frames[idx];
+        if (!f) return;
+        const b = f.b;
+        const bass = (b[0] + b[1] + b[2]) / 3;
+        const mid = (b[5] + b[6] + b[7] + b[8]) / 4;
+        const tre = (b[12] + b[13] + b[14] + b[15]) / 4;
+        bloom.style.opacity = (0.28 + bass * 0.85).toFixed(3);
+        shaftA.style.opacity = (0.16 + bass * 0.55).toFixed(3);
+        shaftB.style.opacity = (0.10 + tre * 0.50).toFixed(3);
+        fogA.style.opacity = (0.30 + mid * 0.40).toFixed(3);
+        fogB.style.opacity = (0.18 + bass * 0.30).toFixed(3);
+        grainA.style.opacity = (0.035 + tre * 0.085).toFixed(3);
+        exposure.style.opacity = Math.max(0, (f.r - 0.16) * 0.55).toFixed(3);
+        vignette.style.opacity = (0.72 + bass * 0.28).toFixed(3);
+      }
+
+      const reactState = { t: 0 };
+      tl.to(reactState, { t: 1, duration: DURATION, ease: "none", onUpdate: () => applyReactive(tl.time()) }, 0);
+      applyReactive(0);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

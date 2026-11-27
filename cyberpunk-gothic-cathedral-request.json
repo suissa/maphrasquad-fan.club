@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "Picture 1 é a foto base. MUDE COMPLETAMENTE TODO O CENÁRIO: substitua o estúdio escuro por uma CATEDRAL CYBERPUNK GÓTICA. Nada do cenário original pode permanecer.\n\nNOVO CENÁRIO: interior de uma enorme catedral gótica convertida em arena de show cyberpunk. Nave central alta com abóbadas ogivais de pedra escura, arcos pontiagudos e pilares góticos esculpidos. Vitrais góticos gigantes ao fundo com leades coloridos em magenta, ciano e violeta, derramando feixes de luz colorida no nevoeiro. L candelabros de ferro negro com velas acesas. Estátuas de gargoyles e anjos de pedra nas paredes. Chão de pedra polida refletindo o neon. Cabos finos, correntes, tubos e conduítes neon escondidos nos arcos, placas de letreiro de neon cyberpunk penduradas entre os pilares, telas holográficas flutuantes, vapor e fumaça volumétrica densa, chuva caindo de uma claraboia rachada. Iluminação neon magenta e ciano de alto contraste, com contra-luz violeta. Paleta preto, magenta, ciano e violeta profundo.\n\nA CANTORA permanece exatamente igual: mesmo rosto, mesma identidade, mesma maquiagem gótica (smoky eye preto, delineado gatinho, batom preto, pele pálida), mesma franja, mesmo cabelo preto, mesmos fones de ouvido over-ear, mesmo microfone de estúdio, mesmo braço erguido, mesma mão levantada, mesma expressão cantando, mesma pose e mesmo enquadramento em plano médio. Só o cenário é trocado.\n\nEstilo: fotografia cinematográfica fotorrealista, textura de pele real, neblina volumétrica, sem ilustração, sem desenho. Sem texto, sem letras, sem logotipos, sem marca d'água.",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-13%2Ffa0b504e-d8a3-4128-bd68-c05c7c918e3d.jpg?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261113%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261113T154011Z&x-oss-expires=3600&x-oss-signature=952cffa90b8e12737c886abdda5d9824aeaad43ea3124c9eb7e3a41f1838dea9&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "aspect_ratio": "auto",
+      "area": "4K",
+      "n": 1,
+      "output_format": "jpeg",
+      "output_file": "cyberpunk-gothic-cathedral"
+    }
+  ]
+}

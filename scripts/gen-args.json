@@ -1,0 +1,65 @@
+{
+  "requests": [
+    {
+      "output_file": "kob-01-altar",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "prompt": "Interior de uma catedral gótica colossal à noite, vista da nave central em perspectiva profunda para o fundo. Altar de pedra negra no centro do quadro, coberto de um pano pesado, coroas de espinhos e velas apagadas sobre ele. Abóbadas ogivais de pedra escura, pilares esculpidos, bancos de madeira apodrecidos. Vitrais góticos gigantes no fundo derramando luz violeta profunda e ametista no nevoeiro. Névoa baixa rastejando, partículas de poeira iluminada no ar, feixe de luar frio azul-noite entrando por uma rosácea quebrada. Paleta estrita: preto absoluto, violeta noturno #2a1247, ametista, azul-noite frio. Sem pessoas, sem figuras humanas, sem texto, sem letras, sem logotipos, sem marca d'água. Fotografia cinematográfica fotorrealista, alta影院 qualidade, contraste alto, sombras densas."
+    },
+    {
+      "output_file": "kob-02-retrato",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-26%2Fb233762b-8677-438d-92df-de736d915534.jpg?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261126%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261126T151616Z&x-oss-expires=3600&x-oss-signature=0d5c9ed101ef2720aeb58acdf1858ecd030bffbc7a41e5caf1bcec194a6126a7&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "prompt": "Use a Picture 1 como referência de identidade: é a MESMA mulher (mesmo rosto, mesmos traços faciais, mesma franja reta, mesmo cabelo preto liso, mesma pele pálida). Mude apenas o cenário e a atmosfera: agora ela está num retrato gótico dark fantasy, de peito para cima, olhando levemente para cima, canto de boca pintado de preto. Troque o microfone e os fones por uma coroa de espinhos negros e um véu de seda preta sobre o ombro. Iluminação de contorno violeta profundo vinda de trás, luz de preenchimento âmbar muito fraca, olhos com reflexo violeta. Fundo: catedral gótica desfocada em névoa violeta. Paleta: preto, violeta noturno #2a1247, ametista, um toque de sangue escuro no batom. Sem texto, sem letras, sem logotipos, sem marca d'água. Fotografia cinematográfica fotorrealista, pele com textura real, sombras densas."
+    },
+    {
+      "output_file": "kob-03-rosacea",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "prompt": "Rosácea gótica monumental de catedral em close, vitral circular em leadex com复杂的角色的 composição: no centro uma caveira estilizada em vidro violeta profundo, ao redor doze pétalas com espinhos e lâminas, anel externo de vitrais âmbar... cor改成 violeta e ametista, aro de ferro negro. Luz violeta atravessando o vidro, partículas de poeira no feixe, fundo da catedral muito escuro e desfocado. Paleta estrita: preto, violeta noturno #2a1247, ametista, azul-violeta. Sem pessoas, sem texto, sem letras, sem logotipos, sem marca d'água. Render fotorrealista, altíssima qualidade, textura de vidro, chumbo antigo,倒退."
+    },
+    {
+      "output_file": "kob-04-cripta",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "prompt": "Cemitério gótico à noite sob luar violeta: fileira de lápides antigas de pedra inclinadas, cruz de ferro enferrujado, uma cripta de pedra com arco ogival entreaberto à direita, árvores mortas retorcidas como garras no fundo, neblina densa rastejando a altura do joelho, poça de água no chão refletindo o céu violeta, três corvos pousados numa lápide. Paleta estrita: preto absoluto, violeta noturno #2a1247, cinza-carvão, um único ponto de luz violeta fria. Sem pessoas, sem texto, sem letras, sem logotipos, sem marca d'água. Fotografia cinematográfica fotorrealista, atmosfera sombria e elegante, contraste alto, sem bordas."
+    },
+    {
+      "output_file": "kob-05-espinhos",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "prompt": "Still life gótico sobre seda preta: uma coroa de espinhos de ferro negro manchado de rust sobre um pile de seda violeta escura, ao lado três rosas negras secas e uma adaga de prata com cabo ornamentado. Fundo preto total com queda de luz violeta lateral, poeira suspensa no ar, sombras profundas, drip de cera. Paleta: preto, violeta noturno #2a1247, ametista escuro, aço frio. Sem texto, sem letras, sem logotipos, sem marca d'água. Fotografia de still life cinematográfica, foco nítido nos espinhos, macro, altíssima qualidade."
+    },
+    {
+      "output_file": "kob-06-anjo",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "prompt": "Estátua de anjo de pedra gótica no alto de um pilar,到底 no escuro, rosto de mármore sem olhos (olhos vazios escavados), asas de pedra quebradas, coroa de espinhos esculpida. Atrás dela a abside da catedral com vitral violeta e feixe de luz colorida cortando a névoa, partículas de poeira. Paleta estrita: preto, violeta noturno #2a1247, cinza-carvão, ametista. Sem pessoas, sem texto, sem letras, sem logotipos, sem marca d'água. Fotografia cinematográfica fotorrealista, textura de pedra, sombras densas, atmosfera opressiva."
+    },
+    {
+      "output_file": "kob-07-final",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "output_format": "jpeg",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-26%2Fb233762b-8677-438d-92df-de736d915534.jpg?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261126%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261126T151616Z&x-oss-expires=3600&x-oss-signature=0d5c9ed101ef2720aeb58acdf1858ecd030bffbc7a41e5caf1bcec194a6126a7&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "prompt": "Use a Picture 1 como referência de identidade: a MESMA mulher (mesmo rosto, mesmos traços, mesma franja, mesmo cabelo preto liso). Enquadramento amplo e cinematográfico: ela está no centro de uma catedral gótica colossal, de corpo inteiro, de pé, segurando um microfone de haste com as duas mãos, cantando, um braço levemente erguido. Atrás dela uma rosácea gótica gigante de vidro violeta com uma cruz de luz, pilares e arcos ogivais, neblina violeta, chuva fina caindo da claraboia, poças refletindo a luz no piso de pedra polida. Luz principal violeta profunda por trás, contorno violeta forte no cabelo e no corpo, preenchimento quase preto. Paleta: preto, violeta noturno #2a1247, ametista, azul-noite. Sem texto, sem letras, sem logotipos, sem marca d'água. Fotografia cinematográfica fotorrealista, escala épica, sombras densas, altíssima qualidade."
+    }
+  ]
+}

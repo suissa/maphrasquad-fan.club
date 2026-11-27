@@ -52,6 +52,12 @@ async function get(url) {
   return { html, status: res.status };
 }
 
+/* O sufixo "(MAPHRA Vocal Cover)" foi retirado dos nomes das musicas:
+   no canal da MAPHRA todas sao covers, entao o rotulo nao acrescenta nada.
+   Vale apenas para os videos do proprio canal MAPHRA. */
+const COVER_LABEL = /\s*[\(\[]\s*maphra\s+vocal\s+cover\s*[\)\]]\s*$/i;
+const stripCoverLabel = (t) => String(t == null ? '' : t).replace(COVER_LABEL, '').trim();
+
 function normViews(t) {
   if (!t) return 0;
   const m = t.replace(/[,.]/g, '').match(/(\d+)/);
@@ -89,7 +95,7 @@ for (const id of IDS) {
     const m2 = html2.match(/"uploadDate":"([^"]+)"/);
     if (m2) publish = publish || m2[1];
   }
-  results[id] = { id, title, channel, channelId, views: views ? Number(views) : null, lengthSeconds: length ? Number(length) : null, publish, thumb, status };
+  results[id] = { id, title: /^MAPHRA$/i.test(channel || '') ? stripCoverLabel(title) : title, channel, channelId, views: views ? Number(views) : null, lengthSeconds: length ? Number(length) : null, publish, thumb, status };
   console.log(id, JSON.stringify(results[id]));
   await new Promise(r => setTimeout(r, 900));
 }
@@ -110,7 +116,7 @@ for (const q of QUERIES) {
     const pub = v.publishedTimeText?.simpleText || '';
     const len = v.lengthText?.simpleText || '';
     const th = v.thumbnail?.thumbnails?.slice(-1)[0]?.url || '';
-    if (!vids.has(id)) { vids.set(id, { id, title: t, channel: ch, viewsText: vw, views: normViews(vw), published: pub, length: len, thumb: th, queries: [q] }); n++; }
+    if (!vids.has(id)) { vids.set(id, { id, title: /^MAPHRA$/i.test(ch) ? stripCoverLabel(t) : t, channel: ch, viewsText: vw, views: normViews(vw), published: pub, length: len, thumb: th, queries: [q] }); n++; }
     else vids.get(id).queries.push(q);
   }
   console.log('query', q, 'new', n, 'total', vids.size);

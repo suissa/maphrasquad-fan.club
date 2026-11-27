@@ -1,2 +1,12 @@
 site-lovable
 *-lock.json
+node_modules/
+server/dist/
+*.db-shm
+*.db-wal
+data/community.db
+data/interactions.db
+.env
+clip/media/
+kob-clip/renders/
+kob-clip/.hyperframes/

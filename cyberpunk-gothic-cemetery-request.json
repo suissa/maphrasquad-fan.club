@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "Picture 1 é a foto base. TROQUE COMPLETAMENTE O FUNDO: substitua a catedral cyberpunk por um CEMITÉRIO ESTILIZADO gótico. Remova totalmente a catedral, os arcos, os vitrais e o letreiro de neon — nada do cenário atual pode permanecer no fundo.\n\nNOVO FUNDO: cemitério gótico estilizado à noite, realista cinematográfico. Fileiras de lápides e cruzes de pedra antiga inclinadas e lascadas, túmulos em degraus, mausoléus, cercas de ferro forjado com pontas, árvores mortas e retorcidas sem folhas, grama alta e úmida, ossos e cruzes caídas no chão, estátuas de anjos e mártires quebradas, placas de lápide lascadas. Céu noturno encoberto com uma lua vermelha-e-violeta baixa e halo de névoa. Luz de lanterna e tochas acesas espalhadas pelo chão, fogueiras com brasas. Névoa baixa e densa rastejando entre as lápides. Detalhes cyberpunk integrados ao gótico: pequenos letreiros de neon magenta e ciano acesos em caixinhas e em cruzes de metal, fios de neon e conduítes deslizando pelo chão entre as lápides, respingos de neon refletidos no Orvalho, holograma sutil de uma cruz de neon no fundo. Paleta preto, violeta profundo, magenta e ciano. Chão molhado refletindo as luzes de neon.\n\nA CANTORA permanece exatamente igual e em primeiro plano: mesmo rosto, mesma identidade, mesma maquiagem gótica (smoky eye preto, delineado gatinho, batom preto, pele pálida), mesma franja, mesmo cabelo preto, mesmos fones de ouvido over-ear, mesmo microfone de estúdio, mesmo braço erguido, mesma mão levantada, mesma expressão cantando, mesma pose e mesmo enquadramento em plano médio. Só o fundo é trocado, com separação clara e natural entre a figura e o novo cenário, luz de contorno neon vinda de trás.\n\nEstilo: fotografia cinematográfica fotorrealista, textura de pedra real, névoa volumétrica, sem ilustração, sem desenho, sem cartoon. Sem texto, sem letras, sem logotipos, sem marca d'água.",
+      "reference_images": [
+        {
+          "url": "https://matrix-internal.oss-us-east-1.aliyuncs.com/user_file_upload_tmp%2F2026-11-13%2Fa1847133-7a8c-482f-b867-e2862795c3af.jpg?x-oss-credential=LTAI5t9dXq2sLrMZ8f1XfiFZ%2F20261113%2Fus-east-1%2Foss%2Faliyun_v4_request&x-oss-date=20261113T154602Z&x-oss-expires=3600&x-oss-signature=5c9cec5009a3d1799c4a7903860ef364205ee3a18a416b18d3f74f8e7768edc6&x-oss-signature-version=OSS4-HMAC-SHA256",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "aspect_ratio": "auto",
+      "area": "4K",
+      "n": 1,
+      "output_format": "jpeg",
+      "output_file": "cyberpunk-gothic-cemetery"
+    }
+  ]
+}

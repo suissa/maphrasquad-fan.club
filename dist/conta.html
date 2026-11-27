@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="gothic">
+<head>
+<meta charset="utf-8" />
+<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
+<meta name="theme-color" content="#0a0616" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Minha conta — maphrasquad-br</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/conta.css?v=388cf7fc" />
+</head>
+<body>
+
+<section class="auth" id="auth">
+  <div class="auth__card">
+    <h1 class="auth__brand">maphrasquad-br</h1>
+    <p class="auth__sub">Minha conta</p>
+    <p class="auth__error" id="auth-error"></p>
+
+    <div class="chips" id="tabs">
+      <button class="chip is-on" data-tab="login" type="button">Entrar</button>
+      <button class="chip" data-tab="register" type="button">Criar conta</button>
+    </div>
+
+    <form id="form-login" autocomplete="on">
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" inputmode="email" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="btn" type="submit" id="btn-login">Entrar</button>
+    </form>
+
+    <form id="form-register" autocomplete="on" style="display:none">
+      <div class="field">
+        <label for="r-name">Nome</label>
+        <input id="r-name" type="text" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="r-email">E-mail</label>
+        <input id="r-email" type="email" inputmode="email" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="r-senha">Senha</label>
+        <input id="r-senha" type="password" autocomplete="new-password" minlength="6" required />
+      </div>
+      <button class="btn" type="submit" id="btn-register">Criar conta</button>
+    </form>
+
+    <p class="muted" style="text-align:center;margin-top:18px">
+      <a href="index.html">Voltar para o site</a>
+    </p>
+  </div>
+</section>
+
+<section class="auth" id="logged" style="display:none">
+  <div class="auth__card">
+    <h1 class="auth__brand" id="me-name">—</h1>
+    <p class="auth__sub" id="me-email">—</p>
+
+    <div class="field">
+      <label for="sel-theme">Tema</label>
+      <select id="sel-theme">
+        <option value="gothic">Gótico (violeta)</option>
+        <option value="cyber">Cyberpunk gótico</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sel-lang">Idioma</label>
+      <select id="sel-lang">
+        <option value="pt">Português</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <p class="muted" style="margin:6px 0 14px">
+      Suas preferencias ficam guardadas na conta e acompanham voce em qualquer navegador.
+    </p>
+
+    <div class="btn--row">
+      <button class="btn btn--ghost" type="button" id="logout">Sair</button>
+      <a class="btn" href="index.html" style="text-decoration:none">Ir para o site</a>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+<script src="assets/conta.js?v=4602285a"></script>
+</body>
+</html>

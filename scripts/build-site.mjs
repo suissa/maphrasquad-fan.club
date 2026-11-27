@@ -5,6 +5,10 @@ import { createHash } from 'node:crypto';
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
 const OUT = join(ROOT, 'dist');
 const data = JSON.parse(readFileSync(join(ROOT, 'data', 'site.json'), 'utf8'));
+const sugPath = join(ROOT, 'data', 'suggestions.json');
+const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
+const analysisPath = join(ROOT, 'data', 'analysis.json');
+const analysis = existsSync(analysisPath) ? JSON.parse(readFileSync(analysisPath, 'utf8')) : [];
 
 /* ---------- formatting ---------- */
 const MONTHS_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -47,27 +51,38 @@ const agoPt = (iso) => {
 };
 
 /* ---------- shared chrome ---------- */
+const HEART_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9A5.6 5.6 0 0 1 12 5.6 5.6 5.6 0 0 1 21.6 12c-2.1 4.3-9.6 9-9.6 9z"/></svg>';
 const SEARCH_ICON = '<svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const FLOURISH = '<svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 12h16M42 12h16"/><path d="M30 3l4 9-4 9-4-9z"/><path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3"/></svg>';
 const CREST = '<svg class="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1"><path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z"/><path d="M14 27V13l6 8 6-8v14"/></svg>';
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0a15'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23c9a8ff' font-family='Georgia,serif'%3EM%3C/text%3E%3C/svg%3E";
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0616'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23b18cff' font-family='Georgia,serif'%3EM%3C/text%3E%3C/svg%3E";
 
-function header(active, filterFor, filterPhKey) {
+function header(active, filterFor, filterPhKey, opts) {
+  const withSearch = !(opts && opts.search === false);
   return `<header class="site-header">
-  <a class="brand" href="index.html" aria-label="Maphra Reactions">
+  <a class="brand" href="index.html" aria-label="maphrasquad-br — Fã-clube brasileiro">
     <picture class="brand__logo">
-      <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
-      <img src="assets/logo-desktop.png" alt="Maphra Reactions" width="1900" height="350" />
+      <source media="(max-width: 720px)" srcset="assets/logo-mobile.png?v=${V.logoMobile}" />
+      <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad-br — Fã-clube brasileiro" width="1900" height="350" />
     </picture>
   </a>
   <nav class="nav">
     <a href="index.html" class="${active === 'gallery' ? 'is-active' : ''}" data-i18n="nav.gallery">Galeria</a>
-    <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
+    <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
+    <a href="visao.html" class="${active === 'vision' ? 'is-active' : ''}" data-i18n="nav.visionShort">Visão</a>
+    <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
+    <a href="musicas-para-cover.html" class="${active === 'suggest' ? 'is-active' : ''}" data-i18n="nav.suggest">Sugestões</a>
   </nav>
   <div class="header-right">
-    <div class="search">
+    ${withSearch ? `<div class="search">
       <input type="search" id="q" placeholder="Buscar covers..." data-i18n-placeholder="${filterPhKey}" data-filter-for="${filterFor}" aria-label="search" />
       ${SEARCH_ICON}
+    </div>` : ''}
+    <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
+    <div class="theme-toggle" role="group" data-i18n-aria="theme.aria" aria-label="Alternar tema">
+      <span class="theme-toggle__label" data-i18n="theme.label">Tema</span>
+      <button type="button" data-theme-btn="gothic" data-i18n="theme.gothic">Gótico</button>
+      <button type="button" data-theme-btn="cyber" data-i18n="theme.cyber">Cyberpunk</button>
     </div>
     <div class="lang-toggle" role="group" data-i18n-aria="nav.langAria" aria-label="Alternar idioma">
       <button type="button" data-lang="pt">PT</button>
@@ -81,7 +96,19 @@ function footer() {
   const d = data.generatedAt.slice(0, 10);
   return `<footer class="site-footer">
   ${CREST}
-  <p data-i18n="footer.made">MAPHRA REACTIONS</p>
+  <nav class="footer__nav">
+    <a href="index.html" data-i18n="nav.gallery">Galeria</a>
+    <span class="footer__sep">·</span>
+    <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
+    <span class="footer__sep">·</span>
+    <a href="visao.html" data-i18n="nav.vision">Minha visão</a>
+    <span class="footer__sep">·</span>
+    <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
+    <span class="footer__sep">·</span>
+    <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
+  </nav>
+  <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
+  <p data-i18n="brand.tagline">Fã-clube brasileiro</p>
   <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
   <p data-i18n="footer.collected" data-i18n-vars='{"date":"${d}"}'>Dados coletados do YouTube em ${d}</p>
 </footer>`;
@@ -89,17 +116,18 @@ function footer() {
 
 function head(title, desc, bodyClass, htmlClass) {
   return `<!DOCTYPE html>
-<html lang="pt" class="${htmlClass || ''}">
+<html lang="pt" class="${htmlClass || ''}" data-theme="gothic">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}" />
-<meta name="theme-color" content="#0c0a15" />
+<meta name="theme-color" content="#0a0616" />
 <link rel="icon" href="${FAVICON}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/styles.css?v=${V.css}" />
 </head>
 <body class="${bodyClass || ''}">`;
@@ -116,8 +144,16 @@ const V = {
   css: hashOf('styles.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
+  embers: hashOf('embers.js'),
   favorites: hashOf('favorites.js'),
-  three: hashOf('vendor/three.module.js')
+  community: hashOf('community.js'),
+  live: hashOf('live-views.js'),
+  track: hashOf('track.js'),
+  contaJs: hashOf('conta.js'),
+  contaCss: hashOf('conta.css'),
+  three: hashOf('vendor/three.module.js'),
+  logoDesktop: hashOf('logo-desktop.png'),
+  logoMobile: hashOf('logo-mobile.png')
 };
 
 const totals = data.totals;
@@ -136,21 +172,22 @@ const covers = data.songs.map((s) => ({
   texture: 'assets/covers/' + s.id + '.jpg'
 }));
 
-const indexHtml = head('Maphra Reactions', 'As reações mais acessadas do YouTube aos covers vocais da MAPHRA.', 'page-fixed', 'no-scroll') + `
+const indexHtml = head('maphrasquad-br — Fã-clube brasileiro', 'Fã-clube brasileiro da MAPHRA: os covers vocais e as reações mais acessadas do YouTube.', 'page-fixed', 'no-scroll') + `
 ${header('gallery', 'carousel', 'nav.searchPh')}
 <main class="index">
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
       <picture class="hero__logo">
-        <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
-        <img src="assets/logo-desktop.png" alt="Maphra Reactions" width="1900" height="350" />
+        <source media="(max-width: 720px)" srcset="assets/logo-mobile.png?v=${V.logoMobile}" />
+        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad-br — Fã-clube brasileiro" width="1900" height="350" />
       </picture>
     </h1>
-    <div class="hero__rule fade-up" style="--d:.1s">${FLOURISH}</div>
+    <p class="hero__tagline fade-up" style="--d:.12s" data-i18n="brand.tagline">Fã-clube brasileiro</p>
+    <div class="hero__rule fade-up" style="--d:.16s">${FLOURISH}</div>
     <p class="hero__sub fade-up" style="--d:.14s" data-i18n="hero.sub" data-i18n-vars='{"n":${totals.reactions}}'>As reações mais acessadas do YouTube.</p>
     <div class="hero__stats fade-up" style="--d:.18s">
       <div class="stat"><b data-count-to="${totals.songs}">${totals.songs}</b><span data-i18n="hero.stat.covers">Covers</span></div>
-      <div class="stat"><b data-count-to="${totalViews}">${exactPt(totalViews)}</b><span data-i18n="hero.stat.views">Visualizações</span></div>
+      <div class="stat"><b data-live-sum="${covers.map(c => c.id).join(',')}">${exactPt(totalViews)}</b><span data-i18n="hero.stat.views">Visualizações</span></div>
       <div class="stat"><b data-count-to="${totals.reactions}">${totals.reactions}</b><span data-i18n="hero.stat.reactions">Reações</span></div>
     </div>
   </section>
@@ -158,6 +195,11 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
   <section class="carousel" id="carousel">
     <canvas id="carousel-canvas"></canvas>
     <div class="carousel__scrim"></div>
+    <div class="candle candle--scene" aria-hidden="true">
+      <span class="candle__glow"></span>
+      <span class="candle__stick"></span>
+      <span class="candle__flame"></span>
+    </div>
     <button class="carousel__arrow carousel__arrow--prev" type="button" aria-label="Anterior" data-i18n-aria="carousel.prev">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
@@ -176,6 +218,9 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
 </main>
 ${footer()}
 <script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/live-views.js?v=${V.live}"></script>
+<script src="assets/track.js?v=${V.track}"></script>
+<script src="assets/embers.js?v=${V.embers}"></script>
 <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.js?v=${V.three}"}}</script>
 <script type="application/json" id="covers-data">${JSON.stringify(covers)}</script>
 <script type="module" src="assets/carousel.js?v=${V.carousel}"></script>
@@ -200,53 +245,131 @@ function rxItem(r, i) {
       <span>${esc(r.channel)}</span>
     </div>
     <p class="rx__stats">
-      <span data-views="${r.views}" data-views-unit="watch.views">${compactPt(r.views)} visualizações</span>
+      <span data-views="${r.views}" data-yt-id="${esc(r.id)}" data-views-unit="watch.views">${compactPt(r.views)} visualizações</span>
       <span class="dot">·</span>
       <span data-ago="${esc(r.published || '')}">${esc(agoPt(r.published))}</span>
+    </p>
+    <div class="rx__community">
+      <button class="heart heart--sm" type="button" data-heart data-scope="reaction" data-target="${esc(r.id)}" aria-label="Dar um coração">
+        <span class="heart__icon">${HEART_ICON}</span>
+        <span class="heart__count" data-heart-count>0</span>
+      </button>
+      <button class="rx__cmt" type="button" data-comments-toggle data-scope="reaction" data-target="${esc(r.id)}">
+        <span class="dot">·</span><span data-cmt-count data-target="${esc(r.id)}">0</span> comentários
+      </button>
+    </div>
+  </div>
+</article>`;
+}
+
+function analysisItem(v, i) {
+  const hay = (v.title + ' ' + (v.channel || '')).toLowerCase();
+  const durTxt = dur(v.lengthSeconds);
+  return `<article class="rx reveal" style="--d:${(Math.min(i, 7) * 0.06).toFixed(2)}s" data-searchable="${esc(hay)}">
+  <button class="rx__media" type="button" data-embed="${esc(v.embed)}" aria-label="Tocar esta análise" data-i18n-aria="analysis.playAria">
+    <img src="${v.thumb}" data-fallback="${v.thumbFallback}" alt="" loading="lazy" width="320" height="180" />
+    <span class="rx__dur">${esc(durTxt)}</span>
+    <span class="rx__play"></span>
+  </button>
+  <div class="rx__meta">
+    <span class="rx__rank">#${i + 1} · <span data-i18n="analysis.item">Análise</span></span>
+    <a class="rx__title" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a>
+    <div class="rx__chan">
+      <span class="mono">${esc((v.channel || '?').trim().charAt(0).toUpperCase())}</span>
+      <span>${esc(v.channel)}</span>
+    </div>
+    <p class="rx__stats">
+      <span data-views="${v.views}" data-yt-id="${esc(v.id)}" data-views-unit="watch.views">${compactPt(v.views)} visualizações</span>
+      <span class="dot">·</span>
+      <span data-ago="${esc(v.publish || '')}">${esc(agoPt(v.publish))}</span>
+    </p>
+  </div>
+</article>`;
+}
+
+function suggestionCard(s, i) {
+  const hay = (s.artist + ' ' + s.song + ' ' + (s.tags || []).join(' ')).toLowerCase();
+  return `<article class="sug reveal" style="--d:${(Math.min(i, 8) * 0.05).toFixed(2)}s" data-searchable="${esc(hay)}">
+  <button class="sug__media" type="button" data-embed="${esc(s.embed)}" aria-label="Tocar esta música" data-i18n-aria="sug.playAria">
+    <img src="${s.thumb}" data-fallback="${s.thumbFallback}" alt="" loading="lazy" width="480" height="270" />
+    <span class="rx__play"></span>
+  </button>
+  <div class="sug__body">
+    <p class="sug__artist">${esc(s.artist)}</p>
+    <h3 class="sug__song">${esc(s.song)}</h3>
+    <p class="sug__tags">
+      ${(s.tags || []).map(t => '<span class="chip">' + esc(t) + '</span>').join('')}
+      <span class="chip chip--year">${esc(s.year)}</span>
+    </p>
+    <p class="sug__why"><span data-i18n="sug.whyLabel">Por que combina:</span> ${esc(s.why)}</p>
+    <p class="sug__src">
+      <span class="sug__src-ch">${esc(s.channel)}</span>
+      <span class="dot">·</span>
+      <span data-views="${s.views}" data-yt-id="${esc(s.id)}" data-views-unit="watch.views">${compactPt(s.views)} visualizações</span>
+      <a class="sug__link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-i18n="sug.listen">Ouvir no YouTube</a>
     </p>
   </div>
 </article>`;
 }
 
 function watchPage(s) {
-  return head(s.title + ' — Maphra Reactions', 'Todas as reações do YouTube para ' + s.title + ', em ordem de visualizações.') + `
+  return head(s.title + ' — maphrasquad-br', 'Todas as reações do YouTube para ' + s.title + ', em ordem de visualizações.') + `
 ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
 <main>
   <section class="watch">
     <p class="fade-up" style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--silver-dim);margin:0 0 14px">
       <a href="index.html" data-i18n="watch.breadcrumb">Galeria</a> <span style="opacity:.5">/</span> ${esc(s.artist)} — ${esc(s.song)}
     </p>
-    <div class="player fade-up" style="--d:.06s">
-      <iframe src="${esc(s.embed)}" title="${esc(s.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
-    </div>
-    <h1 class="watch__title fade-up" style="--d:.1s">${esc(s.title)}</h1>
-    <div class="watch__row fade-up" style="--d:.14s">
-      <div class="chan">
-        ${s.avatar ? '<img class="chan__avatar" src="' + esc(s.avatar) + '" alt="" />' : '<span class="chan__avatar" style="display:grid;place-items:center;font-family:var(--font-display);color:var(--violet-soft)">M</span>'}
-        <div>
-          <div class="chan__name">${esc(s.channel)}</div>
-          <div class="chan__meta">${esc(s.artist)}</div>
+    <div class="watch__stage fade-up" style="--d:.06s">
+      <aside class="watch__aside">
+        <div class="watch__emblem" aria-hidden="true">
+          <svg viewBox="0 0 100 100">
+            <circle class="emblem__disc" cx="50" cy="50" r="47"></circle>
+            <circle class="emblem__ring" cx="50" cy="50" r="39"></circle>
+            <text class="emblem__m" x="50" y="73">M</text>
+          </svg>
+        </div>
+        <div class="candle" aria-hidden="true">
+          <span class="candle__glow"></span>
+          <span class="candle__stick"></span>
+          <span class="candle__flame"></span>
+        </div>
+        <div class="chan">
+          ${s.avatar ? '<img class="chan__avatar" src="' + esc(s.avatar) + '" alt="" />' : '<span class="chan__avatar" style="display:grid;place-items:center;font-family:var(--font-display);color:var(--violet-soft)">M</span>'}
+          <div>
+            <div class="chan__name">${esc(s.channel)}</div>
+            <div class="chan__meta">${esc(s.artist)}</div>
+          </div>
+        </div>
+
+        <button class="fav" id="fav-btn" type="button" data-video="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
+          <span class="fav__star" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.9 7.4.5-5.7 4.8 1.9 7.3L12 17.6 5.8 21.5l1.9-7.3L2 9.4l7.4-.5z"/></svg>
+          </span>
+          <span class="fav__text">
+            <span class="fav__label" data-i18n="fav.label">Minha favorita</span>
+            <span class="fav__state" id="fav-state">0 cliques</span>
+          </span>
+          <span class="fav__count" id="fav-count">0</span>
+        </button>
+
+        <section class="community" data-community data-scope="song" data-target="${esc(s.key)}"></section>
+
+        <div class="watch__stats">
+          <span class="pill" data-views="${s.views}" data-yt-id="${esc(s.id)}" data-views-mode="exact" data-views-unit="watch.views">${exactPt(s.views)} visualizações</span>
+          <span class="pill" data-ago="${esc(s.publish || '')}">${esc(agoPt(s.publish))}</span>
+          <span class="pill"><span data-i18n="watch.duration">Duração</span>: ${esc(dur(s.lengthSeconds))}</span>
+          <a class="pill pill--accent" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-i18n="watch.openYt">Abrir no YouTube</a>
+        </div>
+      </aside>
+
+      <div class="watch__player">
+        <div class="player">
+          <iframe src="${esc(s.embed)}" title="${esc(s.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
         </div>
       </div>
-
-      <button class="fav" id="fav-btn" type="button" data-video="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
-        <span class="fav__star" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.9 7.4.5-5.7 4.8 1.9 7.3L12 17.6 5.8 21.5l1.9-7.3L2 9.4l7.4-.5z"/></svg>
-        </span>
-        <span class="fav__text">
-          <span class="fav__label" data-i18n="fav.label">Minha favorita</span>
-          <span class="fav__state" id="fav-state">0 cliques</span>
-        </span>
-        <span class="fav__count" id="fav-count">0</span>
-      </button>
-
-      <div class="watch__stats">
-        <span class="pill" data-views="${s.views}" data-views-mode="exact" data-views-unit="watch.views">${exactPt(s.views)} visualizações</span>
-        <span class="pill" data-ago="${esc(s.publish || '')}">${esc(agoPt(s.publish))}</span>
-        <span class="pill"><span data-i18n="watch.duration">Duração</span>: ${esc(dur(s.lengthSeconds))}</span>
-        <a class="pill pill--accent" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-i18n="watch.openYt">Abrir no YouTube</a>
-      </div>
     </div>
+    <h1 class="watch__title fade-up" style="--d:.1s">${esc(s.title)}</h1>
     <p class="blurb fade-up" style="--d:.18s" data-i18n="watch.blurb" data-i18n-html="1" data-i18n-vars='{"song":"${esc(s.song)}","artist":"${esc(s.artist)}"}'>Cover vocal.</p>
   </section>
 
@@ -272,8 +395,147 @@ ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
   </section>
 </main>
 ${footer()}
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/live-views.js?v=${V.live}"></script>
+<script src="assets/track.js?v=${V.track}"></script>
 <script src="assets/favorites.js?v=${V.favorites}"></script>
+<script src="assets/community.js?v=${V.community}"></script>
+</body>
+</html>`;
+}
+
+/* ---------- pagina: minha visao ---------- */
+function visionPage() {
+  return head('Minha visão — maphrasquad-br', 'Um texto pessoal sobre a voz da MAPHRA, sobre o meu top 3 de bandas e sobre as indicações de vocalistas que cantam com essa mesma emoção.') + `
+${header('vision', null, null, { search: false })}
+<main class="vision">
+  <section class="vision__hero">
+    <p class="vision__eyebrow fade-up" data-i18n="vision.eyebrow">Manifesto</p>
+    <h1 class="vision__title fade-up" style="--d:.06s" data-i18n="vision.title">Minha visão</h1>
+    <div class="hero__rule fade-up" style="--d:.12s">${FLOURISH}</div>
+    <p class="vision__lead fade-up" style="--d:.18s" data-i18n="vision.lead">Linkin Park sempre foi meu top 3 de bandas — junto de System of a Down e Korn. Mas hoje eu vejo a luz de alguém capaz de fazer algo parecido com o que o Linkin Park fez.</p>
+  </section>
+
+  <article class="vision__body">
+    <p class="fade-up" style="--d:.06s" data-i18n="vision.p1">Só que ela não precisa de dois vocalistas para fazer isso. Apenas ela.</p>
+    <p class="fade-up" style="--d:.1s" data-i18n="vision.p2">Ela já é a vocalista número 1 para mim, acima desse top 3 inteiro.</p>
+
+    <blockquote class="vision__quote fade-up" style="--d:.14s" data-i18n-html="1" data-i18n="vision.quote">Ela já é a <em>vocalista número 1</em> para mim — acima do meu top 3.</blockquote>
+
+    <p class="fade-up" style="--d:.18s" data-i18n="vision.p3">E nunca, em todo esse tempo, eu tinha visto alguém cantar demonstrando tanta emoção.</p>
+
+    <section class="vision__top3 fade-up" style="--d:.22s">
+      <h2 class="vision__top3-title" data-i18n="vision.top3.title">Meu top 3 de bandas</h2>
+      <ul class="vision__bands">
+        <li class="vision__band">
+          <span class="vision__band-rank">01</span>
+          <b>Linkin Park</b>
+          <span data-i18n="vision.top3.lp">Duas vozes que moldaram o meu ouvido.</span>
+        </li>
+        <li class="vision__band">
+          <span class="vision__band-rank">02</span>
+          <b>System of a Down</b>
+          <span data-i18n="vision.top3.soad">Caos calculado, groove e screaming.</span>
+        </li>
+        <li class="vision__band">
+          <span class="vision__band-rank">03</span>
+          <b>Korn</b>
+          <span data-i18n="vision.top3.korn">Jonathan Davis — a voz que me fez procurar mais.</span>
+        </li>
+      </ul>
+    </section>
+
+    <p class="fade-up" style="--d:.26s" data-i18n="vision.p4">Se você conhece outras vozes assim, eu gostaria muito de indicação.</p>
+
+    <aside class="vision__ask fade-up" style="--d:.3s">
+      <h2 data-i18n="vision.ask.title">Me indique vocalistas assim</h2>
+      <p data-i18n="vision.ask.body">Para mim, quem faz isso muito bem é o Jonathan Davis, do Korn. Mas o lugar dela no meu top 3 já está garantido — e ainda assim eu quero ouvir mais vozes assim. Se você tiver indicação, me manda.</p>
+    </aside>
+  </article>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/live-views.js?v=${V.live}"></script>
+<script src="assets/track.js?v=${V.track}"></script>
+<script src="assets/embers.js?v=${V.embers}"></script>
+</body>
+</html>`;
+}
+
+/* ---------- pagina: analise vocal ---------- */
+function analysisPage() {
+  const list = [...analysis].sort((a, b) => (b.views || 0) - (a.views || 0));
+  const totalViews = list.reduce((s, v) => s + (v.views || 0), 0);
+  return head('Análise vocal — maphrasquad-br', 'Análises vocais dos covers da MAPHRA: o professor de canto Bruno Padovani ouve e analisa a voz em cada performance.') + `
+${header('analysis', 'rx-grid', 'nav.searchPhRx')}
+<main class="analysis">
+  <section class="analysis__hero">
+    <p class="analysis__eyebrow fade-up" data-i18n="analysis.eyebrow">Análise vocal</p>
+    <h1 class="analysis__title fade-up" style="--d:.06s" data-i18n="analysis.title">Análise vocal</h1>
+    <div class="hero__rule fade-up" style="--d:.12s">${FLOURISH}</div>
+    <p class="analysis__lead fade-up" style="--d:.18s" data-i18n="analysis.lead">O professor de canto Bruno Padovani analisa a voz da MAPHRA cover a cover — mede, escuta e comenta cada performance.</p>
+    <div class="analysis__stats fade-up" style="--d:.22s">
+      <div class="stat"><b data-count-to="${list.length}">${list.length}</b><span data-i18n="analysis.stat.videos">Vídeos</span></div>
+      <div class="stat"><b data-live-sum="${list.map(v => v.id).join(',')}">${exactPt(totalViews)}</b><span data-i18n="analysis.stat.views">Visualizações</span></div>
+      <div class="stat"><b data-yt-id="${list[0] ? list[0].id : ''}" data-views="${list[0] ? list[0].views : 0}" data-views-mode="exact">${exactPt(list[0] ? list[0].views : 0)}</b><span data-i18n="analysis.stat.top">Mais visto</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="analises">
+    <div class="section__head reveal">
+      <h2 class="section__title"><span class="st-main" data-i18n="analysis.listTitle">Análises</span><span class="st-sub" data-i18n="analysis.listSub">Vídeos de análise vocal · do mais visto para o menos visto</span></h2>
+      <div class="section__aside"><span class="pill pill--accent" data-i18n="analysis.sort">Mais vistos primeiro</span></div>
+    </div>
+    <div class="rx-grid" id="rx-grid">
+      ${list.map(analysisItem).join('\n      ')}
+    </div>
+    <p class="empty" id="rx-empty" style="display:none" data-empty-for="rx-grid" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
+  </section>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/live-views.js?v=${V.live}"></script>
+<script src="assets/track.js?v=${V.track}"></script>
+<script src="assets/embers.js?v=${V.embers}"></script>
+</body>
+</html>`;
+}
+
+/* ---------- pagina: musicas para cover ---------- */
+function suggestionsPage() {
+  const artists = new Set(suggestions.map((s) => s.artist)).size;
+  const genres = new Set(suggestions.flatMap((s) => s.tags || [])).size;
+  return head('Músicas para cover — maphrasquad-br', 'Uma curadoria de músicas que combinam com a voz da MAPHRA: metalcore, alt rock e nu-metal com vocal clean e raspy no lugar certo.') + `
+${header('suggest', 'sug-grid', 'nav.searchPhSug')}
+<main class="sug-page">
+  <section class="sug-hero">
+    <p class="sug-hero__eyebrow fade-up" data-i18n="sug.eyebrow">Sugestões</p>
+    <h1 class="sug-hero__title fade-up" style="--d:.06s" data-i18n="sug.title">Melhores músicas para ela fazer cover</h1>
+    <div class="hero__rule fade-up" style="--d:.12s">${FLOURISH}</div>
+    <p class="sug-hero__lead fade-up" style="--d:.18s" data-i18n="sug.lead">Uma curadoria de músicas que combinam com a voz da MAPHRA — do metalcore ao alt rock, com o vocal clean e o raspy no lugar certo, e faixas que ainda não foram cobertas.</p>
+    <div class="sug-hero__stats fade-up" style="--d:.22s">
+      <div class="stat"><b data-count-to="${suggestions.length}">${suggestions.length}</b><span data-i18n="sug.stat.songs">Músicas</span></div>
+      <div class="stat"><b data-count-to="${artists}">${artists}</b><span data-i18n="sug.stat.artists">Artistas</span></div>
+      <div class="stat"><b data-count-to="${genres}">${genres}</b><span data-i18n="sug.stat.genres">Tags</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="sugestoes">
+    <div class="section__head reveal">
+      <h2 class="section__title"><span class="st-main" data-i18n="sug.listTitle">Curadoria</span><span class="st-sub" data-i18n="sug.listSub">Músicas sugeridas para a MAPHRA cantar</span></h2>
+      <div class="section__aside"><span class="pill pill--accent" data-i18n="sug.pill">Por onde começar</span></div>
+    </div>
+    <div class="sug-grid" id="sug-grid">
+      ${suggestions.map(suggestionCard).join('\n      ')}
+    </div>
+    <p class="empty" id="sug-empty" style="display:none" data-empty-for="sug-grid" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
+  </section>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/live-views.js?v=${V.live}"></script>
+<script src="assets/track.js?v=${V.track}"></script>
+<script src="assets/embers.js?v=${V.embers}"></script>
 </body>
 </html>`;
 }
@@ -285,18 +547,37 @@ mkdirSync(join(OUT, 'assets', 'covers'), { recursive: true });
 mkdirSync(join(OUT, 'assets', 'vendor'), { recursive: true });
 
 writeFileSync(join(OUT, 'index.html'), indexHtml);
+writeFileSync(join(OUT, 'visao.html'), visionPage());
+writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
+writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
 copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'styles.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'favorites.js'), join(OUT, 'assets', 'favorites.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'community.js'), join(OUT, 'assets', 'community.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'live-views.js'), join(OUT, 'assets', 'live-views.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'track.js'), join(OUT, 'assets', 'track.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'conta.js'), join(OUT, 'assets', 'conta.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'conta.css'), join(OUT, 'assets', 'conta.css'));
+
+// pagina de conta (login do visitante) — template com hash de cache
+const contaTemplate = readFileSync(join(ROOT, 'src', 'assets', 'conta.html'), 'utf8');
+writeFileSync(join(OUT, 'conta.html'), contaTemplate
+  .replace('assets/conta.css', 'assets/conta.css?v=' + V.contaCss)
+  .replace('assets/conta.js', 'assets/conta.js?v=' + V.contaJs));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-mobile.png'), join(OUT, 'assets', 'logo-mobile.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));
+mkdirSync(join(OUT, 'assets', 'fonts'), { recursive: true });
+for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
+  copyFileSync(join(ROOT, 'src', 'assets', 'fonts', f), join(OUT, 'assets', 'fonts', f));
+}
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'covers'))) {
   copyFileSync(join(ROOT, 'src', 'assets', 'covers', f), join(OUT, 'assets', 'covers', f));
 }
 
 console.log('built ->', OUT);
-console.log('pages:', data.songs.length + 1, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length);
+console.log('pages:', data.songs.length + 4, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length, '| analyses:', analysis.length, '| suggestions:', suggestions.length);

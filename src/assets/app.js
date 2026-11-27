@@ -1,16 +1,29 @@
-/* MAPHRA REACTIONS — app.js (i18n, reveal-on-scroll, count-up, inline embeds, filter) */
+/* maphrasquad-br — app.js (i18n, reveal-on-scroll, count-up, inline embeds, filter) */
 (function () {
   'use strict';
 
   var I18N = {
     pt: {
       'lang.name': 'Português',
+      'brand.tagline': 'Fã-clube brasileiro',
       'nav.gallery': 'Galeria',
       'nav.reactions': 'Reações',
+      'nav.vision': 'Minha visão',
+      'nav.visionShort': 'Visão',
+      'nav.analysis': 'Análise',
+      'nav.analysisVoice': 'Análise vocal',
+      'nav.suggest': 'Sugestões',
+      'nav.suggestVoice': 'Músicas para cover',
+      'nav.searchPhSug': 'Buscar músicas...',
       'nav.searchPh': 'Buscar covers...',
       'nav.searchPhRx': 'Buscar reações...',
       'nav.langAria': 'Alternar idioma',
-      'hero.title': 'Maphra <em>Reactions</em>',
+      'nav.account': 'Conta',
+      'theme.label': 'Tema',
+      'theme.gothic': 'Gótico',
+      'theme.cyber': 'Cyberpunk',
+      'theme.aria': 'Alternar tema',
+      'hero.title': 'maphra<em>squad</em>-br',
       'hero.sub': 'As reações mais acessadas do YouTube — {n} vídeos dos covers vocais da MAPHRA.',
       'hero.stat.covers': 'Covers',
       'hero.stat.views': 'Visualizações',
@@ -22,7 +35,7 @@
       'watch.views': 'visualizações',
       'watch.published': 'Publicado em',
       'watch.duration': 'Duração',
-      'watch.blurb': 'Cover vocal de <b>{song}</b> ({artist}), publicado no canal MAPHRA. Abaixo estão <b>todas as reações da internet</b> encontradas no YouTube para este cover — do mais visto para o menos visto. Cada item é embutido e toca direto na página.',
+      'watch.blurb': 'Cover vocal de <b>{song}</b> ({artist}), publicado no canal MAPHRA. Abaixo estão <b>as reações mais acessadas do YouTube</b> para este cover — do mais visto para o menos visto. Cada item é embutido e toca direto na página.',
       'watch.openYt': 'Abrir no YouTube',
       'count.label': 'Reações',
       'count.sub': 'Encontradas no YouTube · do mais visto para o menos visto',
@@ -33,11 +46,48 @@
       'carousel.prev': 'Anterior',
       'carousel.next': 'Próximo',
       'carousel.hint': 'Role o mouse ou deslize para o lado',
+      'vision.eyebrow': 'Manifesto',
+      'vision.title': 'Minha visão',
+      'vision.lead': 'Linkin Park sempre foi meu top 3 de bandas — junto de System of a Down e Korn. Mas hoje eu vejo a luz de alguém capaz de fazer algo parecido com o que o Linkin Park fez.',
+      'vision.p1': 'Só que ela não precisa de dois vocalistas para fazer isso. Apenas ela.',
+      'vision.p2': 'Ela já é a vocalista número 1 para mim, acima desse top 3 inteiro.',
+      'vision.quote': 'Ela já é a <em>vocalista número 1</em> para mim — acima do meu top 3.',
+      'vision.p3': 'E nunca, em todo esse tempo, eu tinha visto alguém cantar demonstrando tanta emoção.',
+      'vision.top3.title': 'Meu top 3 de bandas',
+      'vision.top3.lp': 'Duas vozes que moldaram o meu ouvido.',
+      'vision.top3.soad': 'Caos calculado, groove e screaming.',
+      'vision.top3.korn': 'Jonathan Davis — a voz que me fez procurar mais.',
+      'vision.p4': 'Se você conhece outras vozes assim, eu gostaria muito de indicação.',
+      'vision.ask.title': 'Me indique vocalistas assim',
+      'vision.ask.body': 'Para mim, quem faz isso muito bem é o Jonathan Davis, do Korn. Mas o lugar dela no meu top 3 já está garantido — e ainda assim eu quero ouvir mais vozes assim. Se você tiver indicação, me manda.',
+      'sug.eyebrow': 'Sugestões',
+      'sug.title': 'Melhores músicas para ela fazer cover',
+      'sug.lead': 'Uma curadoria de músicas que combinam com a voz da MAPHRA — do metalcore ao alt rock, com o vocal clean e o raspy no lugar certo, e faixas que ainda não foram cobertas.',
+      'sug.stat.songs': 'Músicas',
+      'sug.stat.artists': 'Artistas',
+      'sug.stat.genres': 'Tags',
+      'sug.listTitle': 'Curadoria',
+      'sug.listSub': 'Músicas sugeridas para a MAPHRA cantar',
+      'sug.pill': 'Por onde começar',
+      'sug.whyLabel': 'Por que combina:',
+      'sug.listen': 'Ouvir no YouTube',
+      'sug.playAria': 'Tocar esta música',
+      'analysis.eyebrow': 'Análise vocal',
+      'analysis.title': 'Análise vocal',
+      'analysis.lead': 'O professor de canto Bruno Padovani analisa a voz da MAPHRA cover a cover — mede, escuta e comenta cada performance.',
+      'analysis.stat.videos': 'Vídeos',
+      'analysis.stat.views': 'Visualizações',
+      'analysis.stat.top': 'Mais visto',
+      'analysis.listTitle': 'Análises',
+      'analysis.listSub': 'Vídeos de análise vocal · do mais visto para o menos visto',
+      'analysis.sort': 'Mais vistos primeiro',
+      'analysis.item': 'Análise',
+      'analysis.playAria': 'Tocar esta análise',
       'fav.label': 'Minha favorita',
       'fav.aria': 'Definir esta reação como a minha favorita',
       'footer.disclaimer': 'Site de fã não oficial. Todos os vídeos pertencem aos seus respectivos canais no YouTube.',
       'footer.collected': 'Dados coletados do YouTube em {date}',
-      'footer.made': 'MAPHRA REACTIONS',
+      'footer.made': 'MAPHRA SQUAD BR',
       'time.now': 'agora',
       'time.min': 'há {n} min',
       'time.hour': 'há {n} h',
@@ -50,12 +100,25 @@
     },
     en: {
       'lang.name': 'English',
+      'brand.tagline': 'Brazilian fan club',
       'nav.gallery': 'Gallery',
       'nav.reactions': 'Reactions',
+      'nav.vision': 'My vision',
+      'nav.visionShort': 'Vision',
+      'nav.analysis': 'Analysis',
+      'nav.analysisVoice': 'Vocal analysis',
+      'nav.suggest': 'Suggestions',
+      'nav.suggestVoice': 'Songs to cover',
+      'nav.searchPhSug': 'Search songs...',
       'nav.searchPh': 'Search covers...',
       'nav.searchPhRx': 'Search reactions...',
       'nav.langAria': 'Switch language',
-      'hero.title': 'Maphra <em>Reactions</em>',
+      'nav.account': 'Account',
+      'theme.label': 'Theme',
+      'theme.gothic': 'Gothic',
+      'theme.cyber': 'Cyberpunk',
+      'theme.aria': 'Switch theme',
+      'hero.title': 'maphra<em>squad</em>-br',
       'hero.sub': 'The most accessed reactions on YouTube — {n} videos from MAPHRA’s vocal covers.',
       'hero.stat.covers': 'Covers',
       'hero.stat.views': 'Views',
@@ -67,7 +130,7 @@
       'watch.views': 'views',
       'watch.published': 'Published',
       'watch.duration': 'Duration',
-      'watch.blurb': 'Vocal cover of <b>{song}</b> ({artist}), published on the MAPHRA channel. Below are <b>every reaction on the internet</b> found on YouTube for this cover — most viewed first. Each item is embedded and plays right on the page.',
+      'watch.blurb': 'Vocal cover of <b>{song}</b> ({artist}), published on the MAPHRA channel. Below are <b>the most accessed reactions on YouTube</b> for this cover — most viewed first. Each item is embedded and plays right on the page.',
       'watch.openYt': 'Open on YouTube',
       'count.label': 'Reactions',
       'count.sub': 'Found on YouTube · most viewed first',
@@ -78,11 +141,48 @@
       'carousel.prev': 'Previous',
       'carousel.next': 'Next',
       'carousel.hint': 'Scroll the wheel or swipe sideways',
+      'vision.eyebrow': 'Manifesto',
+      'vision.title': 'My vision',
+      'vision.lead': 'Linkin Park has always been my top 3 bands — together with System of a Down and Korn. But today I see the light of someone who can do something similar to what Linkin Park did.',
+      'vision.p1': 'Except she does not need two vocalists to do that. Just her.',
+      'vision.p2': 'She is already my number 1 vocalist, above that entire top 3.',
+      'vision.quote': 'She is already my <em>number 1 vocalist</em> for me — above my top 3.',
+      'vision.p3': 'And I never, in all that time, had seen anyone sing showing so much emotion.',
+      'vision.top3.title': 'My top 3 bands',
+      'vision.top3.lp': 'Two voices that shaped my ear.',
+      'vision.top3.soad': 'Calculated chaos, groove and screaming.',
+      'vision.top3.korn': 'Jonathan Davis — the voice that made me look for more.',
+      'vision.p4': 'If you know other voices like that, I would really love a recommendation.',
+      'vision.ask.title': 'Recommend vocalists like her to me',
+      'vision.ask.body': 'For me, the one who does that really well is Jonathan Davis, from Korn. But her place in my top 3 is already guaranteed — and I still want to hear more voices like hers. If you have a recommendation, send it my way.',
+      'sug.eyebrow': 'Suggestions',
+      'sug.title': 'Best songs for her to cover',
+      'sug.lead': 'A curation of songs that match MAPHRA’s voice — from metalcore to alt rock, with the clean vocal and the rasp in the right place, and tracks that have not been covered yet.',
+      'sug.stat.songs': 'Songs',
+      'sug.stat.artists': 'Artists',
+      'sug.stat.genres': 'Tags',
+      'sug.listTitle': 'Curation',
+      'sug.listSub': 'Songs suggested for MAPHRA to cover',
+      'sug.pill': 'Where to start',
+      'sug.whyLabel': 'Why it fits:',
+      'sug.listen': 'Listen on YouTube',
+      'sug.playAria': 'Play this song',
+      'analysis.eyebrow': 'Vocal analysis',
+      'analysis.title': 'Vocal analysis',
+      'analysis.lead': 'Voice teacher Bruno Padovani analyses MAPHRA cover by cover — measuring, listening and commenting on every performance.',
+      'analysis.stat.videos': 'Videos',
+      'analysis.stat.views': 'Views',
+      'analysis.stat.top': 'Most viewed',
+      'analysis.listTitle': 'Analyses',
+      'analysis.listSub': 'Vocal analysis videos · most viewed first',
+      'analysis.sort': 'Most viewed first',
+      'analysis.item': 'Analysis',
+      'analysis.playAria': 'Play this analysis',
       'fav.label': 'My favorite',
       'fav.aria': 'Set this reaction as my favorite',
       'footer.disclaimer': 'Unofficial fan site. All videos belong to their respective YouTube channels.',
       'footer.collected': 'Data collected from YouTube on {date}',
-      'footer.made': 'MAPHRA REACTIONS',
+      'footer.made': 'MAPHRA SQUAD BR',
       'time.now': 'just now',
       'time.min': '{n} min ago',
       'time.hour': '{n} h ago',
@@ -235,6 +335,13 @@
     document.querySelectorAll('.lang-toggle button').forEach(function (b) {
       b.classList.toggle('is-active', b.getAttribute('data-lang') === lang);
     });
+
+    // link de conta: mostra o nome quando ha sessao
+    var acc = document.querySelector('.account-link');
+    if (acc) {
+      var u = window.MaphraAuth && window.MaphraAuth.user;
+      acc.textContent = u ? (u.name || u.email.split('@')[0]) : t('nav.account');
+    }
   }
 
   function setLang(lang) {
@@ -242,6 +349,54 @@
     try { localStorage.setItem('maphara-lang', lang); } catch (e) {}
     applyI18n();
     document.dispatchEvent(new CustomEvent('langchange', { detail: { lang: lang } }));
+  }
+
+  /* ---------- sessao (login do visitante) ---------- */
+  function initAuth() {
+    fetch('api/auth/me')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        window.MaphraAuth = { user: data.user || null, prefs: data.prefs || {} };
+        applyI18n();
+      })
+      .catch(function () { /* sem API (hospedagem estatica): segue com o localStorage */ });
+  }
+
+  /* ---------- tema (gótico | cyberpunk gótico) ---------- */
+  var THEMES = ['gothic', 'cyber'];
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') || 'gothic';
+  }
+  function setTheme(theme, opts) {
+    var persist = !(opts && opts.persist === false);
+    if (THEMES.indexOf(theme) === -1) theme = 'gothic';
+    document.documentElement.setAttribute('data-theme', theme);
+    if (persist) { try { localStorage.setItem('maphra-theme', theme); } catch (e) {} }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'cyber' ? '#0a0518' : '#0a0616');
+    document.querySelectorAll('.theme-toggle button').forEach(function (b) {
+      var on = b.getAttribute('data-theme-btn') === theme;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('title', on ? t('theme.aria') : '');
+    });
+    document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: theme } }));
+  }
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem('maphra-theme'); } catch (e) {}
+    setTheme(saved === 'cyber' ? 'cyber' : 'gothic');
+    document.querySelectorAll('.theme-toggle button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var want = b.getAttribute('data-theme-btn');
+        // no celular o controle mostra so o tema atual: o clique alterna
+        if (window.matchMedia && window.matchMedia('(max-width: 560px)').matches) {
+          want = currentTheme() === 'cyber' ? 'gothic' : 'cyber';
+        }
+        setTheme(want);
+      });
+    });
   }
 
   /* ---------- reveal on scroll ---------- */
@@ -299,7 +454,7 @@
 
   /* ---------- inline embeds ---------- */
   function initEmbeds() {
-    document.querySelectorAll('.rx__media').forEach(function (btn) {
+    document.querySelectorAll('.rx__media, .sug__media').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var src = btn.getAttribute('data-embed');
         if (!src) return;
@@ -345,6 +500,8 @@
     if (saved === 'pt' || saved === 'en') document.documentElement.setAttribute('lang', saved);
 
     applyI18n();
+    initTheme();
+    initAuth();
     initReveal();
     initCounters();
     initEmbeds();
@@ -363,6 +520,8 @@
       });
     });
   }
+
+  window.MaphraUI = { applyI18n: applyI18n, setTheme: setTheme, setLang: setLang };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

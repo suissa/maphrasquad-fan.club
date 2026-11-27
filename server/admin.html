@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="gothic">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Painel admin — maphrasquad-br</title>
+<style>
+  :root{
+    --ink:#05040a; --panel:#0d0b13; --panel-2:#141019; --line:#2c2530;
+    --amethyst:#7a4bc0; --amethyst-bright:#b18cff; --violet-soft:#ddc7ff;
+    --silver:#cfccd6; --silver-dim:#8a8698; --bone:#efeaf6; --teal:#46d3cb;
+    --font-head:"Cinzel",Georgia,serif; --font-body:"Inter",system-ui,sans-serif;
+    --font-serif:"EB Garamond",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--silver);font-family:var(--font-body);padding:28px 18px 60px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-family:var(--font-head);color:var(--bone);font-weight:600;font-size:26px;margin:0 0 4px}
+  h2{font-family:var(--font-head);color:var(--violet-soft);font-size:17px;margin:26px 0 12px;letter-spacing:.04em}
+  .sub{color:var(--silver-dim);font-size:13px;margin:0 0 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,select,textarea{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:9px;color:var(--bone);
+    font-family:var(--font-body);font-size:14px;padding:9px 11px;
+  }
+  input:focus,select:focus{outline:none;border-color:var(--amethyst)}
+  button{
+    cursor:pointer;border:1px solid var(--amethyst);border-radius:999px;padding:9px 18px;
+    background:linear-gradient(180deg,rgba(177,140,255,.22),rgba(122,75,192,.18));
+    color:var(--bone);font-family:var(--font-body);font-size:13.5px;letter-spacing:.04em;
+  }
+  button:hover{border-color:var(--amethyst-bright)}
+  button.ghost{background:none;border-color:var(--line);color:var(--silver-dim)}
+  button.danger{border-color:#a04a5a;color:#ffb3bf;background:none}
+  .erro{color:#ff9f9f;font-size:13px;min-height:18px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+  .stat b{display:block;font-family:var(--font-serif);font-size:26px;color:var(--amethyst-bright);line-height:1.1}
+  .stat span{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--silver-dim)}
+  .cmt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel-2)}
+  .cmt.deleted{opacity:.5}
+  .cmt__head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:12.5px;color:var(--silver-dim)}
+  .cmt__author{color:var(--amethyst-bright);font-weight:600;font-size:13.5px}
+  .cmt__scope{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--teal)}
+  .cmt__body{font-family:var(--font-serif);font-size:15.5px;color:var(--silver);margin:6px 0 10px;white-space:pre-wrap;word-break:break-word}
+  .hidden{display:none}
+  a{color:var(--amethyst-bright)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Painel admin</h1>
+  <p class="sub">maphrasquad-br — comentarios, coracoes e movimento do site</p>
+
+  <div class="card" id="login">
+    <div class="row">
+      <input id="email" type="email" placeholder="e-mail do admin" autocomplete="username" />
+      <input id="senha" type="password" placeholder="senha" autocomplete="current-password" />
+      <button id="btn-login">Entrar</button>
+    </div>
+    <p class="erro" id="login-erro"></p>
+    <p class="sub" style="margin:8px 0 0">Crie o admin com: <code>npm run admin -- create-admin --email X --senha Y --nome Z</code></p>
+  </div>
+
+  <div id="painel" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <span class="sub" id="quem" style="margin:0"></span>
+        <button class="ghost" id="btn-sair">Sair</button>
+      </div>
+    </div>
+
+    <h2>Comunidade</h2>
+    <div class="stats" id="stats-comunidade"></div>
+
+    <h2>Movimento do site</h2>
+    <div class="stats" id="stats-site"></div>
+
+    <h2>Comentarios</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <select id="f-scope">
+          <option value="">todos os alvos</option>
+          <option value="song">musicas</option>
+          <option value="reaction">reacoes</option>
+        </select>
+        <input id="f-target" placeholder="filtrar por alvo (id da reacao ou chave da musica)" style="flex:1;min-width:220px" />
+        <button id="btn-filtrar">Filtrar</button>
+        <button class="ghost" id="btn-recarregar">Recarregar</button>
+      </div>
+      <p class="erro" id="cmt-erro"></p>
+      <div id="cmts"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var el = function (id) { return document.getElementById(id); };
+  function api(path, opts) {
+    var o = opts || {};
+    var init = { method: o.method || 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' };
+    if (o.body) init.body = JSON.stringify(o.body);
+    return fetch(path, init).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = {};
+        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = {}; }
+        if (!res.ok) {
+          var err = new Error(data.error || ('HTTP ' + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+  function when(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR');
+  }
+  function card(label, value) {
+    var b = document.createElement('div');
+    b.className = 'stat';
+    var strong = document.createElement('b');
+    strong.textContent = String(value);
+    var span = document.createElement('span');
+    span.textContent = label;
+    b.appendChild(strong); b.appendChild(span);
+    return b;
+  }
+  function loadStats() {
+    api('api/admin/community').then(function (c) {
+      var box = el('stats-comunidade'); box.innerHTML = '';
+      box.appendChild(card('comentarios', c.comments));
+      box.appendChild(card('apagados', c.deleted));
+      box.appendChild(card('coracoes', c.hearts));
+      box.appendChild(card('alvos com coracao', c.targets));
+      box.appendChild(card('comentarios 24h', c.last24h));
+    }).catch(function (e) { el('cmt-erro').textContent = e.message; });
+    api('api/admin/stats').then(function (s) {
+      var box = el('stats-site'); box.innerHTML = '';
+      box.appendChild(card('eventos', s.total));
+      box.appendChild(card('visitantes', s.visitors));
+      box.appendChild(card('contas', s.users));
+      box.appendChild(card('sessoes', s.sessions));
+      box.appendChild(card('eventos 24h', s.last24h));
+      box.appendChild(card('eventos 7d', s.last7d));
+    }).catch(function (e) { el('cmt-erro').textContent = e.message; });
+  }
+  function loadComments() {
+    var scope = el('f-scope').value;
+    var target = el('f-target').value.trim();
+    var q = 'api/admin/comments?limit=100';
+    if (scope) q += '&scope=' + encodeURIComponent(scope);
+    if (target) q += '&target=' + encodeURIComponent(target);
+    el('cmt-erro').textContent = '';
+    api(q).then(function (d) {
+      var box = el('cmts'); box.innerHTML = '';
+      var list = d.comments || [];
+      if (!list.length) {
+        var p = document.createElement('p');
+        p.className = 'sub';
+        p.textContent = 'Nenhum comentario encontrado.';
+        box.appendChild(p);
+        return;
+      }
+      list.forEach(function (c) {
+        var art = document.createElement('article');
+        art.className = 'cmt' + (c.deleted_at ? ' deleted' : '');
+        var head = document.createElement('div');
+        head.className = 'cmt__head';
+        var au = document.createElement('span'); au.className = 'cmt__author'; au.textContent = c.author;
+        var sc = document.createElement('span'); sc.className = 'cmt__scope'; sc.textContent = c.scope + ' · ' + c.target_id;
+        var dt = document.createElement('span'); dt.textContent = when(c.created_at);
+        head.appendChild(au); head.appendChild(sc); head.appendChild(dt);
+        art.appendChild(head);
+        var bd = document.createElement('p'); bd.className = 'cmt__body'; bd.textContent = c.body;
+        art.appendChild(bd);
+        var row = document.createElement('div'); row.className = 'row';
+        var b = document.createElement('button');
+        b.className = c.deleted_at ? 'ghost' : 'danger';
+        b.textContent = c.deleted_at ? 'Restaurar' : 'Excluir';
+        b.onclick = function () {
+          b.disabled = true;
+          api('api/admin/comments/' + c.id, { method: 'POST', body: { action: c.deleted_at ? 'restore' : 'delete' } })
+            .then(function () { loadComments(); loadStats(); })
+            .catch(function (e) { el('cmt-erro').textContent = e.message; b.disabled = false; });
+        };
+        row.appendChild(b);
+        art.appendChild(row);
+        box.appendChild(art);
+      });
+    }).catch(function (e) { el('cmt-erro').textContent = e.message; });
+  }
+  function enter(u) {
+    el('login').classList.add('hidden');
+    el('painel').classList.remove('hidden');
+    el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
+    loadStats(); loadComments();
+  }
+  el('btn-login').onclick = function () {
+    el('login-erro').textContent = '';
+    api('api/auth/login', { method: 'POST', body: { email: el('email').value.trim(), password: el('senha').value } })
+      .then(function (d) {
+        if (!d.user) throw new Error('login falhou');
+        if (d.user.role !== 'admin') throw new Error('conta sem acesso admin');
+        enter(d.user);
+      })
+      .catch(function (e) { el('login-erro').textContent = e.message; });
+  };
+  el('btn-sair').onclick = function () {
+    api('api/auth/logout', { method: 'POST' }).catch(function () {}).then(function () { location.reload(); });
+  };
+  el('btn-filtrar').onclick = loadComments;
+  el('btn-recarregar').onclick = function () { loadStats(); loadComments(); };
+  api('api/auth/me').then(function (d) {
+    if (d && d.user) {
+      if (d.user.role !== 'admin') { el('login-erro').textContent = 'conta sem acesso admin'; return; }
+      enter(d.user);
+    }
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

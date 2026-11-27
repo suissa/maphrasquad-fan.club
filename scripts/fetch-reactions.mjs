@@ -5,21 +5,21 @@ const MAPHRA_CHANNEL = 'UCaUbhZHASlYW9TlrKt1rLYg';
 
 const SONGS = [
   { key:'kill-or-be-killed', originalId:'sZALWV6Af_A', artist:'Jutes', song:'Kill or be Killed',
-    title:'Jutes - Kill or be Killed (MAPHRA Vocal Cover)', queries:['MAPHRA Jutes Kill or be Killed reaction','Maphra Kill or be Killed cover reaction','MAPHRA Kill or be Killed react'] },
+    title:'Jutes - Kill or be Killed', queries:['MAPHRA Jutes Kill or be Killed reaction','Maphra Kill or be Killed cover reaction','MAPHRA Kill or be Killed react'] },
   { key:'doomed', originalId:'r6L-GUOAhGo', artist:'Bring Me The Horizon', song:'Doomed',
-    title:'Bring Me The Horizon - Doomed (MAPHRA Vocal Cover)', queries:['MAPHRA Bring Me The Horizon Doomed reaction','MAPHRA Doomed reaction'] },
+    title:'Bring Me The Horizon - Doomed', queries:['MAPHRA Bring Me The Horizon Doomed reaction','MAPHRA Doomed reaction'] },
   { key:'emptiness-machine', originalId:'j9kwNByV-ww', artist:'Linkin Park', song:'The Emptiness Machine',
-    title:'Linkin Park - The Emptiness Machine (MAPHRA Vocal Cover)', queries:['MAPHRA Linkin Park The Emptiness Machine reaction','MAPHRA Emptiness Machine react'] },
+    title:'Linkin Park - The Emptiness Machine', queries:['MAPHRA Linkin Park The Emptiness Machine reaction','MAPHRA Emptiness Machine react'] },
   { key:'unethical', originalId:'uGSxkRifGPc', artist:'Faouzia', song:'Unethical',
-    title:'Faouzia - Unethical (MAPHRA Vocal Cover)', queries:['MAPHRA Faouzia Unethical reaction','MAPHRA Unethical react'] },
+    title:'Faouzia - Unethical', queries:['MAPHRA Faouzia Unethical reaction','MAPHRA Unethical react'] },
   { key:'circle-with-me', originalId:'LUiL0qsNg9w', artist:'Spiritbox', song:'Circle With Me',
-    title:'Spiritbox - Circle With Me (MAPHRA Vocal Cover)', queries:['MAPHRA Spiritbox Circle With Me reaction','MAPHRA Circle With Me react','Maphra Circle With Me vocal cover reaction'] },
+    title:'Spiritbox - Circle With Me', queries:['MAPHRA Spiritbox Circle With Me reaction','MAPHRA Circle With Me react','Maphra Circle With Me vocal cover reaction'] },
   { key:'silence', originalId:'M1IZdScIFew', artist:'The Plot In You', song:'Silence',
-    title:'The Plot In You - Silence (MAPHRA Vocal Cover)', queries:['MAPHRA The Plot In You Silence reaction','MAPHRA Silence reaction'] },
+    title:'The Plot In You - Silence', queries:['MAPHRA The Plot In You Silence reaction','MAPHRA Silence reaction'] },
   { key:'impose', originalId:'34I06lVcDkc', artist:'Bad Omens', song:'Impose',
-    title:'BAD OMENS - Impose (MAPHRA Vocal Cover)', queries:['MAPHRA Bad Omens Impose reaction','MAPHRA Impose reaction Bad Omens','Maphra Impose vocal cover reaction'] },
+    title:'BAD OMENS - Impose', queries:['MAPHRA Bad Omens Impose reaction','MAPHRA Impose reaction Bad Omens','Maphra Impose vocal cover reaction'] },
   { key:'end-of-you', originalId:'MhHvH1h7hzI', artist:'POPPY, Amy Lee, Courtney LaPlante', song:'End of You',
-    title:'POPPY, AMY LEE, COURTNEY LAPLANTE - End of You (MAPHRA Vocal Cover)', queries:['MAPHRA End of You reaction Poppy','MAPHRA Amy Lee Courtney LaPlante End of You reaction'] }
+    title:'POPPY, AMY LEE, COURTNEY LAPLANTE - End of You', queries:['MAPHRA End of You reaction Poppy','MAPHRA Amy Lee Courtney LaPlante End of You reaction'] }
 ];
 
 const EXCLUDE_CHANNELS = new Set(['MAPHRA','Maphra - Topic','Spiritbox Official','Bring Me The Horizon','Linkin Park','Faouzia','The Plot In You','POPPY']);

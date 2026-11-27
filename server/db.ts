@@ -1,0 +1,238 @@
+/**
+ * maphrasquad-br — bancos SQLite (camada de dados da API)
+ *
+ *   data/favorites.db     votos de "Minha favorita"
+ *   data/interactions.db  interacoes do site + usuarios + sessoes
+ */
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Database from 'better-sqlite3';
+import type {
+  AdminUserRow, CountRow, EventRow, FavoriteState, NamedCountRow, Prefs, UserRow
+} from './types.js';
+
+function findRoot(start: string): string {
+  let dir = start;
+  for (let i = 0; i < 6; i += 1) {
+    if (existsSync(join(dir, 'package.json'))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return start;
+}
+
+export const ROOT = findRoot(dirname(fileURLToPath(import.meta.url)));
+export const PUBLIC = join(ROOT, 'dist');
+export const DATA_DIR = join(ROOT, 'data');
+
+mkdirSync(DATA_DIR, { recursive: true });
+
+/* ==================== votos de favorita ==================== */
+export const db = new Database(join(DATA_DIR, 'favorites.db'));
+db.pragma('journal_mode = WAL');
+db.exec(`
+  CREATE TABLE IF NOT EXISTS votes (
+    video_id TEXT PRIMARY KEY,
+    clicks   INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS state (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+  );
+`);
+
+const stmtAll = db.prepare('SELECT video_id, clicks FROM votes');
+const stmtGet = db.prepare('SELECT clicks FROM votes WHERE video_id = ?');
+const stmtUp = db.prepare(`
+  INSERT INTO votes (video_id, clicks) VALUES (?, 1)
+  ON CONFLICT(video_id) DO UPDATE SET clicks = clicks + 1
+`);
+const stmtSet = db.prepare(`
+  INSERT INTO votes (video_id, clicks) VALUES (?, ?)
+  ON CONFLICT(video_id) DO UPDATE SET clicks = excluded.clicks
+`);
+const stmtDel = db.prepare('DELETE FROM votes WHERE video_id = ?');
+const stmtStateGet = db.prepare('SELECT value FROM state WHERE key = ?');
+const stmtStateSet = db.prepare(`
+  INSERT INTO state (key, value) VALUES ('favorite_id', ?)
+  ON CONFLICT(key) DO UPDATE SET value = excluded.value
+`);
+
+export function readState(): FavoriteState {
+  const favoriteId = (stmtStateGet.get('favorite_id') as { value?: string } | undefined)?.value || null;
+  const votes: Record<string, number> = {};
+  for (const row of stmtAll.all() as Array<{ video_id: string; clicks: number }>) {
+    votes[row.video_id] = row.clicks;
+  }
+  return { favoriteId, votes };
+}
+
+/** Vota num video: soma 1 no novo e tira 1 do favorito anterior (sem ficar negativo). */
+export function vote(videoId: string): FavoriteState {
+  const tx = db.transaction((id: string) => {
+    const current = (stmtStateGet.get('favorite_id') as { value?: string } | undefined)?.value || null;
+    if (current && current !== id) {
+      const prev = (stmtGet.get(current) as { clicks: number } | undefined)?.clicks || 0;
+      const next = Math.max(0, prev - 1);
+      if (next === 0) stmtDel.run(current);
+      else stmtSet.run(current, next);
+    }
+    stmtUp.run(id);
+    stmtStateSet.run(id);
+  });
+  tx(videoId);
+  return readState();
+}
+
+/* ==================== interacoes, usuarios, sessoes ==================== */
+export const dbI = new Database(join(DATA_DIR, 'interactions.db'));
+dbI.pragma('journal_mode = WAL');
+dbI.exec(`
+  CREATE TABLE IF NOT EXISTS visitors (
+    id         TEXT PRIMARY KEY,
+    first_seen TEXT NOT NULL,
+    last_seen  TEXT NOT NULL,
+    user_agent TEXT
+  );
+  CREATE TABLE IF NOT EXISTS events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts         TEXT NOT NULL,
+    visitor_id TEXT,
+    type       TEXT NOT NULL,
+    page       TEXT,
+    target     TEXT,
+    meta       TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_events_type ON events(type);
+  CREATE INDEX IF NOT EXISTS idx_events_ts   ON events(ts);
+  CREATE INDEX IF NOT EXISTS idx_events_page ON events(page);
+  CREATE TABLE IF NOT EXISTS preferences (
+    visitor_id TEXT NOT NULL,
+    key        TEXT NOT NULL,
+    value      TEXT,
+    updated_at TEXT,
+    PRIMARY KEY (visitor_id, key)
+  );
+  CREATE TABLE IF NOT EXISTS users (
+    id         TEXT PRIMARY KEY,
+    email      TEXT NOT NULL UNIQUE,
+    name       TEXT,
+    role       TEXT NOT NULL DEFAULT 'visitor',
+    pass_hash  TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_login TEXT,
+    active     INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token      TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    user_agent TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+`);
+
+/** Colunas novas em tabelas ja existentes (migracao leve, sem perder dado). */
+function ensureColumn(table: string, column: string, type: string): void {
+  const cols = dbI.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    dbI.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
+ensureColumn('events', 'user_id', 'TEXT');
+ensureColumn('preferences', 'user_id', 'TEXT');
+dbI.exec('CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id)');
+
+export const nowISO = (): string => new Date().toISOString();
+
+export const stmtVisitor = dbI.prepare(`
+  INSERT INTO visitors (id, first_seen, last_seen, user_agent) VALUES (?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET last_seen = excluded.last_seen, user_agent = excluded.user_agent
+`);
+export const stmtEvent = dbI.prepare(
+  'INSERT INTO events (ts, visitor_id, user_id, type, page, target, meta) VALUES (?, ?, ?, ?, ?, ?, ?)'
+);
+export const stmtPrefSet = dbI.prepare(`
+  INSERT INTO preferences (visitor_id, key, value, updated_at, user_id) VALUES (?, ?, ?, ?, ?)
+  ON CONFLICT(visitor_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+`);
+export const stmtPrefAll = dbI.prepare(
+  'SELECT key, value, updated_at FROM preferences WHERE visitor_id = ? OR (user_id IS NOT NULL AND user_id = ?)'
+);
+export const stmtPrefUser = dbI.prepare('SELECT key, value FROM preferences WHERE user_id = ?');
+
+/* ==================== usuarios e sessoes ==================== */
+export const stmtUserByEmail = dbI.prepare('SELECT * FROM users WHERE lower(email) = lower(?)');
+export const stmtUserById = dbI.prepare('SELECT * FROM users WHERE id = ?');
+export const stmtUserInsert = dbI.prepare(`
+  INSERT INTO users (id, email, name, role, pass_hash, created_at, last_login, active)
+  VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+`);
+export const stmtUserLogin = dbI.prepare('UPDATE users SET last_login = ? WHERE id = ?');
+export const stmtUserRole = dbI.prepare('UPDATE users SET role = ? WHERE id = ?');
+export const stmtUserActive = dbI.prepare('UPDATE users SET active = ? WHERE id = ?');
+export const stmtUserPass = dbI.prepare('UPDATE users SET pass_hash = ? WHERE id = ?');
+
+export const stmtSessionPut = dbI.prepare(`
+  INSERT INTO sessions (token, user_id, created_at, expires_at, user_agent) VALUES (?, ?, ?, ?, ?)
+`);
+export const stmtSessionGet = dbI.prepare(`
+  SELECT s.token, s.expires_at, u.id AS id, u.email, u.name, u.role, u.active
+  FROM sessions s JOIN users u ON u.id = s.user_id
+  WHERE s.token = ?
+`);
+export const stmtSessionDel = dbI.prepare('DELETE FROM sessions WHERE token = ?');
+export const stmtSessionDelUser = dbI.prepare('DELETE FROM sessions WHERE user_id = ?');
+export const stmtSessionPurge = dbI.prepare('DELETE FROM sessions WHERE expires_at < ?');
+
+/* ==================== consultas de leitura ==================== */
+export function listUsers(): AdminUserRow[] {
+  return dbI.prepare(`
+    SELECT u.id, u.email, u.name, u.role, u.created_at, u.last_login, u.active,
+           (SELECT COUNT(*) FROM events e WHERE e.user_id = u.id) AS events
+    FROM users u ORDER BY u.created_at DESC
+  `).all() as AdminUserRow[];
+}
+
+export function listEvents(opts: { type?: string | null; days?: number | null; limit: number }): EventRow[] {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (opts.type) { where.push('e.type = ?'); params.push(opts.type); }
+  if (opts.days) { where.push("e.ts >= datetime('now','-" + Number(opts.days) + " day')"); }
+  const sql = `
+    SELECT e.id, e.ts, e.visitor_id, e.user_id, e.type, e.page, e.target, e.meta
+    FROM events e
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+    ORDER BY e.id DESC LIMIT ${Math.max(1, Math.min(500, opts.limit))}
+  `;
+  return dbI.prepare(sql).all(...params) as EventRow[];
+}
+
+export function readPrefs(visitorId: string | null, userId: string | null): Prefs {
+  const out: Prefs = {};
+  if (!visitorId && !userId) return out;
+  const rows = visitorId
+    ? (stmtPrefAll.all(visitorId, userId || '') as Array<{ key: string; value: string }>)
+    : (stmtPrefUser.all(userId) as Array<{ key: string; value: string }>);
+  for (const row of rows) out[row.key] = row.value;
+  return out;
+}
+
+export function savePrefs(visitorId: string | null, userId: string | null, patch: Prefs): void {
+  const ts = nowISO();
+  const vid = visitorId || (userId ? 'u:' + userId : '');
+  for (const key of Object.keys(patch).slice(0, 20)) {
+    stmtPrefSet.run(vid, key.slice(0, 40), String(patch[key]).slice(0, 200), ts, userId);
+  }
+}
+
+export function countRows(sql: string): number {
+  return (dbI.prepare(sql).get() as CountRow).n;
+}
+
+export function countBy(sql: string): NamedCountRow[] {
+  return dbI.prepare(sql).all() as NamedCountRow[];
+}
