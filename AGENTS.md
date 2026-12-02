@@ -1,0 +1,70 @@
+# AGENTS.md
+
+Site gótico de fã-clube da MAPHRA (maphrasquad-br): site estático gerado em `dist/` + API TypeScript/SQLite que serve o site em `http://localhost:8338`.
+
+## Comandos
+
+- Instalar dependências: `npm install`
+- Build do site: `npm run build` (gera `dist/` a partir de `data/site.json`)
+- Build da API: `npm run build:api` (`tsc -p tsconfig.json` -> `server/dist/`)
+- Subir site + API: `npm start` (compila a API e serve em `http://localhost:8338`)
+- Atualizar dados do YouTube: `npm run collect && npm run build`
+- CLI: `npm run cli -- stats` | `npm run cli -- events --days 7` | `npm run admin -- --email X --senha Y`
+- Lint: não há linter configurado (sem ESLint/Prettier)
+- Testes: não há suíte automatizada (nenhum runner no `package.json`)
+- Typecheck: `npm run build:api` (tsc em modo `strict`)
+
+## Ambiente
+
+- O terminal de trabalho é o **WSL Ubuntu**: `wsl -- bash -c "..."`. Lá o projeto fica em `/mnt/d/www/Freelas/_____suissadev/Maphra/`. O Node do Windows é v24, o do WSL é v20 — rode os scripts no WSL.
+- Serviços systemd no WSL: `maphra-server.service` (API) e `cloudflared-meu-site.service` (túnel `cognitiveai.digital` -> `:8338`).
+- `sudo` pede senha. Para reiniciar a API: rode `npx tsc -p tsconfig.json` antes e use `kill -TERM <pid>` no processo `node server/dist/index.js` (o systemd reergue com `Restart=always`).
+- Rode o build como o usuário `suissa`, nunca com `sudo`: com root, `dist/` e `data/` ficam com owner root e o próximo build falha com EACCES.
+
+## Estrutura
+
+- `server/` — API TypeScript (`*.ts` -> `server/dist/`): `index.ts` (rotas + estático), `db.ts` (SQLite), `auth.ts` (scrypt/sessão), `community.ts` (comentários/likes), `cli.ts`, `types.ts`
+- `src/assets/` — front do site (HTML/CSS/JS); `src/assets/vendor/` traz o three.js vendorizado (r160)
+- `scripts/` — coleta (`fetch-*.mjs`) e o gerador do site (`build-site.mjs`)
+- `data/` — JSONs gerados (`site.json`, `analysis.json`, `suggestions.json`) e SQLite (`favorites.db`, `interactions.db`, `community.db`)
+- `dist/` — site estático buildado (versionado no git; os assets levam hash no nome)
+- `kob-clip/` — projeto HyperFrames independente, com `package.json` e `AGENTS.md` próprios
+- `font/`, `images/`, `clip/media/` — fonte blackletter do autor, logos/imagens e mídia do clipe
+- `docs/superpowers/specs/` — specs de design
+
+## Estilo de código
+
+- TypeScript `strict` (`tsconfig.json`), ESM em tudo (`"type": "module"`); imports do `server/` usam extensão `.js` (`from './db.js'`)
+- Front em JS ES5 dentro de IIFE com `'use strict'` (`var`, sem módulos)
+- 2 espaços de indentação, aspas simples, ponto e vírgula no fim das linhas
+- Comentários do código sem acentos; textos de interface com acentuação correta (PT-BR)
+
+## Testes
+
+- Sem suíte automatizada: a verificação é manual.
+- Antes de entregar: `npm run build:api` (typecheck) e `npm run build` (build do site) têm de passar.
+- Smoke test da API: `npm start` + `curl localhost:8338/api/stats`.
+- Mudança no front só vale depois do rebuild — `dist/` é o que o CDN serve.
+
+## Regras do projeto
+
+- Título das reações: o sufixo "(MAPHRA Vocal Cover)" é removido na fonte (`scripts/fetch-youtube.mjs`, `scripts/prepare-data.mjs` — `stripCoverLabel()`). `data/site.json` é gerado: não edite à mão.
+- Tema novo: escopo em `html[data-theme="..."]` + `localStorage` `maphra-theme`; não altere o gótico existente.
+- Paleta: violeta noturno (`--candle #b18cff`, `--candle-deep #6b3fa0`, `--amethyst-deep #3a1d63`, `--teal #46d3cb`). Nada de âmbar/marrom.
+- Fonte do título: use `font/blackletter_ds/BLACEB__.TTF` via `@font-face` (cobre os acentos de PT) — não troque por Google Fonts.
+- Logo: use os arquivos de `images/` (`logo-reactions-*.png`); não redesenhe em SVG.
+- O object storage/CDN serve `dist/` (só estático). API, login e SQLite só funcionam em `cognitiveai.digital` (porta 8338).
+
+## PR & commit
+
+- Branch a partir de `main`; nunca commite direto nela.
+- Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`), mensagem em português.
+- `dist/` é versionado: quando o build muda o site, inclua `dist/` no mesmo commit.
+- Este clone não tem remote configurado — o push é feito pelo usuário.
+
+## Segurança
+
+- Nunca commite segredos: `.env` está no `.gitignore`.
+- Senhas usam scrypt + salt por usuário (`server/auth.ts`), nunca em texto puro. Sessão em cookie `HttpOnly` + `SameSite=Lax` (`Secure` sob https). Limite: 12 tentativas de login por e-mail/IP a cada 10 min.
+- Comunidade: 3 posts / 5 min e 20 / dia; painel em `/admin`.
+- Bancos SQLite (`data/*.db`, `data/community.db`) são gitignored — dados de visitante não vão para o repo.

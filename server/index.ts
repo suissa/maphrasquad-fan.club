@@ -20,13 +20,16 @@
  * Bancos: data/favorites.db e data/interactions.db (SQLite).
  */
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  PUBLIC, ROOT, countBy, countRows, dbI, listEvents, listUsers, nowISO, readPrefs, readState,
-  savePrefs, stmtEvent, stmtVisitor, vote
+  PUBLIC, ROOT, countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, readPrefs,
+  readState, savePrefs, stmtArtDel, stmtArtGet, stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
+  stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtProfileGet, stmtProfileUpsert,
+  stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor, vote
 } from './db.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
@@ -154,7 +157,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
       const html = await readFile(fallback);
-      res.writeHead(200, { 'Content-Type': MIME['.html'] });
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
       return;
     }
@@ -344,6 +347,130 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 200, { ok: true, prefs: readPrefs(visitorId, user ? user.id : null) });
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- perfil do visitante ---------- */
+    if (url.pathname.startsWith('/api/profile')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const userId = session.user.id;
+
+      if (url.pathname === '/api/profile') {
+        if (req.method === 'GET') {
+          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null } | undefined;
+          const ranking = (stmtRankAll.all(userId) as Array<{ cover_id: string }>).map((r) => r.cover_id);
+          const arts = stmtArtList.all(userId);
+          const moments = stmtMomentList.all(userId);
+          return sendJSON(res, 200, {
+            profile: {
+              displayName: p?.display_name || session.user.name || '',
+              bio: p?.bio || '',
+              email: session.user.email
+            },
+            ranking,
+            arts,
+            moments,
+            songs: getSiteSongs()
+          });
+        }
+        if (req.method === 'PUT') {
+          const body = await readBody(req);
+          const name = String(body.displayName || '').trim().slice(0, 80);
+          const bio = String(body.bio || '').trim().slice(0, 600);
+          stmtProfileUpsert.run(userId, name || null, bio || null, nowISO());
+          return sendJSON(res, 200, { ok: true, profile: { displayName: name, bio } });
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      if (url.pathname === '/api/profile/ranking') {
+        if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
+        const body = await readBody(req);
+        const order = Array.isArray(body.order) ? (body.order as unknown[]).map((v) => String(v)) : [];
+        const known = new Set(getSiteSongs().map((s) => s.id));
+        const clean = order.filter((id) => known.has(id)).slice(0, 100);
+        const tx = dbI.transaction(() => {
+          stmtRankClear.run(userId);
+          clean.forEach((id, i) => stmtRankSet.run(userId, id, i + 1));
+        });
+        tx();
+        return sendJSON(res, 200, { ok: true, ranking: clean });
+      }
+
+      if (url.pathname === '/api/profile/arts') {
+        if (req.method === 'GET') return sendJSON(res, 200, { arts: stmtArtList.all(userId) });
+        if (req.method === 'POST') {
+          const body = await readBody(req, 9e6);
+          const mime = String(body.mime || 'image/jpeg');
+          const dataUrl = String(body.data || '');
+          if (!mime.startsWith('image/')) return sendJSON(res, 400, { error: 'apenas imagens' });
+          const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+          let buf: Buffer;
+          try { buf = Buffer.from(b64, 'base64'); } catch { buf = Buffer.alloc(0); }
+          if (!buf.length) return sendJSON(res, 400, { error: 'imagem invalida' });
+          if (buf.length > 6 * 1024 * 1024) return sendJSON(res, 413, { error: 'imagem grande demais (max 6 MB)' });
+          const id = randomUUID();
+          const filename = String(body.filename || 'arte').slice(0, 120);
+          stmtArtInsert.run(id, userId, filename, mime, buf.length, buf, nowISO());
+          return sendJSON(res, 200, { ok: true, art: { id, filename, mime, size: buf.length, created_at: nowISO() } });
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      const artMatch = url.pathname.match(/^\/api\/profile\/arts\/([a-z0-9-]+)(\/img)?$/);
+      if (artMatch) {
+        const art = stmtArtGet.get(artMatch[1], userId) as { data: Buffer; mime: string | null } | undefined;
+        if (!art) return sendJSON(res, 404, { error: 'arte nao encontrada' });
+        if (req.method === 'GET') {
+          res.writeHead(200, {
+            'Content-Type': art.mime || 'image/jpeg',
+            'Content-Length': art.data.length,
+            'Cache-Control': 'private, max-age=86400'
+          });
+          res.end(art.data);
+          return;
+        }
+        if (req.method === 'DELETE') {
+          stmtArtDel.run(artMatch[1], userId);
+          return sendJSON(res, 200, { ok: true });
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      if (url.pathname === '/api/profile/moments') {
+        if (req.method === 'GET') return sendJSON(res, 200, { moments: stmtMomentList.all(userId) });
+        if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+        const body = await readBody(req);
+        const label = String(body.label || '').trim().slice(0, 80);
+        if (!label) return sendJSON(res, 400, { error: 'diga o tipo do momento' });
+        const songs = getSiteSongs();
+        const cover = songs.find((s) => s.id === String(body.coverId || ''));
+        const id = randomUUID();
+        stmtMomentInsert.run(id, userId, label, cover ? cover.id : null, cover ? cover.title : null, nowISO());
+        return sendJSON(res, 200, { ok: true, moment: { id, label, cover_id: cover ? cover.id : null, song: cover ? cover.title : null, created_at: nowISO() } });
+      }
+
+      const momentMatch = url.pathname.match(/^\/api\/profile\/moments\/([a-z0-9-]+)$/);
+      if (momentMatch) {
+        const moment = stmtMomentGet.get(momentMatch[1], userId) as { id: string } | undefined;
+        if (!moment) return sendJSON(res, 404, { error: 'momento nao encontrado' });
+        if (req.method === 'PATCH') {
+          const body = await readBody(req);
+          const songs = getSiteSongs();
+          const cover = songs.find((s) => s.id === String(body.coverId || ''));
+          const label = body.label !== undefined ? String(body.label).trim().slice(0, 80) : undefined;
+          const newLabel = label !== undefined && label ? label : undefined;
+          if (newLabel === undefined) return sendJSON(res, 400, { error: 'rotulo invalido' });
+          stmtMomentUpdate.run(newLabel, cover ? cover.id : null, cover ? cover.title : null, momentMatch[1], userId);
+          return sendJSON(res, 200, { ok: true });
+        }
+        if (req.method === 'DELETE') {
+          stmtMomentDel.run(momentMatch[1], userId);
+          return sendJSON(res, 200, { ok: true });
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      return sendJSON(res, 404, { error: 'not found' });
     }
 
     /* ---------- admin ---------- */

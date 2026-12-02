@@ -150,6 +150,13 @@ linha no banco, e o login liga essas interações a uma conta.
 | `GET /api/admin/users` | contas cadastradas (só admin) |
 | `GET /api/admin/events` | eventos com filtros (só admin) |
 | `GET /api/admin/export.csv` | exporta os eventos em CSV (só admin) |
+| `GET\|PUT /api/profile` | perfil do visitante logado (nome de exibição, bio) |
+| `PUT /api/profile/ranking` | salva a ordem do ranking de covers |
+| `GET\|POST /api/profile/arts` | lista / sobe uma arte (upload) |
+| `GET\|DELETE /api/profile/arts/:id` | apaga uma arte |
+| `GET /api/profile/arts/:id/img` | bytes da imagem da arte |
+| `GET\|POST /api/profile/moments` | lista / cria um momento |
+| `PATCH\|DELETE /api/profile/moments/:id` | troca a música ou apaga o momento |
 
 ### Login
 
@@ -173,6 +180,33 @@ linha no banco, e o login liga essas interações a uma conta.
     npm run cli -- api stats --email X --senha Y   # stats via HTTP (API)
 
 A tela de conta do visitante fica em `/conta.html` (link **Conta** no cabecalho).
+
+## Perfil do visitante (`/perfil.html`)
+
+Quem entra na conta ganha um perfil pessoal (sem foto), com quatro abas:
+
+- **Perfil** — nome de exibição e bio.
+- **Ranking** — ordenação dos 8 covers da MAPHRA (▲/▼ + *Salvar ordem*).
+  A ordem default é a do site; a API só aceita ids de covers existentes.
+- **Artes** — upload de imagens feitas sobre a Maphra. A imagem é **redimensionada
+  no navegador** (JPEG, lado maior 1600px, qualidade 0.85) e guardada como **BLOB
+  no SQLite** (limite 6 MB), então a galeria é autocontida.
+- **Momentos** — rótulo livre (*para dormir*, *para treinar*...) + a música que
+  ele ouve nesse momento, escolhida num **select customizado** (`.pselect`) com
+  thumb dos covers.
+
+Todas as rotas exigem **sessão** (cookie HttpOnly); sem login a página manda para
+`/conta.html`. Tabelas no SQLite: `profiles`, `profile_covers`, `profile_arts`,
+`profile_moments` (todas com `user_id`).
+
+    src/assets/perfil.html      template (o build injeta o catalogo de covers)
+    src/assets/perfil.js        abas, ranking, upload e select de musica
+    src/assets/perfil.css       estilo do perfil e do select
+    scripts/build-site.mjs      gera dist/perfil.html + hashes de cache-busting
+
+> Detalhe do select: o listener de *clique fora* e registrado no `document` no
+> proximo tick (`setTimeout`), senao o mesmo clique que abre a lista a fecha de
+> imediato e o select parece quebrado.
 
 ## Deploy estático
 

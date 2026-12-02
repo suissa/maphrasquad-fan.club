@@ -341,6 +341,7 @@
     if (acc) {
       var u = window.MaphraAuth && window.MaphraAuth.user;
       acc.textContent = u ? (u.name || u.email.split('@')[0]) : t('nav.account');
+      acc.setAttribute('href', u ? 'perfil.html' : 'conta.html');
     }
   }
 

@@ -101,6 +101,43 @@ export interface Stats {
   topVisitors: NamedCountRow[];
 }
 
+export interface ProfileRow {
+  user_id: string;
+  display_name: string | null;
+  bio: string | null;
+  updated_at: string;
+}
+
+export interface ArtRow {
+  id: string;
+  user_id: string;
+  filename: string | null;
+  mime: string | null;
+  size: number;
+  created_at: string;
+}
+
+export interface ArtWithData extends ArtRow {
+  data: Buffer;
+}
+
+export interface MomentRow {
+  id: string;
+  user_id: string;
+  label: string;
+  cover_id: string | null;
+  song: string | null;
+  created_at: string;
+}
+
+export interface SiteSong {
+  id: string;
+  key: string;
+  title: string;
+  artist: string;
+  song: string;
+}
+
 export interface FavoriteState {
   favoriteId: string | null;
   votes: Record<string, number>;

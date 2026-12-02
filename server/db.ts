@@ -4,7 +4,7 @@
  *   data/favorites.db     votos de "Minha favorita"
  *   data/interactions.db  interacoes do site + usuarios + sessoes
  */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
@@ -133,6 +133,37 @@ dbI.exec(`
     user_agent TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+  CREATE TABLE IF NOT EXISTS profiles (
+    user_id     TEXT PRIMARY KEY,
+    display_name TEXT,
+    bio         TEXT,
+    updated_at  TEXT
+  );
+  CREATE TABLE IF NOT EXISTS profile_covers (
+    user_id  TEXT NOT NULL,
+    cover_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (user_id, cover_id)
+  );
+  CREATE TABLE IF NOT EXISTS profile_arts (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    filename   TEXT,
+    mime       TEXT,
+    size       INTEGER NOT NULL DEFAULT 0,
+    data       BLOB,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_arts_user ON profile_arts(user_id);
+  CREATE TABLE IF NOT EXISTS profile_moments (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    label      TEXT NOT NULL,
+    cover_id   TEXT,
+    song       TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_moments_user ON profile_moments(user_id);
 `);
 
 /** Colunas novas em tabelas ja existentes (migracao leve, sem perder dado). */
@@ -187,6 +218,60 @@ export const stmtSessionGet = dbI.prepare(`
 export const stmtSessionDel = dbI.prepare('DELETE FROM sessions WHERE token = ?');
 export const stmtSessionDelUser = dbI.prepare('DELETE FROM sessions WHERE user_id = ?');
 export const stmtSessionPurge = dbI.prepare('DELETE FROM sessions WHERE expires_at < ?');
+
+/* ==================== perfil do visitante ==================== */
+export const stmtProfileGet = dbI.prepare('SELECT * FROM profiles WHERE user_id = ?');
+export const stmtProfileUpsert = dbI.prepare(`
+  INSERT INTO profiles (user_id, display_name, bio, updated_at) VALUES (?, ?, ?, ?)
+  ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, bio = excluded.bio, updated_at = excluded.updated_at
+`);
+export const stmtRankAll = dbI.prepare(
+  'SELECT cover_id, position FROM profile_covers WHERE user_id = ? ORDER BY position'
+);
+export const stmtRankClear = dbI.prepare('DELETE FROM profile_covers WHERE user_id = ?');
+export const stmtRankSet = dbI.prepare(`
+  INSERT INTO profile_covers (user_id, cover_id, position) VALUES (?, ?, ?)
+  ON CONFLICT(user_id, cover_id) DO UPDATE SET position = excluded.position
+`);
+export const stmtArtInsert = dbI.prepare(`
+  INSERT INTO profile_arts (id, user_id, filename, mime, size, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+`);
+export const stmtArtList = dbI.prepare(
+  'SELECT id, user_id, filename, mime, size, created_at FROM profile_arts WHERE user_id = ? ORDER BY created_at DESC'
+);
+export const stmtArtGet = dbI.prepare('SELECT * FROM profile_arts WHERE id = ? AND user_id = ?');
+export const stmtArtDel = dbI.prepare('DELETE FROM profile_arts WHERE id = ? AND user_id = ?');
+export const stmtMomentInsert = dbI.prepare(`
+  INSERT INTO profile_moments (id, user_id, label, cover_id, song, created_at) VALUES (?, ?, ?, ?, ?, ?)
+`);
+export const stmtMomentList = dbI.prepare(
+  'SELECT * FROM profile_moments WHERE user_id = ? ORDER BY created_at DESC'
+);
+export const stmtMomentGet = dbI.prepare('SELECT * FROM profile_moments WHERE id = ? AND user_id = ?');
+export const stmtMomentUpdate = dbI.prepare(
+  'UPDATE profile_moments SET label = ?, cover_id = ?, song = ? WHERE id = ? AND user_id = ?'
+);
+export const stmtMomentDel = dbI.prepare('DELETE FROM profile_moments WHERE id = ? AND user_id = ?');
+
+/* ==================== catalogo de covers do site ==================== */
+export interface SiteSongRow {
+  id: string;
+  key: string;
+  title: string;
+  artist: string;
+  song: string;
+}
+let siteSongs: SiteSongRow[] = [];
+try {
+  const raw = readFileSync(join(DATA_DIR, 'site.json'), 'utf8');
+  const parsed = JSON.parse(raw) as { songs?: SiteSongRow[] };
+  siteSongs = Array.isArray(parsed.songs) ? parsed.songs : [];
+} catch {
+  siteSongs = [];
+}
+export function getSiteSongs(): SiteSongRow[] {
+  return siteSongs;
+}
 
 /* ==================== consultas de leitura ==================== */
 export function listUsers(): AdminUserRow[] {

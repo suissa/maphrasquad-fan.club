@@ -1,0 +1,386 @@
+/**
+ * maphrasquad-br — perfil do visitante
+ *
+ * Quatro secoes: perfil (nome + bio), ranking (ordem dos covers da MAPHRA),
+ * artes (upload de imagens) e momentos (musica por tipo de momento).
+ * Tudo guardado no SQLite pela API (/api/profile/*).
+ */
+(function () {
+  'use strict';
+
+  var state = { user: null, profile: null, songs: [], order: [], arts: [], moments: [] };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('is-on'); }, 2600);
+  }
+
+  function api(path, opts) {
+    var o = Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {});
+    if (o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+    return fetch(path, o).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = {};
+        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = { error: 'resposta invalida' }; }
+        if (!res.ok) throw Object.assign(new Error(data.error || ('HTTP ' + res.status)), { data: data });
+        return data;
+      });
+    });
+  }
+
+  function coverUrl(id) { return 'assets/covers/' + id + '.jpg'; }
+  function songById(id) {
+    for (var i = 0; i < state.songs.length; i++) if (state.songs[i].id === id) return state.songs[i];
+    return null;
+  }
+
+  /* ==================== abas ==================== */
+  Array.prototype.forEach.call(document.querySelectorAll('.ptab'), function (b) {
+    b.addEventListener('click', function () {
+      var tab = b.getAttribute('data-tab');
+      Array.prototype.forEach.call(document.querySelectorAll('.ptab'), function (o) {
+        o.classList.toggle('is-on', o === b);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.psec'), function (s) {
+        s.classList.toggle('is-on', s.id === 'tab-' + tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  /* ==================== select de musica ==================== */
+  function buildSelect(host, onPick) {
+    host.classList.add('pselect');
+    host.innerHTML =
+      '<button type="button" class="pselect__btn">' +
+        '<span class="pselect__thumb"><img alt="" /></span>' +
+        '<span class="pselect__label"><span class="pselect__title">Escolha uma música</span>' +
+        '<span class="pselect__sub">covers da MAPHRA</span></span>' +
+      '</button>' +
+      '<div class="pselect__list" role="listbox"></div>';
+
+    var btn = host.querySelector('.pselect__btn');
+    var list = host.querySelector('.pselect__list');
+    var thumb = host.querySelector('.pselect__thumb img');
+    var title = host.querySelector('.pselect__title');
+    var sub = host.querySelector('.pselect__sub');
+    var value = '';
+
+    function paint() {
+      var s = songById(value);
+      if (s) {
+        thumb.src = coverUrl(s.id);
+        thumb.alt = s.title;
+        title.textContent = s.title;
+        sub.textContent = s.song + ' — ' + s.artist;
+      } else {
+        thumb.removeAttribute('src');
+        thumb.alt = '';
+        title.textContent = 'Escolha uma música';
+        sub.textContent = 'covers da MAPHRA';
+      }
+      host.setAttribute('data-value', value);
+    }
+
+    function paintList() {
+      list.innerHTML = state.songs.map(function (s) {
+        return '<button type="button" class="pselect__opt' + (s.id === value ? ' is-on' : '') +
+          '" data-id="' + esc(s.id) + '" role="option">' +
+          '<span class="pselect__thumb"><img src="' + esc(coverUrl(s.id)) + '" alt="" /></span>' +
+          '<span class="pselect__label"><span class="pselect__title">' + esc(s.title) + '</span>' +
+          '<span class="pselect__sub">' + esc(s.song) + ' — ' + esc(s.artist) + '</span></span>' +
+          '</button>';
+      }).join('');
+      Array.prototype.forEach.call(list.querySelectorAll('.pselect__opt'), function (o) {
+        o.addEventListener('click', function () {
+          value = o.getAttribute('data-id');
+          paint();
+          paintList();
+          host.classList.remove('is-open');
+          if (onPick) onPick(value);
+        });
+      });
+    }
+
+    function onDocClick(ev) {
+      if (!host.isConnected) { document.removeEventListener('click', onDocClick); return; }
+      if (!host.contains(ev.target)) host.classList.remove('is-open');
+    }
+    var docBound = false;
+    function bindDoc() {
+      if (docBound) return;
+      docBound = true;
+      // registra no proximo tick: senao o mesmo clique que abriu o select fecha em seguida
+      setTimeout(function () { document.addEventListener('click', onDocClick); }, 0);
+    }
+    btn.addEventListener('click', function () {
+      bindDoc();
+      var open = host.classList.toggle('is-open');
+      if (open) paintList();
+    });
+
+    paint();
+    return {
+      get value() { return value; },
+      set: function (v) { value = v; paint(); },
+      open: function () { bindDoc(); paintList(); host.classList.add('is-open'); }
+    };
+  }
+
+  /* ==================== ranking ==================== */
+  function renderRank() {
+    var html = state.order.map(function (id, i) {
+      var s = songById(id) || { id: id, title: id, song: '', artist: '' };
+      return '<li class="rank__row' + (i === 0 ? ' is-first' : '') + '">' +
+        '<span class="rank__pos">' + (i + 1) + '</span>' +
+        '<span class="rank__thumb"><img src="' + esc(coverUrl(s.id)) + '" alt="" /></span>' +
+        '<span class="rank__main"><span class="rank__title">' + esc(s.title) + '</span>' +
+        '<span class="rank__sub">' + esc(s.song) + ' — ' + esc(s.artist) + '</span></span>' +
+        '<span class="rank__moves">' +
+          '<button class="rank__btn" data-move="up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Subir">▲</button>' +
+          '<button class="rank__btn" data-move="down" data-i="' + i + '"' + (i === state.order.length - 1 ? ' disabled' : '') + ' aria-label="Descer">▼</button>' +
+        '</span></li>';
+    }).join('');
+    $('rank').innerHTML = html;
+
+    Array.prototype.forEach.call($('rank').querySelectorAll('[data-move]'), function (b) {
+      b.addEventListener('click', function () {
+        var i = Number(b.getAttribute('data-i'));
+        var j = b.getAttribute('data-move') === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= state.order.length) return;
+        var tmp = state.order[i];
+        state.order[i] = state.order[j];
+        state.order[j] = tmp;
+        renderRank();
+        markDirty();
+      });
+    });
+  }
+
+  function markDirty() {
+    $('rank-state').textContent = 'Ordem alterada — clique em “Salvar ordem” para gravar.';
+    $('rank-state').style.color = 'var(--amethyst-bright)';
+  }
+
+  $('rank-save').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    api('api/profile/ranking', { method: 'PUT', body: { order: state.order } })
+      .then(function () {
+        $('rank-state').textContent = 'Ordem salva.';
+        $('rank-state').style.color = 'var(--teal)';
+        toast('Ranking salvo');
+      })
+      .catch(function (err) { toast(err.message || 'nao foi possivel salvar'); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ==================== artes ==================== */
+  function renderArts() {
+    if (!state.arts.length) {
+      $('arts').innerHTML = '<div class="empty" style="grid-column:1/-1">Nenhuma arte ainda — envie a primeira.</div>';
+      return;
+    }
+    $('arts').innerHTML = state.arts.map(function (a) {
+      return '<figure class="art" style="margin:0">' +
+        '<img src="api/profile/arts/' + esc(a.id) + '/img?v=' + esc(a.created_at || '') + '" alt="' + esc(a.filename || 'arte') + '" loading="lazy" />' +
+        '<button class="art__del" type="button" data-del="' + esc(a.id) + '" aria-label="Remover">✕</button>' +
+        '<figcaption class="art__name">' + esc(a.filename || 'arte') + '</figcaption>' +
+        '</figure>';
+    }).join('');
+    Array.prototype.forEach.call($('arts').querySelectorAll('[data-del]'), function (b) {
+      b.addEventListener('click', function () {
+        api('api/profile/arts/' + b.getAttribute('data-del'), { method: 'DELETE' })
+          .then(function () { toast('Arte removida'); loadArts(); })
+          .catch(function (err) { toast(err.message || 'falhou'); });
+      });
+    });
+  }
+
+  function loadArts() {
+    return api('api/profile/arts').then(function (d) {
+      state.arts = d.arts || [];
+      renderArts();
+    });
+  }
+
+  function resizeImage(file, maxDim, quality) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $('art-input').addEventListener('change', function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    if (!files.length) return;
+    toast('Enviando ' + files.length + ' arte(s)…');
+    files.reduce(function (chain, file) {
+      return chain.then(function () {
+        return resizeImage(file, 1600, 0.85).then(function (dataUrl) {
+          return api('api/profile/arts', {
+            method: 'POST',
+            body: { filename: file.name, mime: 'image/jpeg', data: dataUrl }
+          });
+        });
+      });
+    }, Promise.resolve())
+      .then(function () { toast('Artes enviadas'); loadArts(); })
+      .catch(function (err) { toast(err.message || 'falha no envio'); })
+      .then(function () { $('art-input').value = ''; });
+  });
+
+  /* ==================== momentos ==================== */
+  var momSelect = null;
+
+  function renderMoments() {
+    if (!state.moments.length) {
+      $('moments').innerHTML = '<div class="empty">Nenhum momento definido ainda.</div>';
+      return;
+    }
+    $('moments').innerHTML = state.moments.map(function (m) {
+      return '<div class="moment" data-id="' + esc(m.id) + '">' +
+        '<div class="moment__main">' +
+          '<div class="moment__label">' + esc(m.label) + '</div>' +
+          '<div class="moment__song">' + esc(m.song || 'sem música') + '</div>' +
+        '</div>' +
+        '<div class="moment__actions">' +
+          '<button class="moment__btn" type="button" data-change="' + esc(m.id) + '">Trocar</button>' +
+          '<button class="moment__btn" type="button" data-del="' + esc(m.id) + '">✕</button>' +
+        '</div></div>';
+    }).join('');
+
+    Array.prototype.forEach.call($('moments').querySelectorAll('[data-del]'), function (b) {
+      b.addEventListener('click', function () {
+        api('api/profile/moments/' + b.getAttribute('data-del'), { method: 'DELETE' })
+          .then(function () { toast('Momento removido'); loadMoments(); })
+          .catch(function (err) { toast(err.message || 'falhou'); });
+      });
+    });
+
+    Array.prototype.forEach.call($('moments').querySelectorAll('[data-change]'), function (b) {
+      b.addEventListener('click', function () {
+        var row = b.closest('.moment');
+        var id = b.getAttribute('data-change');
+        var moment = state.moments.filter(function (m) { return m.id === id; })[0];
+        if (!moment) return;
+        var existing = row.nextElementSibling;
+        if (existing && existing.classList.contains('moment-pick')) { existing.remove(); return; }
+        var holder = document.createElement('div');
+        holder.className = 'moment-pick';
+        holder.style.margin = '-6px 0 8px';
+        row.parentNode.insertBefore(holder, row.nextSibling);
+        var sel = buildSelect(holder, function (coverId) {
+          api('api/profile/moments/' + id, { method: 'PATCH', body: { label: moment.label, coverId: coverId } })
+            .then(function () { holder.remove(); toast('Momento atualizado'); loadMoments(); })
+            .catch(function (err) { toast(err.message || 'falhou'); });
+        });
+        sel.set(moment.cover_id || '');
+        sel.open();
+      });
+    });
+  }
+
+  function loadMoments() {
+    return api('api/profile/moments').then(function (d) {
+      state.moments = d.moments || [];
+      renderMoments();
+    }).catch(function () {});
+  }
+
+  $('mom-add').addEventListener('click', function () {
+    var label = $('mom-label').value.trim();
+    if (!label) { toast('Diga o tipo do momento'); return; }
+    if (!momSelect || !momSelect.value) { toast('Escolha uma música'); return; }
+    api('api/profile/moments', { method: 'POST', body: { label: label, coverId: momSelect.value } })
+      .then(function () {
+        $('mom-label').value = '';
+        momSelect.set('');
+        toast('Momento adicionado');
+        loadMoments();
+      })
+      .catch(function (err) { toast(err.message || 'falhou'); });
+  });
+
+  /* ==================== perfil ==================== */
+  $('p-save').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    api('api/profile', {
+      method: 'PUT',
+      body: { displayName: $('p-name').value.trim(), bio: $('p-bio').value.trim() }
+    })
+      .then(function () { toast('Perfil salvo'); })
+      .catch(function (err) { toast(err.message || 'nao foi possivel salvar'); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ==================== boot ==================== */
+  function boot() {
+    api('api/auth/me').then(function (d) {
+      if (!d || !d.user) {
+        $('gate').style.display = '';
+        return;
+      }
+      state.user = d.user;
+      $('perfil').style.display = '';
+      return api('api/profile').then(function (p) {
+        state.profile = p.profile;
+        state.songs = p.songs || [];
+        state.arts = p.arts || [];
+        state.moments = p.moments || [];
+
+        $('p-name').value = p.profile.displayName || '';
+        $('p-bio').value = p.profile.bio || '';
+        $('p-email').textContent = p.profile.email || d.user.email;
+        $('p-role').textContent = d.user.role === 'admin' ? 'administrador' : 'visitante';
+
+        // ordem: o que foi salvo + o resto na ordem do site
+        var known = {};
+        state.songs.forEach(function (s) { known[s.id] = true; });
+        var saved = (p.ranking || []).filter(function (id) { return known[id]; });
+        var rest = state.songs.map(function (s) { return s.id; }).filter(function (id) {
+          return saved.indexOf(id) === -1;
+        });
+        state.order = saved.concat(rest);
+
+        renderRank();
+        renderArts();
+        renderMoments();
+        momSelect = buildSelect($('mom-select'), function () {});
+        if (!state.order.length) $('rank-state').textContent = 'Sem covers na lista.';
+      });
+    }).catch(function (err) {
+      $('gate').style.display = '';
+      $('gate-msg').textContent = 'Servidor fora do ar: ' + (err.message || '') +
+        ' — rode o servidor Node para usar o perfil.';
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

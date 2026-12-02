@@ -151,6 +151,8 @@ const V = {
   track: hashOf('track.js'),
   contaJs: hashOf('conta.js'),
   contaCss: hashOf('conta.css'),
+  perfilJs: hashOf('perfil.js'),
+  perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop.png'),
   logoMobile: hashOf('logo-mobile.png')
@@ -562,12 +564,26 @@ copyFileSync(join(ROOT, 'src', 'assets', 'live-views.js'), join(OUT, 'assets', '
 copyFileSync(join(ROOT, 'src', 'assets', 'track.js'), join(OUT, 'assets', 'track.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'conta.js'), join(OUT, 'assets', 'conta.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'conta.css'), join(OUT, 'assets', 'conta.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'perfil.js'), join(OUT, 'assets', 'perfil.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'perfil.css'), join(OUT, 'assets', 'perfil.css'));
 
 // pagina de conta (login do visitante) — template com hash de cache
 const contaTemplate = readFileSync(join(ROOT, 'src', 'assets', 'conta.html'), 'utf8');
 writeFileSync(join(OUT, 'conta.html'), contaTemplate
   .replace('assets/conta.css', 'assets/conta.css?v=' + V.contaCss)
   .replace('assets/conta.js', 'assets/conta.js?v=' + V.contaJs));
+
+// pagina de perfil (ranking, artes, momentos) — template + catalogo de covers
+const perfilTemplate = readFileSync(join(ROOT, 'src', 'assets', 'perfil.html'), 'utf8');
+const perfilSongs = JSON.stringify(covers.map((c) => ({
+  id: c.id, key: c.key, title: c.title, artist: c.artist, song: c.song
+})));
+writeFileSync(join(OUT, 'perfil.html'), perfilTemplate
+  .replace('assets/conta.css', 'assets/conta.css?v=' + V.contaCss)
+  .replace('assets/perfil.css', 'assets/perfil.css?v=' + V.perfilCss)
+  .replace('assets/perfil.js', 'assets/perfil.js?v=' + V.perfilJs)
+  .replace('<script type="application/json" id="covers-data">[]</script>',
+    '<script type="application/json" id="covers-data">' + perfilSongs + '</script>'));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-mobile.png'), join(OUT, 'assets', 'logo-mobile.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));
