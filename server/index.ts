@@ -27,8 +27,10 @@ import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   PUBLIC, ROOT, countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, readPrefs,
-  readState, savePrefs, stmtArtDel, stmtArtGet, stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
-  stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtProfileGet, stmtProfileUpsert,
+  readState, savePrefs, RESERVED_NICKS, ensureNick, isValidNick, stmtArtDel, stmtArtGet, stmtArtGetAny,
+  stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
+  stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner, stmtProfileByNick,
+  stmtProfileGet, stmtProfileUpsert,
   stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor, vote
 } from './db.js';
 import {
@@ -151,6 +153,17 @@ function csvRows(rows: ReturnType<typeof listEvents>): string {
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  // rota publica de perfil: /{nick} -> pagina publica (sem login)
+  const nickPath = rel.replace(/\/+$/, '');
+  if (!extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
+    const page = join(PUBLIC, 'perfil-public.html');
+    if (existsSync(page)) {
+      const html = await readFile(page);
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    }
+  }
   const filePath = normalize(join(PUBLIC, rel));
   if (!filePath.startsWith(PUBLIC)) { res.writeHead(403); res.end('Forbidden'); return; }
   if (!existsSync(filePath)) {
@@ -308,7 +321,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       clearAttempts(key);
       const s = createSession(user.id, ua);
       touchLogin(user.id);
-      return sendJSON(res, 200, { ok: true, user: publicUser(user), prefs: readPrefs('', user.id) },
+      const nick = ensureNick(user.id, user.email, user.name || '');
+      const pub = publicUser(user);
+      return sendJSON(res, 200, { ok: true, user: pub ? Object.assign(pub, { nick }) : null, prefs: readPrefs('', user.id) },
         { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
     }
 
@@ -321,7 +336,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/auth/me') {
       if (!session) return sendJSON(res, 200, { user: null, prefs: {} });
       const u = findUserById(session.user.id);
-      return sendJSON(res, 200, { user: publicUser(u), prefs: readPrefs('', u ? u.id : null) });
+      const nick = u ? ensureNick(u.id, u.email, u.name || '') : '';
+      const pub = publicUser(u);
+      return sendJSON(res, 200, { user: pub ? Object.assign(pub, { nick }) : null, prefs: readPrefs('', u ? u.id : null) });
     }
 
     /* ---------- interacoes ---------- */
@@ -349,6 +366,44 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    /* ---------- perfil publico por nick (sem login) ---------- */
+    const publicArtMatch = url.pathname.match(/^\/api\/profiles\/([a-z0-9_-]{2,32})\/arts\/([a-z0-9-]+)\/img$/);
+    if (publicArtMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const prof = stmtProfileByNick.get(publicArtMatch[1]) as { user_id: string } | undefined;
+      if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const art = stmtArtGetAny.get(publicArtMatch[2]) as { user_id: string; data: Buffer; mime: string | null } | undefined;
+      if (!art || art.user_id !== prof.user_id) return sendJSON(res, 404, { error: 'arte nao encontrada' });
+      res.writeHead(200, {
+        'Content-Type': art.mime || 'image/jpeg',
+        'Content-Length': art.data.length,
+        'Cache-Control': 'public, max-age=3600'
+      });
+      res.end(art.data);
+      return;
+    }
+
+    const publicProfileMatch = url.pathname.match(/^\/api\/profiles\/([a-z0-9_-]{2,32})$/);
+    if (publicProfileMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const nick = publicProfileMatch[1];
+      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null } | undefined;
+      if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const ranking = (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id);
+      const arts = stmtArtList.all(prof.user_id) as Array<{ id: string; filename: string | null; mime: string | null; size: number; created_at: string }>;
+      const moments = stmtMomentList.all(prof.user_id);
+      return sendJSON(res, 200, {
+        profile: { nick: nick, displayName: prof.display_name || '', bio: prof.bio || '' },
+        ranking: ranking,
+        arts: arts.map((a) => ({
+          id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
+          url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
+        })),
+        moments: moments,
+        songs: getSiteSongs()
+      });
+    }
+
     /* ---------- perfil do visitante ---------- */
     if (url.pathname.startsWith('/api/profile')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
@@ -356,7 +411,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
 
       if (url.pathname === '/api/profile') {
         if (req.method === 'GET') {
-          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null } | undefined;
+          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null } | undefined;
+          const nick = ensureNick(userId, session.user.email, session.user.name || '');
           const ranking = (stmtRankAll.all(userId) as Array<{ cover_id: string }>).map((r) => r.cover_id);
           const arts = stmtArtList.all(userId);
           const moments = stmtMomentList.all(userId);
@@ -364,6 +420,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             profile: {
               displayName: p?.display_name || session.user.name || '',
               bio: p?.bio || '',
+              nick: nick,
               email: session.user.email
             },
             ranking,
@@ -374,10 +431,30 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
         if (req.method === 'PUT') {
           const body = await readBody(req);
-          const name = String(body.displayName || '').trim().slice(0, 80);
-          const bio = String(body.bio || '').trim().slice(0, 600);
-          stmtProfileUpsert.run(userId, name || null, bio || null, nowISO());
-          return sendJSON(res, 200, { ok: true, profile: { displayName: name, bio } });
+          const current = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null } | undefined;
+          const name = body.displayName === undefined
+            ? (current?.display_name || session.user.name || '')
+            : String(body.displayName || '').trim().slice(0, 80);
+          const bio = body.bio === undefined
+            ? (current?.bio || '')
+            : String(body.bio || '').trim().slice(0, 600);
+          let nick = current?.nick || ensureNick(userId, session.user.email, session.user.name || '');
+          if (body.nick !== undefined && body.nick !== null) {
+            const wanted = String(body.nick).trim().toLowerCase();
+            if (!isValidNick(wanted)) {
+              return sendJSON(res, 400, { error: 'nick invalido: 2 a 32 caracteres, letras, numeros, - ou _' });
+            }
+            if (RESERVED_NICKS.has(wanted)) {
+              return sendJSON(res, 400, { error: 'esse nick e reservado pelo site' });
+            }
+            const owner = stmtNickOwner.get(wanted) as { user_id: string } | undefined;
+            if (owner && owner.user_id !== userId) {
+              return sendJSON(res, 409, { error: 'esse nick ja esta em uso' });
+            }
+            nick = wanted;
+          }
+          stmtProfileUpsert.run(userId, name || null, bio || null, nick, nowISO());
+          return sendJSON(res, 200, { ok: true, profile: { displayName: name, bio: bio, nick: nick } });
         }
         return sendJSON(res, 405, { error: 'method not allowed' });
       }

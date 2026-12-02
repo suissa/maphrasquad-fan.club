@@ -137,6 +137,7 @@ dbI.exec(`
     user_id     TEXT PRIMARY KEY,
     display_name TEXT,
     bio         TEXT,
+    nick        TEXT,
     updated_at  TEXT
   );
   CREATE TABLE IF NOT EXISTS profile_covers (
@@ -175,6 +176,8 @@ function ensureColumn(table: string, column: string, type: string): void {
 }
 ensureColumn('events', 'user_id', 'TEXT');
 ensureColumn('preferences', 'user_id', 'TEXT');
+ensureColumn('profiles', 'nick', 'TEXT');
+dbI.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_nick ON profiles(nick)');
 dbI.exec('CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id)');
 
 export const nowISO = (): string => new Date().toISOString();
@@ -222,9 +225,49 @@ export const stmtSessionPurge = dbI.prepare('DELETE FROM sessions WHERE expires_
 /* ==================== perfil do visitante ==================== */
 export const stmtProfileGet = dbI.prepare('SELECT * FROM profiles WHERE user_id = ?');
 export const stmtProfileUpsert = dbI.prepare(`
-  INSERT INTO profiles (user_id, display_name, bio, updated_at) VALUES (?, ?, ?, ?)
-  ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, bio = excluded.bio, updated_at = excluded.updated_at
+  INSERT INTO profiles (user_id, display_name, bio, nick, updated_at) VALUES (?, ?, ?, ?, ?)
+  ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, bio = excluded.bio,
+    nick = excluded.nick, updated_at = excluded.updated_at
 `);
+export const stmtProfileByNick = dbI.prepare('SELECT * FROM profiles WHERE nick = ?');
+export const stmtNickOwner = dbI.prepare('SELECT user_id FROM profiles WHERE nick = ?');
+export const stmtArtGetAny = dbI.prepare('SELECT * FROM profile_arts WHERE id = ?');
+
+/** Nicks reservados: rotas do site que nao podem virar perfil. */
+export const RESERVED_NICKS = new Set([
+  'api', 'admin', 'assets', 'conta', 'perfil', 'index', 'home', 'www', 'static',
+  'images', 'img', 'data', 'docs', 'fonts', 'covers', 'login', 'logout', 'entrar',
+  'sair', 'sobre', 'musicas', 'musica', 'reacoes', 'analise', 'visao', 'contato',
+  'favicon', 'robots', 'sitemap', 'wp-admin', 'wp-content'
+]);
+
+/** Normaliza um texto para nick (minusculas, sem acento, so [a-z0-9_-]). */
+export function slugifyNick(input: string): string {
+  return String(input || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 32);
+}
+
+/** Nick valido: 2 a 32 chars, comeca com letra ou numero. */
+export function isValidNick(nick: string): boolean {
+  return /^[a-z0-9][a-z0-9_-]{1,31}$/.test(nick);
+}
+
+/** Garante que o usuario tenha nick unico; cria um derivado do nome/e-mail se faltar. */
+export function ensureNick(userId: string, email: string, name: string): string {
+  const row = stmtProfileGet.get(userId) as { nick: string | null; display_name: string | null; bio: string | null } | undefined;
+  if (row && row.nick) return row.nick;
+  const base = slugifyNick(name || String(email || '').split('@')[0] || '') || 'fa-clube';
+  let nick = base.slice(0, 32);
+  let n = 1;
+  while (stmtNickOwner.get(nick)) {
+    n += 1;
+    nick = (base.slice(0, 30) + '-' + n).slice(0, 32);
+  }
+  stmtProfileUpsert.run(userId, row?.display_name ?? name ?? null, row?.bio ?? null, nick, nowISO());
+  return nick;
+}
 export const stmtRankAll = dbI.prepare(
   'SELECT cover_id, position FROM profile_covers WHERE user_id = ? ORDER BY position'
 );

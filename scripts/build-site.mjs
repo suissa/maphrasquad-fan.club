@@ -152,6 +152,7 @@ const V = {
   contaJs: hashOf('conta.js'),
   contaCss: hashOf('conta.css'),
   perfilJs: hashOf('perfil.js'),
+  perfilPublicJs: hashOf('perfil-public.js'),
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop.png'),
@@ -358,7 +359,7 @@ ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
         <section class="community" data-community data-scope="song" data-target="${esc(s.key)}"></section>
 
         <div class="watch__stats">
-          <span class="pill" data-views="${s.views}" data-yt-id="${esc(s.id)}" data-views-mode="exact" data-views-unit="watch.views">${exactPt(s.views)} visualizações</span>
+          <span class="pill" data-views="${s.views}" data-yt-id="${esc(s.id)}" data-poll="1" data-views-mode="exact" data-views-unit="watch.views">${exactPt(s.views)} visualizações</span>
           <span class="pill" data-ago="${esc(s.publish || '')}">${esc(agoPt(s.publish))}</span>
           <span class="pill"><span data-i18n="watch.duration">Duração</span>: ${esc(dur(s.lengthSeconds))}</span>
           <a class="pill pill--accent" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-i18n="watch.openYt">Abrir no YouTube</a>
@@ -566,6 +567,7 @@ copyFileSync(join(ROOT, 'src', 'assets', 'conta.js'), join(OUT, 'assets', 'conta
 copyFileSync(join(ROOT, 'src', 'assets', 'conta.css'), join(OUT, 'assets', 'conta.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'perfil.js'), join(OUT, 'assets', 'perfil.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'perfil.css'), join(OUT, 'assets', 'perfil.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'perfil-public.js'), join(OUT, 'assets', 'perfil-public.js'));
 
 // pagina de conta (login do visitante) — template com hash de cache
 const contaTemplate = readFileSync(join(ROOT, 'src', 'assets', 'conta.html'), 'utf8');
@@ -584,6 +586,13 @@ writeFileSync(join(OUT, 'perfil.html'), perfilTemplate
   .replace('assets/perfil.js', 'assets/perfil.js?v=' + V.perfilJs)
   .replace('<script type="application/json" id="covers-data">[]</script>',
     '<script type="application/json" id="covers-data">' + perfilSongs + '</script>'));
+
+// pagina publica do perfil — servida na rota /{nick} pela API
+const perfilPublicTemplate = readFileSync(join(ROOT, 'src', 'assets', 'perfil-public.html'), 'utf8');
+writeFileSync(join(OUT, 'perfil-public.html'), perfilPublicTemplate
+  .replace('assets/conta.css', 'assets/conta.css?v=' + V.contaCss)
+  .replace('assets/perfil.css', 'assets/perfil.css?v=' + V.perfilCss)
+  .replace('assets/perfil-public.js', 'assets/perfil-public.js?v=' + V.perfilPublicJs));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-mobile.png'), join(OUT, 'assets', 'logo-mobile.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));

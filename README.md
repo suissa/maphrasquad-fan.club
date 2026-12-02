@@ -157,6 +157,8 @@ linha no banco, e o login liga essas interações a uma conta.
 | `GET /api/profile/arts/:id/img` | bytes da imagem da arte |
 | `GET\|POST /api/profile/moments` | lista / cria um momento |
 | `PATCH\|DELETE /api/profile/moments/:id` | troca a música ou apaga o momento |
+| `GET /api/profiles/:nick` | perfil **público** por nick (sem login): ranking, artes, momentos |
+| `GET /api/profiles/:nick/arts/:id/img` | imagem da arte no perfil público |
 
 ### Login
 
@@ -181,11 +183,19 @@ linha no banco, e o login liga essas interações a uma conta.
 
 A tela de conta do visitante fica em `/conta.html` (link **Conta** no cabecalho).
 
-## Perfil do visitante (`/perfil.html`)
+## Perfil do visitante (`/perfil.html`) e rota publica (`/{nick}`)
 
 Quem entra na conta ganha um perfil pessoal (sem foto), com quatro abas:
 
-- **Perfil** — nome de exibição e bio.
+- **Perfil** — nome de exibição, bio e **nick** (o endereco publico do perfil).
+  O nick vira a rota `{dominio}/{nick}`: 2 a 32 caracteres, minusculos, so letras,
+  numeros, `-` e `_`; unico no site (a API devolve 409 se ja estiver em uso) e
+  palavras reservadas (`api`, `assets`, `perfil`, `admin`...) sao bloqueadas.
+  Quem cria conta ja recebe um nick derivado do nome.
+- **Pagina publica** — `GET /{dominio}/{nick}` mostra o perfil de qualquer pessoa,
+  sem login: nome, bio, ranking, artes e momentos. O dono ve o atalho
+  *Editar meu perfil*. O servidor serve `dist/perfil-public.html` para qualquer
+  caminho de um segmento que case o formato de nick.
 - **Ranking** — ordenação dos 8 covers da MAPHRA (▲/▼ + *Salvar ordem*).
   A ordem default é a do site; a API só aceita ids de covers existentes.
 - **Artes** — upload de imagens feitas sobre a Maphra. A imagem é **redimensionada
@@ -199,10 +209,12 @@ Todas as rotas exigem **sessão** (cookie HttpOnly); sem login a página manda p
 `/conta.html`. Tabelas no SQLite: `profiles`, `profile_covers`, `profile_arts`,
 `profile_moments` (todas com `user_id`).
 
-    src/assets/perfil.html      template (o build injeta o catalogo de covers)
+    src/assets/perfil.html      editor (o build injeta o catalogo de covers)
     src/assets/perfil.js        abas, ranking, upload e select de musica
     src/assets/perfil.css       estilo do perfil e do select
-    scripts/build-site.mjs      gera dist/perfil.html + hashes de cache-busting
+    src/assets/perfil-public.html  pagina publica (rota /{nick})
+    src/assets/perfil-public.js    le o nick da URL e chama /api/profiles/:nick
+    scripts/build-site.mjs      gera dist/perfil.html + dist/perfil-public.html
 
 > Detalhe do select: o listener de *clique fora* e registrado no `document` no
 > proximo tick (`setTimeout`), senao o mesmo clique que abre a lista a fecha de

@@ -12,6 +12,11 @@
  * Cache em localStorage (10 min) + cache de instancias (24h) para nao martelar
  * as instancias. Ao atualizar, dispara o evento 'maphra:liveviews' para o
  * carousel e re-aplica o i18n (app.js) para reformatar os numeros.
+ *
+ * Long polling: os numeros da pagina inicial sao refrescados a cada 1 minuto,
+ * rodando em segundo plano (a aba oculta pausa o trafego, ao voltar a aba
+ * o refresh acontece na hora). A cada ciclo o inicio da lista de instancias
+ * gira, para nao concentrar o trafego em uma so instancia.
  */
 (function () {
   'use strict';
@@ -22,6 +27,13 @@
   var INSTANCES_TTL = 24 * 60 * 60 * 1000;
   var HARDCODE_INSTANCES = ['https://yt.chocolatemoo53.com'];
   var CONCURRENCY = 5;
+  var POLL_MS = 60 * 1000;
+  var FAIL_LIMIT = 2;
+  var FAIL_COOLDOWN = 5 * 60 * 1000;
+
+  var failures = {};
+  var instCursor = 0;
+  var pollTimer = null;
 
   function now() { return Date.now(); }
 
@@ -82,7 +94,9 @@
       var i = 0;
       function attempt() {
         if (i >= insts.length) return viaJina(id);
-        var inst = insts[i++];
+        // gira o inicio da lista a cada chamada para espalhar o trafego
+        var inst = insts[(instCursor + i) % insts.length];
+        i++;
         return withTimeout(
           fetch(inst + '/api/v1/videos/' + id).then(function (r) {
             if (!r.ok) throw new Error('http ' + r.status);
@@ -98,6 +112,7 @@
           9000
         ).catch(function () { return attempt(); });
       }
+      instCursor = (instCursor + 1) % Math.max(insts.length, 1);
       return attempt();
     });
   }
@@ -155,6 +170,24 @@
     return ids;
   }
 
+  /* ids que entram no long polling: os numeros da pagina inicial (soma dos
+     covers) e o video da propria pagina de cover. As reacoes de cada cover
+     nao entram, para nao gerar centenas de requisicoes por minuto. */
+  function collectPollIds() {
+    var ids = [];
+    var seen = {};
+    function add(id) {
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      ids.push(id);
+    }
+    document.querySelectorAll('[data-live-sum]').forEach(function (el) {
+      (el.getAttribute('data-live-sum') || '').split(',').forEach(function (id) { add(id.trim()); });
+    });
+    document.querySelectorAll('[data-yt-id][data-poll]').forEach(function (el) { add(el.getAttribute('data-yt-id')); });
+    return ids;
+  }
+
   function applyStat(id, stat, cache) {
     cache[id] = { views: stat.views, published: stat.published, t: now() };
     window.MaphraLive = window.MaphraLive || {};
@@ -187,6 +220,38 @@
     });
   }
 
+  function noteFailure(id) {
+    var f = failures[id] || { count: 0, at: 0 };
+    f.count++;
+    f.at = now();
+    failures[id] = f;
+  }
+  function noteSuccess(id) {
+    delete failures[id];
+  }
+  function shouldSkip(id) {
+    var f = failures[id];
+    if (!f || f.count < FAIL_LIMIT) return false;
+    return now() - f.at < FAIL_COOLDOWN;
+  }
+
+  function reformat() {
+    if (window.MaphraUI && typeof window.MaphraUI.applyI18n === 'function') {
+      window.MaphraUI.applyI18n();
+    }
+  }
+
+  function fetchIds(ids, cache) {
+    return runPool(ids, function (id) {
+      return viaInvidious(id).then(function (stat) {
+        applyStat(id, stat, cache);
+        noteSuccess(id);
+      }).catch(function () {
+        noteFailure(id);
+      });
+    }, CONCURRENCY);
+  }
+
   function boot() {
     var ids = collectIds();
     if (!ids.length) return;
@@ -214,23 +279,42 @@
     });
     applySums(fresh);
 
-    if (!stale.length) { reformat(); return; }
+    var afterLoad = function () {
+      writeCache(cache);
+      applySums(cache);
+      reformat();
+      startPolling(cache);
+    };
 
-    runPool(stale, function (id) {
-      return viaInvidious(id).then(function (stat) {
-        applyStat(id, stat, cache);
-      });
-    }, CONCURRENCY).then(function () {
+    if (!stale.length) { afterLoad(); return; }
+
+    fetchIds(stale, cache).then(afterLoad);
+  }
+
+  /* ---------- long polling: 1 minuto ---------- */
+
+  var polling = false;
+
+  function pollOnce(cache) {
+    if (polling) return Promise.resolve();
+    if (document.hidden) return Promise.resolve();
+    var ids = collectPollIds().filter(function (id) { return !shouldSkip(id); });
+    if (!ids.length) return Promise.resolve();
+    polling = true;
+    return fetchIds(ids, cache).then(function () {
+      polling = false;
       writeCache(cache);
       applySums(cache);
       reformat();
     });
   }
 
-  function reformat() {
-    if (window.MaphraUI && typeof window.MaphraUI.applyI18n === 'function') {
-      window.MaphraUI.applyI18n();
-    }
+  function startPolling(cache) {
+    if (pollTimer) return;
+    pollTimer = setInterval(function () { pollOnce(cache); }, POLL_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) pollOnce(cache);
+    });
   }
 
   if (document.readyState === 'loading') {

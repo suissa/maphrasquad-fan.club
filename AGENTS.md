@@ -17,7 +17,9 @@ Site gótico de fã-clube da MAPHRA (maphrasquad-br): site estático gerado em `
 ## Ambiente
 
 - O terminal de trabalho é o **WSL Ubuntu**: `wsl -- bash -c "..."`. Lá o projeto fica em `/mnt/d/www/Freelas/_____suissadev/Maphra/`. O Node do Windows é v24, o do WSL é v20 — rode os scripts no WSL.
-- Serviços systemd no WSL: `maphra-server.service` (API) e `cloudflared-meu-site.service` (túnel `cognitiveai.digital` -> `:8338`).
+- Serviços systemd no WSL: `maphra-server.service` (API) e `cloudflared-meu-site.service` (túnel `meu-site` -> `:8338`).
+- O ingress do túnel é **catch-all** (sem hostname fixo): qualquer domínio apontando para o túnel é servido pelo app — assim trocar de domínio não exige mexer no túnel.
+- Rota pública de perfil: `{dominio}/{nick}` (servida por `server/index.ts` -> `dist/perfil-public.html`).
 - `sudo` pede senha. Para reiniciar a API: rode `npx tsc -p tsconfig.json` antes e use `kill -TERM <pid>` no processo `node server/dist/index.js` (o systemd reergue com `Restart=always`).
 - Rode o build como o usuário `suissa`, nunca com `sudo`: com root, `dist/` e `data/` ficam com owner root e o próximo build falha com EACCES.
 

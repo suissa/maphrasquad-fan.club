@@ -326,15 +326,37 @@
       .catch(function (err) { toast(err.message || 'falhou'); });
   });
 
+  function updateNickHint(nick) {
+    var el = $('p-nick-hint');
+    if (!el) return;
+    el.textContent = nick
+      ? ('Seu perfil fica em /' + nick)
+      : 'Escolha um nick: seu perfil fica em /seu-nick';
+  }
+
+  $('p-nick').addEventListener('input', function () {
+    updateNickHint(this.value.trim().toLowerCase());
+  });
+
   /* ==================== perfil ==================== */
   $('p-save').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;
     api('api/profile', {
       method: 'PUT',
-      body: { displayName: $('p-name').value.trim(), bio: $('p-bio').value.trim() }
+      body: {
+        displayName: $('p-name').value.trim(),
+        bio: $('p-bio').value.trim(),
+        nick: $('p-nick').value.trim().toLowerCase()
+      }
     })
-      .then(function () { toast('Perfil salvo'); })
+      .then(function (d) {
+        toast('Perfil salvo');
+        if (d.profile && d.profile.nick) {
+          $('p-nick').value = d.profile.nick;
+          updateNickHint(d.profile.nick);
+        }
+      })
       .catch(function (err) { toast(err.message || 'nao foi possivel salvar'); })
       .then(function () { btn.disabled = false; });
   });
@@ -356,6 +378,8 @@
 
         $('p-name').value = p.profile.displayName || '';
         $('p-bio').value = p.profile.bio || '';
+        $('p-nick').value = p.profile.nick || '';
+        updateNickHint(p.profile.nick || '');
         $('p-email').textContent = p.profile.email || d.user.email;
         $('p-role').textContent = d.user.role === 'admin' ? 'administrador' : 'visitante';
 

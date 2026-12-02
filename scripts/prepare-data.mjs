@@ -31,15 +31,23 @@ const channels = new Map();
 for (const v of Object.values(db)) for (const r of v.reactions) if (r.channelId) channels.set(r.channelId, r.channel);
 console.log('unique channels', channels.size);
 
-for (const [cid, name] of channels) {
-  try {
-    const html = await (await fetch('https://www.youtube.com/channel/' + cid, { headers: { 'User-Agent': UA } })).text();
-    const m = html.match(/"avatarView":\{"avatarImageSize":[^}]*?"url":"(https:\/\/yt3\.googleusercontent\.com\/[^"]+)"/);
-    if (m) channels.set(cid, { name, avatar: m[1].replace(/\\u003d/g,'=').replace(/\\/g,'/') });
-    else channels.set(cid, { name, avatar: null });
-  } catch { channels.set(cid, { name, avatar: null }); }
-  await sleep(200);
+const avatarQueue = [...channels.keys()];
+async function avatarWorker() {
+  while (avatarQueue.length) {
+    const cid = avatarQueue.shift();
+    const name = channels.get(cid);
+    try {
+      const html = await (await fetch('https://www.youtube.com/channel/' + cid, { headers: { 'User-Agent': UA } })).text();
+      // o YouTube mudou o payload do canal: avatarViewModel (novo) e avatarView (antigo)
+      const m = html.match(/"avatarViewModel":\{"image":\{"sources":\[\{"url":"(https:\/\/yt3\.googleusercontent\.com\/[^"]+)"/)
+        || html.match(/"avatarView":\{"avatarImageSize":[^}]*?"url":"(https:\/\/yt3\.googleusercontent\.com\/[^"]+)"/);
+      if (m) channels.set(cid, { name, avatar: m[1].replace(/\\u003d/g,'=').replace(/\\/g,'/') });
+      else channels.set(cid, { name, avatar: null });
+    } catch { channels.set(cid, { name, avatar: null }); }
+    await sleep(120);
+  }
 }
+await Promise.all(Array.from({ length: 4 }, avatarWorker));
 
 const songs = [];
 for (const [key, entry] of Object.entries(db)) {
@@ -61,7 +69,7 @@ for (const [key, entry] of Object.entries(db)) {
     avatar: channels.get(r.channelId)?.avatar || null,
     views: r.views || 0,
     viewsText: r.viewsText || '',
-    published: r.publish || null,
+    published: r.published || r.publish || null,
     lengthSeconds: r.lengthSeconds || null,
     length: r.length || '',
     thumb: 'https://i.ytimg.com/vi/' + r.id + '/maxresdefault.jpg',
