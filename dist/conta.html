@@ -5,54 +5,45 @@
 <script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
 <meta name="theme-color" content="#0a0616" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Minha conta — maphrasquad-br</title>
+<title>Entrar — maphrasquad-br</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/conta.css?v=388cf7fc" />
+<link rel="stylesheet" href="assets/conta.css?v=395dde02" />
+<link rel="stylesheet" href="assets/account.css?v=1109961e" />
 </head>
 <body>
 
 <section class="auth" id="auth">
   <div class="auth__card">
     <h1 class="auth__brand">maphrasquad-br</h1>
-    <p class="auth__sub">Minha conta</p>
+    <p class="auth__sub">Entrar sem senha</p>
     <p class="auth__error" id="auth-error"></p>
 
-    <div class="chips" id="tabs">
-      <button class="chip is-on" data-tab="login" type="button">Entrar</button>
-      <button class="chip" data-tab="register" type="button">Criar conta</button>
+    <!-- passo 1: pais + whatsapp -->
+    <div class="step" id="step-phone">
+      <div class="field">
+        <label for="country">País de origem</label>
+        <div id="country" class="cselect"></div>
+        <p class="muted" id="country-hint">Obrigatório. Usamos para saber de onde você vem.</p>
+      </div>
+      <div class="field">
+        <label for="phone">WhatsApp</label>
+        <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="5511999999999" />
+        <p class="muted">Com DDI e só dígitos. Você recebe um link de acesso.</p>
+      </div>
+      <button class="btn" type="button" id="btn-send">Enviar link de acesso</button>
     </div>
 
-    <form id="form-login" autocomplete="on">
-      <div class="field">
-        <label for="email">E-mail</label>
-        <input id="email" type="email" inputmode="email" autocomplete="username" required />
-      </div>
-      <div class="field">
-        <label for="senha">Senha</label>
-        <input id="senha" type="password" autocomplete="current-password" required />
-      </div>
-      <button class="btn" type="submit" id="btn-login">Entrar</button>
-    </form>
+    <!-- passo 2: link enviado -->
+    <div class="step" id="step-sent" style="display:none">
+      <p class="auth__ok" id="sent-msg">Link enviado para o seu WhatsApp.</p>
+      <button class="btn btn--ghost" type="button" id="btn-devlink" style="display:none">Abrir o link aqui (ambiente local)</button>
+      <button class="btn" type="button" id="btn-passkey">Confirmar identidade com passkey</button>
+      <p class="muted">Abra o link no WhatsApp e confirme com sua passkey. Se for a primeira vez, criamos sua conta e pedimos seu alias.</p>
+    </div>
 
-    <form id="form-register" autocomplete="on" style="display:none">
-      <div class="field">
-        <label for="r-name">Nome</label>
-        <input id="r-name" type="text" autocomplete="name" />
-      </div>
-      <div class="field">
-        <label for="r-email">E-mail</label>
-        <input id="r-email" type="email" inputmode="email" autocomplete="username" required />
-      </div>
-      <div class="field">
-        <label for="r-senha">Senha</label>
-        <input id="r-senha" type="password" autocomplete="new-password" minlength="6" required />
-      </div>
-      <button class="btn" type="submit" id="btn-register">Criar conta</button>
-    </form>
-
-    <p class="muted" style="text-align:center;margin-top:18px">
+    <p class="muted" style="text-align:center;margin-top:18px;">
       <a href="index.html">Voltar para o site</a>
     </p>
   </div>
@@ -79,17 +70,19 @@
     </div>
 
     <p class="muted" style="margin:6px 0 14px">
-      Suas preferencias ficam guardadas na conta e acompanham voce em qualquer navegador.
+      Suas preferências ficam guardadas na conta e acompanham você em qualquer navegador.
     </p>
 
     <div class="btn--row">
+      <a class="btn" id="me-perfil" href="index.html" style="text-decoration:none">Meu perfil</a>
       <button class="btn btn--ghost" type="button" id="logout">Sair</button>
-      <a class="btn" href="index.html" style="text-decoration:none">Ir para o site</a>
     </div>
   </div>
 </section>
 
 <div class="toast" id="toast"></div>
-<script src="assets/conta.js?v=4602285a"></script>
+<script src="assets/country-select.js?v=f48928ae"></script>
+<script src="assets/alias.js?v=92889727"></script>
+<script src="assets/conta.js?v=ab893b63"></script>
 </body>
 </html>

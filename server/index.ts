@@ -20,17 +20,27 @@
  * Bancos: data/favorites.db e data/interactions.db (SQLite).
  */
 import http from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import {
+  generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse,
+  verifyRegistrationResponse
+} from '@simplewebauthn/server';
+import type {
+  AuthenticationResponseJSON, AuthenticatorTransport, RegistrationResponseJSON
+} from '@simplewebauthn/server';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   PUBLIC, ROOT, countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, readPrefs,
-  readState, savePrefs, RESERVED_NICKS, ensureNick, isValidNick, stmtArtDel, stmtArtGet, stmtArtGetAny,
+  readState, savePrefs, RESERVED_NICKS, countryExists, ensureNick, getCountries, isValidNick,
+  stmtArtDel, stmtArtGet, stmtArtGetAny,
   stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
-  stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner, stmtProfileByNick,
-  stmtProfileGet, stmtProfileUpsert,
+  stmtChallengeGet, stmtChallengeInsert, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
+  stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
+  stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
+  stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserByPhone, stmtUserSetCountry,
   stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor, vote
 } from './db.js';
 import {
@@ -39,12 +49,12 @@ import {
   toggleHeart, validScope, validTarget
 } from './community.js';
 import {
-  COOKIE, clearCookie, clearAttempts, createSession, createUser, destroySession, findUserByEmail,
-  findUserById, getSession, parseCookies, publicUser, purgeExpiredSessions, registerAttempt,
-  sessionCookie, setActive, setRole, tooManyAttempts, touchLogin, validEmail, validPassword,
-  verifyPassword
+  COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
+  findUserByEmail, findUserById, getSession, normalizePhone, parseCookies, publicUser,
+  purgeExpiredSessions, registerAttempt, sessionCookie, setActive, setRole, tooManyAttempts,
+  touchLogin, validEmail, validPassword, verifyPassword
 } from './auth.js';
-import type { EventInput, Prefs, Stats } from './types.js';
+import type { EventInput, Prefs, Stats, UserRow } from './types.js';
 
 const PORT = Number(process.env.PORT || 8338);
 
@@ -149,6 +159,36 @@ function csvRows(rows: ReturnType<typeof listEvents>): string {
   return head + '\n' + body + '\n';
 }
 
+/* ==================== 2FA: helpers ==================== */
+function sha256Hex(value: string): string {
+  return createHash('sha256').update(String(value)).digest('hex');
+}
+
+function requestOrigin(req: IncomingMessage): string {
+  const host = String(req.headers.host || 'localhost');
+  return (isSecure(req) ? 'https' : 'http') + '://' + host;
+}
+
+function requestRpId(req: IncomingMessage): string {
+  if (process.env.RP_ID) return process.env.RP_ID;
+  const host = String(req.headers.host || 'localhost');
+  return host.split(':')[0];
+}
+
+/** Envio do magic-link pelo WhatsApp (evolution-go). */
+async function sendWhatsApp(phone: string, text: string): Promise<void> {
+  const base = process.env.EVOLUTION_GO_URL || 'http://localhost:24000';
+  const apiKey = process.env.EVOLUTION_GO_API_KEY || '';
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (apiKey) headers.apikey = apiKey;
+  const res = await fetch(base.replace(/\/$/, '') + '/send/text', {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify({ number: phone, text: text }),
+    signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 5000))
+  });
+  if (!res.ok) throw new Error('evolution-go HTTP ' + res.status);
+}
 /* ==================== estatico ==================== */
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
@@ -321,7 +361,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       clearAttempts(key);
       const s = createSession(user.id, ua);
       touchLogin(user.id);
-      const nick = ensureNick(user.id, user.email, user.name || '');
+      const nick = ensureNick(user.id, user.email || '', user.name || '');
       const pub = publicUser(user);
       return sendJSON(res, 200, { ok: true, user: pub ? Object.assign(pub, { nick }) : null, prefs: readPrefs('', user.id) },
         { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
@@ -336,7 +376,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/auth/me') {
       if (!session) return sendJSON(res, 200, { user: null, prefs: {} });
       const u = findUserById(session.user.id);
-      const nick = u ? ensureNick(u.id, u.email, u.name || '') : '';
+      const nick = u ? ensureNick(u.id, u.email || '', u.name || '') : '';
       const pub = publicUser(u);
       return sendJSON(res, 200, { user: pub ? Object.assign(pub, { nick }) : null, prefs: readPrefs('', u ? u.id : null) });
     }
@@ -366,6 +406,174 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    /* ---------- dados publicos: paises e alias ---------- */
+    if (url.pathname === '/api/countries') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { countries: getCountries() });
+    }
+
+    if (url.pathname === '/api/alias/check') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const raw = String(url.searchParams.get('alias') || '').trim().toLowerCase();
+      if (!raw) return sendJSON(res, 200, { alias: '', available: false, reason: 'digite um alias' });
+      if (!isValidNick(raw)) {
+        return sendJSON(res, 200, { alias: raw, available: false, reason: 'mínimo de 3 letras, sem números' });
+      }
+      if (RESERVED_NICKS.has(raw)) {
+        return sendJSON(res, 200, { alias: raw, available: false, reason: 'alias reservado pelo site' });
+      }
+      const owner = stmtNickOwner.get(raw) as { user_id: string } | undefined;
+      if (owner && (!session || owner.user_id !== session.user.id)) {
+        return sendJSON(res, 200, { alias: raw, available: false, reason: 'já existe' });
+      }
+      return sendJSON(res, 200, { alias: raw, available: true, reason: 'disponível' });
+    }
+
+    /* ---------- 2FA passwordless: magic-link + passkey ---------- */
+    if (url.pathname === '/api/2fa/request' && req.method === 'POST') {
+      const body = await readBody(req);
+      const phone = normalizePhone(String(body.phone || ''));
+      if (!phone) {
+        return sendJSON(res, 400, { error: 'informe seu WhatsApp com DDI (ex.: 5511999999999)' });
+      }
+      const country = String(body.country || '').trim().toUpperCase();
+      if (!countryExists(country)) {
+        return sendJSON(res, 400, { error: 'escolha seu país de origem' });
+      }
+      const remote = String(req.socket.remoteAddress || '');
+      const key = 'magic:' + phone + ':' + remote;
+      if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'muitos pedidos, tente em instantes' });
+      registerAttempt(key);
+      const token = randomBytes(24).toString('hex');
+      const expires = new Date(Date.now() + 10 * 60 * 1000);
+      stmtLinkInsert.run(sha256Hex(token), phone, country, expires.toISOString(), nowISO());
+      const link = requestOrigin(req) + '/conta.html#link=' + token;
+      const text = 'Seu acesso ao maphrasquad-br: ' + link;
+      let sent = false;
+      try {
+        await sendWhatsApp(phone, text);
+        sent = true;
+      } catch (e) {
+        sent = false;
+      }
+      const devLink = (!sent || process.env.MAGIC_LINK_DEV === '1') ? link : undefined;
+      return sendJSON(res, 200, { ok: true, expiresAt: expires.toISOString(), sent: sent, devLink: devLink });
+    }
+
+    if (url.pathname === '/api/2fa/passkey/options' && req.method === 'POST') {
+      const body = await readBody(req);
+      const token = String(body.token || '');
+      const link = stmtLinkGet.get(sha256Hex(token)) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
+      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
+      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
+      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
+      const user = stmtUserByPhone.get(link.phone) as UserRow | undefined;
+      const rpID = requestRpId(req);
+      const existing = user ? (stmtPasskeyByUser.all(user.id) as Array<{ credential_id: string; transports: string | null }>) : [];
+      let mode = 'registration';
+      let options;
+      let rawUserId: Uint8Array | null = null;
+      if (existing.length) {
+        mode = 'authentication';
+        options = await generateAuthenticationOptions({
+          rpID: rpID,
+          userVerification: 'preferred',
+          allowCredentials: existing.map((k) => ({
+            id: k.credential_id,
+            transports: k.transports ? (JSON.parse(k.transports) as AuthenticatorTransport[]) : undefined
+          }))
+        });
+      } else {
+        options = await generateRegistrationOptions({
+          rpName: 'maphrasquad-br',
+          rpID: rpID,
+          userName: link.phone,
+          userDisplayName: (user && user.name) || link.phone,
+          userID: new TextEncoder().encode(link.phone),
+          // id do usuario (Uint8Array) guardado para mandar em base64url
+          attestationType: 'none',
+          excludeCredentials: [],
+          authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' }
+        });
+        rawUserId = options.user.id as unknown as Uint8Array;
+      }
+      // o id do usuario volta como Uint8Array: manda em base64url para o navegador
+      const clientOptions: Record<string, unknown> = JSON.parse(JSON.stringify(options));
+      const userOpt = clientOptions.user as { id?: unknown } | undefined;
+      if (userOpt && userOpt.id && rawUserId) {
+        userOpt.id = Buffer.from(rawUserId).toString('base64url');
+      }
+      const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      stmtChallengeInsert.run(randomUUID(), sha256Hex(token), mode, user ? user.id : null,
+        options.challenge, JSON.stringify(options), expires, nowISO());
+      return sendJSON(res, 200, { mode: mode, options: clientOptions });
+    }
+
+    if (url.pathname === '/api/2fa/passkey/verify' && req.method === 'POST') {
+      const body = await readBody(req);
+      const token = String(body.token || '');
+      const th = sha256Hex(token);
+      const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
+      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
+      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
+      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
+      const challenge = stmtChallengeGet.get(th) as { mode: string; challenge: string; expires_at: string } | undefined;
+      if (!challenge) return sendJSON(res, 400, { error: 'desafio expirado — peça um novo link' });
+      if (new Date(challenge.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'desafio expirado — peça um novo link' });
+      const credential = body.credential as Record<string, unknown>;
+      if (!credential || !credential.id) return sendJSON(res, 400, { error: 'credencial invalida' });
+      const expectedOrigin = requestOrigin(req);
+      const expectedRPID = requestRpId(req);
+      let user: UserRow | null | undefined = stmtUserByPhone.get(link.phone) as UserRow | undefined;
+      let created = false;
+      if (challenge.mode === 'registration') {
+        const check = await verifyRegistrationResponse({
+          response: credential as unknown as RegistrationResponseJSON,
+          expectedChallenge: challenge.challenge,
+          expectedOrigin: expectedOrigin,
+          expectedRPID: expectedRPID
+        });
+        if (!check.verified || !check.registrationInfo) return sendJSON(res, 400, { error: 'passkey invalida' });
+        const info = check.registrationInfo.credential;
+        if (!user) {
+          user = createUser2FA(link.phone, '', link.country || '');
+          created = true;
+        }
+        stmtPasskeyInsert.run(info.id, user.id, link.phone,
+          Buffer.from(info.publicKey).toString('base64url'), info.counter || 0,
+          JSON.stringify(info.transports || []), nowISO());
+      } else {
+        const stored = stmtPasskeyById.get(String(credential.id)) as { credential_id: string; user_id: string; public_key: string; counter: number; transports: string | null } | undefined;
+        if (!stored) return sendJSON(res, 404, { error: 'passkey nao encontrada' });
+        const check = await verifyAuthenticationResponse({
+          response: credential as unknown as AuthenticationResponseJSON,
+          expectedChallenge: challenge.challenge,
+          expectedOrigin: expectedOrigin,
+          expectedRPID: expectedRPID,
+          credential: {
+            id: stored.credential_id,
+            publicKey: new Uint8Array(Buffer.from(stored.public_key, 'base64url')),
+            counter: stored.counter,
+            transports: stored.transports ? (JSON.parse(stored.transports) as AuthenticatorTransport[]) : undefined
+          }
+        });
+        if (!check.verified) return sendJSON(res, 400, { error: 'passkey invalida' });
+        stmtPasskeyTouch.run(check.authenticationInfo.newCounter, nowISO(), stored.credential_id);
+        user = findUserById(stored.user_id);
+      }
+      if (!user) return sendJSON(res, 500, { error: 'nao foi possivel criar a sessao' });
+      stmtLinkUse.run(nowISO(), th);
+      const s = createSession(user.id, ua);
+      const nick = ensureNick(user.id, user.email || '', user.name || '');
+      const pub = publicUser(user);
+      return sendJSON(res, 200, {
+        ok: true,
+        created: created,
+        needsAlias: created || !nick,
+        user: pub ? Object.assign(pub, { nick }) : null
+      }, { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
+    }
+
     /* ---------- perfil publico por nick (sem login) ---------- */
     const publicArtMatch = url.pathname.match(/^\/api\/profiles\/([a-z0-9_-]{2,32})\/arts\/([a-z0-9-]+)\/img$/);
     if (publicArtMatch) {
@@ -387,13 +595,23 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (publicProfileMatch) {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
       const nick = publicProfileMatch[1];
-      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null } | undefined;
+      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number } | undefined;
       if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const isOwner = !!session && session.user.id === prof.user_id;
+      if (prof.is_private && !isOwner) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const ownerUser = findUserById(prof.user_id);
       const ranking = (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id);
       const arts = stmtArtList.all(prof.user_id) as Array<{ id: string; filename: string | null; mime: string | null; size: number; created_at: string }>;
       const moments = stmtMomentList.all(prof.user_id);
       return sendJSON(res, 200, {
-        profile: { nick: nick, displayName: prof.display_name || '', bio: prof.bio || '' },
+        profile: {
+          nick: nick,
+          displayName: prof.display_name || '',
+          bio: prof.bio || '',
+          country: ownerUser?.country || null,
+          isPrivate: !!prof.is_private,
+          owner: isOwner
+        },
         ranking: ranking,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
@@ -411,8 +629,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
 
       if (url.pathname === '/api/profile') {
         if (req.method === 'GET') {
-          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null } | undefined;
+          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null; is_private: number } | undefined;
           const nick = ensureNick(userId, session.user.email, session.user.name || '');
+          const me = findUserById(userId);
           const ranking = (stmtRankAll.all(userId) as Array<{ cover_id: string }>).map((r) => r.cover_id);
           const arts = stmtArtList.all(userId);
           const moments = stmtMomentList.all(userId);
@@ -421,6 +640,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
               displayName: p?.display_name || session.user.name || '',
               bio: p?.bio || '',
               nick: nick,
+              country: me?.country || null,
+              isPrivate: !!p?.is_private,
               email: session.user.email
             },
             ranking,
@@ -431,32 +652,77 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
         if (req.method === 'PUT') {
           const body = await readBody(req);
-          const current = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null } | undefined;
+          const current = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null; is_private: number } | undefined;
           const name = body.displayName === undefined
             ? (current?.display_name || session.user.name || '')
             : String(body.displayName || '').trim().slice(0, 80);
           const bio = body.bio === undefined
             ? (current?.bio || '')
             : String(body.bio || '').trim().slice(0, 600);
-          let nick = current?.nick || ensureNick(userId, session.user.email, session.user.name || '');
-          if (body.nick !== undefined && body.nick !== null) {
-            const wanted = String(body.nick).trim().toLowerCase();
+          let nick = current?.nick || '';
+          const wantedRaw = body.alias !== undefined ? body.alias : body.nick;
+          if (wantedRaw !== undefined && wantedRaw !== null) {
+            const wanted = String(wantedRaw).trim().toLowerCase();
             if (!isValidNick(wanted)) {
-              return sendJSON(res, 400, { error: 'nick invalido: 2 a 32 caracteres, letras, numeros, - ou _' });
+              return sendJSON(res, 400, { error: 'alias invalido: mínimo de 3 letras, sem números' });
             }
             if (RESERVED_NICKS.has(wanted)) {
-              return sendJSON(res, 400, { error: 'esse nick e reservado pelo site' });
+              return sendJSON(res, 400, { error: 'esse alias é reservado pelo site' });
             }
             const owner = stmtNickOwner.get(wanted) as { user_id: string } | undefined;
             if (owner && owner.user_id !== userId) {
-              return sendJSON(res, 409, { error: 'esse nick ja esta em uso' });
+              return sendJSON(res, 409, { error: 'esse alias já está em uso' });
             }
             nick = wanted;
           }
-          stmtProfileUpsert.run(userId, name || null, bio || null, nick, nowISO());
-          return sendJSON(res, 200, { ok: true, profile: { displayName: name, bio: bio, nick: nick } });
+          if (body.country !== undefined && body.country !== null) {
+            const country = String(body.country).trim().toUpperCase();
+            if (!countryExists(country)) {
+              return sendJSON(res, 400, { error: 'país inválido' });
+            }
+            stmtUserSetCountry.run(country, userId);
+          }
+          const isPrivate = body.isPrivate === undefined
+            ? (current?.is_private || 0)
+            : (body.isPrivate ? 1 : 0);
+          stmtProfileUpsert.run(userId, name || null, bio || null, nick || null, isPrivate, nowISO());
+          return sendJSON(res, 200, {
+            ok: true,
+            profile: { displayName: name, bio: bio, nick: nick, isPrivate: !!isPrivate }
+          });
         }
         return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      if (url.pathname === '/api/profile/onboarding') {
+        if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+        const body = await readBody(req);
+        const alias = String(body.alias || '').trim().toLowerCase();
+        const country = String(body.country || '').trim().toUpperCase();
+        if (!isValidNick(alias)) {
+          return sendJSON(res, 400, { error: 'alias invalido: mínimo de 3 letras, sem números' });
+        }
+        if (RESERVED_NICKS.has(alias)) {
+          return sendJSON(res, 400, { error: 'esse alias é reservado pelo site' });
+        }
+        const owner = stmtNickOwner.get(alias) as { user_id: string } | undefined;
+        if (owner && owner.user_id !== userId) {
+          return sendJSON(res, 409, { error: 'esse alias já está em uso' });
+        }
+        if (!countryExists(country)) {
+          return sendJSON(res, 400, { error: 'escolha seu país de origem' });
+        }
+        const current = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; is_private: number } | undefined;
+        const displayName = String(body.displayName || current?.display_name || session.user.name || '').trim().slice(0, 80);
+        const bio = String(body.bio || current?.bio || '').trim().slice(0, 600);
+        const isPrivate = body.isPrivate === undefined ? (current?.is_private || 0) : (body.isPrivate ? 1 : 0);
+        stmtUserSetCountry.run(country, userId);
+        stmtProfileUpsert.run(userId, displayName || null, bio || null, alias, isPrivate, nowISO());
+        return sendJSON(res, 200, {
+          ok: true,
+          profile: { nick: alias, displayName: displayName, country: country, isPrivate: !!isPrivate },
+          route: '/' + alias
+        });
       }
 
       if (url.pathname === '/api/profile/ranking') {

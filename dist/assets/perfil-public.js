@@ -85,6 +85,16 @@
       state.songs = d.songs || [];
       var p = d.profile || {};
       $('pub-name').textContent = p.displayName || ('@' + nick);
+      if (p.country && window.MaphraCountry) {
+        window.MaphraCountry.load().then(function (list) {
+          for (var i = 0; i < list.length; i += 1) {
+            if (list[i].code === p.country) {
+              $('pub-country').textContent = list[i].flag + ' ' + list[i].name;
+              break;
+            }
+          }
+        });
+      }
       $('pub-bio').textContent = p.bio || '';
       renderRank(d.ranking || []);
       renderArts(d.arts || []);

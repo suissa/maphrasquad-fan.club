@@ -8,7 +8,8 @@ import { randomUUID, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import type { IncomingMessage } from 'node:http';
 import {
   nowISO, stmtSessionDel, stmtSessionDelUser, stmtSessionGet, stmtSessionPurge, stmtSessionPut,
-  stmtUserActive, stmtUserByEmail, stmtUserById, stmtUserInsert, stmtUserLogin, stmtUserPass, stmtUserRole
+  stmtUserActive, stmtUserByEmail, stmtUserById, stmtUserByPhone, stmtUserInsert, stmtUserInsert2FA,
+  stmtUserLogin, stmtUserPass, stmtUserRole, stmtProfileGet
 } from './db.js';
 import type { PublicUser, Role, Session, SessionUser, UserRow } from './types.js';
 
@@ -52,22 +53,53 @@ export function findUserById(id: string): UserRow | null {
   return (stmtUserById.get(id) as UserRow | undefined) || null;
 }
 
-export function createUser(email: string, password: string, name: string, role: Role): UserRow {
+export function createUser(email: string, password: string, name: string, role: Role, country?: string | null): UserRow {
   const mail = String(email || '').trim().toLowerCase();
   if (!validEmail(mail)) throw Object.assign(new Error('e-mail invalido'), { code: 400 });
   if (!validPassword(password)) throw Object.assign(new Error('senha precisa de 6+ caracteres'), { code: 400 });
   if (findUserByEmail(mail)) throw Object.assign(new Error('e-mail ja cadastrado'), { code: 409 });
   const id = randomUUID();
-  stmtUserInsert.run(id, mail, String(name || '').trim() || null, role, hashPassword(password), nowISO(), null);
+  stmtUserInsert.run(id, mail, String(name || '').trim() || null, String(country || '').trim() || null, role,
+    hashPassword(password), nowISO(), null);
   return findUserById(id) as UserRow;
 }
 
+/** Telefone em E.164 (so digitos, 10 a 15). */
+export function normalizePhone(raw: string): string | null {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) return null;
+  return digits;
+}
+
+/** Usuario do fluxo 2FA: identidade e o telefone (sem e-mail nem senha). */
+export function createUser2FA(phone: string, name: string, country: string): UserRow {
+  const p = normalizePhone(phone);
+  if (!p) throw Object.assign(new Error('telefone invalido'), { code: 400 });
+  const existing = findUserByPhone(p);
+  if (existing) return existing;
+  const id = randomUUID();
+  stmtUserInsert2FA.run(id, null, p, String(name || '').trim() || null, String(country || '').trim() || null,
+    'visitor', nowISO(), null);
+  return findUserById(id) as UserRow;
+}
+
+export function findUserByPhone(phone: string): UserRow | null {
+  const p = normalizePhone(phone);
+  if (!p) return null;
+  return (stmtUserByPhone.get(p) as UserRow | undefined) || null;
+}
+
 export function publicUser(u: UserRow | null): PublicUser | null {
+  // country e nick (alias publico) entram no payload do usuario
   if (!u) return null;
+  const prof = stmtProfileGet.get(u.id) as { nick: string | null } | undefined;
   return {
     id: u.id,
     email: u.email,
+    phone: u.phone,
     name: u.name,
+    country: u.country,
+    nick: prof?.nick || null,
     role: u.role,
     createdAt: u.created_at,
     lastLogin: u.last_login

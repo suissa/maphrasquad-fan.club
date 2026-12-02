@@ -1,0 +1,18 @@
+# Normaliza fim de linha: LF no repositório, checkout nativo controlado pelo core.autocrlf
+* text=auto eol=lf
+
+# Scripts que precisam de LF mesmo em checkout Windows
+*.sh text eol=lf
+
+# Binários — nunca aplicar conversão nem diff textual
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# Lockfiles: tratados como texto mas sem merge manual
+bun.lock -diff linguist-generated
+package-lock.json -diff linguist-generated

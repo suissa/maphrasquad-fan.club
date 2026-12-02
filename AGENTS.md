@@ -20,6 +20,10 @@ Site gótico de fã-clube da MAPHRA (maphrasquad-br): site estático gerado em `
 - Serviços systemd no WSL: `maphra-server.service` (API) e `cloudflared-meu-site.service` (túnel `meu-site` -> `:8338`).
 - O ingress do túnel é **catch-all** (sem hostname fixo): qualquer domínio apontando para o túnel é servido pelo app — assim trocar de domínio não exige mexer no túnel.
 - Rota pública de perfil: `{dominio}/{nick}` (servida por `server/index.ts` -> `dist/perfil-public.html`).
+- Alias público: 3+ letras, sem números, minúsculo e único (`GET /api/alias/check`). País de origem obrigatório (`users.country`; lista em `data/countries.json`, gerada por `scripts/countries.mjs`). `profiles.is_private` faz a rota pública responder 404 para os outros.
+- Perfis de exemplo: `npm run cli -- seed-profiles` (aurora/BR, yuki/JP, sven/DE privado).
+- O login 2FA passwordless vem do projeto `packages/2FA` (cópia incompleta: faltam `secure-magic-link` e `sessionProof`; a versão completa do mesmo projeto está em `Apps/Lucy-mae/src/auth/2FA-passwordless`).
+- **Docker:** `Dockerfile` + `docker-compose.yml` empacotam site, API e SQLite em um container (`maphra`, porta 8338). Os bancos ficam no volume `maphra_maphra-data` (`/app/data`); o catálogo de covers fica na imagem (`SITE_JSON=/app/site.json`). O serviço systemd `maphra-server.service` ocupa a mesma porta: para o Docker assumir, `sudo systemctl disable --now maphra-server.service`.
 - `sudo` pede senha. Para reiniciar a API: rode `npx tsc -p tsconfig.json` antes e use `kill -TERM <pid>` no processo `node server/dist/index.js` (o systemd reergue com `Restart=always`).
 - Rode o build como o usuário `suissa`, nunca com `sudo`: com root, `dist/` e `data/` ficam com owner root e o próximo build falha com EACCES.
 

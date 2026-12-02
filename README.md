@@ -159,6 +159,12 @@ linha no banco, e o login liga essas interações a uma conta.
 | `PATCH\|DELETE /api/profile/moments/:id` | troca a música ou apaga o momento |
 | `GET /api/profiles/:nick` | perfil **público** por nick (sem login): ranking, artes, momentos |
 | `GET /api/profiles/:nick/arts/:id/img` | imagem da arte no perfil público |
+| `GET /api/countries` | lista de países (nome no idioma de origem) |
+| `GET /api/alias/check?alias=x` | diz se o alias está livre (verde/vermelho no front) |
+| `POST /api/profile/onboarding` | primeira entrada: alias + país de origem |
+| `POST /api/2fa/request` | pede o magic link (WhatsApp) do login sem senha |
+| `POST /api/2fa/passkey/options` | desafio WebAuthn (registro ou autenticação) |
+| `POST /api/2fa/passkey/verify` | valida a passkey, cria a conta e abre a sessão |
 
 ### Login
 
@@ -169,6 +175,31 @@ linha no banco, e o login liga essas interações a uma conta.
 - Papéis: `visitor` (padrão) e `admin`. O admin cria conta pela CLI.
 - Quando o visitante entra, os eventos dele passam a ser gravados com `user_id`
   e o tema/idioma dele voltam em qualquer navegador.
+
+### Login 2FA passwordless (WhatsApp → magic link → passkey)
+
+O login/criação de conta em `/conta.html` não usa senha: o fã informa o
+**país de origem** (obrigatório) e o **WhatsApp**, recebe um **magic link** por
+WhatsApp, abre o link e confirma a identidade com uma **passkey** (WebAuthn).
+
+- `POST /api/2fa/request` — `{ phone, country }` cria o link (10 min) e envia
+  a mensagem pelo evolution-go. Sem evolution-go configurado a resposta traz
+  `devLink` (o link direto na tela, só para desenvolvimento).
+- `POST /api/2fa/passkey/options` — `{ token }` devolve o desafio WebAuthn
+  (`registration` na primeira vez, `authentication` depois).
+- `POST /api/2fa/passkey/verify` — `{ token, credential }` valida a passkey,
+  cria/atualiza a conta, abre a sessão (cookie `HttpOnly`) e devolve
+  `needsAlias` na primeira entrada.
+- Na primeira entrada o modal de alias pede o apelido (borda verde = livre,
+  vermelha = já existe) e o backend grava alias + país, devolvendo a rota
+  pública `/{alias}`.
+- A cerimônia de passkey só roda a partir de um clique do usuário (o Chrome
+  exige gesto do usuário no WebAuthn).
+- Variáveis: `EVOLUTION_GO_URL` (padrão `http://localhost:24000`),
+  `EVOLUTION_GO_API_KEY`, `EVOLUTION_GO_TIMEOUT_MS` (5000),
+  `MAGIC_LINK_DEV=1` (devolve sempre o `devLink`) e `RP_ID` (domínio do
+  passkey em produção; local use `localhost`, não `127.0.0.1`, senão o Chrome
+  recusa o domínio).
 
 ### CLI
 
@@ -219,6 +250,83 @@ Todas as rotas exigem **sessão** (cookie HttpOnly); sem login a página manda p
 > Detalhe do select: o listener de *clique fora* e registrado no `document` no
 > proximo tick (`setTimeout`), senao o mesmo clique que abre a lista a fecha de
 > imediato e o select parece quebrado.
+
+## Alias, país de origem e privacidade
+
+- **Alias** — o endereço público do fã: `{dominio}/{alias}`. Regras: 3 a 32
+  caracteres, **só letras** (sem números), `-` e `_` permitidos, minúsculo e
+  único. A API `GET /api/alias/check?alias=` responde se o nome está livre; no
+  front a borda do input fica **verde** enquanto livre e **vermelha** quando já
+  existe (ou quando viola as regras).
+- **País de origem** — campo obrigatório. A lista vem de `data/countries.json`
+  (gerado por `node scripts/countries.mjs`): 246 países com o **nome no idioma
+  de origem** (Deutschland, Japan, Brasil, India...), com bandeira. O select
+  filtra a cada letra digitada e casa nome nativo, português, inglês e código ISO.
+- **Privacidade** — `profiles.is_private`: com o perfil privado, a rota pública
+  `/{alias}` responde 404 para todo mundo menos o próprio dono (que continua
+  vendo o editor).
+- **Primeira entrada** — depois do login, quem ainda não escolheu alias recebe o
+  modal (`src/assets/alias.js`) com a verificação ao vivo; ao salvar, o backend
+  grava alias + país e devolve a rota pública.
+
+### Perfis de exemplo
+
+    npm run cli -- seed-profiles
+
+Cria 3 fãs de países diferentes com perfil completo (ranking, artes, momentos):
+`aurora` (BR), `yuki` (JP) e `sven` (DE, **privado**). Senha: `Maphra#2026`.
+
+## Docker (tudo em um container)
+
+O site, a API e o SQLite cabem em **um** container. O build compila o TypeScript
+e gera o `dist/`; em runtime a imagem carrega so `dist/`, `server/dist/` e o
+catalogo de covers.
+
+    docker compose up -d --build          # sobe em http://localhost:8338
+    docker compose logs -f maphra
+    docker compose down                   # para (mantem os dados)
+
+- `Dockerfile` — duas etapas: builder com `python3/make/g++` (compila o
+  `better-sqlite3`) e runtime minimo rodando como usuario sem privilegio `maphra`.
+- `docker-compose.yml` — servico `maphra` (porta 8338) + perfil opcional `tunnel`.
+- `.dockerignore` — nao manda `node_modules`, `dist`, bancos `.db`, `clip/`, `images/`.
+- `SITE_JSON=/app/site.json` — o catalogo de covers fica **na imagem** (fora do
+  volume), entao atualizar os dados do YouTube e rebuildar nao mexe nos bancos.
+- Os bancos (`favorites.db`, `interactions.db`, `community.db`) ficam no volume
+  nomeado `maphra-data` (`/app/data`).
+
+**Tunel (opcional):** copie `.env.example` para `.env` e ponha o token do tunel
+(Cloudflare > Zero Trust > Tunnels > meu-site > Configurar):
+
+    cp .env.example .env
+    docker compose --profile tunnel up -d
+
+**Migrando do servico systemd:** `maphra-server.service` tambem ocupa a porta 8338.
+Para o Docker assumir:
+
+    sudo systemctl disable --now maphra-server.service
+
+**Migrar os dados atuais (do servidor local) para o volume do Docker:**
+
+    # 1. snapshot consistente dos bancos atuais
+    node -e "const D=require('better-sqlite3');(async()=>{for(const f of ['favorites.db','interactions.db','community.db']){const db=new D('data/'+f,{readonly:true});await db.backup('data/seed-'+f);db.close();}})()"
+
+    # 2. parar o container e trocar os bancos dentro do volume (com a posse certa)
+    docker compose stop maphra
+    docker run --rm -v maphra_maphra-data:/data alpine sh -c "rm -f /data/*.db /data/*.db-shm /data/*.db-wal"
+    docker run --rm -v maphra_maphra-data:/data -v \"$PWD/data:/seed:ro\" alpine sh -c \
+      "cp /seed/seed-favorites.db /data/favorites.db && cp /seed/seed-interactions.db /data/interactions.db && cp /seed/seed-community.db /data/community.db && chown -R 999:999 /data"
+
+    # 3. subir de novo
+    docker compose up -d
+
+O `chown 999:999` importa: o container roda como usuario `maphra` (uid 999) e o
+SQLite recusa escrita em arquivo de root (`attempt to write a readonly database`).
+
+**CLI dentro do container:**
+
+    docker compose exec maphra node server/dist/cli.js users
+    docker compose exec maphra node server/dist/cli.js create-admin --email X --senha Y
 
 ## Deploy estático
 

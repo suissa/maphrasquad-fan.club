@@ -326,6 +326,38 @@
       .catch(function (err) { toast(err.message || 'falhou'); });
   });
 
+  var countrySel = null;
+
+  if (window.MaphraCountry && $('p-country')) {
+    countrySel = window.MaphraCountry.create($('p-country'), { value: '' });
+  }
+
+  function checkAlias() {
+    var el = $('p-nick');
+    var alias = el.value.trim().toLowerCase();
+    el.classList.remove('is-ok', 'is-bad');
+    if (!alias) { updateNickHint(''); return; }
+    if (alias.length < 3 || /[0-9]/.test(alias)) {
+      el.classList.add('is-bad');
+      updateNickHint('minimo de 3 letras, sem numeros');
+      return;
+    }
+    fetch('api/alias/check?alias=' + encodeURIComponent(alias))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.available) {
+          el.classList.add('is-ok');
+          updateNickHint('alias disponivel: /' + alias);
+        } else {
+          el.classList.add('is-bad');
+          updateNickHint((d && d.reason) || 'alias indisponivel');
+        }
+      })
+      .catch(function () {});
+  }
+
+  $('p-nick').addEventListener('input', checkAlias);
+
   function updateNickHint(nick) {
     var el = $('p-nick-hint');
     if (!el) return;
@@ -347,7 +379,9 @@
       body: {
         displayName: $('p-name').value.trim(),
         bio: $('p-bio').value.trim(),
-        nick: $('p-nick').value.trim().toLowerCase()
+        alias: $('p-nick').value.trim().toLowerCase(),
+        country: countrySel ? countrySel.value : undefined,
+        isPrivate: $('p-private').checked
       }
     })
       .then(function (d) {
@@ -380,6 +414,8 @@
         $('p-bio').value = p.profile.bio || '';
         $('p-nick').value = p.profile.nick || '';
         updateNickHint(p.profile.nick || '');
+        $('p-private').checked = !!p.profile.isPrivate;
+        if (countrySel) countrySel.set(p.profile.country || '');
         $('p-email').textContent = p.profile.email || d.user.email;
         $('p-role').textContent = d.user.role === 'admin' ? 'administrador' : 'visitante';
 

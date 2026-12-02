@@ -1,0 +1,9 @@
+# 2FA configuration
+entity:
+  - User:
+    - protocol: "http" # aceita rabbitmq, nats, quiq, kafka, grpc, websocket, redis-stream e redpanda
+  - routes:
+    - auth-webhook: # POST https://{hostname}/user/auth/webhook
+    - create-user: # POST https://{hostname}/user
+    - enter-user: # POST https://{hostname}/user/login
+    

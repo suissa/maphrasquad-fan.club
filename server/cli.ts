@@ -17,7 +17,13 @@
  *   api stats --email X --senha Y [--url http://localhost:8338]
  *   api users|events --email X --senha Y [--url ...]
  */
-import { countBy, countRows, dbI, listEvents, listUsers } from './db.js';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, stmtArtInsert,
+  stmtMomentInsert, stmtProfileUpsert, stmtRankClear, stmtRankSet, stmtUserSetCountry
+} from './db.js';
 import { createUser, findUserByEmail, findUserById, setPassword, setRole } from './auth.js';
 import type { NamedCountRow } from './types.js';
 
@@ -177,6 +183,118 @@ async function cmdApi(): Promise<void> {
   }
 }
 
+/** Perfis de exemplo: 3 fas de paises diferentes, com tudo preenchido. */
+const SEED_PASSWORD = 'Maphra#2026';
+
+interface SeedUser {
+  email: string;
+  name: string;
+  alias: string;
+  country: string;
+  bio: string;
+  private: boolean;
+  rotate: number;
+  arts: number;
+  moments: Array<{ label: string; cover: number }>;
+}
+
+const SEED_USERS: SeedUser[] = [
+  {
+    email: 'aurora@maphra.test',
+    name: 'Aurora Nunes',
+    alias: 'aurora',
+    country: 'BR',
+    bio: 'Fã da MAPHRA desde o cover de Kill or be Killed. Escrevo, pinto e ouço tudo em loop.',
+    private: false,
+    rotate: 0,
+    arts: 3,
+    moments: [
+      { label: 'para dormir', cover: 4 },
+      { label: 'para treinar', cover: 0 },
+      { label: 'pra chorar', cover: 1 }
+    ]
+  },
+  {
+    email: 'yuki@maphra.test',
+    name: 'Yuki Tanaka',
+    alias: 'yuki',
+    country: 'JP',
+    bio: 'Covers.SH — a MAPHRA e o unico motivo de eu ter descoberto metal no YouTube.',
+    private: false,
+    rotate: 3,
+    arts: 2,
+    moments: [
+      { label: 'estudar', cover: 2 },
+      { label: 'para dormir', cover: 5 }
+    ]
+  },
+  {
+    email: 'sven@maphra.test',
+    name: 'Sven Weber',
+    alias: 'sven',
+    country: 'DE',
+    bio: 'Fan aus Deutschland. Der Gesang von Maphra ist der Grund, warum ich jeden Abend Metal höre. Mein Ranking unten ist meine ehrliche Reihenfolge.',
+    private: true,
+    rotate: 5,
+    arts: 2,
+    moments: [
+      { label: 'auf die arbeit', cover: 6 },
+      { label: 'nach der party', cover: 7 }
+    ]
+  }
+];
+
+function cmdSeedProfiles(): void {
+  const songs = getSiteSongs();
+  if (!songs.length) {
+    console.error('sem catalogo de covers (data/site.json)');
+    process.exit(1);
+  }
+  const coversDir = join(process.cwd(), 'dist', 'assets', 'covers');
+  SEED_USERS.forEach((spec) => {
+    let user = findUserByEmail(spec.email);
+    if (!user) {
+      user = createUser(spec.email, SEED_PASSWORD, spec.name, 'visitor', spec.country);
+      console.log('conta criada: ' + spec.email);
+    } else {
+      stmtUserSetCountry.run(spec.country, user.id);
+    }
+    const uid = user.id;
+    stmtProfileUpsert.run(uid, spec.name, spec.bio, spec.alias, spec.private ? 1 : 0, nowISO());
+
+    stmtRankClear.run(uid);
+    const order = songs.map((s, i) => s.id);
+    for (let i = 0; i < order.length; i += 1) {
+      const j = (i + spec.rotate) % order.length;
+      stmtRankSet.run(uid, order[j], i + 1);
+    }
+
+    const artRows = dbI.prepare('SELECT id FROM profile_arts WHERE user_id = ?').all(uid) as Array<{ id: string }>;
+    if (!artRows.length) {
+      for (let i = 0; i < spec.arts; i += 1) {
+        const song = songs[(spec.rotate + i * 2) % songs.length];
+        const file = join(coversDir, song.id + '.jpg');
+        if (!existsSync(file)) continue;
+        const buf = readFileSync(file);
+        stmtArtInsert.run(randomUUID(), uid, 'arte-' + song.id + '.jpg', 'image/jpeg', buf.length, buf, nowISO());
+      }
+    }
+
+    const momentRows = dbI.prepare('SELECT id FROM profile_moments WHERE user_id = ?').all(uid);
+    if (!momentRows.length) {
+      spec.moments.forEach((m) => {
+        const song = songs[m.cover % songs.length];
+        stmtMomentInsert.run(randomUUID(), uid, m.label, song.id, song.title, nowISO());
+      });
+    }
+
+    console.log('perfil pronto: @' + spec.alias + ' (' + spec.country + ')' +
+      (spec.private ? ' [privado]' : ''));
+  });
+  console.log('');
+  console.log('senha dos perfis de teste: ' + SEED_PASSWORD);
+}
+
 async function main(): Promise<void> {
   switch (cmd) {
     case 'stats': cmdStats(); break;
@@ -187,6 +305,7 @@ async function main(): Promise<void> {
     case 'reset-password': cmdResetPassword(); break;
     case 'promote': cmdRole('admin'); break;
     case 'demote': cmdRole('visitor'); break;
+    case 'seed-profiles': cmdSeedProfiles(); break;
     case 'api': await cmdApi(); break;
     default:
       console.error('comando desconhecido: ' + cmd);

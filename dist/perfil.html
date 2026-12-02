@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/conta.css?v=388cf7fc" />
+<link rel="stylesheet" href="assets/conta.css?v=395dde02" />
+<link rel="stylesheet" href="assets/account.css?v=1109961e" />
 <link rel="stylesheet" href="assets/perfil.css?v=887ea032" />
 </head>
 <body>
@@ -49,9 +50,15 @@
       <div class="pcard">
         <label class="plabel" for="p-name">Como quer ser chamado</label>
         <input class="pinput" id="p-name" type="text" maxlength="80" placeholder="Seu nome de fã" />
-        <label class="plabel" for="p-nick">Nick (endereço do seu perfil)</label>
-        <input class="pinput" id="p-nick" type="text" maxlength="32" placeholder="seu-nick" autocomplete="off" />
+        <label class="plabel" for="p-nick">Alias (endereço do seu perfil)</label>
+        <input class="pinput" id="p-nick" type="text" maxlength="32" placeholder="seu-alias" autocomplete="off" />
         <p class="pmuted" id="p-nick-hint">Seu perfil fica em /seu-nick — só letras, números, - e _</p>
+        <label class="plabel" for="p-country">Pais de origem</label>
+        <div id="p-country" class="cselect"></div>
+        <label class="ptoggle">
+          <input type="checkbox" id="p-private" />
+          <span>Deixar meu perfil privado</span>
+        </label>
         <label class="plabel" for="p-bio">Sobre você</label>
         <textarea class="pinput ptextarea" id="p-bio" maxlength="600" rows="4" placeholder="Fale da MAPHRA, do que você ouve, do que você faz…"></textarea>
         <button class="btn" type="button" id="p-save">Salvar perfil</button>
@@ -100,6 +107,8 @@
 
 <div class="toast" id="toast"></div>
 <script type="application/json" id="covers-data">[{"id":"ILR4LQiLDE4","key":"take-me-back-to-eden","title":"Sleep Token - Take Me Back To Eden","artist":"Sleep Token","song":"Take Me Back To Eden"},{"id":"sZALWV6Af_A","key":"kill-or-be-killed","title":"Jutes - Kill or be Killed","artist":"Jutes","song":"Kill or be Killed"},{"id":"uGSxkRifGPc","key":"unethical","title":"Faouzia - Unethical","artist":"Faouzia","song":"Unethical"},{"id":"M1IZdScIFew","key":"silence","title":"The Plot In You - Silence","artist":"The Plot In You","song":"Silence"},{"id":"r6L-GUOAhGo","key":"doomed","title":"Bring Me The Horizon - Doomed","artist":"Bring Me The Horizon","song":"Doomed"},{"id":"LUiL0qsNg9w","key":"circle-with-me","title":"Spiritbox - Circle With Me","artist":"Spiritbox","song":"Circle With Me"},{"id":"j9kwNByV-ww","key":"emptiness-machine","title":"Linkin Park - The Emptiness Machine","artist":"Linkin Park","song":"The Emptiness Machine"},{"id":"34I06lVcDkc","key":"impose","title":"BAD OMENS - Impose","artist":"Bad Omens","song":"Impose"},{"id":"MhHvH1h7hzI","key":"end-of-you","title":"POPPY, AMY LEE, COURTNEY LAPLANTE - End of You","artist":"POPPY, Amy Lee, Courtney LaPlante","song":"End of You"}]</script>
-<script src="assets/perfil.js?v=cf0a1770"></script>
+<script src="assets/country-select.js?v=f48928ae"></script>
+<script src="assets/alias.js?v=92889727"></script>
+<script src="assets/perfil.js?v=76dd8f68"></script>
 </body>
 </html>

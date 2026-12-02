@@ -1,0 +1,33 @@
+{
+  "name": "chappie-2fa-passwordless-forger-examples",
+  "version": "0.0.1",
+  "description": "Exemplos executáveis do Chappie 2FA Passwordless Forger",
+  "private": true,
+  "main": "forger.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node forger.js"
+  },
+  "keywords": [
+    "2fa",
+    "passwordless",
+    "example"
+  ],
+  "author": "AllasCode",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suissa/2FA-passwordless.git",
+    "directory": "examples"
+  },
+  "bugs": {
+    "url": "https://github.com/suissa/2FA-passwordless/issues"
+  },
+  "homepage": "https://github.com/suissa/2FA-passwordless#readme",
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}
