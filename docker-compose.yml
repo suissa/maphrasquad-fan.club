@@ -49,6 +49,7 @@ services:
       PUBLIC_BASE_URL: "${PUBLIC_URL:-http://localhost:8338}"
       EVOLUTION_GO_URL: "${EVOLUTION_GO_URL:-http://host.docker.internal:24000}"
       EVOLUTION_GO_API_KEY: "${EVOLUTION_GO_API_KEY:-}"
+      EVOLUTION_GO_TIMEOUT_MS: "${EVOLUTION_GO_TIMEOUT_MS:-10000}"
     volumes:
       - maphra-gateway-data:/app/packages/2FA/gateway/.runtime
     extra_hosts:

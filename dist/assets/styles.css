@@ -154,6 +154,7 @@ button { font: inherit; color: inherit; }
   font-size: 11.5px;
   letter-spacing: .16em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--silver);
   transition: color .3s var(--ease), background .3s var(--ease);
 }
@@ -1599,10 +1600,73 @@ body::after {
   gap: 14px;
   margin-top: 34px;
 }
+.analysis__toc {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 26px;
+}
+.analysis__toc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(177, 140, 255, .22);
+  background: rgba(16, 11, 28, .65);
+  color: var(--silver);
+  font-family: var(--font-head);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.analysis__toc-link:hover {
+  color: var(--bone);
+  border-color: var(--teal);
+  background: rgba(70, 211, 203, .1);
+}
+.analysis__toc-count {
+  color: var(--teal);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+}
+.analysis-group {
+  scroll-margin-top: 86px;
+}
+.analysis-group__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.analysis-group__thumb {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(177, 140, 255, .28);
+  flex-shrink: 0;
+}
+.analysis-group__link {
+  color: var(--teal);
+  font-family: var(--font-head);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  margin-right: 10px;
+}
+.analysis-group__link:hover {
+  color: var(--bone);
+  text-decoration: underline;
+}
 
 /* navegacao do rodape (acesso as paginas no mobile, onde o nav do header some) */
 .footer__nav {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 10px;

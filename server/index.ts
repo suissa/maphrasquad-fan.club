@@ -208,7 +208,7 @@ async function gatewayFetch(path: string, body: Record<string, unknown>): Promis
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(Number(process.env.GATEWAY_TIMEOUT_MS || 15000))
+    signal: AbortSignal.timeout(Number(process.env.GATEWAY_TIMEOUT_MS || 30000))
   });
   const txt = await res.text();
   let data: Record<string, unknown> = {};
@@ -1016,6 +1016,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
 
     await serveStatic(req, res, url.pathname);
   } catch (err) {
+    console.error('erro interno:', err);
     res.writeHead(500);
     res.end('Internal error: ' + ((err as Error)?.message || err));
   }

@@ -561,10 +561,15 @@ function createMagicLinkRouter(options = {}) {
     if (!user.onboarded && !user.awaitingName) {
       user.awaitingName = true;
       await store.updateUser(phone, { awaitingName: true });
-      await sendText({
-        number: phone,
-        text: 'Olá, como você gostaria que eu te chamasse?',
-      });
+      try {
+        await sendText({
+          number: phone,
+          text: 'Olá, como você gostaria que eu te chamasse?',
+        });
+      } catch (error) {
+        // falha do WhatsApp nao invalida a passkey
+        console.log('AVISO: Falha ao enviar a pergunta de nome por WhatsApp: ' + error.message);
+      }
     }
 
     return { onboarded: user.onboarded, awaitingName: user.awaitingName };
@@ -754,6 +759,7 @@ function createMagicLinkRouter(options = {}) {
         chappiePassNotified,
       });
     } catch (error) {
+      console.error('[magic-link/verify] erro:', error);
       return res.status(400).json({ error: error.message });
     }
   });

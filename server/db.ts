@@ -378,7 +378,7 @@ export function isValidNick(nick: string): boolean {
 
 /** Garante que o usuario tenha nick unico; cria um derivado do nome/e-mail se faltar. */
 export function ensureNick(userId: string, email: string, name: string): string {
-  const row = stmtProfileGet.get(userId) as { nick: string | null; display_name: string | null; bio: string | null } | undefined;
+  const row = stmtProfileGet.get(userId) as { nick: string | null; display_name: string | null; bio: string | null; is_private: number } | undefined;
   if (row && row.nick) return row.nick;
   const base = slugifyNick(name || String(email || '').split('@')[0] || '') || 'fa-clube';
   let nick = base.slice(0, 32);
@@ -387,7 +387,8 @@ export function ensureNick(userId: string, email: string, name: string): string 
     n += 1;
     nick = (base.slice(0, 30) + '-' + n).slice(0, 32);
   }
-  stmtProfileUpsert.run(userId, row?.display_name ?? name ?? null, row?.bio ?? null, nick, nowISO());
+  stmtProfileUpsert.run(userId, row?.display_name ?? name ?? null, row?.bio ?? null, nick,
+    row?.is_private ?? 0, nowISO());
   return nick;
 }
 export const stmtRankAll = dbI.prepare(

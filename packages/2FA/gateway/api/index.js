@@ -45,6 +45,7 @@ function createEvolutionGoSender(options = {}) {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 10000)),
     });
 
     if (!response.ok) {

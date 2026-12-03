@@ -12,11 +12,13 @@
       'nav.visionShort': 'Visão',
       'nav.analysis': 'Análise',
       'nav.analysisVoice': 'Análise vocal',
+      'nav.techAnalysis': 'Análises Técnicas',
       'nav.suggest': 'Sugestões',
       'nav.suggestVoice': 'Músicas para cover',
       'nav.searchPhSug': 'Buscar músicas...',
       'nav.searchPh': 'Buscar covers...',
       'nav.searchPhRx': 'Buscar reações...',
+      'nav.searchPhTech': 'Buscar análises...',
       'nav.langAria': 'Alternar idioma',
       'nav.account': 'Conta',
       'theme.label': 'Tema',
@@ -74,15 +76,26 @@
       'sug.playAria': 'Tocar esta música',
       'analysis.eyebrow': 'Análise vocal',
       'analysis.title': 'Análise vocal',
-      'analysis.lead': 'O professor de canto Bruno Padovani analisa a voz da MAPHRA cover a cover — mede, escuta e comenta cada performance.',
-      'analysis.stat.videos': 'Vídeos',
+      'analysis.lead': 'Professores de canto, cantores de ópera e vocal coaches destrincham as técnicas vocais da MAPHRA música por música — drive, fry, belting, mix, ressonância e controle em cada cover.',
+      'analysis.stat.videos': 'Análises',
+      'analysis.stat.songs': 'Músicas',
       'analysis.stat.views': 'Visualizações',
       'analysis.stat.top': 'Mais visto',
       'analysis.listTitle': 'Análises',
-      'analysis.listSub': 'Vídeos de análise vocal · do mais visto para o menos visto',
+      'analysis.listSub': 'Análises vocais e técnicas agrupadas por música · mais vistos primeiro',
       'analysis.sort': 'Mais vistos primeiro',
-      'analysis.item': 'Análise',
+      'analysis.item': 'Análise vocal',
       'analysis.playAria': 'Tocar esta análise',
+      'analysis.coverLink': 'Ver cover e reações',
+      'analysis.empty': 'Nenhuma análise encontrada para este filtro.',
+      'tech.eyebrow': 'Análises Técnicas',
+      'tech.title': 'Análises Técnicas',
+      'tech.lead': 'O cantor de ópera profissional Peter Barber destrincha a técnica vocal da MAPHRA cover a cover — respiração, ressonância, drive e controle em cada performance.',
+      'tech.listTitle': 'Análises Técnicas',
+      'tech.listSub': 'Análises técnicas de técnica vocal · do mais visto para o menos visto',
+      'tech.item': 'Análise técnica',
+      'tech.empty': 'Nenhuma análise encontrada para este filtro.',
+      'tech.playAria': 'Tocar esta análise técnica',
       'fav.label': 'Minha favorita',
       'fav.aria': 'Definir esta reação como a minha favorita',
       'footer.disclaimer': 'Site de fã não oficial. Todos os vídeos pertencem aos seus respectivos canais no YouTube.',
@@ -107,11 +120,13 @@
       'nav.visionShort': 'Vision',
       'nav.analysis': 'Analysis',
       'nav.analysisVoice': 'Vocal analysis',
+      'nav.techAnalysis': 'Technical Analyses',
       'nav.suggest': 'Suggestions',
       'nav.suggestVoice': 'Songs to cover',
       'nav.searchPhSug': 'Search songs...',
       'nav.searchPh': 'Search covers...',
       'nav.searchPhRx': 'Search reactions...',
+      'nav.searchPhTech': 'Search analyses...',
       'nav.langAria': 'Switch language',
       'nav.account': 'Account',
       'theme.label': 'Theme',
@@ -169,15 +184,26 @@
       'sug.playAria': 'Play this song',
       'analysis.eyebrow': 'Vocal analysis',
       'analysis.title': 'Vocal analysis',
-      'analysis.lead': 'Voice teacher Bruno Padovani analyses MAPHRA cover by cover — measuring, listening and commenting on every performance.',
-      'analysis.stat.videos': 'Videos',
+      'analysis.lead': 'Voice teachers, opera singers and vocal coaches break down MAPHRA’s vocal techniques song by song — fry, false cord, belting, mix, resonance and control in every cover.',
+      'analysis.stat.videos': 'Analyses',
+      'analysis.stat.songs': 'Songs',
       'analysis.stat.views': 'Views',
       'analysis.stat.top': 'Most viewed',
       'analysis.listTitle': 'Analyses',
-      'analysis.listSub': 'Vocal analysis videos · most viewed first',
+      'analysis.listSub': 'Vocal and technical analyses grouped by song · most viewed first',
       'analysis.sort': 'Most viewed first',
-      'analysis.item': 'Analysis',
+      'analysis.item': 'Vocal analysis',
       'analysis.playAria': 'Play this analysis',
+      'analysis.coverLink': 'View cover & reactions',
+      'analysis.empty': 'No analysis found for this filter.',
+      'tech.eyebrow': 'Technical Analyses',
+      'tech.title': 'Technical Analyses',
+      'tech.lead': 'Professional opera singer Peter Barber breaks down MAPHRA’s vocal technique cover by cover — breath support, resonance, grit and control in every performance.',
+      'tech.listTitle': 'Technical Analyses',
+      'tech.listSub': 'Technical vocal breakdown videos · most viewed first',
+      'tech.item': 'Technical analysis',
+      'tech.empty': 'No analysis found for this filter.',
+      'tech.playAria': 'Play this technical analysis',
       'fav.label': 'My favorite',
       'fav.aria': 'Set this reaction as my favorite',
       'footer.disclaimer': 'Unofficial fan site. All videos belong to their respective YouTube channels.',
@@ -479,6 +505,7 @@
       var scope = document.getElementById(input.getAttribute('data-filter-for'));
       if (!scope) return;
       var items = Array.prototype.slice.call(scope.querySelectorAll('[data-searchable]'));
+      var groups = Array.prototype.slice.call(scope.querySelectorAll('[data-group]'));
       var empty = document.querySelector('[data-empty-for="' + scope.id + '"]');
       input.addEventListener('input', function () {
         var q = input.value.trim().toLowerCase();
@@ -488,6 +515,12 @@
           var ok = !q || hay.indexOf(q) !== -1;
           it.style.display = ok ? '' : 'none';
           if (ok) visible++;
+        });
+        groups.forEach(function (g) {
+          var any = Array.prototype.some.call(g.querySelectorAll('[data-searchable]'), function (el) {
+            return el.style.display !== 'none';
+          });
+          g.style.display = any ? '' : 'none';
         });
         if (empty) empty.style.display = visible ? 'none' : '';
       });
