@@ -401,7 +401,7 @@
     document.documentElement.setAttribute('data-theme', theme);
     if (persist) { try { localStorage.setItem('maphra-theme', theme); } catch (e) {} }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'cyber' ? '#0a0518' : '#0a0616');
+    if (meta) meta.setAttribute('content', theme === 'cyber' ? '#0a0518' : '#050505');
     document.querySelectorAll('.theme-toggle button').forEach(function (b) {
       var on = b.getAttribute('data-theme-btn') === theme;
       b.classList.toggle('is-active', on);

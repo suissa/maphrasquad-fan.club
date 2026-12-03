@@ -1,5 +1,17 @@
 /* maphrasquad-br — componentes de conta: select de pais e modal de alias */
 
+  /* canais de cor do tema gótico: preto e branco, sem matiz */
+  --a-hi: 255, 255, 255;
+  --a1: 255, 255, 255;
+  --a2: 232, 232, 232;
+  --a3: 205, 205, 205;
+  --a4: 168, 168, 168;
+  --a5: 148, 148, 148;
+  --a6: 112, 112, 112;
+  --a7: 38, 38, 38;
+  --t1: 220, 220, 220;
+  --t2: 26, 26, 26;
+
 .cselect { position: relative; }
 
 .cselect__field {
@@ -8,7 +20,7 @@
   gap: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(8, 6, 14, .72);
+  background: rgba(9, 9, 9, .72);
   padding: 0 12px;
   transition: border-color .2s ease, box-shadow .2s ease;
 }
@@ -16,7 +28,7 @@
 .cselect.is-open .cselect__field,
 .cselect__field:focus-within {
   border-color: var(--amethyst-bright);
-  box-shadow: 0 0 0 3px rgba(150, 110, 235, .16);
+  box-shadow: 0 0 0 3px rgba(var(--a3), .16);
 }
 
 .cselect__flag { font-size: 20px; line-height: 1; min-width: 22px; }
@@ -43,7 +55,7 @@
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(10, 8, 18, .97);
+  background: rgba(12, 12, 12, .97);
   box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
 }
 
@@ -62,8 +74,8 @@
 }
 
 .cselect__opt:hover,
-.cselect__opt.is-cursor { background: rgba(150, 110, 235, .18); }
-.cselect__opt.is-on { background: rgba(150, 110, 235, .26); }
+.cselect__opt.is-cursor { background: rgba(var(--a3), .18); }
+.cselect__opt.is-on { background: rgba(var(--a3), .26); }
 
 .cselect__emoji { font-size: 19px; }
 .cselect__names { display: flex; flex-direction: column; min-width: 0; }
@@ -80,7 +92,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(4, 2, 8, .78);
+  background: rgba(5, 5, 5, .78);
   backdrop-filter: blur(6px);
 }
 
@@ -88,7 +100,7 @@
   width: min(440px, 100%);
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(20, 14, 34, .98), rgba(9, 7, 16, .98));
+  background: linear-gradient(180deg, rgba(23, 23, 23, .98), rgba(11, 11, 11, .98));
   box-shadow: 0 26px 60px rgba(0, 0, 0, .6);
   padding: 24px;
 }
@@ -120,7 +132,7 @@
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(6, 4, 12, .8);
+  background: rgba(7, 7, 7, .8);
   color: var(--bone);
   font-size: 16px;
   padding: 12px 14px;
@@ -130,13 +142,14 @@
 .alias-modal__input:focus { outline: none; }
 
 .alias-modal__input.is-ok {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 3px rgba(70, 211, 203, .16);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .16);
 }
 
 .alias-modal__input.is-bad {
-  border-color: #e05a6b;
-  box-shadow: 0 0 0 3px rgba(224, 90, 107, .16);
+  border-color: #ffffff;
+  border-style: dashed;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .10);
 }
 
 .alias-modal__hint {
@@ -159,9 +172,9 @@
 }
 
 .alias-modal__btn--go {
-  border-color: var(--amethyst-bright);
-  color: var(--bone);
-  background: linear-gradient(180deg, rgba(150, 110, 235, .28), rgba(90, 60, 160, .22));
+  border-color: #ffffff;
+  color: #0a0a0a;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .30), rgba(140, 140, 140, .22));
 }
 
 .alias-modal__btn:disabled { opacity: .4; cursor: not-allowed; }
@@ -181,13 +194,14 @@
 /* ---- validacao de alias no editor ---- */
 
 .pinput.is-ok {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 3px rgba(70, 211, 203, .14);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .14);
 }
 
 .pinput.is-bad {
-  border-color: #e05a6b;
-  box-shadow: 0 0 0 3px rgba(224, 90, 107, .14);
+  border-color: #ffffff;
+  border-style: dashed;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .10);
 }
 
 /* ---- o input do pais herda o estilo global de input: sem borda dupla ---- */
@@ -210,9 +224,9 @@
 /* ---- lista de paises: fundo opaco e scrollbar escuro ---- */
 
 .cselect__list {
-  background: #0b0916;
+  background: #0e0e0e;
   scrollbar-width: thin;
-  scrollbar-color: #3a1d63 transparent;
+  scrollbar-color: rgb(var(--a6)) transparent;
 }
 
 .cselect__list::-webkit-scrollbar { width: 8px; }
@@ -220,6 +234,6 @@
 .cselect__list::-webkit-scrollbar-track { background: transparent; }
 
 .cselect__list::-webkit-scrollbar-thumb {
-  background: #3a1d63;
+  background: rgb(var(--a6));
   border-radius: 8px;
 }
