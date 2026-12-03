@@ -36,6 +36,9 @@
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --radius: 14px;
+
+  /* fonte dos titulos: trocada pelo seletor de tipografia */
+  --font-title: "Blackletter";
   /* canais de cor do tema gótico: preto e branco, sem matiz */
   --a-hi: 255, 255, 255;
   --a1: 255, 255, 255;
@@ -52,6 +55,87 @@
 }
 
 /* ======================= BLACKLETTER (fonte do autor) =================== */
+
+/* tipografias candidatas (o seletor do header troca --font-title) */
+@font-face {
+  font-family: "Blackletter";
+  src: url("fonts/BLACEB__.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Blackletter SH";
+  src: url("fonts/Blacklettersh.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Buffied";
+  src: url("fonts/Buffied.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chomsky";
+  src: url("fonts/Chomsky.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fette UNZ Fraktur";
+  src: url("fonts/FetteUNZFraktur.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fette Classic UNZ Fraktur";
+  src: url("fonts/FetteClassicUNZFraktur.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Flesh Wound";
+  src: url("fonts/FleshWound.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Gothic Valentine";
+  src: url("fonts/GothicValentine.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Schmale Halbfette Fraktur";
+  src: url("fonts/SchmaleHalbfetteFraktur.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Taylor Gothic";
+  src: url("fonts/TaylorGothic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: "Blackletter";
   src: url("fonts/BLACEB__.ttf") format("truetype");
@@ -276,7 +360,7 @@ button { font: inherit; color: inherit; }
 .hero__tagline {
   margin: 16px 0 0;
   text-align: center;
-  font-family: "Blackletter", "UnifrakturMaguntia", Georgia, serif;
+  font-family: var(--font-title), "UnifrakturMaguntia", Georgia, serif;
   font-size: clamp(15px, 2vw, 22px);
   letter-spacing: .12em;
   color: var(--amethyst-bright);
@@ -355,7 +439,7 @@ button { font: inherit; color: inherit; }
 }
 .section__title .st-main {
   display: block;
-  font-family: "Blackletter", var(--font-head);
+  font-family: var(--font-title), var(--font-head);
   font-size: clamp(26px, 3.2vw, 38px);
   letter-spacing: .04em;
   text-transform: none;
@@ -516,7 +600,7 @@ button { font: inherit; color: inherit; }
 .player iframe { width: 100%; height: 100%; border: 0; display: block; }
 
 .watch__title {
-  font-family: "Blackletter", var(--font-serif);
+  font-family: var(--font-title), var(--font-serif);
   font-weight: 400;
   font-size: clamp(24px, 3.1vw, 36px);
   line-height: 1.28;
@@ -627,7 +711,7 @@ button { font: inherit; color: inherit; }
 }
 .count-hero__label {
   position: relative;
-  font-family: "Blackletter", var(--font-head);
+  font-family: var(--font-title), var(--font-head);
   font-size: clamp(20px, 2.6vw, 30px);
   letter-spacing: .04em;
   text-transform: none;
@@ -1452,7 +1536,7 @@ body::after {
 .sug-hero__title {
   margin: 0;
   max-width: 16ch;
-  font-family: "Blackletter", var(--font-display);
+  font-family: var(--font-title), var(--font-display);
   font-size: clamp(36px, 6.4vw, 72px);
   line-height: 1.02;
   color: var(--bone);
@@ -1522,7 +1606,7 @@ body::after {
 }
 .sug__song {
   margin: 0;
-  font-family: "Blackletter", var(--font-display);
+  font-family: var(--font-title), var(--font-display);
   font-size: clamp(19px, 2vw, 23px);
   line-height: 1.16;
   color: var(--bone);
@@ -1591,7 +1675,7 @@ body::after {
 }
 .analysis__title {
   margin: 0;
-  font-family: "Blackletter", var(--font-display);
+  font-family: var(--font-title), var(--font-display);
   font-size: clamp(46px, 9vw, 92px);
   line-height: .95;
   color: var(--bone);
@@ -1722,6 +1806,64 @@ body::after {
 }
 .account-link:hover { color: var(--bone); border-color: var(--amethyst-bright); }
 @media (max-width: 860px) { .account-link { display: none; } }
+
+/* ======================= SELETOR DE TIPOGRAFIA ========================== */
+.font-picker { position: relative; }
+.font-picker__btn {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(18, 14, 29, .8);
+  color: var(--silver);
+  font-family: var(--font-head);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 7px 13px;
+  cursor: pointer;
+  transition: color .3s var(--ease), border-color .3s var(--ease);
+}
+.font-picker__btn:hover { color: var(--bone); border-color: rgba(255, 255, 255, .5); }
+.font-picker.is-open .font-picker__btn {
+  background: linear-gradient(180deg, #f4f4f4, #a8a8a8);
+  color: #0a0a0a;
+  border-color: rgba(255, 255, 255, .7);
+}
+.font-picker__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 70;
+  width: 236px;
+  max-height: 72vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(9, 8, 13, .98);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .65);
+}
+.font-picker__menu[hidden] { display: none; }
+.font-picker__menu button {
+  border: 0;
+  background: transparent;
+  color: var(--silver);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease);
+}
+.font-picker__menu button:hover { background: rgba(255, 255, 255, .12); color: var(--bone); }
+.font-picker__menu button.is-active { color: #fff; background: rgba(255, 255, 255, .16); }
+@media (max-width: 900px) {
+  .font-picker__menu { right: auto; left: 0; }
+}
 
 /* ======================= SELETOR DE TEMA ================================ */
 .theme-toggle {
