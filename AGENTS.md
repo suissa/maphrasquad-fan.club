@@ -7,7 +7,7 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 - Instalar dependências: `npm install`
 - Build do site: `npm run build` (gera `dist/` a partir de `data/site.json`)
 - Build da API: `npm run build:api` (`tsc -p tsconfig.json` -> `server/dist/`)
-- Subir site + API: `npm start` (compila a API e serve em `http://localhost:8338`)
+- Subir site + API: `npm start` (compila a API e serve em `http://localhost:8338`) — com o Node 24 ativo
 - Atualizar dados do YouTube: `npm run collect && npm run build`
 - CLI: `npm run cli -- stats` | `npm run cli -- events --days 7` | `npm run admin -- --email X --senha Y`
 - Lint: não há linter configurado (sem ESLint/Prettier)
@@ -16,7 +16,9 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 
 ## Ambiente
 
-- O terminal de trabalho é o **WSL Ubuntu**: `wsl -- bash -c "..."`. Lá o projeto fica em `/mnt/d/www/Freelas/_____suissadev/Maphra/`. O Node do Windows é v24, o do WSL é v20 — rode os scripts no WSL.
+- O terminal de trabalho é o **WSL Ubuntu**: `wsl -- bash -c "..."`. Lá o projeto fica em `/mnt/d/www/Freelas/_____suissadev/Maphra/`. Rode os scripts no WSL.
+- **Runtime do projeto: Node 24** (nvm): `source ~/.nvm/nvm.sh && nvm use 24`. O `better-sqlite3` é nativo e precisa ser compilado para a mesma versão do Node em uso — se o binário estiver para outra ABI, a API nem sobe (`ERR_DLOPEN_FAILED`). Para recompilar: `nvm use 24 && npm rebuild better-sqlite3 --build-from-source`.
+- O serviço systemd sobe a API por `scripts/run-api.sh` (Node 24). O arquivo de unit está versionado em `scripts/maphra-server.service` — para instalar: `sudo cp scripts/maphra-server.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl restart maphra-server.service`.
 - Serviços systemd no WSL: `maphra-server.service` (API) e `cloudflared-meu-site.service` (túnel `meu-site` -> `:8338`).
 - O ingress do túnel é **catch-all** (sem hostname fixo): qualquer domínio apontando para o túnel é servido pelo app — assim trocar de domínio não exige mexer no túnel.
 - Rota pública de perfil: `{dominio}/{nick}` (servida por `server/index.ts` -> `dist/perfil-public.html`).
