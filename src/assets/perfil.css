@@ -157,12 +157,14 @@
 .rank__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rank__main { flex: 1; min-width: 0; }
 .rank__title {
+  display: block;
   font-size: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .rank__sub {
+  display: block;
   font-size: 12.5px;
   color: var(--silver-dim);
   overflow: hidden;
