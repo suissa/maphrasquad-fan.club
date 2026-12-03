@@ -62,8 +62,7 @@ function header(active, filterFor, filterPhKey, opts) {
   return `<header class="site-header">
   <a class="brand" href="index.html" aria-label="maphrasquad — Fã-clube oficial">
     <picture class="brand__logo">
-      <source media="(max-width: 720px)" srcset="assets/logo-mobile.png?v=${V.logoMobile}" />
-      <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad — Fã-clube oficial" width="1900" height="350" />
+      <img src="assets/logo-mark.png?v=${V.logoMark}" alt="maphrasquad — Fã-clube oficial" width="1952" height="420" />
     </picture>
   </a>
   <nav class="nav">
@@ -159,7 +158,7 @@ const V = {
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop.png'),
-  logoMobile: hashOf('logo-mobile.png')
+  logoMark: hashOf('logo-mark.png')
 };
 
 const totals = data.totals;
@@ -184,8 +183,8 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
       <picture class="hero__logo">
-        <source media="(max-width: 720px)" srcset="assets/logo-mobile.png?v=${V.logoMobile}" />
-        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad — Fã-clube oficial" width="1900" height="350" />
+        <source media="(max-width: 720px)" srcset="assets/logo-mark.png?v=${V.logoMark}" />
+        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad — Fã-clube oficial" width="1952" height="806" />
       </picture>
     </h1>
     <p class="hero__tagline fade-up" style="--d:.12s" data-i18n="brand.tagline">Fã-clube oficial</p>
@@ -665,7 +664,7 @@ writeFileSync(join(OUT, 'perfil-public.html'), perfilPublicTemplate
   .replace('assets/country-select.js', 'assets/country-select.js?v=' + V.countrySelectJs)
   .replace('assets/perfil-public.js', 'assets/perfil-public.js?v=' + V.perfilPublicJs));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
-copyFileSync(join(ROOT, 'src', 'assets', 'logo-mobile.png'), join(OUT, 'assets', 'logo-mobile.png'));
+copyFileSync(join(ROOT, 'src', 'assets', 'logo-mark.png'), join(OUT, 'assets', 'logo-mark.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));
 mkdirSync(join(OUT, 'assets', 'fonts'), { recursive: true });
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
