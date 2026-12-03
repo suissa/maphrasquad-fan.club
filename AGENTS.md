@@ -30,7 +30,7 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 
 ## Estrutura
 
-- `server/` — API TypeScript (`*.ts` -> `server/dist/`): `index.ts` (rotas + estático), `db.ts` (SQLite), `auth.ts` (scrypt/sessão), `community.ts` (comentários/likes), `cli.ts`, `types.ts`
+- `server/` — API TypeScript (`*.ts` -> `server/dist/`): `index.ts` (rotas + estático), `db.ts` (SQLite), `auth.ts` (scrypt/sessão), `community.ts` (comentários/likes), `social.ts` (timeline/amigos/bloqueios), `cli.ts`, `types.ts`
 - `src/assets/` — front do site (HTML/CSS/JS); `src/assets/vendor/` traz o three.js vendorizado (r160)
 - `scripts/` — coleta (`fetch-*.mjs`) e o gerador do site (`build-site.mjs`)
 - `data/` — JSONs gerados (`site.json`, `analysis.json`, `suggestions.json`) e SQLite (`favorites.db`, `interactions.db`, `community.db`)
@@ -61,6 +61,16 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 - Fonte do título: use `font/blackletter_ds/BLACEB__.TTF` via `@font-face` (cobre os acentos de PT) — não troque por Google Fonts.
 - Logo: use os arquivos de `images/` (`logo-reactions-*.png`); não redesenhe em SVG.
 - O object storage/CDN serve `dist/` (só estático). API, login e SQLite só funcionam em `cognitiveai.digital` (porta 8338).
+
+## Rede social e timeline
+
+- `server/social.ts` — timeline, amizades e bloqueios (tabelas `timeline_posts`, `friendships`, `blocks` em `data/interactions.db`).
+- Post: texto + anexo opcional (música/capa, arte ou momento) e visibilidade `public | friends | private` (`private` = só o dono).
+- Amizade: pedido (`pending`) → aceite → `accepted` nos dois lados. Bloquear derruba a amizade e esconde o perfil e os posts.
+- A lista de amigos é pública ou privada por usuário (`profiles.friends_visibility`); privada só o dono vê.
+- Rotas: `/api/timeline*`, `/api/social/*`, `/api/profiles/:nick/timeline`, `/api/profiles/:nick/friends`.
+- Compartilhamento: X e Facebook usam o intent oficial; Instagram e TikTok copiam a legenda (não aceitam link de web) — o botão avisa o usuário.
+- CLI: `npm run cli -- create-admin --email X --senha Y --alias a --pais BR`, `npm run cli -- admins`, `npm run cli -- only-admin --email X`.
 
 ## PR & commit
 

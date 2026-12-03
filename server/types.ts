@@ -168,3 +168,27 @@ export interface CommunityCounts {
   hearts: Record<string, number>;
   comments: Record<string, number>;
 }
+
+/* ==================== rede social ==================== */
+export type PostVisibility = 'public' | 'friends' | 'private';
+export type FriendsVisibility = 'public' | 'private';
+
+export interface SocialProfile {
+  id: string;
+  nick: string | null;
+  displayName: string;
+  country: string | null;
+  since?: string;
+}
+
+export interface TimelinePost {
+  id: string;
+  userId: string;
+  body: string;
+  songId: string | null;
+  artId: string | null;
+  momentId: string | null;
+  visibility: PostVisibility;
+  createdAt: string;
+  updatedAt: string | null;
+}

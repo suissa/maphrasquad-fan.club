@@ -170,6 +170,9 @@ const V = {
   countrySelectJs: hashOf('country-select.js'),
   aliasJs: hashOf('alias.js'),
   perfilPublicJs: hashOf('perfil-public.js'),
+  timelineJs: hashOf('timeline.js'),
+  socialJs: hashOf('social.js'),
+  shareJs: hashOf('share.js'),
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop.png'),
@@ -646,6 +649,9 @@ copyFileSync(join(ROOT, 'src', 'assets', 'perfil-public.js'), join(OUT, 'assets'
 copyFileSync(join(ROOT, 'src', 'assets', 'account.css'), join(OUT, 'assets', 'account.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'country-select.js'), join(OUT, 'assets', 'country-select.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'alias.js'), join(OUT, 'assets', 'alias.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'timeline.js'), join(OUT, 'assets', 'timeline.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'social.js'), join(OUT, 'assets', 'social.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'share.js'), join(OUT, 'assets', 'share.js'));
 
 // pagina de conta (login do visitante) — template com hash de cache
 const contaTemplate = readFileSync(join(ROOT, 'src', 'assets', 'conta.html'), 'utf8');
@@ -668,6 +674,9 @@ writeFileSync(join(OUT, 'perfil.html'), perfilTemplate
   .replace('assets/perfil.js', 'assets/perfil.js?v=' + V.perfilJs)
   .replace('assets/country-select.js', 'assets/country-select.js?v=' + V.countrySelectJs)
   .replace('assets/alias.js', 'assets/alias.js?v=' + V.aliasJs)
+  .replace('assets/share.js', 'assets/share.js?v=' + V.shareJs)
+  .replace('assets/timeline.js', 'assets/timeline.js?v=' + V.timelineJs)
+  .replace('assets/social.js', 'assets/social.js?v=' + V.socialJs)
   .replace('<script type="application/json" id="covers-data">[]</script>',
     '<script type="application/json" id="covers-data">' + perfilSongs + '</script>'));
 
@@ -677,6 +686,7 @@ writeFileSync(join(OUT, 'perfil-public.html'), perfilPublicTemplate
   .replace('assets/conta.css', 'assets/conta.css?v=' + V.contaCss)
   .replace('assets/perfil.css', 'assets/perfil.css?v=' + V.perfilCss)
   .replace('assets/country-select.js', 'assets/country-select.js?v=' + V.countrySelectJs)
+  .replace('assets/share.js', 'assets/share.js?v=' + V.shareJs)
   .replace('assets/perfil-public.js', 'assets/perfil-public.js?v=' + V.perfilPublicJs));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-mark.png'), join(OUT, 'assets', 'logo-mark.png'));

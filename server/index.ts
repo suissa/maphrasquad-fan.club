@@ -40,7 +40,7 @@ import {
   stmtChallengeGet, stmtChallengeInsert, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
-  stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserByPhone, stmtUserSetCountry,
+  stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
   stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor, vote
 } from './db.js';
 import {
@@ -48,6 +48,12 @@ import {
   cleanText, commentsFor, communitySummary, countsFor, identityOf, rateCheck, ratePurge,
   toggleHeart, validScope, validTarget
 } from './community.js';
+import {
+  blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
+  listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
+  listTimelineOf, removeFriend, respondFriendRequest, searchUsers, sendFriendRequest,
+  setFriendsVisibility, unblockUser, updatePost, validFriendsVisibility, validPostVisibility
+} from './social.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -137,6 +143,24 @@ function isSecure(req: IncomingMessage): boolean {
   if (proto === 'https') return true;
   const sock = req.socket as { encrypted?: boolean };
   return Boolean(sock && sock.encrypted);
+}
+
+/** Erro de dominio (code) com mensagem amigavel. */
+function errCode(err: unknown): number {
+  const c = (err as { code?: number } | null)?.code;
+  return typeof c === 'number' ? c : 400;
+}
+function errMsg(err: unknown): string {
+  return (err as Error | null)?.message || 'erro inesperado';
+}
+
+/** Resolve um usuario por id ou por alias publico. */
+function resolveUserId(raw: unknown): string | null {
+  const v = String(raw || '').trim();
+  if (!v) return null;
+  if (stmtUserById.get(v)) return v;
+  const prof = stmtProfileByNick.get(v.toLowerCase()) as { user_id: string } | undefined;
+  return prof ? prof.user_id : null;
 }
 
 /* ==================== interacoes ==================== */
@@ -747,6 +771,36 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       });
     }
 
+    /* ---------- timeline e amigos no perfil publico ---------- */
+    const publicTimelineMatch = url.pathname.match(/^\/api\/profiles\/([a-z0-9_-]{2,32})\/timeline$/);
+    if (publicTimelineMatch && req.method === 'GET') {
+      const prof = stmtProfileByNick.get(publicTimelineMatch[1]) as { user_id: string; is_private: number } | undefined;
+      if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const viewer = session ? session.user.id : null;
+      const isOwner = viewer === prof.user_id;
+      if (prof.is_private && !isOwner) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      if (viewer && blockedBetween(prof.user_id, viewer)) {
+        return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      }
+      return sendJSON(res, 200, { posts: listTimelineOf(prof.user_id, viewer), owner: isOwner });
+    }
+
+    const publicFriendsMatch = url.pathname.match(/^\/api\/profiles\/([a-z0-9_-]{2,32})\/friends$/);
+    if (publicFriendsMatch && req.method === 'GET') {
+      const prof = stmtProfileByNick.get(publicFriendsMatch[1]) as { user_id: string; is_private: number } | undefined;
+      if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const viewer = session ? session.user.id : null;
+      const isOwner = viewer === prof.user_id;
+      if (viewer && blockedBetween(prof.user_id, viewer)) {
+        return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      }
+      const visibility = friendsVisibilityOf(prof.user_id);
+      if (visibility === 'private' && !isOwner) {
+        return sendJSON(res, 200, { friends: [], private: true });
+      }
+      return sendJSON(res, 200, { friends: listFriends(prof.user_id), private: visibility === 'private' });
+    }
+
     /* ---------- perfil do visitante ---------- */
     if (url.pathname.startsWith('/api/profile')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
@@ -941,6 +995,188 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'not found' });
     }
 
+    /* ---------- rede social: amigos, bloqueios e timeline ---------- */
+    if (url.pathname.startsWith('/api/social')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const me = session.user.id;
+
+      if (url.pathname === '/api/social/summary' && req.method === 'GET') {
+        return sendJSON(res, 200, {
+          friendsVisibility: friendsVisibilityOf(me),
+          friends: listFriends(me).length,
+          requests: listRequests(me).length,
+          sent: listSentRequests(me).length,
+          blocked: listBlocked(me).length
+        });
+      }
+
+      if (url.pathname === '/api/social/settings') {
+        if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
+        const body = await readBody(req);
+        const value = validFriendsVisibility(body.friendsVisibility);
+        if (!value) return sendJSON(res, 400, { error: 'visibilidade inválida: public ou private' });
+        setFriendsVisibility(me, value);
+        return sendJSON(res, 200, { ok: true, friendsVisibility: value });
+      }
+
+      if (url.pathname === '/api/social/friends' && req.method === 'GET') {
+        return sendJSON(res, 200, {
+          friends: listFriends(me),
+          requests: listRequests(me),
+          sent: listSentRequests(me),
+          blocked: listBlocked(me),
+          friendsVisibility: friendsVisibilityOf(me)
+        });
+      }
+
+      if (url.pathname === '/api/social/friends/request' && req.method === 'POST') {
+        const body = await readBody(req);
+        const target = resolveUserId(body.userId || body.alias);
+        if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
+        try {
+          sendFriendRequest(me, target);
+        } catch (err) {
+          return sendJSON(res, errCode(err), { error: errMsg(err) });
+        }
+        return sendJSON(res, 200, { ok: true });
+      }
+
+      if (url.pathname === '/api/social/friends/respond' && req.method === 'POST') {
+        const body = await readBody(req);
+        const target = resolveUserId(body.userId);
+        if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
+        try {
+          respondFriendRequest(me, target, body.accept !== false);
+        } catch (err) {
+          return sendJSON(res, errCode(err), { error: errMsg(err) });
+        }
+        return sendJSON(res, 200, { ok: true });
+      }
+
+      const friendMatch = url.pathname.match(/^\/api\/social\/friends\/([a-z0-9-]{8,64})$/);
+      if (friendMatch && req.method === 'DELETE') {
+        const target = resolveUserId(friendMatch[1]);
+        if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
+        removeFriend(me, target);
+        return sendJSON(res, 200, { ok: true });
+      }
+
+      if (url.pathname === '/api/social/blocks' && req.method === 'POST') {
+        const body = await readBody(req);
+        const target = resolveUserId(body.userId || body.alias);
+        if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
+        blockUser(me, target);
+        return sendJSON(res, 200, { ok: true });
+      }
+
+      const blockMatch = url.pathname.match(/^\/api\/social\/blocks\/([a-z0-9-]{8,64})$/);
+      if (blockMatch && req.method === 'DELETE') {
+        const target = resolveUserId(blockMatch[1]);
+        if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
+        unblockUser(me, target);
+        return sendJSON(res, 200, { ok: true });
+      }
+
+      if (url.pathname === '/api/social/search' && req.method === 'GET') {
+        const q = url.searchParams.get('q') || '';
+        return sendJSON(res, 200, { users: searchUsers(me, q) });
+      }
+
+      return sendJSON(res, 404, { error: 'rota não encontrada' });
+    }
+
+    /* ---------- timeline ---------- */
+    if (url.pathname.startsWith('/api/timeline')) {
+      // o compartilhamento funciona sem sessao: quem ve o post publico tambem pode compartilhar
+      const shareAnon = url.pathname.match(/^\/api\/timeline\/([a-z0-9-]{8,64})\/share$/);
+      if (shareAnon && req.method === 'GET') {
+        const post = getPost(shareAnon[1]);
+        if (!post) return sendJSON(res, 404, { error: 'post não encontrado' });
+        const viewer = session ? session.user.id : null;
+        if (!canSeePost(post, post.userId, viewer)) {
+          return sendJSON(res, 403, { error: 'sem permissão para este post' });
+        }
+        const prof = stmtProfileGet.get(post.userId) as { nick: string | null; display_name: string | null } | undefined;
+        const nick = prof?.nick || '';
+        const origin = requestOrigin(req);
+        const link = nick ? origin + '/' + nick + '?post=' + post.id : origin;
+        const caption = [post.body, nick ? '— @' + nick : '', link].filter(Boolean).join('\n');
+        const image = post.artId
+          ? origin + '/api/profiles/' + nick + '/arts/' + post.artId + '/img'
+          : (post.songId ? origin + '/assets/covers/' + post.songId + '.jpg' : null);
+        return sendJSON(res, 200, {
+          url: link,
+          caption: caption,
+          image: image,
+          networks: {
+            x: 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(caption),
+            facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link),
+            instagram: 'https://www.instagram.com/',
+            tiktok: 'https://www.tiktok.com/upload'
+          },
+          note: 'Instagram e TikTok nao aceitam compartilhamento direto pelo navegador: a legenda e copiada para voce colar no app.'
+        });
+      }
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const me = session.user.id;
+
+      if (url.pathname === '/api/timeline' && req.method === 'GET') {
+        return sendJSON(res, 200, { posts: listOwnPosts(me), songs: getSiteSongs() });
+      }
+
+      if (url.pathname === '/api/timeline' && req.method === 'POST') {
+        const body = await readBody(req);
+        try {
+          const post = createPost(me, {
+            body: body.body === undefined ? '' : String(body.body),
+            songId: body.songId === undefined ? null : String(body.songId),
+            artId: body.artId === undefined ? null : String(body.artId),
+            momentId: body.momentId === undefined ? null : String(body.momentId),
+            visibility: validPostVisibility(body.visibility) || undefined
+          });
+          return sendJSON(res, 200, { ok: true, post });
+        } catch (err) {
+          return sendJSON(res, errCode(err), { error: errMsg(err) });
+        }
+      }
+
+      if (url.pathname === '/api/timeline/feed' && req.method === 'GET') {
+        return sendJSON(res, 200, { posts: listFeed(me) });
+      }
+
+      const postMatch = url.pathname.match(/^\/api\/timeline\/([a-z0-9-]{8,64})$/);
+      if (postMatch) {
+        const id = postMatch[1];
+        if (req.method === 'GET') {
+          const post = getPost(id);
+          if (!post) return sendJSON(res, 404, { error: 'post não encontrado' });
+          if (!canSeePost(post, post.userId, me)) {
+            return sendJSON(res, 403, { error: 'sem permissão para este post' });
+          }
+          return sendJSON(res, 200, { post });
+        }
+        if (req.method === 'PUT') {
+          const body = await readBody(req);
+          try {
+            const post = updatePost(me, id, {
+              body: body.body === undefined ? undefined : String(body.body),
+              visibility: validPostVisibility(body.visibility) || undefined
+            });
+            return sendJSON(res, 200, { ok: true, post });
+          } catch (err) {
+            return sendJSON(res, errCode(err), { error: errMsg(err) });
+          }
+        }
+        if (req.method === 'DELETE') {
+          if (!deletePost(me, id)) return sendJSON(res, 404, { error: 'post não encontrado' });
+          return sendJSON(res, 200, { ok: true });
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      return sendJSON(res, 404, { error: 'rota não encontrada' });
+    }
+
     /* ---------- admin ---------- */
     if (url.pathname.startsWith('/api/admin')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
@@ -1005,7 +1241,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (m && req.method === 'POST') {
         const body = await readBody(req);
         const target = findUserById(m[1]);
-        if (!target) return sendJSON(res, 404, { error: 'usuario nao encontrado' });
+        if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
         if (body.role) {
           if (body.role !== 'admin' && body.role !== 'visitor') return sendJSON(res, 400, { error: 'role invalido' });
           return sendJSON(res, 200, { ok: true, user: publicUser(setRole(target.id, body.role)) });

@@ -8,7 +8,9 @@
  *   users                         lista de contas
  *   events [--type t] [--days n]  eventos recentes
  *   export [--days n]             CSV dos eventos
- *   create-admin --email X --senha Y [--nome Z]
+ *   create-admin --email X --senha Y [--nome Z] [--alias a] [--pais BR]
+ *   admins                lista de admins
+ *   only-admin --email X  rebaixa os outros admins (so voce no painel)
  *   reset-password --email X --senha Y
  *   promote --email X             vira admin
  *   demote --email X              volta a visitante
@@ -21,8 +23,9 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, stmtArtInsert,
-  stmtMomentInsert, stmtProfileUpsert, stmtRankClear, stmtRankSet, stmtUserSetCountry
+  countBy, countRows, dbI, getSiteSongs, isValidNick, listEvents, listUsers, nowISO,
+  stmtArtInsert, stmtMomentInsert, stmtNickOwner, stmtProfileUpsert, stmtRankClear,
+  stmtRankSet, stmtUserSetCountry
 } from './db.js';
 import { createUser, findUserByEmail, findUserById, setPassword, setRole } from './auth.js';
 import type { NamedCountRow } from './types.js';
@@ -117,12 +120,55 @@ function cmdExport(): void {
 function cmdCreateAdmin(): void {
   const email = opt('email');
   const senha = opt('senha');
+  const alias = (opt('alias') || '').trim().toLowerCase();
+  const pais = (opt('pais') || '').trim().toUpperCase();
   if (!email || !senha) {
-    console.error('uso: create-admin --email X --senha Y [--nome Z]');
+    console.error('uso: create-admin --email X --senha Y [--nome Z] [--alias a] [--pais BR]');
     process.exit(1);
   }
-  const user = createUser(email, senha, opt('nome', '') || '', 'admin');
-  console.log('admin criado: ' + user.email + ' (' + user.id + ')');
+  let user = findUserByEmail(email);
+  if (user) {
+    setRole(user.id, 'admin');
+    setPassword(user.id, senha);
+    console.log('conta promovida a admin: ' + user.email);
+  } else {
+    user = createUser(email, senha, opt('nome', '') || '', 'admin', pais || null);
+    console.log('admin criado: ' + user.email + ' (' + user.id + ')');
+  }
+  if (alias) {
+    if (!isValidNick(alias)) {
+      console.error('alias invalido: minimo de 3 letras, sem numeros');
+      process.exit(1);
+    }
+    const owner = stmtNickOwner.get(alias) as { user_id: string } | undefined;
+    if (owner && owner.user_id !== user.id) {
+      console.error('esse alias ja esta em uso');
+      process.exit(1);
+    }
+    stmtProfileUpsert.run(user.id, opt('nome', user.name || alias) || alias, '', alias, 0, nowISO());
+    console.log('perfil publico: /' + alias);
+  }
+}
+
+function cmdAdmins(): void {
+  const rows = dbI.prepare(
+    "SELECT id, email, name, created_at FROM users WHERE role = 'admin' ORDER BY created_at"
+  ).all() as Array<Record<string, unknown>>;
+  table(rows.map((r) => ({ id: r.id, email: r.email, nome: r.name ?? '', criado: r.created_at })),
+    ['id', 'email', 'nome', 'criado']);
+}
+
+function cmdOnlyAdmin(): void {
+  const email = opt('email');
+  if (!email) { console.error('uso: only-admin --email X'); process.exit(1); }
+  const user = findUserByEmail(email);
+  if (!user) { console.error('usuario nao encontrado: ' + email); process.exit(1); }
+  const others = dbI.prepare("SELECT id, email FROM users WHERE role = 'admin' AND id != ?")
+    .all(user.id) as Array<{ id: string; email: string }>;
+  others.forEach((o) => setRole(o.id, 'visitor'));
+  setRole(user.id, 'admin');
+  console.log('agora so ' + user.email + ' e admin');
+  if (others.length) console.log('rebaixados: ' + others.map((o) => o.email).join(', '));
 }
 
 function cmdResetPassword(): void {
@@ -302,6 +348,8 @@ async function main(): Promise<void> {
     case 'events': cmdEvents(); break;
     case 'export': cmdExport(); break;
     case 'create-admin': cmdCreateAdmin(); break;
+    case 'admins': cmdAdmins(); break;
+    case 'only-admin': cmdOnlyAdmin(); break;
     case 'reset-password': cmdResetPassword(); break;
     case 'promote': cmdRole('admin'); break;
     case 'demote': cmdRole('visitor'); break;
@@ -309,7 +357,7 @@ async function main(): Promise<void> {
     case 'api': await cmdApi(); break;
     default:
       console.error('comando desconhecido: ' + cmd);
-      console.error('use: stats | users | events | export | create-admin | reset-password | promote | demote | api');
+      console.error('use: stats | users | events | export | create-admin | admins | only-admin | reset-password | promote | demote | api');
       process.exit(1);
   }
   void dbI;
