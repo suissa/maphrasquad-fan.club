@@ -78,6 +78,21 @@ function header(active, filterFor, filterPhKey, opts) {
       ${SEARCH_ICON}
     </div>` : ''}
     <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
+    <div class="font-picker">
+      <button type="button" class="font-picker__btn" data-font-toggle aria-expanded="false" aria-haspopup="true" data-i18n="font.label">Tipo</button>
+      <div class="font-picker__menu" data-font-menu hidden>
+        <button type="button" data-font="Blackletter" style="font-family:'Blackletter'">Blackletter</button>
+        <button type="button" data-font="Blackletter SH" style="font-family:'Blackletter SH'">Blackletter SH</button>
+        <button type="button" data-font="Buffied" style="font-family:'Buffied'">Buffied</button>
+        <button type="button" data-font="Chomsky" style="font-family:'Chomsky'">Chomsky</button>
+        <button type="button" data-font="Fette UNZ Fraktur" style="font-family:'Fette UNZ Fraktur'">Fette UNZ Fraktur</button>
+        <button type="button" data-font="Fette Classic UNZ Fraktur" style="font-family:'Fette Classic UNZ Fraktur'">Fette Classic UNZ Fraktur</button>
+        <button type="button" data-font="Flesh Wound" style="font-family:'Flesh Wound'">Flesh Wound</button>
+        <button type="button" data-font="Gothic Valentine" style="font-family:'Gothic Valentine'">Gothic Valentine</button>
+        <button type="button" data-font="Schmale Halbfette Fraktur" style="font-family:'Schmale Halbfette Fraktur'">Schmale Halbfette Fraktur</button>
+        <button type="button" data-font="Taylor Gothic" style="font-family:'Taylor Gothic'">Taylor Gothic</button>
+      </div>
+    </div>
     <div class="theme-toggle" role="group" data-i18n-aria="theme.aria" aria-label="Alternar tema">
       <span class="theme-toggle__label" data-i18n="theme.label">Tema</span>
       <button type="button" data-theme-btn="gothic" data-i18n="theme.gothic">Gótico</button>

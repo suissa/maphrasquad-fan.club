@@ -22,6 +22,7 @@
       'nav.langAria': 'Alternar idioma',
       'nav.account': 'Conta',
       'theme.label': 'Tema',
+      'font.label': 'Tipo',
       'theme.gothic': 'Gótico',
       'theme.cyber': 'Cyberpunk',
       'theme.aria': 'Alternar tema',
@@ -130,6 +131,7 @@
       'nav.langAria': 'Switch language',
       'nav.account': 'Account',
       'theme.label': 'Theme',
+      'font.label': 'Font',
       'theme.gothic': 'Gothic',
       'theme.cyber': 'Cyberpunk',
       'theme.aria': 'Switch theme',
@@ -426,6 +428,47 @@
     });
   }
 
+  /* ---------- tipografia dos titulos ---------- */
+  function initFontPicker() {
+    var picker = document.querySelector('.font-picker');
+    if (!picker) return;
+    var btn = picker.querySelector('[data-font-toggle]');
+    var menu = picker.querySelector('[data-font-menu]');
+    var options = Array.prototype.slice.call(picker.querySelectorAll('[data-font]'));
+    if (!btn || !menu || !options.length) return;
+
+    function applyFont(family) {
+      document.documentElement.style.setProperty('--font-title', '"' + family + '"');
+      options.forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-font') === family);
+      });
+    }
+    function openMenu(open) {
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      picker.classList.toggle('is-open', open);
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('maphra-title-font'); } catch (e) {}
+    applyFont(saved || 'Blackletter');
+
+    btn.addEventListener('click', function () { openMenu(menu.hidden); });
+    options.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var family = b.getAttribute('data-font');
+        applyFont(family);
+        try { localStorage.setItem('maphra-title-font', family); } catch (e) {}
+        openMenu(false);
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (!picker.contains(e.target)) openMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') openMenu(false);
+    });
+  }
+
   /* ---------- reveal on scroll ---------- */
   function initReveal() {
     var items = Array.prototype.slice.call(document.querySelectorAll('.reveal, .fade-up'));
@@ -535,6 +578,7 @@
 
     applyI18n();
     initTheme();
+    initFontPicker();
     initAuth();
     initReveal();
     initCounters();
