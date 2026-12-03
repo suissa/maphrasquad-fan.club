@@ -956,7 +956,7 @@ main.index {
   flex: 0 0 auto;
   padding: clamp(8px, 1.6vh, 22px) clamp(16px, 4vw, 46px) 0;
 }
-.hero--compact .hero__logo img { width: min(23%, 300px); }
+.hero--compact .hero__logo img { width: clamp(300px, 80vw, 600px);  }
 .hero--compact .hero__rule { margin: 10px auto 8px; }
 .hero--compact .hero__rule svg { width: 26px; height: 14px; }
 .hero--compact .hero__sub {
@@ -1057,13 +1057,14 @@ main.index {
 .carousel__stats .dot { opacity: .45; }
 .carousel__cta {
   display: inline-block;
-  padding: 9px 20px;
+  padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(var(--a1), .55);
   background: linear-gradient(180deg, rgba(246, 246, 246, .96), rgba(104, 104, 104, .96));
   color: #0a0a0a;
   font-family: var(--font-head);
   font-size: 11.5px;
+  font-weight: 800;
   letter-spacing: .18em;
   text-transform: uppercase;
   box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
@@ -1084,8 +1085,8 @@ main.index {
   z-index: 4;
 }
 .carousel__dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   padding: 0;
   transform: rotate(45deg);
   border: 1px solid rgba(203, 203, 203, .38);

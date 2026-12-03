@@ -205,7 +205,6 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
       </picture>
     </h1>
     <div class="hero__rule fade-up" style="--d:.16s">${FLOURISH}</div>
-    <p class="hero__sub fade-up" style="--d:.14s" data-i18n="hero.sub" data-i18n-vars='{"n":${totals.reactions}}'>As reações mais acessadas do YouTube.</p>
     <div class="hero__stats fade-up" style="--d:.18s">
       <div class="stat"><b data-count-to="${totals.songs}">${totals.songs}</b><span data-i18n="hero.stat.covers">Covers</span></div>
       <div class="stat"><b data-live-sum="${covers.map(c => c.id).join(',')}">${exactPt(totalViews)}</b><span data-i18n="hero.stat.views">Visualizações</span></div>

@@ -290,9 +290,9 @@ async function boot(COVERS) {
     const c = COVERS[idx];
     const en = document.documentElement.lang === 'en';
     elTitle.textContent = c.title;
-    elStats.innerHTML = '<span>' + (en ? c.artist : c.artist) + '</span><span class="dot">\u00b7</span><span>' +
-      fmtViews(c.views) + ' ' + (en ? 'views' : 'visualiza\u00e7\u00f5es') + '</span><span class="dot">\u00b7</span><span>' +
-      c.reactions + ' ' + (en ? 'reactions' : 'rea\u00e7\u00f5es') + '</span>';
+    // elStats.innerHTML = '<span class="dot">\u00b7</span><span>' +
+    //   fmtViews(c.views) + ' ' + (en ? 'views' : 'visualiza\u00e7\u00f5es') + '</span><span class="dot">\u00b7</span><span>' +
+    //   c.reactions + ' ' + (en ? 'reactions' : 'rea\u00e7\u00f5es') + '</span>';
     elCta.textContent = (en ? 'See all ' : 'Ver as ') + c.reactions + (en ? ' reactions' : ' rea\u00e7\u00f5es') + ' \u2192';
     elCta.href = c.url;
     if (elIndex) elIndex.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
