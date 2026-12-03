@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — rastreamento das interacoes do site (SQLite)
+ * maphrasquad — rastreamento das interacoes do site (SQLite)
  *
  * Tudo que o visitante faz no site vira um evento gravado no banco:
  * visita de pagina, busca, play de reacao, abertura no YouTube, voto de

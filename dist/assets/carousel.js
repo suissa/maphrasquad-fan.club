@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — carousel 3D (three.js)
+ * maphrasquad — carousel 3D (three.js)
  * Coverflow: item atual na frente, laterais rotacionadas, luz deslizando,
  * mouse wheel / swipe / setas movem a faixa. Pagina sem barra de rolagem.
  */

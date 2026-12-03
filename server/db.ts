@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — bancos SQLite (camada de dados da API)
+ * maphrasquad — bancos SQLite (camada de dados da API)
  *
  *   data/favorites.db     votos de "Minha favorita"
  *   data/interactions.db  interacoes do site + usuarios + sessoes

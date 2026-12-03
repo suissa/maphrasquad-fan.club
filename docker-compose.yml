@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: maphrasquad-br:latest
+    image: maphrasquad:latest
     container_name: maphra
     restart: unless-stopped
     ports:
@@ -44,7 +44,7 @@ services:
       JWT_SECRET: "${JWT_SECRET:-troque_este_jwt_secret}"
       MAGIC_LINK_SECRET: "${MAGIC_LINK_SECRET:-troque_este_magic_link_secret}"
       RP_ID: "${RP_ID:-localhost}"
-      MAGIC_LINK_RP_NAME: maphrasquad-br
+      MAGIC_LINK_RP_NAME: maphrasquad
       ORIGIN: "${PUBLIC_URL:-http://localhost:8338}"
       PUBLIC_BASE_URL: "${PUBLIC_URL:-http://localhost:8338}"
       EVOLUTION_GO_URL: "${EVOLUTION_GO_URL:-http://host.docker.internal:24000}"

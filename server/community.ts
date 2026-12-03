@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — comunidade do fã-clube (comentários + corações)
+ * maphrasquad — comunidade do fã-clube (comentários + corações)
  *
  * Banco: data/community.db (SQLite)
  *   comments     recado de um fã sobre uma música (scope=song) ou uma reação (scope=reaction)

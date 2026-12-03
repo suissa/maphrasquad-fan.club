@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — pagina publica do perfil (rota /{nick})
+ * maphrasquad — pagina publica do perfil (rota /{nick})
  *
  * Le o nick da URL, chama GET /api/profiles/:nick e desenha o perfil
  * (ranking, artes e momentos) sem precisar de login.
@@ -79,7 +79,7 @@
     var nick = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
     state.nick = nick;
     if (!nick) { location.replace('/'); return; }
-    document.title = '@' + nick + ' - maphrasquad-br';
+    document.title = '@' + nick + ' - maphrasquad';
     $('pub-nick').textContent = '@' + nick;
     api('/api/profiles/' + encodeURIComponent(nick)).then(function (d) {
       state.songs = d.songs || [];

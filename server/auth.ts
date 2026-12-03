@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — autenticacao (senha + sessao)
+ * maphrasquad — autenticacao (senha + sessao)
  *
  * Senha: scrypt (node:crypto) com salt por usuario. Sem dependencia externa.
  * Sessao: token aleatorio guardado no SQLite e enviado em cookie HttpOnly.

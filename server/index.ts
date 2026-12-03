@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — API (TypeScript) + servidor estatico
+ * maphrasquad — API (TypeScript) + servidor estatico
  *
  *   npm run build:api && npm start       # http://localhost:8338
  *   PORT=9000 node server/dist/index.js
@@ -498,7 +498,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const expires = new Date(Date.now() + 10 * 60 * 1000);
       stmtLinkInsert.run(sha256Hex(token), phone, country, expires.toISOString(), nowISO());
       const link = requestOrigin(req) + '/conta.html#link=' + token;
-      const text = 'Seu acesso ao maphrasquad-br: ' + link;
+      const text = 'Seu acesso ao maphrasquad: ' + link;
       let sent = false;
       try {
         await sendWhatsApp(phone, text);
@@ -549,7 +549,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         });
       } else {
         options = await generateRegistrationOptions({
-          rpName: 'maphrasquad-br',
+          rpName: 'maphrasquad',
           rpID: rpID,
           userName: link.phone,
           userDisplayName: (user && user.name) || link.phone,
@@ -1028,7 +1028,7 @@ ratePurge();
 setInterval(ratePurge, 60 * 60 * 1000).unref();
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('maphrasquad-br -> http://localhost:' + PORT);
+  console.log('maphrasquad -> http://localhost:' + PORT);
   console.log('API: /api/favorites, /api/track, /api/prefs, /api/auth/*, /api/admin/*');
   console.log('Conta: http://localhost:' + PORT + '/conta.html');
   console.log('SQLite: data/favorites.db, data/interactions.db');
