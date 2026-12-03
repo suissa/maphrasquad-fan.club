@@ -56,8 +56,8 @@ Site gótico de fã-clube da MAPHRA (maphrasquad-br): site estático gerado em `
 ## Regras do projeto
 
 - Título das reações: o sufixo "(MAPHRA Vocal Cover)" é removido na fonte (`scripts/fetch-youtube.mjs`, `scripts/prepare-data.mjs` — `stripCoverLabel()`). `data/site.json` é gerado: não edite à mão.
-- Tema novo: escopo em `html[data-theme="..."]` + `localStorage` `maphra-theme`; não altere o gótico existente.
-- Paleta: violeta noturno (`--candle #b18cff`, `--candle-deep #6b3fa0`, `--amethyst-deep #3a1d63`, `--teal #46d3cb`). Nada de âmbar/marrom.
+- Tema novo: escopo em `html[data-theme="..."]` + `localStorage` `maphra-theme`; não altere o gótico existente. O gótico é a base (`:root`) e é monocromático: qualquer cor nova entra por canal, não literal.
+- Paleta do tema gótico (padrão): **preto e branco, sem matiz**. As cores passam por canais (`--a1`..`--a7`, `--t1`, `--t2`) definidos em `:root` com tons neutros; o cyberpunk redefine esses mesmos canais com magenta/ciano dentro de `html[data-theme="cyber"]`. Nada de âmbar/marrom.
 - Fonte do título: use `font/blackletter_ds/BLACEB__.TTF` via `@font-face` (cobre os acentos de PT) — não troque por Google Fonts.
 - Logo: use os arquivos de `images/` (`logo-reactions-*.png`); não redesenhe em SVG.
 - O object storage/CDN serve `dist/` (só estático). API, login e SQLite só funcionam em `cognitiveai.digital` (porta 8338).

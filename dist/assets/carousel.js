@@ -32,7 +32,7 @@ async function boot(COVERS) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x07050a, 0.075);
+  scene.fog = new THREE.FogExp2(0x070707, 0.075);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0.15, 6.2);
@@ -42,7 +42,7 @@ async function boot(COVERS) {
   // imagem comeca escura e o facho da vela apenas revela a foto original
   // (multiplicativo, sem brilho nenhum somado por cima).
   const vela = new THREE.Vector3(-1.25, 0, 0);
-  const RIM_TINT = new THREE.Color(0x49d6cf);
+  const RIM_TINT = new THREE.Color(0xffffff);
 
   const coverVert = [
     'varying vec2 vUv;',
@@ -86,8 +86,8 @@ async function boot(COVERS) {
     const g = c.getContext('2d');
     const rad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     rad.addColorStop(0, 'rgba(255,255,255,1)');
-    rad.addColorStop(0.22, 'rgba(205,185,255,0.85)');
-    rad.addColorStop(1, 'rgba(150,110,235,0)');
+    rad.addColorStop(0.22, 'rgba(224,224,224,0.85)');
+    rad.addColorStop(1, 'rgba(150,150,150,0)');
     g.fillStyle = rad;
     g.fillRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c);
@@ -101,7 +101,7 @@ async function boot(COVERS) {
     embers[i * 3] = (Math.random() - 0.5) * 26;
     embers[i * 3 + 1] = Math.random() * 11 - 2;
     embers[i * 3 + 2] = -Math.random() * 12 + 2;
-    emberTint.push(Math.random() < 0.16 ? 0x49d6cf : 0xb18cff);
+    emberTint.push(Math.random() < 0.16 ? 0xd8d8d8 : 0xffffff);
   }
   const emberGeo = new THREE.BufferGeometry();
   emberGeo.setAttribute('position', new THREE.BufferAttribute(embers, 3));
@@ -434,7 +434,7 @@ async function boot(COVERS) {
 
   /* ---------- tema: cor de contorno e brasas ---------- */
   var EMBER_PALETTE = {
-    gothic: { rim: 0x49d6cf, embers: [0xb18cff, 0x49d6cf] },
+    gothic: { rim: 0xffffff, embers: [0xffffff, 0xd8d8d8] },
     cyber: { rim: 0x22f0ff, embers: [0xff2d95, 0x22f0ff] }
   };
   function applyTheme(theme) {
