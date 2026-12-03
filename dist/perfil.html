@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/conta.css?v=9c2f9d16" />
 <link rel="stylesheet" href="assets/account.css?v=7284e0e3" />
-<link rel="stylesheet" href="assets/perfil.css?v=e8cb7a50" />
+<link rel="stylesheet" href="assets/perfil.css?v=7febaf84" />
 </head>
 <body>
 
@@ -42,6 +42,8 @@
     <button type="button" class="ptab" data-tab="ranking">Ranking</button>
     <button type="button" class="ptab" data-tab="artes">Artes</button>
     <button type="button" class="ptab" data-tab="momentos">Momentos</button>
+    <button type="button" class="ptab" data-tab="timeline">Timeline</button>
+    <button type="button" class="ptab" data-tab="amigos">Amigos</button>
   </nav>
 
   <div class="pwrap">
@@ -102,6 +104,66 @@
       </div>
       <div class="moments" id="moments"></div>
     </section>
+
+    <!-- TIMELINE -->
+    <section class="psec" id="tab-timeline">
+      <p class="phint">Publique o que você criou dentro do site e escolha quem pode ver: só você, os amigos ou todo mundo.</p>
+      <div class="pcard">
+        <label class="plabel" for="tl-body">O que você criou</label>
+        <textarea class="pinput ptextarea" id="tl-body" maxlength="2000" rows="3" placeholder="Uma arte nova, um cover, um Show…"></textarea>
+        <label class="plabel" for="tl-song">Anexar música (capa)</label>
+        <select class="pinput" id="tl-song"><option value="">sem música</option></select>
+        <label class="plabel" for="tl-art">Anexar arte</label>
+        <select class="pinput" id="tl-art"><option value="">sem arte</option></select>
+        <label class="plabel" for="tl-moment">Anexar momento</label>
+        <select class="pinput" id="tl-moment"><option value="">sem momento</option></select>
+        <span class="plabel">Quem pode ver</span>
+        <div class="tl-vis">
+          <label class="tl-vis__opt"><input type="radio" name="tl-vis" value="public" /> Público</label>
+          <label class="tl-vis__opt"><input type="radio" name="tl-vis" value="friends" checked /> Somente amigos</label>
+          <label class="tl-vis__opt"><input type="radio" name="tl-vis" value="private" /> Só eu</label>
+        </div>
+        <button class="btn" type="button" id="tl-send">Publicar</button>
+      </div>
+      <p class="phint" style="margin-top:22px">Meus posts</p>
+      <div class="tl-list" id="tl-list"></div>
+      <p class="phint" style="margin-top:22px">Feed dos amigos</p>
+      <div class="tl-list" id="tl-feed"></div>
+    </section>
+
+    <!-- AMIGOS -->
+    <section class="psec" id="tab-amigos">
+      <p class="phint">Adicione amigos, aceite pedidos e decida se a sua lista de amigos fica pública ou privada.</p>
+      <div class="pcard">
+        <p class="plabel">Lista de amigos</p>
+        <label class="ptoggle">
+          <input type="checkbox" id="fr-public" />
+          <span>Deixar minha lista de amigos pública</span>
+        </label>
+        <p class="pmuted" id="fr-vis-hint"></p>
+      </div>
+      <div class="pcard">
+        <label class="plabel" for="fr-search">Adicionar amigo</label>
+        <input class="pinput" id="fr-search" type="search" maxlength="40" placeholder="alias ou nome do fã" autocomplete="off" />
+        <div class="fr-results" id="fr-results"></div>
+      </div>
+      <div class="pcard">
+        <p class="plabel">Pedidos recebidos</p>
+        <div class="fr-list" id="fr-requests"></div>
+      </div>
+      <div class="pcard">
+        <p class="plabel">Meus amigos</p>
+        <div class="fr-list" id="fr-friends"></div>
+      </div>
+      <div class="pcard">
+        <p class="plabel">Pedidos enviados</p>
+        <div class="fr-list" id="fr-sent"></div>
+      </div>
+      <div class="pcard">
+        <p class="plabel">Bloqueados</p>
+        <div class="fr-list" id="fr-blocked"></div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -109,6 +171,9 @@
 <script type="application/json" id="covers-data">[{"id":"ILR4LQiLDE4","key":"take-me-back-to-eden","title":"Sleep Token - Take Me Back To Eden","artist":"Sleep Token","song":"Take Me Back To Eden"},{"id":"sZALWV6Af_A","key":"kill-or-be-killed","title":"Jutes - Kill or be Killed","artist":"Jutes","song":"Kill or be Killed"},{"id":"uGSxkRifGPc","key":"unethical","title":"Faouzia - Unethical","artist":"Faouzia","song":"Unethical"},{"id":"M1IZdScIFew","key":"silence","title":"The Plot In You - Silence","artist":"The Plot In You","song":"Silence"},{"id":"r6L-GUOAhGo","key":"doomed","title":"Bring Me The Horizon - Doomed","artist":"Bring Me The Horizon","song":"Doomed"},{"id":"LUiL0qsNg9w","key":"circle-with-me","title":"Spiritbox - Circle With Me","artist":"Spiritbox","song":"Circle With Me"},{"id":"j9kwNByV-ww","key":"emptiness-machine","title":"Linkin Park - The Emptiness Machine","artist":"Linkin Park","song":"The Emptiness Machine"},{"id":"34I06lVcDkc","key":"impose","title":"BAD OMENS - Impose","artist":"Bad Omens","song":"Impose"},{"id":"MhHvH1h7hzI","key":"end-of-you","title":"POPPY, AMY LEE, COURTNEY LAPLANTE - End of You","artist":"POPPY, Amy Lee, Courtney LaPlante","song":"End of You"}]</script>
 <script src="assets/country-select.js?v=7bc2f4a1"></script>
 <script src="assets/alias.js?v=aaeedee2"></script>
+<script src="assets/share.js?v=8ab6186b"></script>
+<script src="assets/timeline.js?v=8889ef51"></script>
+<script src="assets/social.js?v=450fd486"></script>
 <script src="assets/perfil.js?v=ee8a4f93"></script>
 </body>
 </html>

@@ -18,6 +18,15 @@
 
   function coverUrl(id) { return '/assets/covers/' + id + '.jpg'; }
 
+  function toast(msg) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('is-on'); }, 2600);
+  }
+
   function songById(id) {
     for (var i = 0; i < state.songs.length; i++) if (state.songs[i].id === id) return state.songs[i];
     return null;
@@ -75,6 +84,50 @@
     }).join('');
   }
 
+  function renderTimeline(posts) {
+    var host = $('pub-timeline');
+    if (!host) return;
+    if (!posts.length) {
+      host.innerHTML = '<div class="empty">Nada publicado ainda.</div>';
+      return;
+    }
+    host.innerHTML = posts.map(function (p) {
+      return window.MaphraShare.card(p, { nick: state.nick, isOwner: false });
+    }).join('');
+    window.MaphraShare.bind(host, toast);
+    var wanted = wantedPost();
+    if (wanted) {
+      var target = document.getElementById('post-' + wanted);
+      if (target) {
+        target.classList.add('is-focus');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }
+
+  function renderFriends(list, isPrivate) {
+    var host = $('pub-friends');
+    if (!host) return;
+    if (isPrivate) {
+      host.innerHTML = '<div class="empty">A lista de amigos deste perfil é privada.</div>';
+      return;
+    }
+    if (!list.length) {
+      host.innerHTML = '<div class="empty">Nenhum amigo ainda.</div>';
+      return;
+    }
+    host.innerHTML = list.map(function (u) {
+      var label = u.nick ? '@' + u.nick : (u.displayName || 'fa');
+      if (u.displayName && u.nick) label += ' · ' + u.displayName;
+      return '<div class="fr-row"><span class="fr-row__name">' + esc(label) + '</span></div>';
+    }).join('');
+  }
+
+  function wantedPost() {
+    var m = location.search.match(/[?&]post=([a-z0-9-]+)/);
+    return m ? m[1] : '';
+  }
+
   function load() {
     var nick = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
     state.nick = nick;
@@ -99,6 +152,15 @@
       renderRank(d.ranking || []);
       renderArts(d.arts || []);
       renderMoments(d.moments || []);
+      api('/api/profiles/' + encodeURIComponent(nick) + '/timeline').then(function (t) {
+        renderTimeline(t.posts || []);
+      }).catch(function () {
+        var host = $('pub-timeline');
+        if (host) host.innerHTML = '<div class="empty">Timeline indisponível.</div>';
+      });
+      api('/api/profiles/' + encodeURIComponent(nick) + '/friends').then(function (f) {
+        renderFriends(f.friends || [], !!f.private);
+      }).catch(function () {});
     }).catch(function (err) {
       $('pub-name').textContent = 'Perfil nao encontrado';
       $('pub-rank').innerHTML = '<div class="empty">' + esc(err.message || 'perfil nao encontrado') + '</div>';

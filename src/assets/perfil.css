@@ -356,3 +356,109 @@
   border: 1px dashed var(--line);
   border-radius: 12px;
 }
+
+/* ==================== timeline ==================== */
+.tl-list { display: grid; gap: 14px; }
+.tl-post {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.tl-post.is-focus { outline: 1px solid var(--amethyst-bright); outline-offset: 2px; }
+.tl-post__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tl-post__when {
+  color: var(--silver-dim);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.tl-badge {
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--silver-dim);
+  white-space: nowrap;
+}
+.tl-badge--public { color: var(--bone); border-color: var(--silver-dim); }
+.tl-badge--friends { color: var(--amethyst-bright); border-color: var(--a7); }
+.tl-post__body {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--bone);
+}
+.tl-post__art img,
+.tl-post__cover img {
+  display: block;
+  margin-top: 12px;
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.tl-post__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.tl-share { display: flex; gap: 6px; flex-wrap: wrap; }
+.tl-share__btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--silver);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tl-share__btn:hover { border-color: var(--amethyst-bright); color: var(--bone); }
+.tl-post__owner { display: flex; gap: 8px; align-items: center; }
+.tl-vis-select {
+  background: var(--panel);
+  color: var(--silver);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.tl-vis { display: flex; gap: 16px; flex-wrap: wrap; margin: 6px 0 14px; }
+.tl-vis__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--silver);
+  font-size: 13px;
+}
+.tl-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--silver);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tl-btn:hover { border-color: var(--amethyst-bright); color: var(--bone); }
+.tl-btn--ghost { color: var(--silver-dim); }
+
+/* ==================== amigos ==================== */
+.fr-list,
+.fr-results { display: grid; gap: 8px; }
+.fr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fr-row:last-child { border-bottom: 0; }
+.fr-row__name { color: var(--bone); font-size: 14px; }
+.fr-row__actions { display: flex; gap: 6px; flex-wrap: wrap; }
