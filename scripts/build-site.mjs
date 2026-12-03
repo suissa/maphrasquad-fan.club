@@ -60,9 +60,9 @@ const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vi
 function header(active, filterFor, filterPhKey, opts) {
   const withSearch = !(opts && opts.search === false);
   return `<header class="site-header">
-  <a class="brand" href="index.html" aria-label="maphrasquad — Fã-clube oficial">
+  <a class="brand" href="index.html" aria-label="maphrasquad">
     <picture class="brand__logo">
-      <img src="assets/logo-mark.png?v=${V.logoMark}" alt="maphrasquad — Fã-clube oficial" width="1952" height="420" />
+      <img src="assets/logo-mark.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" />
     </picture>
   </a>
   <nav class="nav">
@@ -122,7 +122,6 @@ function footer() {
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
-  <p data-i18n="brand.tagline">Fã-clube oficial</p>
   <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
   <p data-i18n="footer.collected" data-i18n-vars='{"date":"${d}"}'>Dados coletados do YouTube em ${d}</p>
 </footer>`;
@@ -195,17 +194,16 @@ const covers = data.songs.map((s) => ({
   texture: 'assets/covers/' + s.id + '.jpg'
 }));
 
-const indexHtml = head('maphrasquad — Fã-clube oficial', 'Fã-clube oficial da MAPHRA: os covers vocais e as reações mais acessadas do YouTube.', 'page-fixed', 'no-scroll') + `
+const indexHtml = head('maphrasquad', 'Fã-clube da MAPHRA: os covers vocais e as reações mais acessadas do YouTube.', 'page-fixed', 'no-scroll') + `
 ${header('gallery', 'carousel', 'nav.searchPh')}
 <main class="index">
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
       <picture class="hero__logo">
         <source media="(max-width: 720px)" srcset="assets/logo-mark.png?v=${V.logoMark}" />
-        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad — Fã-clube oficial" width="1952" height="806" />
+        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad" width="1952" height="806" />
       </picture>
     </h1>
-    <p class="hero__tagline fade-up" style="--d:.12s" data-i18n="brand.tagline">Fã-clube oficial</p>
     <div class="hero__rule fade-up" style="--d:.16s">${FLOURISH}</div>
     <p class="hero__sub fade-up" style="--d:.14s" data-i18n="hero.sub" data-i18n-vars='{"n":${totals.reactions}}'>As reações mais acessadas do YouTube.</p>
     <div class="hero__stats fade-up" style="--d:.18s">
