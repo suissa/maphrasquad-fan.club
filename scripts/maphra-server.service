@@ -1,0 +1,19 @@
+[Unit]
+Description=Maphra (maphrasquad-br) - servidor Node do fa-clube
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=suissa
+Group=suissa
+WorkingDirectory=/mnt/d/www/Freelas/_____suissadev/Maphra
+Environment=PORT=8338
+Environment=HOME=/home/suissa
+ExecStart=/mnt/d/www/Freelas/_____suissadev/Maphra/scripts/run-api.sh
+Restart=always
+RestartSec=3
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
