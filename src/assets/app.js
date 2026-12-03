@@ -5,7 +5,6 @@
   var I18N = {
     pt: {
       'lang.name': 'Português',
-      'brand.tagline': 'Fã-clube oficial',
       'nav.gallery': 'Galeria',
       'nav.reactions': 'Reações',
       'nav.vision': 'Minha visão',
@@ -114,7 +113,6 @@
     },
     en: {
       'lang.name': 'English',
-      'brand.tagline': 'Oficial fan club',
       'nav.gallery': 'Gallery',
       'nav.reactions': 'Reactions',
       'nav.vision': 'My vision',
