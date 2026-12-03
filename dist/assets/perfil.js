@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — perfil do visitante
+ * maphrasquad — perfil do visitante
  *
  * Quatro secoes: perfil (nome + bio), ranking (ordem dos covers da MAPHRA),
  * artes (upload de imagens) e momentos (musica por tipo de momento).

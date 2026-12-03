@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — atmosfera de vela
+ * maphrasquad — atmosfera de vela
  *
  * Reproduz a linguagem visual do cover "BAD OMENS - Impose":
  * fundo quase preto, luzes fairy em bokeh quente flutuando, e poças de

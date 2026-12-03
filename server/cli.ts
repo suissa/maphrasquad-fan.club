@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — CLI da API (TypeScript)
+ * maphrasquad — CLI da API (TypeScript)
  *
  *   npm run cli -- <comando> [opcoes]
  *

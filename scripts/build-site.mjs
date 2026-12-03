@@ -60,10 +60,10 @@ const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vi
 function header(active, filterFor, filterPhKey, opts) {
   const withSearch = !(opts && opts.search === false);
   return `<header class="site-header">
-  <a class="brand" href="index.html" aria-label="maphrasquad-br — Fã-clube brasileiro">
+  <a class="brand" href="index.html" aria-label="maphrasquad — Fã-clube oficial">
     <picture class="brand__logo">
       <source media="(max-width: 720px)" srcset="assets/logo-mobile.png?v=${V.logoMobile}" />
-      <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad-br — Fã-clube brasileiro" width="1900" height="350" />
+      <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad — Fã-clube oficial" width="1900" height="350" />
     </picture>
   </a>
   <nav class="nav">
@@ -108,7 +108,7 @@ function footer() {
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
-  <p data-i18n="brand.tagline">Fã-clube brasileiro</p>
+  <p data-i18n="brand.tagline">Fã-clube oficial</p>
   <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
   <p data-i18n="footer.collected" data-i18n-vars='{"date":"${d}"}'>Dados coletados do YouTube em ${d}</p>
 </footer>`;
@@ -178,17 +178,17 @@ const covers = data.songs.map((s) => ({
   texture: 'assets/covers/' + s.id + '.jpg'
 }));
 
-const indexHtml = head('maphrasquad-br — Fã-clube brasileiro', 'Fã-clube brasileiro da MAPHRA: os covers vocais e as reações mais acessadas do YouTube.', 'page-fixed', 'no-scroll') + `
+const indexHtml = head('maphrasquad — Fã-clube oficial', 'Fã-clube oficial da MAPHRA: os covers vocais e as reações mais acessadas do YouTube.', 'page-fixed', 'no-scroll') + `
 ${header('gallery', 'carousel', 'nav.searchPh')}
 <main class="index">
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
       <picture class="hero__logo">
         <source media="(max-width: 720px)" srcset="assets/logo-mobile.png?v=${V.logoMobile}" />
-        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad-br — Fã-clube brasileiro" width="1900" height="350" />
+        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad — Fã-clube oficial" width="1900" height="350" />
       </picture>
     </h1>
-    <p class="hero__tagline fade-up" style="--d:.12s" data-i18n="brand.tagline">Fã-clube brasileiro</p>
+    <p class="hero__tagline fade-up" style="--d:.12s" data-i18n="brand.tagline">Fã-clube oficial</p>
     <div class="hero__rule fade-up" style="--d:.16s">${FLOURISH}</div>
     <p class="hero__sub fade-up" style="--d:.14s" data-i18n="hero.sub" data-i18n-vars='{"n":${totals.reactions}}'>As reações mais acessadas do YouTube.</p>
     <div class="hero__stats fade-up" style="--d:.18s">
@@ -328,7 +328,7 @@ function suggestionCard(s, i) {
 }
 
 function watchPage(s) {
-  return head(s.title + ' — maphrasquad-br', 'Todas as reações do YouTube para ' + s.title + ', em ordem de visualizações.') + `
+  return head(s.title + ' — maphrasquad', 'Todas as reações do YouTube para ' + s.title + ', em ordem de visualizações.') + `
 ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
 <main>
   <section class="watch">
@@ -421,7 +421,7 @@ ${footer()}
 
 /* ---------- pagina: minha visao ---------- */
 function visionPage() {
-  return head('Minha visão — maphrasquad-br', 'Um texto pessoal sobre a voz da MAPHRA, sobre o meu top 3 de bandas e sobre as indicações de vocalistas que cantam com essa mesma emoção.') + `
+  return head('Minha visão — maphrasquad', 'Um texto pessoal sobre a voz da MAPHRA, sobre o meu top 3 de bandas e sobre as indicações de vocalistas que cantam com essa mesma emoção.') + `
 ${header('vision', null, null, { search: false })}
 <main class="vision">
   <section class="vision__hero">
@@ -514,7 +514,7 @@ function analysisPage() {
     </div>
   </section>`).join('\n\n  ');
 
-  return head('Análise vocal — maphrasquad-br', 'Análises vocais e técnicas dos covers da MAPHRA agrupadas por música: professores de canto, cantores de ópera e vocal coaches destrinchando cada técnica.') + `
+  return head('Análise vocal — maphrasquad', 'Análises vocais e técnicas dos covers da MAPHRA agrupadas por música: professores de canto, cantores de ópera e vocal coaches destrinchando cada técnica.') + `
 ${header('analysis', 'analises-list', 'nav.searchPhTech')}
 <main class="analysis">
   <section class="analysis__hero">
@@ -556,7 +556,7 @@ function technicalAnalysisRedirect() {
 <meta charset="utf-8" />
 <meta http-equiv="refresh" content="0; url=analise-vocal.html" />
 <link rel="canonical" href="analise-vocal.html" />
-<title>Análise vocal — maphrasquad-br</title>
+<title>Análise vocal — maphrasquad</title>
 </head>
 <body>
 <p>Redirecionando para <a href="analise-vocal.html">Análise vocal</a>...</p>
@@ -568,7 +568,7 @@ function technicalAnalysisRedirect() {
 function suggestionsPage() {
   const artists = new Set(suggestions.map((s) => s.artist)).size;
   const genres = new Set(suggestions.flatMap((s) => s.tags || [])).size;
-  return head('Músicas para cover — maphrasquad-br', 'Uma curadoria de músicas que combinam com a voz da MAPHRA: metalcore, alt rock e nu-metal com vocal clean e raspy no lugar certo.') + `
+  return head('Músicas para cover — maphrasquad', 'Uma curadoria de músicas que combinam com a voz da MAPHRA: metalcore, alt rock e nu-metal com vocal clean e raspy no lugar certo.') + `
 ${header('suggest', 'sug-grid', 'nav.searchPhSug')}
 <main class="sug-page">
   <section class="sug-hero">

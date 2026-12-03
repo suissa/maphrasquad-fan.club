@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — select de pais com busca enquanto digita.
+ * maphrasquad — select de pais com busca enquanto digita.
  *
  * O nome do pais aparece no idioma de origem (data/countries.json, gerado
  * por scripts/countries.mjs). A busca casa nome nativo, portugues, ingles e codigo ISO.

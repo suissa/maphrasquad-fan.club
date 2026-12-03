@@ -1,5 +1,5 @@
 /* ==========================================================================
-   maphrasquad-br — Fã-clube brasileiro
+   maphrasquad — Fã-clube oficial
    Palette: preto e branco (tema gótico) sobre tinta preta
    O tema cyberpunk redefine os canais de cor no bloco dele
    ========================================================================== */
@@ -263,14 +263,14 @@ button { font: inherit; color: inherit; }
 .hero__logo { display: block; line-height: 0; }
 .hero__logo img {
   display: block;
-  width: min(92%, 900px);
+  width: min(74%, 722px);
   height: auto;
   margin: 0 auto;
   filter: grayscale(1) drop-shadow(0 0 26px rgba(255, 255, 255, .40))
           drop-shadow(0 0 70px rgba(255, 255, 255, .22));
 }
 @media (max-width: 720px) {
-  .hero__logo img { width: min(84%, 430px); }
+  .hero__logo img { width: min(78%, 399px); }
   .brand__logo img { height: 42px; }
 }
 .hero__tagline {
@@ -878,7 +878,7 @@ main.index {
   flex: 0 0 auto;
   padding: clamp(8px, 1.6vh, 22px) clamp(16px, 4vw, 46px) 0;
 }
-.hero--compact .hero__logo img { width: min(40%, 420px); }
+.hero--compact .hero__logo img { width: min(32%, 337px); }
 .hero--compact .hero__rule { margin: 10px auto 8px; }
 .hero--compact .hero__rule svg { width: 26px; height: 14px; }
 .hero--compact .hero__sub {
@@ -1121,7 +1121,7 @@ main.index {
 }
 
 @media (max-width: 720px) {
-  .hero--compact .hero__logo img { width: min(58%, 320px); }
+  .hero--compact .hero__logo img { width: min(54%, 297px); }
   .hero--compact .hero__stats { gap: 8px; }
   .hero--compact .stat { min-width: 0; flex: 1 1 28%; padding: 8px 10px; }
   .carousel__arrow { width: 40px; height: 40px; }

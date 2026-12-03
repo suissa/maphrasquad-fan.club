@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — comunidade do fã-clube (coracoes + comentarios)
+ * maphrasquad — comunidade do fã-clube (coracoes + comentarios)
  *
  * Fonte da verdade: API Node + SQLite (/api/community, /api/comments, /api/hearts).
  * Identidade: quem tem conta usa o nome da conta; sem conta, um apelido local

@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — modal de alias (apelido publico do fã).
+ * maphrasquad — modal de alias (apelido publico do fã).
  *
  * Regras: minimo de 3 letras, sem numeros, minusculo.
  * A disponibilidade e consultada em /api/alias/check:
