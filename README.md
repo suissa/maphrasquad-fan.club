@@ -176,6 +176,46 @@ linha no banco, e o login liga essas interações a uma conta.
 - Quando o visitante entra, os eventos dele passam a ser gravados com `user_id`
   e o tema/idioma dele voltam em qualquer navegador.
 
+
+#### WhatsApp: evolution-go
+
+O envio do magic link usa o **evolution-go** (imagem `evoapicloud/evolution-go`).
+Requisitos na maquina:
+
+- **versão 0.7.3 ou mais nova** — a 0.7.2 era rejeitada pelo WhatsApp
+  (erro `Client outdated (405)`) e toda instância caída ao reconectar.
+- A instância do WhatsApp precisa estar **pareada** (QR code pelo manager).
+- A chave usada é o **token da instância** (coluna `Instances.token` no
+  Postgres da evolution-go), não a `GLOBAL_API_KEY` (que é só admin).
+
+Variáveis (no `.env` da raiz do projeto — a API carrega esse arquivo
+sozinha, sem sobrescrever o que já vem do ambiente):
+
+```
+EVOLUTION_GO_URL=http://localhost:24000
+EVOLUTION_GO_API_KEY=<token da instância>
+EVOLUTION_GO_TIMEOUT_MS=5000
+```
+
+Sem a evolution-go no ar a API cai no `devLink` (o link aparece na tela).
+
+#### Testes do fluxo
+
+```
+npm run audit:db   # confere se todo stmt* tem a mesma contagem de parametros
+npm run test:2fa   # fluxo 2FA inteiro com um autenticador de software
+```
+
+O `test:2fa` simula um autenticador WebAuthn (attestation `none`, ECDSA P-256)
+e percorre o caminho real: request → options → verify (registro) → onboarding
+→ perfil público → verify (autenticação). Serve para validar o
+fluxo em máquina sem Windows Hello:
+
+```
+node scripts/2fa-e2e.mjs http://localhost:8338 5511990000001 meu-alias
+node scripts/2fa-e2e.mjs http://127.0.0.1:3001 5511990000001 x gateway  # direto no gateway
+```
+
 ### Login 2FA passwordless (WhatsApp → magic link → passkey)
 
 O login/criação de conta em `/conta.html` não usa senha: o fã informa o

@@ -29,7 +29,7 @@ import type {
   AuthenticationResponseJSON, AuthenticatorTransport, RegistrationResponseJSON
 } from '@simplewebauthn/server';
 import { readFile, stat } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
@@ -55,6 +55,35 @@ import {
   touchLogin, validEmail, validPassword, verifyPassword
 } from './auth.js';
 import type { EventInput, Prefs, Stats, UserRow } from './types.js';
+
+/* ---------- .env local (sem dependencia externa) ---------- */
+
+/**
+ * Carrega o .env da raiz do projeto sem sobrescrever variaveis ja definidas
+ * no ambiente (systemd, docker compose, shell).
+ */
+function loadEnvFile(): void {
+  let text: string;
+  try {
+    text = readFileSync(join(ROOT, '.env'), 'utf8');
+  } catch {
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const raw = line.trim();
+    if (!raw || raw.startsWith('#')) continue;
+    const eq = raw.indexOf('=');
+    if (eq < 1) continue;
+    const key = raw.slice(0, eq).trim();
+    let value = raw.slice(eq + 1).trim();
+    const quoted = (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"));
+    if (quoted) value = value.slice(1, -1);
+    if (!process.env[key]) process.env[key] = value;
+  }
+}
+
+loadEnvFile();
 
 const PORT = Number(process.env.PORT || 8338);
 
