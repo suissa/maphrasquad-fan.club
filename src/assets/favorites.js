@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — "Minha favorita"
+ * maphrasquad — "Minha favorita"
  *
  * Fonte da verdade: API SQLite (/api/favorites) quando o servidor Node esta no ar.
  * Espelho local: localStorage (sempre escrito, e a fonte quando a API nao responde,

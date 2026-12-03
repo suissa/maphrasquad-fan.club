@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — teste ponta a ponta do fluxo 2FA sem autenticador do sistema.
+ * maphrasquad — teste ponta a ponta do fluxo 2FA sem autenticador do sistema.
  *
  * Simula um autenticador de software (attestation "none", ECDSA P-256) para
  * validar o fluxo completo:

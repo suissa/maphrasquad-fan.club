@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — auditoria dos prepared statements do SQLite.
+ * maphrasquad — auditoria dos prepared statements do SQLite.
  *
  * Compara o numero de placeholders (?) de cada stmt* com o numero de valores
  * passados no .run(...). Um INSERT/UPDATE com menos valores quebra em runtime

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Site gótico de fã-clube da MAPHRA (maphrasquad-br): site estático gerado em `dist/` + API TypeScript/SQLite que serve o site em `http://localhost:8338`.
+Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dist/` + API TypeScript/SQLite que serve o site em `http://localhost:8338`.
 
 ## Comandos
 

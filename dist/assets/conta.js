@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — entrada 2FA passwordless (WhatsApp -> magic link -> passkey).
+ * maphrasquad — entrada 2FA passwordless (WhatsApp -> magic link -> passkey).
  *
  * Passos: pais de origem + WhatsApp -> link -> passkey -> alias (primeira vez).
  * A WebAuthn usa a API nativa do navegador (sem biblioteca).

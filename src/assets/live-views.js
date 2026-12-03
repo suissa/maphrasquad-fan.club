@@ -1,5 +1,5 @@
 /**
- * maphrasquad-br — live-views.js
+ * maphrasquad — live-views.js
  *
  * O site e 100% estatico (hospedado em object storage), entao o JSON gerado no
  * build congela o numero de visualizacoes. Aqui as views sao buscadas direto do

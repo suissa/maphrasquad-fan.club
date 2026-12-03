@@ -1,4 +1,4 @@
-/* maphrasquad-br — app.js (i18n, reveal-on-scroll, count-up, inline embeds, filter) */
+/* maphrasquad — app.js (i18n, reveal-on-scroll, count-up, inline embeds, filter) */
 (function () {
   'use strict';
 

@@ -1,4 +1,4 @@
-/** Tipos compartilhados da API do maphrasquad-br. */
+/** Tipos compartilhados da API do maphrasquad. */
 
 export type Role = 'admin' | 'visitor';
 

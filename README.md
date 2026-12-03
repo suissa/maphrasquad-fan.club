@@ -1,4 +1,4 @@
-# maphrasquad-br — Fã-clube brasileiro
+# maphrasquad — Fã-clube oficial
 
 Site gótico de fã-clube da MAPHRA com a galeria dos 8 covers vocais e, para cada cover, a lista
 completa das **reações encontradas no YouTube** — do mais visto para o menos visto,
@@ -421,7 +421,7 @@ A troca de variante é feita por `<picture>` com media query em 720px:
 
     <picture class="brand__logo">
       <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
-      <img src="assets/logo-desktop.png" alt="maphrasquad-br — Fã-clube brasileiro" />
+      <img src="assets/logo-desktop.png" alt="maphrasquad — Fã-clube oficial" />
     </picture>
 
 ## Direcao visual (violeta noturno)
