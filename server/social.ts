@@ -284,13 +284,11 @@ export function listOwnPosts(userId: string, limit = 100): TimelinePost[] {
 /** Posts visiveis para quem assiste (feed: amigos + publicos + os proprios). */
 export function listFeed(viewerId: string, limit = 100): TimelinePost[] {
   const rows = dbI.prepare(`
-    SELECT * FROM timeline_posts WHERE user_id = ?
-    UNION ALL
     SELECT p.* FROM timeline_posts p
     JOIN friendships f ON f.user_id = ? AND f.friend_id = p.user_id AND f.status = 'accepted'
     WHERE p.visibility IN ('public', 'friends')
     ORDER BY created_at DESC LIMIT ?
-  `).all(viewerId, viewerId, limit) as PostRow[];
+  `).all(viewerId, limit) as PostRow[];
   return rows.map(toPost).filter((p) => canSeePost(p, p.userId, viewerId));
 }
 
