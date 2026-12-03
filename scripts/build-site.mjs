@@ -200,7 +200,7 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
       <picture class="hero__logo">
-        <source media="(max-width: 720px)" srcset="assets/logo-mark.png?v=${V.logoMark}" />
+        <source media="(max-width: 1200px)" srcset="assets/logo-mark.png?v=${V.logoMark}" />
         <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad" width="1952" height="806" />
       </picture>
     </h1>
