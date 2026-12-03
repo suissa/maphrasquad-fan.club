@@ -223,10 +223,14 @@ Dentro do Docker a URL muda de ponto de vista: `localhost` seria o próprio
 container. Por isso o `docker-compose.yml` usa uma variável separada:
 
 ```
-EVOLUTION_GO_DOCKER_URL=http://host.docker.internal:24000   # instância no host
-# ou
-EVOLUTION_GO_DOCKER_URL=http://evolution-go:20001           # instância no mesmo compose
+EVOLUTION_GO_DOCKER_URL=http://host.docker.internal:24000   # instância rodando no host
+# outra máquina/rede: use a URL publica da instância (ex.: https://wa.seudominio.com)
 ```
+
+O compose do Maphra **não** sobe a evolution-go: ele só aponta para uma instância
+que já exista (no host, em outro compose ou na rede). Para o servidor de produção
+o caminho é ter uma instância de evolution-go rodando por perto e apontar
+`EVOLUTION_GO_DOCKER_URL` para ela.
 
 Sem a evolution-go no ar a API cai no `devLink` (o link aparece na tela).
 
