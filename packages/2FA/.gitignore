@@ -1,0 +1,37 @@
+# Dependencias
+node_modules/
+.pnp
+.pnp.js
+
+# Build / cache
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Variaveis de ambiente locais
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Certificados / chaves geradas em runtime pelo gateway
+GatewayAuthAgent/.runtime/
+**/.runtime/
+
+# Claude Code (config pessoal, nao compartilhada)
+.claude/settings.local.json
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+*.suo
+*.sw?
+.idea/

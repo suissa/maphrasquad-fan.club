@@ -160,3 +160,19 @@ a { color: var(--amethyst-bright); }
   transition: opacity .25s, transform .25s;
 }
 .toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---- fluxo 2FA ---- */
+
+.step { display: block; }
+
+.auth__ok {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(70, 211, 203, .35);
+  border-radius: 10px;
+  background: rgba(70, 211, 203, .08);
+  color: var(--teal);
+  font-size: 14px;
+}
+
+.field .cselect { margin-bottom: 4px; }

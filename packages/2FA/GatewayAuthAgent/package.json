@@ -1,0 +1,47 @@
+{
+  "name": "chappie-2fa-passwordless-forger-gateway-auth-agent",
+  "version": "0.0.1",
+  "description": "GatewayAuthAgent do Chappie 2FA Passwordless Forger — magic-link, WebAuthn/passkey, mTLS, DPoP e ML-KEM-768",
+  "type": "commonjs",
+  "main": "forger.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "2fa",
+    "passwordless",
+    "webauthn",
+    "passkey",
+    "magic-link",
+    "mtls",
+    "dpop",
+    "ml-kem",
+    "kyber"
+  ],
+  "author": "AllasCode",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suissa/2FA-passwordless.git",
+    "directory": "GatewayAuthAgent"
+  },
+  "bugs": {
+    "url": "https://github.com/suissa/2FA-passwordless/issues"
+  },
+  "homepage": "https://github.com/suissa/2FA-passwordless#readme",
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.4",
+    "@peculiar/x509": "^2.1.0",
+    "@simplewebauthn/server": "^13.3.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mlkem": "^2.7.0",
+    "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.3",
+    "ws": "^8.21.3"
+  }
+}

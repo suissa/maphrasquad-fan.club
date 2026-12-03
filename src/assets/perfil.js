@@ -326,15 +326,71 @@
       .catch(function (err) { toast(err.message || 'falhou'); });
   });
 
+  var countrySel = null;
+
+  if (window.MaphraCountry && $('p-country')) {
+    countrySel = window.MaphraCountry.create($('p-country'), { value: '' });
+  }
+
+  function checkAlias() {
+    var el = $('p-nick');
+    var alias = el.value.trim().toLowerCase();
+    el.classList.remove('is-ok', 'is-bad');
+    if (!alias) { updateNickHint(''); return; }
+    if (alias.length < 3 || /[0-9]/.test(alias)) {
+      el.classList.add('is-bad');
+      updateNickHint('minimo de 3 letras, sem numeros');
+      return;
+    }
+    fetch('api/alias/check?alias=' + encodeURIComponent(alias))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.available) {
+          el.classList.add('is-ok');
+          updateNickHint('alias disponivel: /' + alias);
+        } else {
+          el.classList.add('is-bad');
+          updateNickHint((d && d.reason) || 'alias indisponivel');
+        }
+      })
+      .catch(function () {});
+  }
+
+  $('p-nick').addEventListener('input', checkAlias);
+
+  function updateNickHint(nick) {
+    var el = $('p-nick-hint');
+    if (!el) return;
+    el.textContent = nick
+      ? ('Seu perfil fica em /' + nick)
+      : 'Escolha um nick: seu perfil fica em /seu-nick';
+  }
+
+  $('p-nick').addEventListener('input', function () {
+    updateNickHint(this.value.trim().toLowerCase());
+  });
+
   /* ==================== perfil ==================== */
   $('p-save').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;
     api('api/profile', {
       method: 'PUT',
-      body: { displayName: $('p-name').value.trim(), bio: $('p-bio').value.trim() }
+      body: {
+        displayName: $('p-name').value.trim(),
+        bio: $('p-bio').value.trim(),
+        alias: $('p-nick').value.trim().toLowerCase(),
+        country: countrySel ? countrySel.value : undefined,
+        isPrivate: $('p-private').checked
+      }
     })
-      .then(function () { toast('Perfil salvo'); })
+      .then(function (d) {
+        toast('Perfil salvo');
+        if (d.profile && d.profile.nick) {
+          $('p-nick').value = d.profile.nick;
+          updateNickHint(d.profile.nick);
+        }
+      })
       .catch(function (err) { toast(err.message || 'nao foi possivel salvar'); })
       .then(function () { btn.disabled = false; });
   });
@@ -356,6 +412,10 @@
 
         $('p-name').value = p.profile.displayName || '';
         $('p-bio').value = p.profile.bio || '';
+        $('p-nick').value = p.profile.nick || '';
+        updateNickHint(p.profile.nick || '');
+        $('p-private').checked = !!p.profile.isPrivate;
+        if (countrySel) countrySel.set(p.profile.country || '');
         $('p-email').textContent = p.profile.email || d.user.email;
         $('p-role').textContent = d.user.role === 'admin' ? 'administrador' : 'visitante';
 

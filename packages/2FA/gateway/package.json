@@ -1,0 +1,29 @@
+{
+  "name": "chappie-2fa-passwordless-forger-gateway-auth-agent",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test --test-concurrency=1",
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "start:mtls-dpop": "UI_ORIGIN=http://localhost:5173 node index.js",
+    "dev:mtls-dpop": "UI_ORIGIN=http://localhost:5173 node --watch index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "GatewayAuthAgent do Chappie 2FA Passwordless Forger",
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.4",
+    "@peculiar/x509": "^2.0.0",
+    "@simplewebauthn/server": "^13.3.1",
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^17.4.2",
+    "jsonwebtoken": "^9.0.3",
+    "mlkem": "^2.7.0",
+    "pg": "^8.23.0",
+    "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.3",
+    "ws": "^8.21.0"
+  }
+}

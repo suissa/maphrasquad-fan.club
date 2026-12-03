@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/conta.css" />
+<link rel="stylesheet" href="assets/account.css" />
 <link rel="stylesheet" href="assets/perfil.css" />
 </head>
 <body>
@@ -49,6 +50,15 @@
       <div class="pcard">
         <label class="plabel" for="p-name">Como quer ser chamado</label>
         <input class="pinput" id="p-name" type="text" maxlength="80" placeholder="Seu nome de fã" />
+        <label class="plabel" for="p-nick">Alias (endereço do seu perfil)</label>
+        <input class="pinput" id="p-nick" type="text" maxlength="32" placeholder="seu-alias" autocomplete="off" />
+        <p class="pmuted" id="p-nick-hint">Seu perfil fica em /seu-nick — só letras, números, - e _</p>
+        <label class="plabel" for="p-country">Pais de origem</label>
+        <div id="p-country" class="cselect"></div>
+        <label class="ptoggle">
+          <input type="checkbox" id="p-private" />
+          <span>Deixar meu perfil privado</span>
+        </label>
         <label class="plabel" for="p-bio">Sobre você</label>
         <textarea class="pinput ptextarea" id="p-bio" maxlength="600" rows="4" placeholder="Fale da MAPHRA, do que você ouve, do que você faz…"></textarea>
         <button class="btn" type="button" id="p-save">Salvar perfil</button>
@@ -97,6 +107,8 @@
 
 <div class="toast" id="toast"></div>
 <script type="application/json" id="covers-data">[]</script>
+<script src="assets/country-select.js"></script>
+<script src="assets/alias.js"></script>
 <script src="assets/perfil.js"></script>
 </body>
 </html>

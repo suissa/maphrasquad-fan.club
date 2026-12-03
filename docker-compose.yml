@@ -1,0 +1,78 @@
+services:
+  maphra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: maphrasquad-br:latest
+    container_name: maphra
+    restart: unless-stopped
+    ports:
+      - "${MAPHRA_PORT:-8338}:8338"
+    environment:
+      NODE_ENV: production
+      PORT: "8338"
+      SITE_JSON: /app/site.json
+      TWOFA_MODE: "${TWOFA_MODE:-native}"
+      GATEWAY_URL: "${GATEWAY_URL:-http://gateway:3001}"
+    volumes:
+      - maphra-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8338/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # gateway 2FA do projeto packages/2FA (opcional):
+  #   docker compose --profile 2fa-gateway up -d
+  # e na API: TWOFA_MODE=gateway
+  gateway:
+    build:
+      context: .
+      dockerfile: packages/2FA/gateway/Dockerfile.maphra
+    image: maphra-2fa-gateway:latest
+    container_name: maphra-2fa-gateway
+    profiles: ["2fa-gateway"]
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-3001}:3001"
+    environment:
+      NODE_ENV: "${GATEWAY_NODE_ENV:-production}"
+      PORT: "3001"
+      DATABASE_DRIVER: sqlite
+      SQLITE_FILE: /app/packages/2FA/gateway/.runtime/maphra-2fa.db
+      JWT_SECRET: "${JWT_SECRET:-troque_este_jwt_secret}"
+      MAGIC_LINK_SECRET: "${MAGIC_LINK_SECRET:-troque_este_magic_link_secret}"
+      RP_ID: "${RP_ID:-localhost}"
+      MAGIC_LINK_RP_NAME: maphrasquad-br
+      ORIGIN: "${PUBLIC_URL:-http://localhost:8338}"
+      PUBLIC_BASE_URL: "${PUBLIC_URL:-http://localhost:8338}"
+      EVOLUTION_GO_URL: "${EVOLUTION_GO_URL:-http://host.docker.internal:24000}"
+      EVOLUTION_GO_API_KEY: "${EVOLUTION_GO_API_KEY:-}"
+      EVOLUTION_GO_TIMEOUT_MS: "${EVOLUTION_GO_TIMEOUT_MS:-10000}"
+    volumes:
+      - maphra-gateway-data:/app/packages/2FA/gateway/.runtime
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # tunel Cloudflare (opcional): docker compose --profile tunnel up -d
+  # pegue o token em Cloudflare > Zero Trust > Tunnels > meu-site > Configurar
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.2
+    container_name: maphra-tunnel
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      maphra:
+        condition: service_healthy
+
+volumes:
+  maphra-data:
+  maphra-gateway-data:

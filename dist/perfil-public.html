@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="gothic">
+<head>
+<meta charset="utf-8" />
+<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
+<meta name="theme-color" content="#0a0616" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Perfil — maphrasquad-br</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/conta.css?v=395dde02" />
+<link rel="stylesheet" href="assets/perfil.css?v=887ea032" />
+</head>
+<body>
+
+<div class="perfil">
+  <header class="ptop">
+    <div>
+      <p class="ptop__eyebrow">Maphrasquad-br</p>
+      <h1 class="ptop__title" id="pub-name">Perfil</h1>
+    </div>
+    <span class="ptop__spacer"></span>
+    <a class="ptop__back" href="/">Voltar</a>
+  </header>
+
+  <div class="pwrap">
+    <section class="psec is-on">
+      <div class="pcard">
+        <p class="plabel" id="pub-nick">@—</p>
+        <p class="pmuted" id="pub-country"></p>
+        <p class="muted" id="pub-bio"></p>
+        <p class="pmuted" id="pub-edit" style="display:none"></p>
+      </div>
+
+      <p class="phint" style="margin-top:22px">Ranking dos covers da MAPHRA</p>
+      <ol class="rank" id="pub-rank"></ol>
+
+      <p class="phint" style="margin-top:22px">Artes</p>
+      <div class="arts" id="pub-arts"></div>
+
+      <p class="phint" style="margin-top:22px">Momentos</p>
+      <div class="moments" id="pub-moments"></div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="assets/country-select.js?v=f48928ae"></script>
+<script src="assets/perfil-public.js?v=c8c1b833"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+# ==============================================================================
+# Chappie 2FA Passwordless — Configuração Declarativa de Rotas da API
+# Mapeia endpoints, métodos HTTP, middlewares e decorators de segurança
+# ==============================================================================
+
+routes:
+  - "'/health'":
+      - method: "GET"
+      - action: "gateway.healthHandler"
+      - decorator: "MyChappieSentinel"
+
+  - "'/secure-magic-link/session'":
+      - method: "POST"
+      - action: "secureRuntime.sessionHandler"
+      - decorator: "MyChappieSentinel"
+
+  - "'/auth/me'":
+      - method: "GET"
+      - action: "auth.meHandler"
+      - middleware: "authMiddleware"
+      - decorator: "MyChappieSentinel"
+
+  - "'/auth/register'":
+      - method: "POST"
+      - action: "auth.register"
+      - decorator: "MyChappieSentinel"
+
+  - "'/auth/login'":
+      - method: "POST"
+      - action: "auth.login"
+      - decorator: "MyChappieSentinel"
+
+  - "'/api/send'":
+      - method: "POST"
+      - action: "channel.send"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link'":
+      - method: "GET"
+      - action: "magicLink.entryPage"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/request'":
+      - method: "POST"
+      - action: "magicLink.request"
+      - middleware: "rateLimiter"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/confirm'":
+      - method: "GET"
+      - action: "magicLink.confirm"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/passkey/options'":
+      - method: "POST"
+      - action: "magicLink.passkeyOptions"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/passkey/verify'":
+      - method: "POST"
+      - action: "magicLink.passkeyVerify"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/passkey/complete'":
+      - method: "POST"
+      - action: "magicLink.passkeyComplete"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/access/consume'":
+      - method: "POST"
+      - action: "magicLink.accessConsume"
+      - decorator: "MyChappieSentinel"
+
+  - "'/magic-link/whatsapp/webhook'":
+      - method: "POST"
+      - action: "magicLink.whatsappWebhook"
+      - decorator: "MyChappieSentinel"

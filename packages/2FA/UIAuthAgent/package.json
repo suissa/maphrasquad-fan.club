@@ -1,0 +1,53 @@
+{
+  "name": "chappie-2fa-passwordless-forger-ui-auth-agent",
+  "private": true,
+  "version": "0.0.1",
+  "description": "UIAuthAgent do Chappie 2FA Passwordless Forger",
+  "type": "module",
+  "license": "MIT",
+  "author": "AllasCode",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suissa/2FA-passwordless.git",
+    "directory": "UIAuthAgent"
+  },
+  "bugs": {
+    "url": "https://github.com/suissa/2FA-passwordless/issues"
+  },
+  "homepage": "https://github.com/suissa/2FA-passwordless#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "npm run dev",
+    "dev": "vite",
+    "dev:mtls-dpop": "VITE_MTLS_DPOP=1 VITE_MAGIC_LINK_API_URL=/secure-magic-link VITE_GATEWAY_ORIGIN=http://localhost:3001 VITE_GATEWAY_MTLS_ORIGIN=https://localhost:3443 vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "^13.3.0",
+    "lucide-react": "^1.17.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "socket.io-client": "^4.8.3",
+    "uuid": "^14.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.6.0",
+    "jsdom": "^29.1.1",
+    "vite": "^8.0.12",
+    "vitest": "^4.1.8"
+  }
+}

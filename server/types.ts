@@ -4,8 +4,10 @@ export type Role = 'admin' | 'visitor';
 
 export interface UserRow {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
   name: string | null;
+  country: string | null;
   role: Role;
   pass_hash: string;
   created_at: string;
@@ -15,8 +17,11 @@ export interface UserRow {
 
 export interface PublicUser {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
   name: string | null;
+  country: string | null;
+  nick: string | null;
   role: Role;
   createdAt: string | null;
   lastLogin: string | null;

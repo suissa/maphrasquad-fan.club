@@ -117,13 +117,43 @@ dbI.exec(`
   );
   CREATE TABLE IF NOT EXISTS users (
     id         TEXT PRIMARY KEY,
-    email      TEXT NOT NULL UNIQUE,
+    email      TEXT UNIQUE,
+    phone      TEXT UNIQUE,
     name       TEXT,
+    country    TEXT,
     role       TEXT NOT NULL DEFAULT 'visitor',
-    pass_hash  TEXT NOT NULL,
+    pass_hash  TEXT,
     created_at TEXT NOT NULL,
     last_login TEXT,
     active     INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE TABLE IF NOT EXISTS auth_links (
+    token_hash TEXT PRIMARY KEY,
+    phone      TEXT NOT NULL,
+    country    TEXT,
+    expires_at TEXT NOT NULL,
+    used_at    TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS auth_challenges (
+    id         TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL,
+    mode       TEXT NOT NULL,
+    user_id    TEXT,
+    challenge  TEXT NOT NULL,
+    options    TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS passkeys (
+    credential_id TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    phone      TEXT NOT NULL,
+    public_key TEXT NOT NULL,
+    counter    INTEGER NOT NULL DEFAULT 0,
+    transports TEXT,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT
   );
   CREATE TABLE IF NOT EXISTS sessions (
     token      TEXT PRIMARY KEY,
@@ -137,6 +167,8 @@ dbI.exec(`
     user_id     TEXT PRIMARY KEY,
     display_name TEXT,
     bio         TEXT,
+    nick        TEXT,
+    is_private  INTEGER NOT NULL DEFAULT 0,
     updated_at  TEXT
   );
   CREATE TABLE IF NOT EXISTS profile_covers (
@@ -175,9 +207,73 @@ function ensureColumn(table: string, column: string, type: string): void {
 }
 ensureColumn('events', 'user_id', 'TEXT');
 ensureColumn('preferences', 'user_id', 'TEXT');
+ensureColumn('profiles', 'nick', 'TEXT');
+ensureColumn('profiles', 'is_private', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('users', 'country', 'TEXT');
+ensureColumn('users', 'phone', 'TEXT');
+
+/** Reconstroi a tabela users quando email/senha ainda sao NOT NULL (2FA). */
+function migrateUsersFor2FA(): void {
+  const cols = dbI.prepare('PRAGMA table_info(users)').all() as Array<{ name: string; notnull: number }>;
+  if (!cols.length) return;
+  const email = cols.find((c) => c.name === 'email');
+  const pass = cols.find((c) => c.name === 'pass_hash');
+  const hasPhone = cols.some((c) => c.name === 'phone');
+  const needs = (email && email.notnull === 1) || (pass && pass.notnull === 1) || !hasPhone;
+  if (!needs) return;
+  dbI.exec(`
+    CREATE TABLE users_2fa (
+      id         TEXT PRIMARY KEY,
+      email      TEXT UNIQUE,
+      phone      TEXT UNIQUE,
+      name       TEXT,
+      country    TEXT,
+      role       TEXT NOT NULL DEFAULT 'visitor',
+      pass_hash  TEXT,
+      created_at TEXT NOT NULL,
+      last_login TEXT,
+      active     INTEGER NOT NULL DEFAULT 1
+    );
+    INSERT OR IGNORE INTO users_2fa (id, email, phone, name, country, role, pass_hash, created_at, last_login, active)
+      SELECT id, email, NULL, name, country, role, pass_hash, created_at, last_login, active FROM users;
+    DROP TABLE users;
+    ALTER TABLE users_2fa RENAME TO users;
+  `);
+}
+migrateUsersFor2FA();
+dbI.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_nick ON profiles(nick)');
 dbI.exec('CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id)');
 
 export const nowISO = (): string => new Date().toISOString();
+
+/* ==================== catalogo de paises ==================== */
+export interface CountryRow {
+  code: string;
+  flag: string;
+  name: string;
+  locale: string;
+  pt: string;
+  en: string;
+}
+
+let countryList: CountryRow[] = [];
+try {
+  const raw = readFileSync(process.env.COUNTRIES_JSON || join(DATA_DIR, 'countries.json'), 'utf8');
+  const parsed = JSON.parse(raw) as CountryRow[];
+  countryList = Array.isArray(parsed) ? parsed : [];
+} catch {
+  countryList = [];
+}
+
+export function getCountries(): CountryRow[] {
+  return countryList;
+}
+
+/** Pais pelo codigo ISO2 (usado para validar o pais escolhido). */
+export function countryExists(code: string): boolean {
+  const c = String(code || '').trim().toUpperCase();
+  return !!c && countryList.some((x) => x.code === c);
+}
 
 export const stmtVisitor = dbI.prepare(`
   INSERT INTO visitors (id, first_seen, last_seen, user_agent) VALUES (?, ?, ?, ?)
@@ -199,9 +295,35 @@ export const stmtPrefUser = dbI.prepare('SELECT key, value FROM preferences WHER
 export const stmtUserByEmail = dbI.prepare('SELECT * FROM users WHERE lower(email) = lower(?)');
 export const stmtUserById = dbI.prepare('SELECT * FROM users WHERE id = ?');
 export const stmtUserInsert = dbI.prepare(`
-  INSERT INTO users (id, email, name, role, pass_hash, created_at, last_login, active)
-  VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+  INSERT INTO users (id, email, name, country, role, pass_hash, created_at, last_login, active)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
 `);
+export const stmtUserSetCountry = dbI.prepare('UPDATE users SET country = ? WHERE id = ?');
+export const stmtUserByPhone = dbI.prepare('SELECT * FROM users WHERE phone = ?');
+export const stmtUserInsert2FA = dbI.prepare(`
+  INSERT INTO users (id, email, phone, name, country, role, pass_hash, created_at, last_login, active)
+  VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 1)
+`);
+export const stmtLinkInsert = dbI.prepare(`
+  INSERT INTO auth_links (token_hash, phone, country, expires_at, used_at, created_at)
+  VALUES (?, ?, ?, ?, NULL, ?)
+`);
+export const stmtLinkGet = dbI.prepare('SELECT * FROM auth_links WHERE token_hash = ?');
+export const stmtLinkUse = dbI.prepare('UPDATE auth_links SET used_at = ? WHERE token_hash = ?');
+export const stmtChallengeInsert = dbI.prepare(`
+  INSERT INTO auth_challenges (id, token_hash, mode, user_id, challenge, options, expires_at, created_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+`);
+export const stmtChallengeGet = dbI.prepare('SELECT * FROM auth_challenges WHERE token_hash = ?');
+export const stmtPasskeyInsert = dbI.prepare(`
+  INSERT INTO passkeys (credential_id, user_id, phone, public_key, counter, transports, created_at, last_used_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+`);
+export const stmtPasskeyByUser = dbI.prepare('SELECT * FROM passkeys WHERE user_id = ?');
+export const stmtPasskeyById = dbI.prepare('SELECT * FROM passkeys WHERE credential_id = ?');
+export const stmtPasskeyTouch = dbI.prepare(
+  'UPDATE passkeys SET counter = ?, last_used_at = ? WHERE credential_id = ?'
+);
 export const stmtUserLogin = dbI.prepare('UPDATE users SET last_login = ? WHERE id = ?');
 export const stmtUserRole = dbI.prepare('UPDATE users SET role = ? WHERE id = ?');
 export const stmtUserActive = dbI.prepare('UPDATE users SET active = ? WHERE id = ?');
@@ -222,9 +344,53 @@ export const stmtSessionPurge = dbI.prepare('DELETE FROM sessions WHERE expires_
 /* ==================== perfil do visitante ==================== */
 export const stmtProfileGet = dbI.prepare('SELECT * FROM profiles WHERE user_id = ?');
 export const stmtProfileUpsert = dbI.prepare(`
-  INSERT INTO profiles (user_id, display_name, bio, updated_at) VALUES (?, ?, ?, ?)
-  ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, bio = excluded.bio, updated_at = excluded.updated_at
+  INSERT INTO profiles (user_id, display_name, bio, nick, is_private, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+  ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, bio = excluded.bio,
+    nick = excluded.nick, is_private = excluded.is_private, updated_at = excluded.updated_at
 `);
+export const stmtProfileSetPrivate = dbI.prepare(
+  'UPDATE profiles SET is_private = ?, updated_at = ? WHERE user_id = ?'
+);
+export const stmtProfileByNick = dbI.prepare('SELECT * FROM profiles WHERE nick = ?');
+export const stmtNickOwner = dbI.prepare('SELECT user_id FROM profiles WHERE nick = ?');
+export const stmtArtGetAny = dbI.prepare('SELECT * FROM profile_arts WHERE id = ?');
+
+/** Nicks reservados: rotas do site que nao podem virar perfil. */
+export const RESERVED_NICKS = new Set([
+  'api', 'admin', 'assets', 'conta', 'perfil', 'index', 'home', 'www', 'static',
+  'images', 'img', 'data', 'docs', 'fonts', 'covers', 'login', 'logout', 'entrar',
+  'sair', 'sobre', 'musicas', 'musica', 'reacoes', 'analise', 'visao', 'contato',
+  'favicon', 'robots', 'sitemap', 'wp-admin', 'wp-content'
+]);
+
+/** Normaliza um texto para nick (minusculas, sem acento, so [a-z0-9_-]). */
+export function slugifyNick(input: string): string {
+  return String(input || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 32);
+}
+
+/** Alias valido: 3 a 32 chars, so letras (sem numeros), - e _ ; comeca com letra. */
+export function isValidNick(nick: string): boolean {
+  return /^[a-z][a-z_-]{2,31}$/.test(nick);
+}
+
+/** Garante que o usuario tenha nick unico; cria um derivado do nome/e-mail se faltar. */
+export function ensureNick(userId: string, email: string, name: string): string {
+  const row = stmtProfileGet.get(userId) as { nick: string | null; display_name: string | null; bio: string | null; is_private: number } | undefined;
+  if (row && row.nick) return row.nick;
+  const base = slugifyNick(name || String(email || '').split('@')[0] || '') || 'fa-clube';
+  let nick = base.slice(0, 32);
+  let n = 1;
+  while (stmtNickOwner.get(nick)) {
+    n += 1;
+    nick = (base.slice(0, 30) + '-' + n).slice(0, 32);
+  }
+  stmtProfileUpsert.run(userId, row?.display_name ?? name ?? null, row?.bio ?? null, nick,
+    row?.is_private ?? 0, nowISO());
+  return nick;
+}
 export const stmtRankAll = dbI.prepare(
   'SELECT cover_id, position FROM profile_covers WHERE user_id = ? ORDER BY position'
 );
@@ -263,7 +429,7 @@ export interface SiteSongRow {
 }
 let siteSongs: SiteSongRow[] = [];
 try {
-  const raw = readFileSync(join(DATA_DIR, 'site.json'), 'utf8');
+  const raw = readFileSync(process.env.SITE_JSON || join(DATA_DIR, 'site.json'), 'utf8');
   const parsed = JSON.parse(raw) as { songs?: SiteSongRow[] };
   siteSongs = Array.isArray(parsed.songs) ? parsed.songs : [];
 } catch {

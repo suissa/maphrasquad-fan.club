@@ -2,14 +2,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-const IDS = ['sZALWV6Af_A','r6L-GUOAhGo','j9kwNByV-ww','uGSxkRifGPc','LUiL0qsNg9w','M1IZdScIFew','MhHvH1h7hzI','34I06lVcDkc'];
-const QUERIES = [
-  'maphra reaction',
-  'maphra reactions',
-  'maphra spiritbox circle with me reaction',
-  'maphra react',
-  'maphra circle with me'
-];
+const IDS = ['sZALWV6Af_A','r6L-GUOAhGo','j9kwNByV-ww','uGSxkRifGPc','LUiL0qsNg9w','M1IZdScIFew','MhHvH1h7hzI','34I06lVcDkc','ILR4LQiLDE4'];
 
 function extractJson(html, marker) {
   const i = html.indexOf(marker);
@@ -100,30 +93,5 @@ for (const id of IDS) {
   await new Promise(r => setTimeout(r, 900));
 }
 
-const vids = new Map();
-for (const q of QUERIES) {
-  const { html } = await get('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
-  const data = extractJson(html, 'var ytInitialData = ');
-  const vd = [];
-  walk(data, vd);
-  let n = 0;
-  for (const v of vd) {
-    const id = v.videoId;
-    if (!id) continue;
-    const t = v.title?.runs?.map(r => r.text).join('') || v.title?.simpleText || '';
-    const ch = v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || '';
-    const vw = v.viewCountText?.simpleText || v.shortViewCountText?.simpleText || v.viewCountText?.runs?.map(r=>r.text).join('') || '';
-    const pub = v.publishedTimeText?.simpleText || '';
-    const len = v.lengthText?.simpleText || '';
-    const th = v.thumbnail?.thumbnails?.slice(-1)[0]?.url || '';
-    if (!vids.has(id)) { vids.set(id, { id, title: /^MAPHRA$/i.test(ch) ? stripCoverLabel(t) : t, channel: ch, viewsText: vw, views: normViews(vw), published: pub, length: len, thumb: th, queries: [q] }); n++; }
-    else vids.get(id).queries.push(q);
-  }
-  console.log('query', q, 'new', n, 'total', vids.size);
-  await new Promise(r => setTimeout(r, 900));
-}
-
-const reactions = [...vids.values()];
 writeFileSync(new URL('../data/videos.json', import.meta.url), JSON.stringify(results, null, 2));
-writeFileSync(new URL('../data/reactions.json', import.meta.url), JSON.stringify(reactions, null, 2));
-console.log('TOTAL_REACTIONS', reactions.length);
+console.log('DONE', Object.keys(results).length, 'videos');
