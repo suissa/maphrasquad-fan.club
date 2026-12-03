@@ -147,12 +147,12 @@ button { font: inherit; color: inherit; }
   display: block;
   width: auto;
   height: 34px;
-  filter: grayscale(1) drop-shadow(0 0 10px rgba(255, 255, 255, .40))
+  filter: grayscale(1) invert(1) drop-shadow(0 0 10px rgba(255, 255, 255, .40))
           drop-shadow(0 0 26px rgba(255, 255, 255, .20));
   transition: filter .4s var(--ease), transform .4s var(--ease);
 }
 .brand:hover .brand__logo img {
-  filter: grayscale(1) drop-shadow(0 0 16px rgba(255, 255, 255, .70))
+  filter: grayscale(1) invert(1) drop-shadow(0 0 16px rgba(255, 255, 255, .70))
           drop-shadow(0 0 40px rgba(255, 255, 255, .32));
   transform: translateY(-1px);
 }
@@ -263,14 +263,14 @@ button { font: inherit; color: inherit; }
 .hero__logo { display: block; line-height: 0; }
 .hero__logo img {
   display: block;
-  width: min(74%, 722px);
+  width: min(28%, 364px);
   height: auto;
   margin: 0 auto;
-  filter: grayscale(1) drop-shadow(0 0 26px rgba(255, 255, 255, .40))
+  filter: grayscale(1) invert(1) drop-shadow(0 0 26px rgba(255, 255, 255, .40))
           drop-shadow(0 0 70px rgba(255, 255, 255, .22));
 }
 @media (max-width: 720px) {
-  .hero__logo img { width: min(78%, 399px); }
+  .hero__logo img { width: min(70%, 330px); }
   .brand__logo img { height: 42px; }
 }
 .hero__tagline {
@@ -878,7 +878,7 @@ main.index {
   flex: 0 0 auto;
   padding: clamp(8px, 1.6vh, 22px) clamp(16px, 4vw, 46px) 0;
 }
-.hero--compact .hero__logo img { width: min(32%, 337px); }
+.hero--compact .hero__logo img { width: min(23%, 300px); }
 .hero--compact .hero__rule { margin: 10px auto 8px; }
 .hero--compact .hero__rule svg { width: 26px; height: 14px; }
 .hero--compact .hero__sub {
@@ -1121,7 +1121,7 @@ main.index {
 }
 
 @media (max-width: 720px) {
-  .hero--compact .hero__logo img { width: min(54%, 297px); }
+  .hero--compact .hero__logo img { width: min(50%, 260px); }
   .hero--compact .hero__stats { gap: 8px; }
   .hero--compact .stat { min-width: 0; flex: 1 1 28%; padding: 8px 10px; }
   .carousel__arrow { width: 40px; height: 40px; }
@@ -1856,11 +1856,11 @@ html[data-theme="cyber"] .site-header {
   box-shadow: 0 12px 40px rgba(0, 0, 0, .6), 0 1px 0 rgba(0, 229, 255, .16);
 }
 html[data-theme="cyber"] .brand__logo img {
-  filter: drop-shadow(0 0 10px rgba(255, 45, 149, .45))
+  filter: invert(1) drop-shadow(0 0 10px rgba(255, 45, 149, .45))
           drop-shadow(0 0 26px rgba(0, 229, 255, .30));
 }
 html[data-theme="cyber"] .brand:hover .brand__logo img {
-  filter: drop-shadow(0 0 16px rgba(255, 79, 216, .8))
+  filter: invert(1) drop-shadow(0 0 16px rgba(255, 79, 216, .8))
           drop-shadow(0 0 40px rgba(0, 229, 255, .45));
 }
 html[data-theme="cyber"] .nav a { color: var(--silver); }
@@ -1887,7 +1887,7 @@ html[data-theme="cyber"] .lang-toggle {
 
 /* --- hero ------------------------------------------------------------- */
 html[data-theme="cyber"] .hero__logo img {
-  filter: drop-shadow(0 0 26px rgba(255, 45, 149, .40))
+  filter: invert(1) drop-shadow(0 0 26px rgba(255, 45, 149, .40))
           drop-shadow(0 0 70px rgba(0, 229, 255, .28));
 }
 html[data-theme="cyber"] .hero__tagline {
