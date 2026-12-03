@@ -1,0 +1,492 @@
+# ==============================================================================
+# Chappie 2FA Passwordless Forger — Core Everything as Code (EaC) Configuration
+# Centraliza TODOS os valores literais, constantes, portas, rotas, timeouts,
+# mensagens de erro, templates, textos de UI, seletores CSS e configurações.
+# ==============================================================================
+
+project:
+  name: "Chappie 2FA Passwordless Forger"
+  agentName: "GatewayAuthAgent"
+  uiAgentName: "UIAuthAgent"
+  description: "WhatsApp-first 2FA passwordless (magic-link + passkey) — gateway API + UI"
+  version: "0.1.0"
+  license: "MIT"
+  author: "suissa"
+
+server:
+  host: "localhost"
+  port: 3001
+  cors:
+    origin: "*"
+    methods:
+      - "GET"
+      - "POST"
+  bodyLimit: "1mb"
+  uiOrigin: "http://localhost:5173"
+  gatewayOrigin: "http://localhost:3001"
+  mtlsOrigin: "https://localhost:3443"
+
+database:
+  driver: "sqlite"
+  sqlite:
+    filename: ".runtime/chappiepass.db"
+  postgres:
+    connectionString: "postgresql://postgres:postgres@localhost:5432/chappiepass"
+
+security:
+  mode: "secure"
+  secureOnly: true
+  sessionTtlMs: 900000
+  flags:
+    magicLink: true
+    passkey: true
+    mtls: true
+    dpop: true
+    replayRejection: true
+    sessionProof: true
+    sessionBinding: true
+
+crypto:
+  kyber:
+    algorithm: "ML-KEM-768"
+    cipher: "aes-256-gcm"
+    defaultInfo: "allascode:gateway:mTLS:kyber:v1"
+    defaultTtlMs: 30000
+    saltLength: 16
+    ivLength: 12
+    keyLength: 32
+    hkdfHash: "sha256"
+    messages:
+      privateKeyInstance: "privateKey must be a LinearAutoDestroy instance"
+      unsupportedEnvelope: "unsupported Kyber envelope"
+      invalidBufferType: "{label} must be a Buffer, Uint8Array or string"
+  linearAutoDestroy:
+    defaultLabel: "secret material"
+    messages:
+      ttlInvalid: "ttlMs must be a positive integer"
+      alreadyDestroyed: "{label} has already been destroyed"
+      consumerFunction: "consumer must be a function"
+
+mtls:
+  host: "localhost"
+  port: 3443
+  certDir: ".runtime/mtls-dpop"
+  minVersion: "TLSv1.2"
+  requestCert: true
+  rejectUnauthorized: true
+  serialNumberBytes: 16
+  validityDays:
+    ca: 365
+    server: 365
+    client: 1
+  algorithms:
+    key:
+      name: "ECDSA"
+      namedCurve: "P-256"
+    signing:
+      name: "ECDSA"
+      hash: "SHA-256"
+  dpop:
+    clockToleranceSeconds: 60
+    headerTyp: "dpop+jwt"
+    headerAlg: "ES256"
+  ca:
+    commonName: "AllasCode Gateway Secure Magic Link CA"
+    defaultCommonName: "AllasCode Gateway CA"
+  server:
+    commonName: "localhost"
+    dnsNames:
+      - "localhost"
+    ipAddresses:
+      - "127.0.0.1"
+  client:
+    commonName: "browser-client"
+    sessionPrefix: "mtls-dpop-session-"
+  delivery:
+    routes:
+      bundle: "/client-bundle.json"
+      caCert: "/ca.crt"
+      clientCert: "/client.crt"
+      clientKey: "/client.key"
+    usage:
+      note: "Importe o certificado cliente no sistema/browser antes de acessar o endpoint HTTPS mTLS."
+      curl: "curl --cert client.crt --key client.key --cacert ca.crt https://localhost:3443/magic-link"
+    messages:
+      bundleRequired: "bundle with ca.cert, client.cert and client.key is required"
+      caBundleRequired: "ca bundle with cert and key is required"
+      commonNameRequired: "commonName is required"
+      pemRequired: "{label} PEM is required"
+      pemEmpty: "PEM material is empty"
+      invalidCertType: "certificate type must be \"server\" or \"client\""
+      notFound: "Not found"
+
+dpop:
+  clockToleranceSeconds: 60
+  headerTyp: "dpop+jwt"
+  headerAlg: "ES256"
+  curve: "P-256"
+  keyType: "EC"
+  hashAlgorithm: "sha256"
+  dsaEncoding: "ieee-p1363"
+  headers:
+    dpop: "DPoP"
+    forwardedHtu: "x-dpop-htu"
+    session: "x-mtls-dpop-session"
+  messages:
+    invalidHeader: "Invalid DPoP header"
+    invalidPayload: "Invalid DPoP payload"
+    invalidJwk: "Invalid DPoP JWK"
+    missingProof: "Missing DPoP proof"
+    invalidProof: "Invalid DPoP proof"
+    methodMismatch: "DPoP method mismatch"
+    urlMismatch: "DPoP URL mismatch"
+    proofReplayed: "DPoP proof replayed"
+    proofExpired: "DPoP proof expired"
+    invalidSignature: "Invalid DPoP signature"
+    webCryptoUnavailable: "WebCrypto indisponivel para gerar DPoP."
+    dpopCallFailed: "Falha na chamada protegida por DPoP."
+
+webauthn:
+  rp:
+    id: "localhost"
+    name: "AllasCode"
+    legacyName: "SonicCall"
+  attestationType: "none"
+  minUsernameLength: 2
+  authenticatorSelection:
+    residentKey: "preferred"
+    userVerification: "preferred"
+  messages:
+    usernameInvalid: "Username inválido (mínimo 2 caracteres)."
+    registerOptionsError: "Erro interno ao gerar opções de registro."
+    incompleteData: "Dados incompletos."
+    registerSessionNotFound: "Sessão de registro não encontrada. Tente novamente."
+    registerVerificationFailed: "Falha na verificação do registro."
+    registerVerifyError: "Erro interno ao verificar registro."
+    usernameRequired: "Username é obrigatório."
+    userNotFound: "Usuário não encontrado ou sem passkey registrada."
+    loginOptionsError: "Erro interno ao gerar opções de login."
+    loginSessionNotFound: "Sessão de login não encontrada."
+    unrecognizedCredential: "Credencial não reconhecida."
+    authFailed: "Falha na autenticação."
+    loginVerifyError: "Erro interno ao verificar login."
+    tokenMissing: "Token não fornecido."
+    tokenRequiresMtls: "Token exige sessao mTLS e prova DPoP no gateway seguro."
+    tokenInvalid: "Token inválido ou expirado."
+
+jwt:
+  expiresIn: "24h"
+  secret: ""
+  algorithm: "HS256"
+  secretLabel: "JWT secret seed material"
+
+magicLink:
+  passkeyPage: "frontend"
+  secret: "allascode_dev_secret_key_987654321"
+  tokenTtlMs: 600000
+  accessTtlMs: 300000
+  rp:
+    id: "localhost"
+    name: "AllasCode"
+    legacyName: "SonicCall"
+  phone:
+    minDigits: 10
+    maxDigits: 15
+  routes:
+    base: "/magic-link"
+    request: "/request"
+    confirm: "/confirm"
+    passkeyOptions: "/passkey/options"
+    passkeyVerify: "/passkey/verify"
+    passkeyComplete: "/passkey/complete"
+    accessConsume: "/access/consume"
+    whatsappWebhook: "/whatsapp/webhook"
+    publicBaseUrl: "http://localhost:3001"
+    securePublicBaseUrl: "http://localhost:5173/secure-magic-link"
+    appBaseUrl: "http://localhost:5173"
+  templates:
+    entryPage:
+      title: "Entrar"
+      placeholder: "Telefone"
+      submit: "Entrar"
+    sentPage:
+      title: "Link enviado"
+      body: "Link enviado."
+      devLabel: "Modo de Desenvolvimento:"
+      devNotice: "Como o WhatsApp pode estar offline, use este link para testar:"
+    confirmPage:
+      title: "Confirmar Acesso"
+      icon: "🛡️"
+      button: "Toque para Confirmar"
+      status: "Toque em qualquer lugar da tela para autenticar com biometria / Passkey."
+      confirming: "Confirmando..."
+      success: "Acesso Confirmado com Sucesso!"
+      successIcon: "✅"
+      successButton: "Autenticado!"
+      retryIcon: "❌"
+      retryButton: "Tentar Novamente"
+    secureConfirmPage:
+      title: "Confirmar acesso"
+      mark: "mTLS + DPoP"
+      button: "Toque para confirmar com passkey"
+      status: "A passkey sera enviada com uma nova prova DPoP, reutilizando o certificado mTLS desta sessao."
+      validating: "Validando passkey com mTLS + DPoP..."
+      success: "Autenticado. Redirecionando para o sistema..."
+      okMark: "OK"
+      successButton: "Acesso confirmado"
+      retryMark: "mTLS + DPoP"
+      retryButton: "Tentar novamente"
+      fadeDurationMs: 360
+  messages:
+    invalidPhone: "Telefone inválido."
+    invalidChappieSessionId: "session_id Chappie Pass inválido."
+    invalidChappieWebhook: "webhook Chappie Pass inválido."
+    invalidChappieSiteUrl: "site_url Chappie Pass deve usar HTTP ou HTTPS."
+    webhookCallFailed: "Falha ao chamar webhook Chappie Pass: HTTP"
+    confirmationFailed: "Falha na confirmação."
+    forgeSecureRequired: "Sessao mTLS e prova DPoP obrigatorias no forge seguro."
+    invalidLink: "Link inválido."
+    expiredLink: "Link expirado."
+    invalidOrExpiredAccess: "URL de acesso invalida ou expirada."
+    invalidChallenge: "Desafio de passkey inválido."
+    registerPasskeyFailed: "Falha ao registrar passkey."
+    unrecognizedCredential: "Credencial não reconhecida."
+    authPasskeyFailed: "Falha ao autenticar passkey."
+    certRequired: "mTLS client certificate required."
+    sessionNotFound: "Sessao mTLS nao encontrada ou expirada."
+    certMismatch: "Certificado mTLS nao pertence a esta sessao."
+    dpopMismatch: "DPoP nao pertence a esta sessao mTLS."
+    disabledSession: "mTLS/DPoP desabilitado neste Agent."
+
+sessionProof:
+  claims:
+    sessionId: "sid"
+    deviceId: "deviceId"
+    cnfJkt: "cnf.jkt"
+    cnfMtlsCn: "cnf.mtls_cn"
+  messages:
+    sessionIncomplete: "Sessao mTLS incompleta para vinculo de posse."
+    phoneRequired: "Telefone obrigatorio para vincular a sessao mTLS."
+    phoneMismatch: "Sessao mTLS ja esta vinculada a outro telefone."
+    deviceUnbound: "Sessao mTLS ainda nao esta vinculada ao dispositivo."
+    sessionRequired: "Sessao mTLS obrigatoria para consumir este acesso."
+    sessionMismatch: "Token vinculado a sessao mTLS diferente."
+    deviceMismatch: "Token vinculado a dispositivo diferente."
+    phoneTokenMismatch: "Token vinculado a telefone diferente."
+    userMismatch: "Token vinculado a usuario diferente."
+    certMismatch: "Token vinculado a certificado mTLS diferente."
+    dpopMismatch: "DPoP nao corresponde ao token da sessao."
+    missingProof: "Token sem prova de posse vinculada a sessao mTLS."
+
+channels:
+  whatsapp:
+    driver: "evolution-go"
+    url: "http://localhost:24000"
+    managerUrl: "http://localhost:24000/manager"
+    legacyUrl: "http://localhost:8008/send/text"
+    endpoint: "/send/text"
+    apiKey: "iphone_token_123"
+    testPhone: "5515991957645"
+    supported:
+      - "whatsapp"
+    messages:
+      messageRequired: "message é obrigatória."
+      idAndMessageRequired: "id e message são obrigatórios."
+      channelNotSupported: "Canal \"{channel}\" não suportado."
+      sendFailed: "Falha ao enviar mensagem via evolution-go: HTTP {status}"
+    templates:
+      loginConfirmation: "Login confirmado. Acesse o sistema por este link unico: {accessUrl}"
+      askName: "Olá, como você gostaria que eu te chamasse?"
+      privacyDisclaimer: "Nosso sistema não pede nenhum dado pessoal. Quando pedirmos, é porque 1 serviço externo está requisitando, e todas suas conversas são salvas criptografadas com uma chave que é única sua."
+      confirmRequest: "Confirme sua autenticacao para processar seu pedido: {magicLink}"
+      requestResult: "Resultado do pedido: {text}"
+      warningOffline: "AVISO: Falha ao enviar por WhatsApp. O evolution-go ({url}) pode estar offline."
+
+socket:
+  cors:
+    origin: "*"
+    methods:
+      - "GET"
+      - "POST"
+  events:
+    joinRoom: "join-room"
+    userConnected: "user-connected"
+    disconnect: "disconnect"
+    userDisconnected: "user-disconnected"
+    signal: "signal"
+  messages:
+    authRequired: "Autenticação necessária"
+    invalidToken: "Token inválido"
+  logs:
+    userConnected: "Usuário conectado: {username} ({socketId})"
+    userJoinedRoom: "Usuário {username} ({socketId}) entrou na sala {roomId}"
+    userDisconnectedRoom: "Usuário {username} ({socketId}) desconectado da sala {roomId}"
+    serverRunning: "Servidor de sinalização rodando na porta {port}"
+    mtlsServerRunning: "Servidor magic-link mTLS + DPoP rodando em https://{host}:{port}"
+    mtlsServerFailed: "Falha ao iniciar mTLS + DPoP em {host}:{port}: {error}"
+
+entity:
+  - User:
+    - protocol: "http"
+  - routes:
+    - auth-webhook: "/user/auth/webhook"
+    - create-user: "/user"
+    - enter-user: "/user/login"
+
+scripts:
+  runner:
+    command: "npm"
+    commandWin: "npm.cmd"
+    signals:
+      - "SIGINT"
+      - "SIGTERM"
+    messages:
+      usage: "Uso: node scripts/start-modules.mjs <script-a> <script-b> [...]"
+      starting: "[start-modules] iniciando npm run {scriptName}"
+      exited: "[start-modules] npm run {scriptName} encerrou com {reason}"
+
+ui:
+  project:
+    name: "Chappie 2FA Passwordless Forger"
+    description: "Autenticacao 2FA passwordless via magic-link e passkey"
+  runtime:
+    socketServerUrl: "http://localhost:3001"
+    botPhone: "5515991957645"
+    secureSessionStorageKey: "allascode_mtls_dpop_session"
+    authFadeStorageKey: "allascode_auth_fade_in"
+    tokenStorageKey: "sonic_token"
+    userStorageKey: "sonic_user"
+    authAccessParam: "auth_access"
+    authSessionParam: "auth_sid"
+    authTokenParam: "token"
+    roomParam: "room"
+    authFadeEnabledValue: "1"
+    fadeOutMs: 520
+    webrtcStunServerUrl: "stun:stun.l.google.com:19302"
+    webrtcDataChannel: "tts-channel"
+    speechLanguage: "pt-BR"
+    recordingFilePrefix: "gravacao"
+    whatsappText: "."
+    socketAuthErrorKeyword: "Autenticação"
+    socketTokenErrorKeyword: "Token"
+  assets:
+    hero: "/logo-icon.png"
+    brandLogo: "/logo.png"
+  classes:
+    app:
+      container: "app-container"
+      fadeIn: "app-container-fade-in"
+      brandLogo: "brand-logo"
+      panel: "glass-panel"
+      subtitle: "subtitle"
+      userHeader: "user-header"
+      userInfo: "user-info"
+      logoutButton: "btn-logout"
+      title: "title"
+      preCall: "pre-call"
+      inCall: "in-call"
+      roomControl: "room-control"
+      roomInput: "room-input"
+      primaryButton: "btn-primary"
+      successButton: "btn-success"
+      secondaryButton: "btn-secondary"
+      largeButton: "btn-large"
+      statusIndicator: "status-indicator"
+      pulseRing: "pulse-ring"
+      controls: "controls"
+      iconButton: "btn-icon"
+      activeDanger: "active-red"
+      endCall: "end-call"
+      recordIcon: "record-icon"
+      ttsSection: "tts-section"
+      ttsForm: "tts-form"
+      ttsInput: "tts-input"
+    auth:
+      container: "auth-container"
+      panel: "auth-panel"
+      successPanel: "success-panel"
+      iconWrapper: "auth-icon-wrapper"
+      successIcon: "success-icon"
+      heroImage: "auth-hero-image"
+      icon: "auth-icon"
+      whatsappIcon: "auth-icon-whatsapp-logo"
+      title: "auth-title"
+      subtitle: "auth-subtitle"
+      form: "auth-form"
+      inputGroup: "input-group"
+      input: "auth-input"
+      button: "auth-btn"
+      loginButton: "auth-btn-login"
+      whatsappButton: "auth-btn-whatsapp"
+      status: "auth-status"
+      footer: "auth-footer"
+      spin: "spin"
+      devLinkPanel: "dev-link-panel-mini"
+      devLinkDescription: "dev-link-desc-mini"
+      devLinkAnchor: "dev-link-anchor-mini"
+      devLinkIcon: "dev-link-icon-mini"
+  states:
+    success: "success"
+    error: "error"
+  auth:
+    login:
+      title: "Entrar sem senha"
+      heroAlt: "Chappie 2FA Passwordless Forger"
+      subtitle: "Informe seu WhatsApp para receber o link de autenticacao segura 2FA."
+      phonePlaceholder: "Ex: 5541999999999"
+      submit: "Entrar"
+      preparing: "Preparando..."
+      sending: "Enviando..."
+      footer: "Magic-link e passkey continuam sempre ativos no Chappie 2FA Passwordless Forger."
+    sent:
+      title: "Link enviado"
+      subtitle: "Seu link foi gerado com sucesso. Voce pode abrir pelo site ou pelo WhatsApp."
+      whatsappButton: "Acessar magic-link"
+      devLabel: "Ambiente local"
+      devLink: "Confirmar identidade com passkey"
+    confirm:
+      title: "Confirme seu acesso"
+      subtitle: "Toque em Entrar e confirme com sua biometria / passkey."
+      submit: "Entrar"
+      authenticating: "Autenticando..."
+      success: "Acesso confirmado. Redirecionando..."
+      invalidLink: "Link invalido ou expirado. Solicite um novo acesso."
+      genericError: "Nao foi possivel confirmar o acesso."
+    status:
+      secureReady: "Canal seguro preparado."
+      phoneRequired: "Por favor, informe seu numero de telefone."
+      secureNotReady: "Canal seguro ainda nao foi preparado."
+  app:
+    handoffLoading: "Confirmando acesso..."
+    success:
+      title: "Autenticado com sucesso"
+      subtitle: "Voce entrou com WhatsApp + passkey. Nenhuma senha foi usada."
+      logout: "Sair"
+    call:
+      title: "Chappie Call"
+      subtitle: "Audio WebRTC protegido por uma sessao passwordless"
+      noRoom: "Nenhuma sala ativa"
+      copyLink: "Copiar link"
+      createRoom: "Criar sala"
+      enterCall: "Entrar na chamada"
+      connectedPrefix: "Conectado na sala:"
+      ttsTitle: "Sintetizador de voz"
+      ttsPlaceholder: "Digite uma mensagem para ser falada..."
+      ttsSubmit: "Enviar voz"
+    alerts:
+      copied: "Link copiado."
+      roomRequired: "Crie ou entre em uma sala primeiro."
+      tokenExpired: "Sessao expirada. Faca login novamente."
+      microphoneDenied: "Nao foi possivel acessar o microfone."
+      waitConnectionToRecord: "Aguarde a conexao com o outro usuario para gravar."
+      dataChannelUnavailable: "Conexao de dados nao estabelecida ainda."
+    titles:
+      logout: "Sair"
+      muteMicrophone: "Mutar microfone"
+      muteSpeaker: "Mutar alto-falante"
+      record: "Gravar"
+      stopRecording: "Parar gravacao"
+      endCall: "Encerrar"
+    logs:
+      socketConnectionError: "Erro de conexao Socket.io:"
+      signalError: "Erro no signal"

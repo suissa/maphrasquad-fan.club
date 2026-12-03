@@ -201,6 +201,46 @@ WhatsApp, abre o link e confirma a identidade com uma **passkey** (WebAuthn).
   passkey em produção; local use `localhost`, não `127.0.0.1`, senão o Chrome
   recusa o domínio).
 
+#### Modo gateway (o projeto de packages/2FA)
+
+O fluxo tambem pode ser feito pelo **gateway do proprio projeto 2FA**
+(`packages/2FA/gateway`), que roda separado e a API so faz a ponte:
+
+| variavel | padrao | para que |
+|---|---|---|
+| `TWOFA_MODE` | `native` | `gateway` delega o magic-link/passkey ao gateway |
+| `GATEWAY_URL` | `http://127.0.0.1:3001` | endereco do gateway |
+| `GATEWAY_TIMEOUT_MS` | `15000` | timeout das chamadas ao gateway |
+
+No modo gateway o front e **o mesmo**: a API traduz `/api/2fa/*` para
+`/magic-link/*`, guarda o telefone e o tipo de desafio por token e abre a
+sessao do site (cookie `HttpOnly`) no banco local - o alias, o pais e o
+perfil continuam no SQLite do Maphra.
+
+**Rodar o gateway localmente (WSL):**
+
+    cd packages/2FA/gateway
+    npm install
+    node maphra-server.js       # http://localhost:3001/health
+
+O `maphra-server.js` e um runner **passwordless** (so WhatsApp -> magic link ->
+passkey). O `index.js` original sobe o runtime seguro de mTLS/DPoP, que carrega
+`@peculiar/x509` e **estoura com segfault no WSL** - por isso o runner separado.
+
+**Rodar o gateway no Docker:**
+
+    docker compose --profile 2fa-gateway up -d
+    # e na API: TWOFA_MODE=gateway
+
+Ajustes aplicados na copia local do projeto (documentados para nao se perder):
+
+- `packages/2FA/gateway/package.json` - `better-sqlite3` fixado em `^11.7.0`
+  (a v13 exige Node 22 e da segfault com Node 20).
+- `packages/2FA/gateway/{auth.js,magic-link/index.js,packages/decorators/observability.js}`
+  - caminho do `one-eventsourcing-4-all` apontado para `packages/Tools` (no
+  monorepo original ele vinha de outro repositorio).
+- `packages/Tools/one-eventsourcing-4-all` - copia do modulo usado pelo
+  gateway (so o `dist/` compilado).
 ### CLI
 
     npm run cli -- stats                       # resumo dos dados

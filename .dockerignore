@@ -21,3 +21,5 @@ cyberpunk-*.jpg
 cyberpunk-*.json
 image-request*.json
 *.png
+**/node_modules
+packages/2FA/gateway/.runtime

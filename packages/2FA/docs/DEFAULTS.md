@@ -5,7 +5,7 @@ Este documento lista os valores padrao do `Chappie 2FA Passwordless Forger`.
 O uso sem configuracao executa o modo mais seguro:
 
 ```js
-const { GatewayAuthAgent } = require('../GatewayAuthAgent/forger');
+const { GatewayAuthAgent } = require('../gateway/forger');
 
 const { agent } = await GatewayAuthAgent.forge();
 ```
@@ -17,7 +17,7 @@ Esse default e o mais seguro porque mantem magic-link e passkey sempre ativos, c
 mTLS e DPoP podem ser desligados para desenvolvimento local ou integracoes antigas. Magic-link e passkey nao podem ser desligados pelo normalizador, porque eles identificam o fluxo 2FA Passwordless.
 
 ```js
-const { GatewayAuthAgent } = require('../GatewayAuthAgent/forger');
+const { GatewayAuthAgent } = require('../gateway/forger');
 
 const { agent } = await GatewayAuthAgent.forge({
   security: {
@@ -41,7 +41,7 @@ console.log(agent.config.security);
 
 ## GatewayAuthAgent
 
-Defaults de `repo/GatewayAuthAgent/forger.js`:
+Defaults de `repo/gateway/forger.js`:
 
 | Config | Padrao | Observacao |
 | --- | --- | --- |
@@ -75,11 +75,11 @@ Defaults de runtime do gateway:
 | `RP_ID` | `localhost` |
 | `MAGIC_LINK_RP_NAME` | `AllasCode` |
 | `RP_NAME` legado de `/auth` | `SonicCall` |
-| `MAGIC_LINK_SECRET` | **obrigatorio** — sem default; o modulo lanca erro se ausente |
+| `MAGIC_LINK_SECRET` | `allascode_dev_secret_key_987654321` |
 | `PUBLIC_BASE_URL` | valor de `origin` do magic-link |
 | `MAGIC_LINK_APP_BASE_URL` | valor de `publicBaseUrl` |
 | `WHATSAPP_SEND_TEXT_URL` | `http://localhost:8008/send/text` |
-| `WHATSAPP_API_KEY` | **obrigatorio** — sem default; o modulo lanca erro se ausente |
+| `WHATSAPP_API_KEY` | `iphone_token_123` |
 | `JWT_SECRET` | aleatorio por processo quando a env nao existe |
 | Expiracao do JWT | `24h` |
 | TTL do magic-link | `600000` ms |
@@ -103,7 +103,7 @@ Defaults de transporte mTLS/gRPC/WebSocket:
 
 ## UIAuthAgent
 
-Defaults de `repo/UIAuthAgent/forger.js`:
+Defaults de `repo/ui/forger.js`:
 
 | Config | Padrao | Observacao |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ Defaults de `repo/UIAuthAgent/forger.js`:
 | `security.replayRejection` | `true` | Mantem rejeicao de replay. |
 | `security.sessionProof` | `true` | Mantem prova de posse. |
 
-Defaults de `repo/UIAuthAgent/ui.config.yml`:
+Defaults de `repo/ui/ui.config.yml`:
 
 ```yaml
 project:
@@ -257,7 +257,7 @@ app:
 Use somente quando o ambiente nao puder negociar certificado cliente ou DPoP. O fluxo continua sendo 2FA Passwordless porque magic-link e passkey permanecem travados.
 
 ```js
-const { GatewayAuthAgent } = require('../GatewayAuthAgent/forger');
+const { GatewayAuthAgent } = require('../gateway/forger');
 
 const { agent, gateway } = await GatewayAuthAgent.forge({
   security: {

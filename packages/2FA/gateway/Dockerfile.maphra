@@ -1,0 +1,47 @@
+# ==============================================================================
+# maphrasquad-br — imagem do gateway 2FA (packages/2FA/gateway) em modo passwordless.
+#
+# Preserva a arvore de caminhos que o codigo do gateway usa:
+#   /app/packages/2FA/gateway        (o gateway)
+#   /app/packages/2FA/purecore-*     (router: decorator + config)
+#   /app/packages/Tools              (one-eventsourcing-4-all)
+#
+# Build (a partir da raiz do repo):
+#   docker build -f packages/2FA/gateway/Dockerfile.maphra -t maphra-2fa-gateway .
+# ==============================================================================
+
+FROM node:22-alpine AS base
+WORKDIR /app
+RUN apk add --no-cache python3 make g++
+
+FROM base AS dependencies
+WORKDIR /app/packages/2FA/gateway
+COPY packages/2FA/gateway/package*.json ./
+RUN npm ci --omit=dev
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3001
+ENV DATABASE_DRIVER=sqlite
+ENV SQLITE_FILE=/app/packages/2FA/gateway/.runtime/maphra-2fa.db
+ENV RP_ID=localhost
+ENV MAGIC_LINK_RP_NAME=maphrasquad-br
+
+RUN mkdir -p /app/packages/2FA/gateway/.runtime && chown -R node:node /app
+
+COPY --from=dependencies /app/packages/2FA/gateway/node_modules ./packages/2FA/gateway/node_modules
+COPY packages/2FA/gateway ./packages/2FA/gateway
+COPY packages/2FA/purecore-one-decorator-4-all ./packages/2FA/purecore-one-decorator-4-all
+COPY packages/2FA/purecore-one-config-4-all ./packages/2FA/purecore-one-config-4-all
+COPY packages/Tools ./packages/Tools
+
+USER node
+
+EXPOSE 3001
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/health || exit 1
+
+CMD ["node", "packages/2FA/gateway/maphra-server.js"]

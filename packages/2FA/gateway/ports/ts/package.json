@@ -1,0 +1,33 @@
+{
+  "name": "chappie-2fa-passwordless-forger-gateway-auth-agent-ts",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test --test-concurrency=1 dist/**/*.test.js",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "start:mtls-dpop": "UI_ORIGIN=http://localhost:5173 node dist/index.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.4",
+    "@peculiar/x509": "^2.0.0",
+    "@simplewebauthn/server": "^13.3.1",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mlkem": "^2.7.0",
+    "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.3",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.2"
+  }
+}

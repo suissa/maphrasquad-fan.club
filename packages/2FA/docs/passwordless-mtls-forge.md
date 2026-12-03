@@ -7,7 +7,7 @@ Este guia mostra como usar os Agents do projeto para que WebAuthn/passkey nao te
 Use o Agent exportado por `forger.js`. O padrao recomendado e chamar `{Agent}.forge(config)` e receber `{ agent }` no retorno.
 
 ```js
-const { GatewayAuthAgent } = require('../GatewayAuthAgent/forger');
+const { GatewayAuthAgent } = require('../gateway/forger');
 
 async function listen(server, port, host) {
   return new Promise((resolve, reject) => {
@@ -42,7 +42,7 @@ Sem configuracao, o modo e `secure`: HTTP expõe o bootstrap de sessao e o servi
 A UI tambem e um Agent e carrega seus textos, imagens, classes e parametros de runtime a partir de `ui.config.yml`.
 
 ```js
-import { UIAuthAgent } from '../UIAuthAgent/forger.js';
+import { UIAuthAgent } from '../ui/forger.js';
 
 const { agent, ui } = await UIAuthAgent.forge();
 
@@ -56,7 +56,7 @@ console.log(ui.uiConfig.project.name);
 
 ```js
 const { agent, gateway } = await GatewayAuthAgent.forge({
-  certDir: './GatewayAuthAgent/.runtime/mtls-dpop',
+  certDir: './gateway/.runtime/mtls-dpop',
   host: 'localhost',
   appBaseUrl: 'http://localhost:5173',
   sessionTtlMs: 15 * 60 * 1000,
@@ -81,11 +81,11 @@ console.log(gateway.mode); // passwordless
 Cada parte principal tambem tem `.forge()`:
 
 ```js
-const auth = require('../GatewayAuthAgent/authMiddleware').forge();
-const magicLinkRouter = require('../GatewayAuthAgent/magic-link').forge();
-const mtls = require('../GatewayAuthAgent/mTLS').forge();
-const secureRuntime = await require('../GatewayAuthAgent/secure-magic-link').forge();
-const sessionProof = require('../GatewayAuthAgent/sessionProof').forge();
+const auth = require('../gateway/authMiddleware').forge();
+const magicLinkRouter = require('../gateway/magic-link').forge();
+const mtls = require('../gateway/mTLS').forge();
+const secureRuntime = await require('../gateway/secure-magic-link').forge();
+const sessionProof = require('../gateway/sessionProof').forge();
 ```
 
 Por padrao:
@@ -101,8 +101,8 @@ Por padrao:
 Depois de consumir o access grant no gateway seguro, use o token somente no mesmo canal mTLS/DPoP:
 
 ```js
-const { JWT_SECRET } = require('../GatewayAuthAgent/auth');
-const authKit = require('../GatewayAuthAgent/authMiddleware').forge();
+const { JWT_SECRET } = require('../gateway/auth');
+const authKit = require('../gateway/authMiddleware').forge();
 
 secureApp.get(
   '/profile',
@@ -146,9 +146,9 @@ O gateway valida:
 Use as credenciais mTLS do forge e valide metadata antes de executar o handler:
 
 ```js
-const authKit = require('../GatewayAuthAgent/authMiddleware').forge();
-const mtls = require('../GatewayAuthAgent/mTLS').forge();
-const { JWT_SECRET } = require('../GatewayAuthAgent/auth');
+const authKit = require('../gateway/authMiddleware').forge();
+const mtls = require('../gateway/mTLS').forge();
+const { JWT_SECRET } = require('../gateway/auth');
 
 const credentials = mtls.createGrpcServerCredentials(material);
 

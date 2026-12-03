@@ -50,7 +50,7 @@ import {
 } from './community.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
-  findUserByEmail, findUserById, getSession, normalizePhone, parseCookies, publicUser,
+  findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
   purgeExpiredSessions, registerAttempt, sessionCookie, setActive, setRole, tooManyAttempts,
   touchLogin, validEmail, validPassword, verifyPassword
 } from './auth.js';
@@ -189,6 +189,41 @@ async function sendWhatsApp(phone: string, text: string): Promise<void> {
   });
   if (!res.ok) throw new Error('evolution-go HTTP ' + res.status);
 }
+/* ==================== 2FA em modo gateway (packages/2FA/gateway) ==================== */
+
+/**
+ * O gateway do projeto packages/2FA roda a parte (packages/2FA/gateway/maphra-server.js).
+ * Com TWOFA_MODE=gateway a API delega o magic-link e a passkey para ele, mas mantem
+ * a sessao do site (cookie HttpOnly) e a base local (usuario, pais, alias).
+ */
+const TWOFA_MODE = String(process.env.TWOFA_MODE || 'native').toLowerCase();
+const GATEWAY_URL = String(process.env.GATEWAY_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
+
+interface GatewayState { phone: string; country: string; mode?: string; }
+
+const gatewayStates = new Map<string, GatewayState>();
+
+async function gatewayFetch(path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const res = await fetch(GATEWAY_URL + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(Number(process.env.GATEWAY_TIMEOUT_MS || 15000))
+  });
+  const txt = await res.text();
+  let data: Record<string, unknown> = {};
+  try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = { error: 'resposta invalida' }; }
+  if (!res.ok) throw new Error(String(data.error || ('HTTP ' + res.status)));
+  return data;
+}
+
+function gatewayToken(link: string): string {
+  const hash = link.split('#link=')[1];
+  if (hash) return decodeURIComponent(hash);
+  const query = link.split('?token=')[1];
+  return query ? decodeURIComponent(query) : '';
+}
+
 /* ==================== estatico ==================== */
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
@@ -440,6 +475,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!countryExists(country)) {
         return sendJSON(res, 400, { error: 'escolha seu país de origem' });
       }
+      if (TWOFA_MODE === 'gateway') {
+        try {
+          const d = await gatewayFetch('/magic-link/request', { phone: phone });
+          const link = String(d.link || '');
+          const token = gatewayToken(link);
+          if (token) gatewayStates.set(token, { phone: phone, country: country });
+          return sendJSON(res, 200, {
+            ok: true,
+            sent: d.sentViaWhatsapp !== false,
+            devLink: link
+          });
+        } catch (e) {
+          return sendJSON(res, 502, { error: (e as Error).message || 'gateway indisponivel' });
+        }
+      }
       const remote = String(req.socket.remoteAddress || '');
       const key = 'magic:' + phone + ':' + remote;
       if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'muitos pedidos, tente em instantes' });
@@ -463,6 +513,20 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/2fa/passkey/options' && req.method === 'POST') {
       const body = await readBody(req);
       const token = String(body.token || '');
+      if (TWOFA_MODE === 'gateway') {
+        try {
+          const d = await gatewayFetch('/magic-link/passkey/options', { token: token });
+          const raw = String(d.mode || 'register');
+          const state = gatewayStates.get(token);
+          if (state) state.mode = raw;
+          return sendJSON(res, 200, {
+            mode: raw === 'login' ? 'authentication' : 'registration',
+            options: d.options
+          });
+        } catch (e) {
+          return sendJSON(res, 400, { error: (e as Error).message || 'desafio invalido' });
+        }
+      }
       const link = stmtLinkGet.get(sha256Hex(token)) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
       if (!link) return sendJSON(res, 404, { error: 'link invalido' });
       if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
@@ -512,6 +576,38 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/2fa/passkey/verify' && req.method === 'POST') {
       const body = await readBody(req);
       const token = String(body.token || '');
+      if (TWOFA_MODE === 'gateway') {
+        const state = gatewayStates.get(token);
+        if (!state) return sendJSON(res, 404, { error: 'link invalido' });
+        const credential = body.credential as Record<string, unknown>;
+        if (!credential || !credential.id) return sendJSON(res, 400, { error: 'credencial invalida' });
+        try {
+          await gatewayFetch('/magic-link/passkey/verify', {
+            token: token,
+            credential: credential,
+            mode: state.mode || 'register'
+          });
+        } catch (e) {
+          return sendJSON(res, 400, { error: (e as Error).message || 'passkey invalida' });
+        }
+        let gwUser = findUserByPhone(state.phone);
+        let gwCreated = false;
+        if (!gwUser) {
+          gwUser = createUser2FA(state.phone, '', state.country);
+          gwCreated = true;
+        } else if (state.country) {
+          stmtUserSetCountry.run(state.country, gwUser.id);
+        }
+        const gwSession = createSession(gwUser.id, String(req.headers['user-agent'] || ''));
+        const gwNick = ensureNick(gwUser.id, gwUser.email || '', gwUser.name || '');
+        const gwPub = publicUser(gwUser);
+        return sendJSON(res, 200, {
+          ok: true,
+          created: gwCreated,
+          needsAlias: gwCreated || !gwNick,
+          user: gwPub ? Object.assign(gwPub, { nick: gwNick }) : null
+        }, { 'Set-Cookie': sessionCookie(gwSession.token, 30 * 86400, secure) });
+      }
       const th = sha256Hex(token);
       const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
       if (!link) return sendJSON(res, 404, { error: 'link invalido' });

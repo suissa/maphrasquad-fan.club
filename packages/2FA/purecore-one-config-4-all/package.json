@@ -1,0 +1,38 @@
+{
+  "name": "@purecore/one-config-4-all",
+  "version": "1.0.0",
+  "description": "> **One-Config-4-All** - Uma biblioteca ultra-leve, independente e com auto-discovery para gerenciamento centralizado de configurações em Node.js/JavaScript (Zero Dependencies)",
+  "main": "dist/one-config-4-all.js",
+  "module": "dist/one-config-4-all.mjs",
+  "types": "dist/one-config-4-all.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/one-config-4-all.d.ts",
+      "import": "./dist/one-config-4-all.mjs",
+      "require": "./dist/one-config-4-all.js",
+      "default": "./dist/one-config-4-all.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node dist/one-config-4-all.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "config",
+    "one-config-4-all",
+    "purecore",
+    "zero-dependencies",
+    "monorepo",
+    "auto-discovery",
+    "yaml",
+    "dotenv"
+  ],
+  "author": "suissa",
+  "license": "MIT"
+}

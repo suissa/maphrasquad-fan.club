@@ -298,7 +298,7 @@
 
   function init() {
     var hash = String(location.hash || '');
-    var m = hash.match(/link=([a-z0-9]+)/i);
+    var m = hash.match(/link=([A-Za-z0-9._-]+)/);
     if (m) {
       state.token = m[1];
       showStep('step-sent');

@@ -1,0 +1,37 @@
+{
+  "name": "@purecore/one-decorator-4-all",
+  "version": "1.0.0",
+  "description": "Biblioteca ultra-leve de decorators e presets de segurança, resiliência, performance e observabilidade para Node.js puro (Zero Dependencies)",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "decorators",
+    "one-decorator-4-all",
+    "purecore",
+    "helmet",
+    "sentinel",
+    "security",
+    "resilience",
+    "zero-dependencies"
+  ],
+  "author": "suissa",
+  "license": "MIT"
+}
