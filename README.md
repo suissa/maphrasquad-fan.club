@@ -177,6 +177,28 @@ linha no banco, e o login liga essas interações a uma conta.
   e o tema/idioma dele voltam em qualquer navegador.
 
 
+
+#### Deploy (Docker)
+
+O `docker-compose.yml` da raiz sobe a API + SQLite (volume `maphra_maphra-data`)
+e tem perfis opcionais (`2fa-gateway`, `tunnel`):
+
+```
+docker compose build maphra
+docker compose up -d maphra
+docker compose --profile 2fa-gateway up -d      # gateway 2FA do projeto packages/2FA
+```
+
+Depois do deploy, a conta admin do servidor se cria dentro do container (o volume
+do servidor é outro, então a conta local não existe lá):
+
+```
+docker exec maphra node server/dist/cli.js create-admin \\
+  --email suissa@cognitiveai.digital --senha <senha> --alias suissa --pais BR
+```
+
+O runtime do projeto é o **Node 24** (Dockerfile em `node:24-bookworm-slim`).
+
 #### WhatsApp: evolution-go
 
 O envio do magic link usa o **evolution-go** (imagem `evoapicloud/evolution-go`).
@@ -195,6 +217,15 @@ sozinha, sem sobrescrever o que já vem do ambiente):
 EVOLUTION_GO_URL=http://localhost:24000
 EVOLUTION_GO_API_KEY=<token da instância>
 EVOLUTION_GO_TIMEOUT_MS=5000
+```
+
+Dentro do Docker a URL muda de ponto de vista: `localhost` seria o próprio
+container. Por isso o `docker-compose.yml` usa uma variável separada:
+
+```
+EVOLUTION_GO_DOCKER_URL=http://host.docker.internal:24000   # instância no host
+# ou
+EVOLUTION_GO_DOCKER_URL=http://evolution-go:20001           # instância no mesmo compose
 ```
 
 Sem a evolution-go no ar a API cai no `devLink` (o link aparece na tela).

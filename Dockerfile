@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- 1. build: site estatico + API TypeScript ----------
-FROM node:20-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 
 # ferramentas de compilacao do better-sqlite3 (caso nao haja prebuild da plataforma)
@@ -22,7 +22,7 @@ RUN npx tsc -p tsconfig.json \
  && node scripts/build-site.mjs
 
 # ---------- 2. runtime: site + API + SQLite ----------
-FROM node:20-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=8338 \
     SITE_JSON=/app/site.json \
