@@ -1,8 +1,8 @@
-# Sistema de Karma — MAPHRA Fan Club
+# Sistema de Cultivo — MAPHRA Fan Club
 
 ## Objetivo
 
-O Karma reconhece contribuições que ajudam a construir uma comunidade ativa em torno da MAPHRA. Ele não é uma contagem de popularidade nem substitui métricas como reproduções, visualizações, salvamentos e comentários. É um histórico auditável de participação.
+O Cultivo reconhece contribuições que ajudam a construir uma comunidade ativa em torno da MAPHRA. Os **Pontos de Cultivo** não são uma contagem de popularidade nem substituem métricas como reproduções, visualizações, salvamentos e comentários. São um histórico auditável de participação. Visualizações, impressões e alcance, por si só, nunca geram pontos.
 
 O propósito de longo prazo é preparar um ambiente propício para os próximos trabalhos autorais da MAPHRA: quando uma música nova for lançada, a comunidade já terá pessoas conectadas, playlists para descobri-la, conteúdo para contextualizá-la, conversas para interpretá-la e canais de divulgação para fazê-la chegar a novos ouvintes.
 
@@ -11,10 +11,10 @@ O propósito de longo prazo é preparar um ambiente propício para os próximos 
 1. Uma ação só gera pontos uma vez por evento elegível.
 2. A pontuação é calculada no servidor; o navegador não pode enviar um total de pontos.
 3. Ações externas ou sujeitas a avaliação entram como solicitação pendente até validação.
-4. O histórico de atividades é separado do saldo de Karma. Alterar regras futuras não apaga reproduções ou interações históricas.
+4. O histórico de atividades é separado do saldo de Cultivo. Alterar regras futuras não apaga reproduções ou interações históricas.
 5. Cada regra possui tipo de validação, status e origem rastreável.
 6. O sistema evita autorreferência, duplicidade, avaliações combinadas, spam e automação.
-7. O Karma deve incentivar contribuição real, não competição vazia ou volume artificial.
+7. O Cultivo deve incentivar contribuição real, não competição vazia ou volume artificial.
 
 ## Tabela de pontuação
 
@@ -31,6 +31,7 @@ Os valores abaixo são os valores já propostos durante a definição do produto
 | Criação | Publicação original aprovada | +10 | Revisão |
 | Criação | Review/análise musical aprovada | +10 | Revisão |
 | Divulgação | Cadastrar conteúdo externo válido | +8 | Revisão do link e associação |
+| Reações de criadores | Comentário válido recebido em reação a cover da MAPHRA | A definir | Comentário interno aprovado/moderado |
 | Divulgação | Comentário externo com #MaphraSquad | A definir | API autorizada ou comprovação |
 | Interação | Curtida recebida | +1 | Evento único por autor/alvo |
 | Interação | Avaliação recebida | +1 | Avaliação válida, sem autorreferência |
@@ -40,7 +41,7 @@ Os valores abaixo são os valores já propostos durante a definição do produto
 | Desafios | Receber destaque | A definir | Atribuição oficial |
 | Comunidade | Participação relevante em discussão | A definir | Moderação/qualidade |
 | Indicações | Cadastro válido por convite | +100 | Atribuição única no cadastro |
-| Indicações | Percentual do Karma elegível do convidado direto | 5% proposto | Regra de referral, um nível |
+| Indicações | Percentual do Cultivo elegível do convidado direto | 5% proposto | Regra de referral, um nível |
 
 **Importante:** +1 por curtida/avaliação recebida é uma proposta anterior. A implementação deve garantir que cada usuário só conte uma vez por publicação e que limites contra abuso possam ser aplicados antes da ativação em produção.
 
@@ -64,6 +65,16 @@ Publicações originais e análises musicais têm valor proposto de +10 após va
 
 Vídeos de reação e reviews podem permanecer hospedados no YouTube, TikTok ou Instagram. O Fan Club armazena a URL e os metadados permitidos, sem copiar mídia protegida. Cadastrar conteúdo externo válido tem valor proposto de +8.
 
+#### Reações de criadores aos covers da MAPHRA
+
+Criadores podem compartilhar suas reações aos covers da MAPHRA no Fan Club, associando cada publicação ao cover correspondente. O objetivo é reconhecer o conteúdo e a conversa que ele provoca na comunidade.
+
+O criador poderá receber Pontos de Cultivo por avaliações e gostei recebidos, conforme as regras de interação já existentes (+1 proposto por avaliação válida e +1 proposto por curtida válida), além de comentários válidos recebidos dentro da plataforma. A recompensa por comentário permanece **a definir** até aprovação de um valor e de critérios de qualidade.
+
+**Visualizações, impressões, plays e alcance não geram Pontos de Cultivo.** Também não pontuam curtidas, avaliações ou comentários realizados no YouTube, TikTok, Instagram ou em qualquer serviço externo. Somente eventos registrados e verificáveis dentro do MAPHRA Fan Club são elegíveis.
+
+Cada interação deve ser única por usuário, conteúdo e tipo de evento. Autointerações, spam, contas relacionadas suspeitas e atividade artificial não pontuam. Comentários devem respeitar a moderação. Toda concessão precisa registrar o autor da interação, criador beneficiado, conteúdo de origem, tipo de evento, regra/valor aplicado, data, estado e evidência interna no ledger. Alterações de avaliação e reversões devem preservar o histórico e impedir créditos duplicados.
+
 ### 4. Comentários externos com #MaphraSquad
 
 O fã cadastra um link de vídeo/post. Outros fãs visitam a publicação externa e comentam com a hashtag #MaphraSquad. A validação deve confirmar que o comentário existe, pertence ao conteúdo cadastrado, tem autor identificável e não é duplicado.
@@ -84,11 +95,11 @@ O desafio é específico: o fã tenta reproduzir um trecho vocal interpretado pe
 
 O participante escolhe a música e cria uma imagem com IA que traduza a emoção, narrativa e atmosfera transmitidas pela interpretação. A música correta fica armazenada como resposta secreta; não aparece para quem avalia ou tenta adivinhar. A imagem não deve conter título, nome da banda ou pistas textuais que entreguem a resposta.
 
-Outros fãs enviam palpites. Acertar deve gerar Karma quando o valor for aprovado. Cada usuário deve ter um palpite pontuável por imagem (ou uma regra explícita de tentativas), para evitar tentativa e erro ilimitados. A imagem pode ser avaliada em fidelidade emocional e qualidade artística. Publicação válida tem valor proposto de +10; demais bônus ainda serão definidos.
+Outros fãs enviam palpites. Acertar deve gerar Pontos de Cultivo quando o valor for aprovado. Cada usuário deve ter um palpite pontuável por imagem (ou uma regra explícita de tentativas), para evitar tentativa e erro ilimitados. A imagem pode ser avaliada em fidelidade emocional e qualidade artística. Publicação válida tem valor proposto de +10; demais bônus ainda serão definidos.
 
 ### 8. Indicações
 
-Cada conta terá um código/link exclusivo. O cadastro atribui o convidado a um único indicador e a atribuição não pode ser trocada depois. O valor proposto é +100 por cadastro válido. Também foi proposta uma participação de 5% do Karma elegível gerado pelo convidado direto. Esse percentual ainda precisa ser confirmado antes de ativação.
+Cada conta terá um código/link exclusivo. O cadastro atribui o convidado a um único indicador e a atribuição não pode ser trocada depois. O valor proposto é +100 por cadastro válido. Também foi proposta uma participação de 5% do Cultivo elegível gerado pelo convidado direto. Esse percentual ainda precisa ser confirmado antes de ativação.
 
 A indicação é de um nível: A pode receber sobre B; B pode receber sobre C; A não recebe sobre C. Autorreferência, duplicidade e contas suspeitas não pontuam.
 
@@ -136,7 +147,7 @@ O mecanismo cria um ciclo sustentável de descoberta e participação:
 4. **Depois da estreia:** reviews, reações, covers, Vocal Challenges e Visual Challenges ampliam a interpretação da música e criam novas razões para voltar.
 5. **Crescimento orgânico:** convites e conteúdo externo levam a descoberta para fora do Fan Club; os novos fãs encontram um arquivo de conteúdo e uma comunidade pronta para recebê-los.
 
-O resultado esperado não é apenas aumentar plays. É construir contexto, vínculo, memória coletiva, conteúdo produzido por fãs e caminhos de descoberta para que cada novo trabalho autoral tenha uma comunidade preparada para recebê-lo.
+O resultado esperado não é apenas aumentar plays. É construir contexto, vínculo, memória coletiva, conteúdo produzido por fãs e caminhos de descoberta para que cada novo trabalho autoral tenha uma comunidade preparada para recebê-lo. Os primeiros fãs cultivam esse ambiente: cada contribuição legítima ajuda a preparar o terreno para os próximos fãs.
 
 ## Critérios de ativação em produção
 
