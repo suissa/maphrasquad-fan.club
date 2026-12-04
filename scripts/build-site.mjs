@@ -634,7 +634,7 @@ ${footer()}
 /* ---------- reaction compilations: page module isolated from the main builder ---------- */
 function compilationsPage() {
   return reactionCompilationsPage({ head, header, footer, videos: compilations })
-    .replace('</head>', '<link rel="stylesheet" href="assets/reaction-compilations.css?v=' + V.compilationsCss + ' /></head>')
+    .replace('</head>', '<link rel="stylesheet" href="assets/reaction-compilations.css?v=' + V.compilationsCss + '" /></head>')
     .replace('<link rel="stylesheet" href="assets/reaction-compilations.css" />', '');
 }
 
@@ -1085,4 +1085,4 @@ for (const album of galleryAlbums) {
 }
 
 console.log('built ->', OUT);
-console.log('pages:', data.songs.length + 6, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length, '| analyses:', analysis.length, '| suggestions:', suggestions.length);
+console.log('pages:', data.songs.length + 7, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length, '| analyses:', analysis.length, '| suggestions:', suggestions.length);
