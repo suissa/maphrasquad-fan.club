@@ -125,11 +125,11 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
   `);
   const insertRun = db.prepare(`
     INSERT INTO reaction_view_sync_runs (started_at, status, requested)
-    VALUES (?, 'running', ?)
+    VALUES (?, 'running', 0)
   `);
   const finishRun = db.prepare(`
     UPDATE reaction_view_sync_runs
-    SET finished_at = ?, status = ?, updated = ?, errors = ?, source = ?
+    SET finished_at = ?, status = ?, requested = ?, updated = ?, errors = ?, source = ?
     WHERE id = ?
   `);
 
@@ -243,12 +243,14 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
     syncing = true;
     const startedAt = new Date().toISOString();
     const run = insertRun.run(startedAt, ids.length);
+    let attempted = 0;
     let updated = 0;
     let errors = 0;
     const sources = new Set<string>();
     try {
       const key = env('YOUTUBE_DATA_API_KEY');
       if (key) {
+        attempted = ids.length;
         let failedIds: string[] = [];
         for (const batch of chunks(ids, 50)) {
           try {
@@ -298,6 +300,7 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
         `).all(new Date().toISOString()) as Array<{ videoId: string }>;
         const fresh = new Set(stale.map((row) => row.videoId));
         const pending = ids.filter((id) => !fresh.has(id)).slice(0, FALLBACK_DAILY_LIMIT);
+        attempted = pending.length;
         let instances: string[] = [];
         try { instances = await invidiousInstances(); } catch { instances = []; }
         await runPool(pending, async (id) => {
@@ -314,9 +317,9 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
       }
 
       const status = errors === 0 ? 'success' : updated > 0 ? 'partial' : 'error';
-      finishRun.run(new Date().toISOString(), status, updated, errors,
+      finishRun.run(new Date().toISOString(), status, attempted, updated, errors,
         [...sources].join(',') || (key ? 'youtube_data_api' : 'fallback'), run.lastInsertRowid);
-      return { busy: false, requested: ids.length, updated, errors, status, sources: [...sources] };
+      return { busy: false, requested: attempted, updated, errors, status, sources: [...sources] };
     } finally {
       syncing = false;
     }
