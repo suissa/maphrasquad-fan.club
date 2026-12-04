@@ -142,9 +142,8 @@ export function createForumStore(db: Sqlite) {
     }
     const query = String(options.q || '').trim().slice(0, 100);
     if (query) {
-      where.push("(t.title LIKE ? ESCAPE '\\' OR t.body LIKE ? ESCAPE '\\')");
-      const escaped = query.replace(/[\\%_]/g, '\\$&');
-      params.push('%' + escaped + '%', '%' + escaped + '%');
+      where.push('(t.title LIKE ? OR t.body LIKE ?)');
+      params.push('%' + query + '%', '%' + query + '%');
     }
     const clause = ' WHERE ' + where.join(' AND ');
     const total = (db.prepare('SELECT COUNT(*) AS n FROM forum_topics t JOIN forum_categories c ON c.id=t.category_id' + clause)
