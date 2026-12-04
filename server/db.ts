@@ -25,7 +25,7 @@ function findRoot(start: string): string {
 
 export const ROOT = findRoot(dirname(fileURLToPath(import.meta.url)));
 export const PUBLIC = join(ROOT, 'dist');
-export const DATA_DIR = join(ROOT, 'data');
+export const DATA_DIR = process.env.MAPHRA_DATA_DIR ? resolve(process.env.MAPHRA_DATA_DIR) : join(ROOT, 'data');
 
 mkdirSync(DATA_DIR, { recursive: true });
 
