@@ -50,6 +50,17 @@
     b.addEventListener('click', action);
     return b;
   }
+  function categoryName(category) {
+    var labels = {
+      general: ['Geral', 'General'],
+      music: ['Música e covers', 'Music and covers'],
+      lyrics: ['Letras e significados', 'Lyrics and meanings'],
+      'fan-art': ['Fan art e criações', 'Fan art and creations'],
+      news: ['Novidades', 'News']
+    };
+    var pair = labels[category && category.id];
+    return pair ? pair[en() ? 1 : 0] : (category && category.name) || '';
+  }
   function authorName(author) {
     return author && (author.nick || author.name) || t('Fã', 'Fan');
   }
@@ -101,7 +112,7 @@
       var excerpt = el('p', 'forum-topic-card__excerpt', topic.body);
       card.appendChild(excerpt);
       var meta = el('p', 'forum-topic-card__meta',
-        topic.category.name + ' · ' + authorName(topic.author) + ' · ' + date(topic.createdAt));
+        categoryName(topic.category) + ' · ' + authorName(topic.author) + ' · ' + date(topic.createdAt));
       card.appendChild(meta);
       var stats = el('div', 'forum-topic-card__stats');
       stats.appendChild(el('span', '', t('Respostas: ', 'Replies: ') + topic.replyCount));
@@ -156,7 +167,7 @@
         createForm.hidden = false;
         loadTopics();
       }));
-      detailEl.appendChild(el('p', 'forum-kicker', topic.category.name));
+      detailEl.appendChild(el('p', 'forum-kicker', categoryName(topic.category)));
       detailEl.appendChild(el('h1', 'forum-detail__title', topic.title));
       detailEl.appendChild(el('p', 'forum-topic-card__meta', authorName(topic.author) + ' · ' + date(topic.createdAt)));
       detailEl.appendChild(el('p', 'forum-detail__body', topic.body));
@@ -245,8 +256,8 @@
         new Option(t('Todas as categorias', 'All categories'), '')
       );
       categories.forEach(function (category) {
-        categorySelect.add(new Option(category.name, category.id));
-        document.getElementById('forum-category-filter').add(new Option(category.name, category.id));
+        categorySelect.add(new Option(categoryName(category), category.id));
+        document.getElementById('forum-category-filter').add(new Option(categoryName(category), category.id));
       });
     });
   }
