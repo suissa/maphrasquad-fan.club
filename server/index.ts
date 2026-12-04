@@ -1600,7 +1600,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           Number(url.searchParams.get('limit') || 50)
         ) });
       }
-      const forumReportMatch = url.pathname.match(/^\\/api\\/admin\\/forum\\/reports\\/([a-f0-9-]{36})$/);
+      const forumReportMatch = url.pathname.match(/^\/api\/admin\/forum\/reports\/([a-f0-9-]{36})$/);
       if (forumReportMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 16 * 1024);
