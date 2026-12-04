@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { chromium } from 'playwright';
 
 async function freePort() {
   const probe = createServer();
@@ -50,10 +51,12 @@ test('forum API enforces reports, moderation, rate limits and public visibility'
   const server = spawn(process.execPath, ['server/dist/index.js'], {
     cwd: process.cwd(), env, stdio: ['ignore', 'pipe', 'pipe']
   });
+  let browser;
   let serverOutput = '';
   server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
   server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
   t.after(async () => {
+    await browser?.close();
     server.kill('SIGTERM');
     await new Promise((done) => server.once('exit', done));
     await rm(dataDir, { recursive: true, force: true });
@@ -106,19 +109,21 @@ test('forum API enforces reports, moderation, rate limits and public visibility'
   assert.equal(pending.status, 200);
   assert.equal(pending.body.reports.length, 1);
 
-  const hidden = await jsonRequest(base, '/api/admin/forum/reports/' + reportId, {
-    method: 'POST', cookie, body: { action: 'hide', note: 'Violação confirmada' }
-  });
-  assert.equal(hidden.status, 200, JSON.stringify(hidden.body));
+  browser = await chromium.launch({ headless: true });
+  const adminPage = await browser.newPage();
+  await adminPage.setExtraHTTPHeaders({ Cookie: cookie });
+  adminPage.on('dialog', (dialog) => dialog.accept('Revisão da moderação'));
+  await adminPage.goto(base + '/admin.html');
+  await adminPage.getByRole('heading', { name: 'Denúncias do fórum' }).waitFor();
+  await adminPage.getByRole('button', { name: 'Ocultar' }).click();
   const hiddenPublic = await jsonRequest(base, '/api/forum/topics/' + topicId);
   assert.equal(hiddenPublic.status, 404);
+  await adminPage.locator('#forum-report-status').selectOption('resolved');
+  await adminPage.locator('#btn-forum-reports').click();
+  await adminPage.getByRole('button', { name: 'Restaurar' }).waitFor();
+  await adminPage.getByRole('button', { name: 'Restaurar' }).click();
   const resolved = await jsonRequest(base, '/api/admin/forum/reports?status=resolved', { cookie });
-  assert.equal(resolved.body.reports[0].targetStatus, 'hidden');
-
-  const restored = await jsonRequest(base, '/api/admin/forum/reports/' + reportId, {
-    method: 'POST', cookie, body: { action: 'restore', note: 'Revisão concluída' }
-  });
-  assert.equal(restored.status, 200);
+  assert.equal(resolved.body.reports[0].targetStatus, 'published');
   assert.equal((await jsonRequest(base, '/api/forum/topics/' + topicId)).status, 200);
 
   const replyReport = await jsonRequest(base, '/api/forum/reports', {
