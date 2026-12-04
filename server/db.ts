@@ -427,6 +427,7 @@ export interface SiteSongRow {
   title: string;
   artist: string;
   song: string;
+  reactions?: Array<{ id: string; channel: string; channelId?: string | null; avatar?: string | null }>;
 }
 let siteSongs: SiteSongRow[] = [];
 try {

@@ -178,18 +178,41 @@ export function commentCount(scope: Scope, target: string): number {
 }
 
 /** Contagens em lote: uma request devolve os contadores de N alvos. */
-export function countsFor(scope: Scope, targets: string[]): CommunityCounts {
-  const hearts: Record<string, number> = {};
-  const comments: Record<string, number> = {};
+export function countsFor(scope: Scope, targets: string[], who = ''): CommunityCounts {
+  const hearts: Record<string, number> = {}, comments: Record<string, number> = {}, ratings: Record<string, RatingSummary> = {};
   const h = stmtHeartAll.all(scope) as Array<{ target_id: string; n: number }>;
   const c = stmtCommentAll.all(scope) as Array<{ target_id: string; n: number }>;
-  const hMap = new Map(h.map((r) => [r.target_id, r.n]));
-  const cMap = new Map(c.map((r) => [r.target_id, r.n]));
-  for (const t of targets) {
-    hearts[t] = hMap.get(t) || 0;
-    comments[t] = cMap.get(t) || 0;
+  const r = stmtRateAll.all(scope) as Array<{ target_id: string; avg: number; count: number }>;
+  const mine = who ? stmtRateMineAll.all(who, scope) as Array<{ target_id: string; rating: number }> : [];
+  const hm = new Map(h.map((x) => [x.target_id, x.n])), cm = new Map(c.map((x) => [x.target_id, x.n]));
+  const rm = new Map(r.map((x) => [x.target_id, { avg: Number(x.avg || 0), count: Number(x.count || 0) }]));
+  const mm = new Map(mine.map((x) => [x.target_id, x.rating]));
+  for (const target of targets) {
+    hearts[target] = hm.get(target) || 0; comments[target] = cm.get(target) || 0;
+    const summary = rm.get(target); ratings[target] = { avg: summary?.avg || 0, count: summary?.count || 0, mine: mm.get(target) || 0 };
   }
-  return { hearts, comments };
+  return { hearts, comments, ratings };
+}
+
+export function reactionCreatorRankings(reactions: Array<{ id: string; channel?: string; channelId?: string | null; avatar?: string | null }>) {
+  const valid = reactions.filter((r) => r.id && (r.channelId || r.channel));
+  if (!valid.length) return [];
+  const ids = [...new Set(valid.map((r) => r.id))], marks = ids.map(() => '?').join(',');
+  const rows = dbC.prepare(`SELECT target_id, AVG(rating) AS avg, COUNT(*) AS count FROM ratings
+    WHERE scope = 'reaction' AND target_id IN (${marks}) GROUP BY target_id`).all(...ids) as Array<{target_id:string;avg:number;count:number}>;
+  const ratings = new Map(rows.map((r) => [r.target_id, r]));
+  const creators = new Map<string,{channel:string;channelId:string|null;avatar:string|null;ratingSum:number;ratingCount:number;reactionCount:number}>();
+  for (const reaction of valid) {
+    const key = reaction.channelId || reaction.channel!.trim().toLowerCase();
+    let creator = creators.get(key);
+    if (!creator) { creator = { channel:reaction.channel || 'Criador', channelId:reaction.channelId || null, avatar:reaction.avatar || null, ratingSum:0, ratingCount:0, reactionCount:0 }; creators.set(key,creator); }
+    creator.reactionCount += 1;
+    const row = ratings.get(reaction.id);
+    if (row) { creator.ratingSum += row.avg * row.count; creator.ratingCount += row.count; }
+  }
+  return [...creators.values()].filter((x) => x.ratingCount).map((x) => ({...x,avg:x.ratingSum/x.ratingCount}))
+    .sort((a,b) => b.avg-a.avg || b.ratingCount-a.ratingCount || a.channel.localeCompare(b.channel)).slice(0,10)
+    .map(({ratingSum,...x},i) => ({...x,position:i+1,avg:Math.round(x.avg*100)/100}));
 }
 
 export function listComments(scope: Scope, target: string, limit = 50): CommunityComment[] {

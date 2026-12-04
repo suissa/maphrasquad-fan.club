@@ -46,7 +46,7 @@ import {
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
-  ratingSummary, setRating, toggleHeart, validScope, validTarget
+  ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings
 } from './community.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
@@ -479,6 +479,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    if (url.pathname === '/api/reaction-rankings') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const key = String(url.searchParams.get('song') || '').trim();
+      const song = getSiteSongs().find((item) => item.key === key);
+      if (!song) return sendJSON(res, 404, { error: 'musica nao encontrada' });
+      return sendJSON(res, 200, { song: { key: song.key, title: song.title, artist: song.artist }, rankings: reactionCreatorRankings(song.reactions || []) });
+    }
+
     /* ---------- comunidade: comentarios + coracoes ---------- */
     if (url.pathname === '/api/community') {
       if (req.method === 'GET') {
@@ -491,7 +499,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
         const targets = String(url.searchParams.get('targets') || '')
           .split(',').map((t) => cleanText(t, 120)).filter(Boolean).slice(0, 400);
-        if (targets.length) return sendJSON(res, 200, { scope, counts: countsFor(scope, targets) });
+        if (targets.length) return sendJSON(res, 200, { scope, counts: countsFor(scope, targets, who) });
         return sendJSON(res, 400, { error: 'target obrigatorio' });
       }
       return sendJSON(res, 405, { error: 'method not allowed' });

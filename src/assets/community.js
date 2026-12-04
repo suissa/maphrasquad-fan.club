@@ -24,7 +24,7 @@
       filtered: 'Esse recado não passou no filtro.', failed: 'Não deu para enviar agora.',
       offline: 'Servidor fora do ar: seu recado não foi salvo.',
       justNow: 'agora', min: 'min', hour: 'h', day: 'd',
-      login: 'entrar'
+      login: 'entrar', ratingNone: 'Sem avaliações', ratingOne: 'avaliação', ratingMany: 'avaliações', ratingFailed: 'Não foi possível avaliar.'
     },
     en: {
       heart: 'hearts', heartOne: 'heart', heartMine: 'your heart', comments: 'comments',
@@ -34,7 +34,7 @@
       filtered: 'That message did not pass the filter.', failed: 'Could not send right now.',
       offline: 'Server offline: your message was not saved.',
       justNow: 'now', min: 'min', hour: 'h', day: 'd',
-      login: 'log in'
+      login: 'log in', ratingNone: 'No ratings', ratingOne: 'rating', ratingMany: 'ratings', ratingFailed: 'Could not submit rating.'
     }
   };
 
@@ -288,8 +288,63 @@
           var cc = document.querySelector('[data-cmt-count][data-target="' + t + '"]');
           if (cc) cc.textContent = String((counts.comments || {})[t] || 0);
         });
+        document.querySelectorAll('[data-reaction-rating]').forEach(function (control) {
+          var target = control.getAttribute('data-target');
+          paintRating(control, (counts.ratings || {})[target] || { avg: 0, count: 0, mine: 0 });
+        });
       })
       .catch(function () { /* contadores ficam em 0 */ });
+  }
+
+  function paintRating(control, summary) {
+    var avg = Number(summary.avg || 0), count = Number(summary.count || 0), mine = Number(summary.mine || 0);
+    var label = control.querySelector('[data-rating-summary]');
+    if (label) label.textContent = count ? avg.toFixed(2).replace('.', ',') + ' · ' + count + ' ' + (count === 1 ? tr('ratingOne') : tr('ratingMany')) : tr('ratingNone');
+    control.querySelectorAll('[data-rating-value]').forEach(function (star) {
+      var value = Number(star.getAttribute('data-rating-value'));
+      star.classList.toggle('is-active', value <= mine);
+      star.classList.toggle('is-average', !mine && value <= Math.round(avg));
+      star.setAttribute('aria-pressed', value === mine ? 'true' : 'false');
+    });
+  }
+  function wireRating(control) {
+    if (control.getAttribute('data-wired')) return;
+    control.setAttribute('data-wired', '1');
+    control.querySelectorAll('[data-rating-value]').forEach(function (star) {
+      star.addEventListener('click', function () {
+        var target = control.getAttribute('data-target'), rating = Number(star.getAttribute('data-rating-value'));
+        star.disabled = true;
+        api('api/ratings', { method: 'POST', body: { scope: 'reaction', target: target, rating: rating, visitorId: VID } })
+          .then(function (data) {
+            paintRating(control, data.rating || {});
+            var section = document.querySelector('[data-creator-ranking]');
+            if (section) loadCreatorRanking(section);
+          }).catch(function () {
+            var label = control.querySelector('[data-rating-summary]');
+            if (label) label.textContent = tr('ratingFailed');
+          }).finally(function () { star.disabled = false; });
+      });
+    });
+  }
+  function loadCreatorRanking(section) {
+    var key = section.getAttribute('data-song-key'), list = section.querySelector('[data-ranking-list]');
+    if (!key || !list) return;
+    api('api/reaction-rankings?song=' + encodeURIComponent(key)).then(function (data) {
+      list.innerHTML = '';
+      var items = data.rankings || [];
+      if (!items.length) { list.appendChild(el('p', 'creator-ranking__empty', 'Ainda não há avaliações para formar este ranking.')); return; }
+      items.forEach(function (creator) {
+        var row = el('article', 'creator-ranking__item');
+        row.appendChild(el('span', 'creator-ranking__position', String(creator.position).padStart(2, '0')));
+        var identity = el('div', 'creator-ranking__identity');
+        if (creator.avatar) { var avatar = el('img', 'creator-ranking__avatar'); avatar.src = creator.avatar; avatar.alt = ''; avatar.loading = 'lazy'; identity.appendChild(avatar); }
+        identity.appendChild(el('b', 'creator-ranking__name', creator.channel));
+        identity.appendChild(el('span', 'creator-ranking__meta', creator.reactionCount + ' reações · ' + creator.ratingCount + ' avaliações'));
+        row.appendChild(identity);
+        row.appendChild(el('strong', 'creator-ranking__score', creator.avg.toFixed(2).replace('.', ',') + ' / 5'));
+        list.appendChild(row);
+      });
+    }).catch(function () { list.innerHTML = ''; list.appendChild(el('p', 'creator-ranking__empty', 'Não foi possível carregar o ranking.')); });
   }
 
   function wireHeart(btn) {
@@ -375,6 +430,8 @@
     });
 
     renderReactionButtons();
+    document.querySelectorAll('[data-reaction-rating]').forEach(wireRating);
+    document.querySelectorAll('[data-creator-ranking]').forEach(loadCreatorRanking);
 
     document.addEventListener('langchange', function () {
       document.querySelectorAll('[data-community]').forEach(function (block) { renderBlock(block); });

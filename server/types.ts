@@ -173,6 +173,7 @@ export interface CommunityComment {
 export interface CommunityCounts {
   hearts: Record<string, number>;
   comments: Record<string, number>;
+  ratings: Record<string, RatingSummary>;
 }
 
 /* ==================== rede social ==================== */
