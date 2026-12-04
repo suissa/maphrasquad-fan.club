@@ -415,8 +415,8 @@ export function createForumStore(db: Sqlite) {
   const moderateReportTx = db.transaction((
     reportId: string, moderatorId: string, action: ForumModerationAction, note: string
   ) => {
-    const report = db.prepare("SELECT * FROM forum_reports WHERE id=? AND status='pending'")
-      .get(reportId) as {
+    const report = db.prepare("SELECT * FROM forum_reports WHERE id=? AND (status='pending' OR (?='restore' AND status='resolved'))")
+      .get(reportId, action) as {
         id: string; target_type: 'topic' | 'reply'; target_id: string;
       } | undefined;
     if (!report) throw new ForumError(404, 'denuncia pendente nao encontrada');
