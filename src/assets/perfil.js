@@ -61,9 +61,12 @@
       var proof = {};
       try { proof = x.proof_json ? JSON.parse(x.proof_json) : {}; } catch (e) { proof = {}; }
       var points = Number(x.points || 0);
-      var proofLabel = x.verification_method === 'admin_review' ? 'Revisão administrativa' :
+      var proofLabel = x.verification_status === 'legacy_unverified' ? 'Crédito legado sem prova registrada' :
+        x.verification_method === 'admin_review' ? 'Revisão administrativa' :
         x.verification_method === 'trusted_server_event' ? 'Evento confirmado pelo servidor' :
         x.verification_method === 'admin_compensating_entry' ? 'Reversão administrativa' :
+        x.verification_method === 'community_rating_threshold' ? 'Marco confirmado pelas avaliações da comunidade' :
+        x.verification_method === 'admin_featured' ? 'Destaque confirmado pela administração' :
         (x.verification_method || 'Registro legado');
       var evidence = x.evidence_ref || x.source_id || x.event_key || 'Sem referência externa';
       var verified = x.verified_at ? new Date(x.verified_at).toLocaleString('pt-BR') : 'Confirmação não registrada';
@@ -72,6 +75,7 @@
       return '<article class="karma-entry karma-entry--audit"><div class="karma-entry__main"><strong>' +
         esc(karmaLabels[x.event_type] || x.description || x.event_type) +
         '</strong><small>Ação: ' + esc(x.event_type) + ' · ' + esc(new Date(x.created_at).toLocaleString('pt-BR')) +
+        ' · situação: ' + esc(x.verification_status || 'legado') +
         '</small><small>Confirmação: ' + esc(proofLabel) + ' · ' + esc(verified) +
         (x.verified_by ? ' · responsável: ' + esc(x.verified_by) : '') + '</small><small>Evidência: ' +
         esc(evidence) + ' · valor da regra: ' + esc(x.rule_points == null ? 'não registrado' : x.rule_points) +
