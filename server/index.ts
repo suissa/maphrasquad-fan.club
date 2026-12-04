@@ -1193,7 +1193,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         try {
           const body = await readBody(req, 4 * 1024);
           const result = body.featured === true
-            ? karma.featureReaction(reactionAdminMatch[1])
+            ? karma.featureReaction(reactionAdminMatch[1], session.user.id)
             : karma.reviewReaction(reactionAdminMatch[1], session.user.id, body.approve === true, String(body.note || ''));
           return sendJSON(res, 200, { ok: true, result });
         } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
