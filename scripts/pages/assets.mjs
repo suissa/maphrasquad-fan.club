@@ -49,3 +49,4 @@ for (const album of galleryAlbums) {
     copyFileSync(join(GALLERY_SRC_DIR, album.id, filename), join(targetDir, filename));
   }
 }
+}
