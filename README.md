@@ -73,6 +73,10 @@ somas de totais usam `data-live-sum="id1,id2"`. O carousel 3D escuta o evento
     src/assets/vendor/          three.js vendorizado (r160)
     src/assets/covers/          thumbnails locais dos 7 covers
 
+## Sistema de Karma
+
+O mecanismo de reputação, suas regras, validações, API e relação com os lançamentos autorais da MAPHRA estão documentados em [docs/karma-system.md](docs/karma-system.md).
+
 ## Rodar localmente (com SQLite)
 
     npm install

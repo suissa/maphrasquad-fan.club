@@ -55,6 +55,7 @@ import {
   setFriendsVisibility, unblockUser, updatePost, validFriendsVisibility, validPostVisibility
 } from './social.js';
 import { forum, ForumError } from './forum.js';
+import { createKarmaStore } from './karma.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -93,6 +94,7 @@ function loadEnvFile(): void {
 loadEnvFile();
 
 const PORT = Number(process.env.PORT || 8338);
+const karma = createKarmaStore(dbI);
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -1105,6 +1107,58 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
 
       return sendJSON(res, 404, { error: 'not found' });
+    }
+
+    /* ---------- Karma: saldo, solicitacoes e moderacao ---------- */
+    if (url.pathname === '/api/karma/rules' && req.method === 'GET') {
+      return sendJSON(res, 200, { rules: karma.rules() });
+    }
+
+    if (url.pathname === '/api/karma/me') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, karma.userSummary(session.user.id));
+    }
+
+    if (url.pathname === '/api/karma/claims') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const claim = karma.submitClaim(session.user.id, {
+          eventType: String(body.eventType || ''),
+          sourceId: body.sourceId == null ? null : String(body.sourceId),
+          idempotencyKey: String(body.idempotencyKey || ''),
+          details: body.details && typeof body.details === 'object'
+            ? body.details as Record<string, unknown> : undefined
+        });
+        return sendJSON(res, 202, { ok: true, claim });
+      } catch (err) {
+        return sendJSON(res, errCode(err), { error: errMsg(err) });
+      }
+    }
+
+    if (url.pathname.startsWith('/api/admin/karma/claims')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (url.pathname === '/api/admin/karma/claims' && req.method === 'GET') {
+        return sendJSON(res, 200, {
+          claims: karma.listClaims(url.searchParams.get('status') || 'pending',
+            Number(url.searchParams.get('limit') || 50))
+        });
+      }
+      const claimMatch = url.pathname.match(/^\/api\/admin\/karma\/claims\/([a-f0-9-]{36})$/);
+      if (claimMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const claim = karma.reviewClaim(claimMatch[1], session.user.id, body.approve === true,
+            String(body.note || ''));
+          return sendJSON(res, 200, { ok: true, claim });
+        } catch (err) {
+          return sendJSON(res, errCode(err), { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
     /* ---------- rede social: amigos, bloqueios e timeline ---------- */
