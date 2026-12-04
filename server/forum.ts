@@ -11,6 +11,8 @@ type Sqlite = InstanceType<typeof Database>;
 export type ForumSort = 'newest' | 'oldest' | 'popular' | 'active';
 export interface TopicInput { categoryId?: unknown; title?: unknown; body?: unknown }
 export interface TopicAuthor { id: string; name: string; nick: string | null }
+export type ForumReportReason = 'spam' | 'harassment' | 'hate' | 'copyright' | 'personal_data' | 'other';
+export type ForumModerationAction = 'hide' | 'restore' | 'remove' | 'dismiss';
 export interface TopicListOptions {
   category?: string | null; q?: string | null; sort?: string | null;
   page?: number; limit?: number; includeHidden?: boolean; viewerId?: string | null;
@@ -36,6 +38,13 @@ function mapTopic(row: Record<string, unknown> | undefined): Record<string, unkn
     status: row.status, replyCount: row.reply_count, voteCount: row.vote_count, score: row.vote_score ?? 0,
     myVote: row.my_vote ?? 0, createdAt: row.created_at, updatedAt: row.updated_at
   };
+}
+function assertSafeContent(value: string, maxLinks = 2): void {
+  if (/<\\s*\\/?\\s*(script|iframe|object|embed|style)\\b/i.test(value) || /javascript\\s*:/i.test(value) || /data\\s*:\\s*text\\/html/i.test(value)) {
+    throw new ForumError(400, 'conteudo contem markup ou protocolo nao permitido');
+  }
+  const links = value.match(/(?:https?:\\/\\/|www\\.)/gi) || [];
+  if (links.length > maxLinks) throw new ForumError(400, 'limite de links por publicacao excedido');
 }
 function mapReply(row: Record<string, unknown>): Record<string, unknown> {
   const deleted = row.status === 'deleted';
@@ -90,6 +99,52 @@ export function createForumStore(db: Sqlite) {
     );
     CREATE INDEX IF NOT EXISTS idx_forum_votes_target ON forum_votes(target_type, target_id);
     CREATE INDEX IF NOT EXISTS idx_forum_votes_user ON forum_votes(user_id, target_type);
+    CREATE TABLE IF NOT EXISTS forum_reports (
+      id TEXT PRIMARY KEY,
+      target_type TEXT NOT NULL CHECK(target_type IN ('topic', 'reply')),
+      target_id TEXT NOT NULL,
+      reporter_id TEXT NOT NULL,
+      reason TEXT NOT NULL CHECK(reason IN ('spam','harassment','hate','copyright','personal_data','other')),
+      details TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','resolved','dismissed')),
+      reviewed_by TEXT,
+      reviewed_at TEXT,
+      resolution_note TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE(target_type, target_id, reporter_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_forum_reports_queue ON forum_reports(status, created_at);
+    CREATE TABLE IF NOT EXISTS forum_moderation_events (
+      id TEXT PRIMARY KEY,
+      target_type TEXT NOT NULL CHECK(target_type IN ('topic', 'reply')),
+      target_id TEXT NOT NULL,
+      report_id TEXT,
+      action TEXT NOT NULL CHECK(action IN ('hide','restore','remove','dismiss')),
+      moderator_id TEXT NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_forum_moderation_target
+      ON forum_moderation_events(target_type, target_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS forum_rate_limits (
+      id TEXT PRIMARY KEY,
+      action TEXT NOT NULL,
+      who TEXT NOT NULL,
+      ip TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_forum_rate_identity
+      ON forum_rate_limits(action, who, created_at);
+    CREATE INDEX IF NOT EXISTS idx_forum_rate_ip
+      ON forum_rate_limits(action, ip, created_at);
+    CREATE TRIGGER IF NOT EXISTS forum_moderation_events_no_update
+      BEFORE UPDATE ON forum_moderation_events BEGIN
+        SELECT RAISE(ABORT, 'forum moderation history is append-only');
+      END;
+    CREATE TRIGGER IF NOT EXISTS forum_moderation_events_no_delete
+      BEFORE DELETE ON forum_moderation_events BEGIN
+        SELECT RAISE(ABORT, 'forum moderation history is append-only');
+      END;
   `);
   // Backward-compatible migration for databases created before score tracking.
   const topicColumns = db.prepare('PRAGMA table_info(forum_topics)').all() as Array<{ name: string }>;
@@ -156,6 +211,8 @@ export function createForumStore(db: Sqlite) {
     if (!categoryId) throw new ForumError(400, 'categoria obrigatoria');
     if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres');
     if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres');
+    assertSafeContent(title, 0);
+    assertSafeContent(body, 2);
     if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) throw new ForumError(400, 'categoria invalida');
     const id = randomUUID(); const createdAt = nowISO();
     db.prepare(`INSERT INTO forum_topics (id, category_id, title, body, author_id, author_name, author_nick, created_at)
@@ -169,7 +226,7 @@ export function createForumStore(db: Sqlite) {
     if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para editar esta discussao');
     const fields: string[] = []; const values: string[] = [];
     if (input.title !== undefined) { const title = cleanTitle(input.title); if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres'); fields.push('title = ?'); values.push(title); }
-    if (input.body !== undefined) { const body = cleanBody(input.body); if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres'); fields.push('body = ?'); values.push(body); }
+    if (input.body !== undefined) { const body = cleanBody(input.body); if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres'); assertSafeContent(body, 2); fields.push('body = ?'); values.push(body); }
     if (input.categoryId !== undefined) { const categoryId = String(input.categoryId ?? '').trim(); if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) throw new ForumError(400, 'categoria invalida'); fields.push('category_id = ?'); values.push(categoryId); }
     if (fields.length) { fields.push('updated_at = ?'); values.push(nowISO(), id); db.prepare('UPDATE forum_topics SET ' + fields.join(', ') + ' WHERE id = ?').run(...values); }
     return getTopic(id, isAdmin, actorId);
@@ -204,6 +261,7 @@ export function createForumStore(db: Sqlite) {
   function createReply(topicId: string, parentId: unknown, bodyValue: unknown, author: TopicAuthor) {
     const body = cleanBody(bodyValue);
     if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
+    assertSafeContent(body, 2);
     const id = createReplyTx(topicId, parentId ? String(parentId) : null, body, author);
     const find = (items: Array<Record<string, any>>): Record<string, any> | null => {
       for (const item of items) { if (item.id === id) return item; const nested = find(item.replies || []); if (nested) return nested; }
@@ -235,6 +293,7 @@ export function createForumStore(db: Sqlite) {
   function updateReply(id: string, actorId: string, isAdmin: boolean, bodyValue: unknown) {
     const body = cleanBody(bodyValue);
     if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
+    assertSafeContent(body, 2);
     const existing = db.prepare("SELECT author_id FROM forum_replies WHERE id=? AND status='published'").get(id) as { author_id: string } | undefined;
     if (!existing) throw new ForumError(404, 'resposta nao encontrada');
     if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para editar esta resposta');
@@ -284,7 +343,141 @@ export function createForumStore(db: Sqlite) {
     return setVoteTx(targetType, targetId, userId, value);
   }
 
-  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote };
+  function consumeRateLimit(actionValue: unknown, whoValue: unknown, ipValue: unknown): void {
+    const action = actionValue === 'topic' || actionValue === 'reply' || actionValue === 'report' ? actionValue : null;
+    if (!action) throw new ForumError(400, 'acao de rate limit invalida');
+    const prefix = 'MAPHRA_FORUM_' + action.toUpperCase();
+    const windowMs = Math.max(1000, Math.min(86400000, Number(process.env[prefix + '_RATE_WINDOW_MS']) || (action === 'topic' ? 300000 : action === 'reply' ? 60000 : 3600000)));
+    const max = Math.max(1, Math.min(100, Number(process.env[prefix + '_RATE_MAX']) || (action === 'topic' ? 3 : action === 'reply' ? 5 : 5)));
+    const dailyMax = Math.max(1, Math.min(200, Number(process.env.MAPHRA_FORUM_DAILY_ACTION_MAX) || 20));
+    const who = String(whoValue || 'anonymous').slice(0, 120);
+    const ip = String(ipValue || 'unknown').slice(0, 120);
+    const now = Date.now();
+    const windowStart = new Date(now - windowMs).toISOString();
+    const dayStart = new Date(now - 86400000).toISOString();
+    const inWindow = db.prepare('SELECT COUNT(*) AS n FROM forum_rate_limits WHERE action=? AND (who=? OR ip=?) AND created_at>=?')
+      .get(action, who, ip, windowStart) as { n: number };
+    if (inWindow.n >= max) throw new ForumError(429, 'limite temporario atingido; tente novamente mais tarde');
+    const inDay = db.prepare('SELECT COUNT(*) AS n FROM forum_rate_limits WHERE action=? AND (who=? OR ip=?) AND created_at>=?')
+      .get(action, who, ip, dayStart) as { n: number };
+    if (inDay.n >= dailyMax) throw new ForumError(429, 'limite diario atingido para esta acao');
+    db.prepare('INSERT INTO forum_rate_limits (id, action, who, ip, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(randomUUID(), action, who, ip, nowISO());
+    db.prepare('DELETE FROM forum_rate_limits WHERE created_at < ?').run(new Date(now - 3 * 86400000).toISOString());
+  }
+
+  function reportContent(targetTypeValue: unknown, targetIdValue: unknown, reporterId: string, reasonValue: unknown, detailsValue: unknown) {
+    const targetType = targetTypeValue === 'topic' || targetTypeValue === 'reply' ? targetTypeValue : null;
+    const targetId = String(targetIdValue ?? '').trim().slice(0, 80);
+    const reason = ['spam', 'harassment', 'hate', 'copyright', 'personal_data', 'other'].includes(String(reasonValue))
+      ? String(reasonValue) as ForumReportReason : null;
+    const details = cleanBody(detailsValue).slice(0, 1000);
+    if (!targetType || !targetId || !reason) throw new ForumError(400, 'alvo ou motivo da denuncia invalido');
+    const table = targetType === 'topic' ? 'forum_topics' : 'forum_replies';
+    if (!db.prepare(`SELECT 1 FROM ${table} WHERE id=? AND status='published'`).get(targetId)) {
+      throw new ForumError(404, 'conteudo nao encontrado');
+    }
+    const id = randomUUID();
+    try {
+      db.prepare(`
+        INSERT INTO forum_reports
+          (id, target_type, target_id, reporter_id, reason, details, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(id, targetType, targetId, reporterId, reason, details, nowISO());
+    } catch (error) {
+      if (String(error).includes('UNIQUE')) throw new ForumError(409, 'voce ja denunciou este conteudo');
+      throw error;
+    }
+    return { id, targetType, targetId, reason, status: 'pending' as const };
+  }
+
+  function listReports(options: { status?: string | null; limit?: number } = {}) {
+    const limit = Math.max(1, Math.min(100, Math.floor(Number(options.limit) || 50)));
+    const status = ['pending', 'resolved', 'dismissed'].includes(String(options.status)) ? String(options.status) : 'pending';
+    return db.prepare(`
+      SELECT r.id, r.target_type AS targetType, r.target_id AS targetId,
+        r.reporter_id AS reporterId, r.reason, r.details, r.status,
+        r.reviewed_by AS reviewedBy, r.reviewed_at AS reviewedAt,
+        r.resolution_note AS resolutionNote, r.created_at AS createdAt,
+        CASE WHEN r.target_type='topic'
+          THEN (SELECT title FROM forum_topics WHERE id=r.target_id)
+          ELSE (SELECT substr(body,1,300) FROM forum_replies WHERE id=r.target_id)
+        END AS targetPreview
+      FROM forum_reports r WHERE r.status=?
+      ORDER BY r.created_at ASC LIMIT ?
+    `).all(status, limit);
+  }
+
+  const moderateReportTx = db.transaction((
+    reportId: string, moderatorId: string, action: ForumModerationAction, note: string
+  ) => {
+    const report = db.prepare("SELECT * FROM forum_reports WHERE id=? AND status='pending'")
+      .get(reportId) as {
+        id: string; target_type: 'topic' | 'reply'; target_id: string;
+      } | undefined;
+    if (!report) throw new ForumError(404, 'denuncia pendente nao encontrada');
+    const table = report.target_type === 'topic' ? 'forum_topics' : 'forum_replies';
+    const target = db.prepare(`SELECT status FROM ${table} WHERE id=?`).get(report.target_id) as { status: string } | undefined;
+    if (!target) throw new ForumError(404, 'conteudo denunciado nao encontrado');
+    const timestamp = nowISO();
+    if (action === 'hide' || action === 'restore' || action === 'remove') {
+      const nextStatus = action === 'hide' ? 'hidden' : action === 'restore' ? 'published' : 'deleted';
+      if (action === 'hide' && target.status !== 'published') throw new ForumError(409, 'somente conteudo publicado pode ser ocultado');
+      if (action === 'restore' && target.status === 'published') throw new ForumError(409, 'conteudo ja esta publicado');
+      if (report.target_type === 'topic') {
+        db.prepare(`UPDATE forum_topics SET status=?, deleted_at=?, updated_at=? WHERE id=?`)
+          .run(nextStatus, nextStatus === 'deleted' ? timestamp : null, timestamp, report.target_id);
+      } else {
+        db.prepare(`UPDATE forum_replies SET status=?, deleted_at=?, updated_at=?, body=CASE WHEN ?='deleted' THEN '[resposta removida]' ELSE body END WHERE id=?`)
+          .run(nextStatus, nextStatus === 'deleted' ? timestamp : null, timestamp, nextStatus, report.target_id);
+        const wasVisible = target.status === 'published';
+        const willBeVisible = nextStatus === 'published';
+        if (wasVisible !== willBeVisible) {
+          db.prepare('UPDATE forum_topics SET reply_count=MAX(0, reply_count+?), updated_at=? WHERE id=(SELECT topic_id FROM forum_replies WHERE id=?)')
+            .run(willBeVisible ? 1 : -1, timestamp, report.target_id);
+        }
+      }
+    }
+    const reportStatus = action === 'dismiss' ? 'dismissed' : 'resolved';
+    db.prepare('UPDATE forum_reports SET status=?, reviewed_by=?, reviewed_at=?, resolution_note=? WHERE id=?')
+      .run(reportStatus, moderatorId, timestamp, note, reportId);
+    db.prepare(`
+      INSERT INTO forum_moderation_events
+        (id, target_type, target_id, report_id, action, moderator_id, reason, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(randomUUID(), report.target_type, report.target_id, reportId, action, moderatorId, note, timestamp);
+    return { id: reportId, targetType: report.target_type, targetId: report.target_id, action, status: reportStatus };
+  });
+
+  function moderateReport(reportIdValue: unknown, moderatorId: string, actionValue: unknown, noteValue: unknown) {
+    const reportId = String(reportIdValue ?? '').trim();
+    const action = ['hide', 'restore', 'remove', 'dismiss'].includes(String(actionValue))
+      ? String(actionValue) as ForumModerationAction : null;
+    const note = cleanBody(noteValue).slice(0, 1000);
+    if (!reportId || !action) throw new ForumError(400, 'acao de moderacao invalida');
+    return moderateReportTx(reportId, moderatorId, action, note);
+  }
+
+  function moderationHistory(targetTypeValue?: unknown, targetIdValue?: unknown, limitValue?: unknown) {
+    const targetType = targetTypeValue === 'topic' || targetTypeValue === 'reply' ? targetTypeValue : null;
+    const targetId = String(targetIdValue ?? '').trim();
+    const limit = Math.max(1, Math.min(100, Math.floor(Number(limitValue) || 50)));
+    if (targetType && targetId) {
+      return db.prepare(`
+        SELECT id, target_type AS targetType, target_id AS targetId, report_id AS reportId,
+          action, moderator_id AS moderatorId, reason, created_at AS createdAt
+        FROM forum_moderation_events WHERE target_type=? AND target_id=?
+        ORDER BY created_at DESC LIMIT ?
+      `).all(targetType, targetId, limit);
+    }
+    return db.prepare(`
+      SELECT id, target_type AS targetType, target_id AS targetId, report_id AS reportId,
+        action, moderator_id AS moderatorId, reason, created_at AS createdAt
+      FROM forum_moderation_events ORDER BY created_at DESC LIMIT ?
+    `).all(limit);
+  }
+
+  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote, consumeRateLimit, reportContent, listReports, moderateReport, moderationHistory };
 }
 export const forumDB = new Database(join(DATA_DIR, 'forum.db'));
 export const forum = createForumStore(forumDB);
