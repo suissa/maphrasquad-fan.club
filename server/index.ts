@@ -395,6 +395,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        const rate = forum.consumeRateLimit(session.user.id, req.socket.remoteAddress || 'unknown', 'topic');
+        if (!rate.ok) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJSON(res, 429, { error: 'limite de criação de discussões atingido', retryAfter: rate.retryAfter }); }
         try {
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
@@ -427,6 +429,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        const rate = forum.consumeRateLimit(session.user.id, req.socket.remoteAddress || 'unknown', 'reply');
+        if (!rate.ok) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJSON(res, 429, { error: 'limite de respostas atingido', retryAfter: rate.retryAfter }); }
         try {
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
@@ -435,6 +439,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         } catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/forum/reports') {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const rate = forum.consumeRateLimit(session.user.id, req.socket.remoteAddress || 'unknown', 'report');
+      if (!rate.ok) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJSON(res, 429, { error: 'limite de denúncias atingido', retryAfter: rate.retryAfter }); }
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const report = forum.createReport(body.targetType, body.targetId, session.user.id, body.reason, body.details);
+        return sendJSON(res, 201, { ok: true, report });
+      } catch (err) {
+        const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+        return sendJSON(res, status, { error: errMsg(err) });
+      }
     }
 
     const forumReplyMatch = url.pathname.match(/^\/api\/forum\/replies\/([a-f0-9-]{36})$/);
@@ -1524,6 +1543,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
       if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
 
+      if (url.pathname === '/api/admin/forum/reports' && req.method === 'GET') {
+        return sendJSON(res, 200, { reports: forum.listReports({ status: url.searchParams.get('status'), limit: Number(url.searchParams.get('limit') || 50) }) });
+      }
+      if (url.pathname === '/api/admin/forum/moderate' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const result = forum.moderateContent(body.targetType, body.targetId, body.action, session.user.id, body.note);
+          return sendJSON(res, 200, result);
+        } catch (err) {
+          return sendJSON(res, err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/forum/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: forum.listModerationEvents(url.searchParams.get('limit') || 50) });
+      }
       if (url.pathname === '/api/admin/reaction-views' && req.method === 'GET') {
         return sendJSON(res, 200, reactionMetrics.status());
       }
