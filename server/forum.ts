@@ -28,6 +28,11 @@ function cleanBody(value: unknown): string {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .split('\n').map((line) => line.trim()).join('\n').trim();
 }
+function validateContent(value: string): void {
+  if (/(?:javascript|data):\s*(?:text\/html|application\/javascript|)/i.test(value)) throw new ForumError(400, 'links ou protocolos nao permitidos');
+  const links = value.match(/https?:\/\//gi) || [];
+  if (links.length > 3) throw new ForumError(400, 'quantidade excessiva de links');
+}
 function mapTopic(row: Record<string, unknown> | undefined): Record<string, unknown> | null {
   if (!row) return null;
   return {
@@ -171,7 +176,7 @@ export function createForumStore(db: Sqlite) {
   }
   function createTopic(input: TopicInput, author: TopicAuthor) {
     const categoryId = String(input.categoryId ?? '').trim().slice(0, 40);
-    const title = cleanTitle(input.title); const body = cleanBody(input.body);
+    const title = cleanTitle(input.title); const body = cleanBody(input.body); validateContent(body);
     if (!categoryId) throw new ForumError(400, 'categoria obrigatoria');
     if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres');
     if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres');
@@ -188,7 +193,7 @@ export function createForumStore(db: Sqlite) {
     if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para editar esta discussao');
     const fields: string[] = []; const values: string[] = [];
     if (input.title !== undefined) { const title = cleanTitle(input.title); if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres'); fields.push('title = ?'); values.push(title); }
-    if (input.body !== undefined) { const body = cleanBody(input.body); if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres'); fields.push('body = ?'); values.push(body); }
+    if (input.body !== undefined) { const body = cleanBody(input.body); validateContent(body); if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres'); fields.push('body = ?'); values.push(body); }
     if (input.categoryId !== undefined) { const categoryId = String(input.categoryId ?? '').trim(); if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) throw new ForumError(400, 'categoria invalida'); fields.push('category_id = ?'); values.push(categoryId); }
     if (fields.length) { fields.push('updated_at = ?'); values.push(nowISO(), id); db.prepare('UPDATE forum_topics SET ' + fields.join(', ') + ' WHERE id = ?').run(...values); }
     return getTopic(id, isAdmin, actorId);
@@ -221,7 +226,7 @@ export function createForumStore(db: Sqlite) {
     return id;
   });
   function createReply(topicId: string, parentId: unknown, bodyValue: unknown, author: TopicAuthor) {
-    const body = cleanBody(bodyValue);
+    const body = cleanBody(bodyValue); validateContent(body);
     if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
     const id = createReplyTx(topicId, parentId ? String(parentId) : null, body, author);
     const find = (items: Array<Record<string, any>>): Record<string, any> | null => {
@@ -252,7 +257,7 @@ export function createForumStore(db: Sqlite) {
     return roots;
   }
   function updateReply(id: string, actorId: string, isAdmin: boolean, bodyValue: unknown) {
-    const body = cleanBody(bodyValue);
+    const body = cleanBody(bodyValue); validateContent(body);
     if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
     const existing = db.prepare("SELECT author_id FROM forum_replies WHERE id=? AND status='published'").get(id) as { author_id: string } | undefined;
     if (!existing) throw new ForumError(404, 'resposta nao encontrada');
