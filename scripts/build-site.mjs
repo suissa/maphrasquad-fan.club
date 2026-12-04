@@ -315,6 +315,10 @@ function rxItem(r, i) {
       <span data-ago="${esc(r.published || '')}">${esc(agoPt(r.published))}</span>
     </p>
     <div class="rx__community">
+      <div class="rx__rating" data-reaction-rating data-target="${esc(r.id)}" aria-label="Avaliar esta reação">
+        <span class="rx__rating-stars" role="group" aria-label="Avaliação de 1 a 5">${[1,2,3,4,5].map((v) => '<button type="button" data-rating-value="' + v + '" aria-label="Nota ' + v + ' de 5">★</button>').join('')}</span>
+        <span class="rx__rating-summary" data-rating-summary>Sem avaliações</span>
+      </div>
       <button class="heart heart--sm" type="button" data-heart data-scope="reaction" data-target="${esc(r.id)}" aria-label="Dar um coração">
         <span class="heart__icon">${HEART_ICON}</span>
         <span class="heart__count" data-heart-count>0</span>
@@ -485,6 +489,15 @@ ${header('reactions', 'watch-collections', 'nav.searchPhRx')}
       ${s.reactions.map(rxItem).join('\n      ')}
     </div>
     <p class="empty" id="rx-empty" style="display:none" data-empty-for="watch-collections" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
+  </section>
+  <section class="section creator-ranking" data-creator-ranking data-song-key="${esc(s.key)}">
+    <div class="section__head reveal">
+      <h2 class="section__title"><span class="st-main">Top 10 Reaction Creators</span><span class="st-sub">Melhores avaliações da comunidade para esta música</span></h2>
+      <span class="pill pill--accent">Ranking por música</span>
+    </div>
+    <div class="creator-ranking__list" data-ranking-list aria-live="polite"><p class="creator-ranking__empty">Carregando ranking...</p></div>
+    <p class="creator-ranking__note">A média considera todas as avaliações recebidas nas reações deste criador para esta música. Empates são decididos pela quantidade de avaliações.</p>
+  </section>
   </section>
   </div>
 </main>
