@@ -210,7 +210,8 @@ export function createForumStore(db: Sqlite) {
     return find(getReplies(topicId, { viewerId: author.id }));
   }
   function getReplies(topicId: string, options: { includeHidden?: boolean; viewerId?: string | null } = {}) {
-    const topic = db.prepare("SELECT id FROM forum_topics WHERE id=? AND status IN ('published','hidden')").get(topicId);
+    const topicStatus = options.includeHidden ? "status IN ('published','hidden')" : "status = 'published'";
+    const topic = db.prepare("SELECT id FROM forum_topics WHERE id=? AND " + topicStatus).get(topicId);
     if (!topic) throw new ForumError(404, 'discussao nao encontrada');
     const rows = db.prepare(`
       SELECT r.*, COALESCE((SELECT value FROM forum_votes v WHERE v.target_type='reply' AND v.target_id=r.id AND v.user_id=?),0) AS my_vote
