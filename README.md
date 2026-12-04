@@ -73,15 +73,15 @@ somas de totais usam `data-live-sum="id1,id2"`. O carousel 3D escuta o evento
     src/assets/vendor/          three.js vendorizado (r160)
     src/assets/covers/          thumbnails locais dos 7 covers
 
-## MaphraGrowth — reconhecimento de contribuições da comunidade
+## MaphraGrowthz — reconhecimento de contribuições da comunidade
 
 ### O que é e por que existe
 
-O MaphraGrowth é o mecanismo de reconhecimento da comunidade do MAPHRA Fan Club. Ele registra e reconhece contribuições reais dos fãs que ajudam a descobrir, divulgar, interpretar, organizar e manter viva a música da MAPHRA.
+O MaphraGrowthz é o mecanismo de reconhecimento da comunidade do MAPHRA Fan Club. Ele registra e reconhece contribuições reais dos fãs que ajudam a descobrir, divulgar, interpretar, organizar e manter viva a música da MAPHRA.
 
-A intenção não é criar apenas mais um contador de pontos, um placar de popularidade ou uma competição para ver quem acumula mais. O MaphraGrowth deve tornar visível o trabalho coletivo que acontece em torno da artista: quem apresenta uma música a alguém, quem encontra uma reação interessante, quem cria uma playlist, quem escreve uma análise, quem participa de um desafio, quem produz conteúdo e quem ajuda outro fã a descobrir algo novo.
+A intenção não é criar apenas mais um contador de pontos, um placar de popularidade ou uma competição para ver quem acumula mais. O MaphraGrowthz deve tornar visível o trabalho coletivo que acontece em torno da artista: quem apresenta uma música a alguém, quem encontra uma reação interessante, quem cria uma playlist, quem escreve uma análise, quem participa de um desafio, quem produz conteúdo e quem ajuda outro fã a descobrir algo novo.
 
-Em outras palavras: **o MaphraGrowth transforma participação útil em reconhecimento verificável**. Cada ponto precisa representar uma contribuição identificável. O sistema deve conseguir responder, sem depender da memória de ninguém: quem fez a ação, qual foi a ação, quando aconteceu, qual regra se aplicou, quantos pontos foram concedidos, quem ou o que confirmou o evento e qual evidência sustenta o crédito.
+Em outras palavras: **o MaphraGrowthz transforma participação útil em reconhecimento verificável**. Cada ponto precisa representar uma contribuição identificável. O sistema deve conseguir responder, sem depender da memória de ninguém: quem fez a ação, qual foi a ação, quando aconteceu, qual regra se aplicou, quantos pontos foram concedidos, quem ou o que confirmou o evento e qual evidência sustenta o crédito.
 
 ### Nosso intuito de longo prazo
 
@@ -96,9 +96,9 @@ Quando a MAPHRA lançar uma música própria, queremos que já exista:
 - Um histórico de participação que permita reconhecer quem contribui continuamente, sem confundir contribuição com alcance ou popularidade.
 - Uma estrutura de desafios e experiências que dê aos fãs motivos para voltar, criar e participar entre um lançamento e outro.
 
-O objetivo final não é premiar plays artificialmente. É desenvolver **relacionamento, descoberta, memória coletiva e mobilização orgânica**. O MaphraGrowth é uma das ferramentas para construir esse ambiente ao longo do tempo.
+O objetivo final não é premiar plays artificialmente. É desenvolver **relacionamento, descoberta, memória coletiva e mobilização orgânica**. O MaphraGrowthz é uma das ferramentas para construir esse ambiente ao longo do tempo.
 
-### O que o MaphraGrowth reconhece
+### O que o MaphraGrowthz reconhece
 
 O sistema organiza as contribuições em categorias. Os valores abaixo representam as regras iniciais definidas para o produto; regras desativadas ou ainda dependentes de integração e critérios adicionais não devem ser tratadas como recompensas disponíveis em produção.
 
@@ -120,11 +120,11 @@ O sistema organiza as contribuições em categorias. Os valores abaixo represent
 | Desafios | Publicar imagem válida no Visual Challenge | +10 | Submissão dentro das regras do desafio |
 | Indicações | Trazer um novo membro por convite válido | +100 | Cadastro atribuído uma única vez |
 
-Há outras ideias definidas, mas que permanecem desativadas até que seus critérios sejam aprovados: salvamentos e compartilhamentos de playlists, comentários externos com #MaphraSquad, Vocal Challenge, acertos no Visual Challenge, destaque em desafios, participação relevante em discussões e participação sobre o MaphraGrowth elegível de convidados diretos. Não concedemos pontos por uma regra apenas porque ela aparece no planejamento.
+Há outras ideias definidas, mas que permanecem desativadas até que seus critérios sejam aprovados: salvamentos e compartilhamentos de playlists, comentários externos com #MaphraSquad, Vocal Challenge, acertos no Visual Challenge, destaque em desafios, participação relevante em discussões e participação sobre o MaphraGrowthz elegível de convidados diretos. Não concedemos pontos por uma regra apenas porque ela aparece no planejamento.
 
 Os valores são parâmetros do produto e podem evoluir. Quando uma regra mudar, o histórico antigo deve preservar o valor que foi aplicado no momento da ação. Uma alteração futura não pode reescrever a história de quem participou antes.
 
-### Como uma contribuição vira MaphraGrowth
+### Como uma contribuição vira MaphraGrowthz
 
 O fluxo é deliberadamente controlado:
 
@@ -140,7 +140,7 @@ Ações que dependem de revisão têm estados claros: **pendente**, **aprovado**
 
 ### Auditoria: nenhum ponto sem uma ação comprovável
 
-A confiança no MaphraGrowth depende da rastreabilidade. Cada lançamento deve responder a estas perguntas:
+A confiança no MaphraGrowthz depende da rastreabilidade. Cada lançamento deve responder a estas perguntas:
 
 - **Quem:** qual conta realizou a contribuição e qual conta recebeu o crédito?
 - **O quê:** qual ação aconteceu e a qual conteúdo ou entidade ela está ligada?
@@ -156,7 +156,7 @@ Créditos antigos que não possuam evidências suficientes devem ser identificad
 
 ### Regras contra abuso e competição artificial
 
-O MaphraGrowth só tem valor se for difícil manipulá-lo. Por isso, o desenho do sistema prevê:
+O MaphraGrowthz só tem valor se for difícil manipulá-lo. Por isso, o desenho do sistema prevê:
 
 - Uma única recompensa por evento elegível, com idempotência no servidor.
 - Nenhum crédito por autoplay, sessões artificiais, spam ou eventos forjados pelo navegador.
@@ -167,7 +167,7 @@ O MaphraGrowth só tem valor se for difícil manipulá-lo. Por isso, o desenho d
 - Evidências e responsáveis registrados para cada concessão ou reversão.
 - Separação entre métricas de alcance (views, impressões e plays) e contribuição reconhecida.
 
-Visualizações e popularidade podem ser indicadores de alcance, mas não provam, por si só, uma contribuição de qualidade. O MaphraGrowth deve reconhecer ações úteis e legítimas, não incentivar números vazios.
+Visualizações e popularidade podem ser indicadores de alcance, mas não provam, por si só, uma contribuição de qualidade. O MaphraGrowthz deve reconhecer ações úteis e legítimas, não incentivar números vazios.
 
 ### O papel das reações e dos criadores
 
@@ -181,7 +181,7 @@ No futuro, a mesma lógica poderá reconhecer criadores que publicam reações e
 
 ### Como isso ajuda a MAPHRA quando chegarem as músicas autorais
 
-O MaphraGrowth deve apoiar um ciclo contínuo, e não uma campanha isolada:
+O MaphraGrowthz deve apoiar um ciclo contínuo, e não uma campanha isolada:
 
 **Antes de um lançamento:** os fãs descobrem referências, montam playlists, compartilham reações, escrevem análises e criam conteúdo. Isso constrói contexto e mantém a comunidade ativa.
 
@@ -193,11 +193,11 @@ O MaphraGrowth deve apoiar um ciclo contínuo, e não uma campanha isolada:
 
 **Com a chegada de novos ouvintes:** convites e publicações externas conduzem pessoas ao Fan Club. Elas encontram uma comunidade, um acervo e caminhos para participar, em vez de chegar a uma página vazia.
 
-Assim, o MaphraGrowth ajuda a transformar a audiência em comunidade participante e a comunidade em uma rede de descoberta para os trabalhos da MAPHRA. Ele não compra apoio nem garante sucesso comercial: cria mecanismos transparentes para reconhecer quem ajuda a construir esse ecossistema.
+Assim, o MaphraGrowthz ajuda a transformar a audiência em comunidade participante e a comunidade em uma rede de descoberta para os trabalhos da MAPHRA. Ele não compra apoio nem garante sucesso comercial: cria mecanismos transparentes para reconhecer quem ajuda a construir esse ecossistema.
 
 ### Como saber se o sistema está cumprindo seu papel
 
-O saldo total de MaphraGrowth não deve ser a principal medida de sucesso. O que importa é observar se a comunidade está produzindo valor real para a trajetória artística:
+O saldo total de MaphraGrowthz não deve ser a principal medida de sucesso. O que importa é observar se a comunidade está produzindo valor real para a trajetória artística:
 
 - Quantas pessoas contribuem de forma recorrente, e não apenas acumulam pontos?
 - Quantas músicas possuem playlists, reviews, reações e conteúdo criado por fãs?
@@ -211,7 +211,7 @@ O sistema deve permitir que a equipe entenda quais experiências mobilizam a com
 
 ### Estado e evolução do mecanismo
 
-A fundação do MaphraGrowth contempla regras configuráveis, solicitações de validação, ledger de pontos, prevenção de duplicidade, indicações, reações e estrutura de auditoria. A experiência deve evoluir gradualmente: primeiro garantir que cada crédito seja correto e explicável; depois conectar novas ações internas; por último habilitar integrações externas somente quando houver meios autorizados e confiáveis de comprovação.
+A fundação do MaphraGrowthz contempla regras configuráveis, solicitações de validação, ledger de pontos, prevenção de duplicidade, indicações, reações e estrutura de auditoria. A experiência deve evoluir gradualmente: primeiro garantir que cada crédito seja correto e explicável; depois conectar novas ações internas; por último habilitar integrações externas somente quando houver meios autorizados e confiáveis de comprovação.
 
 A existência de uma regra planejada não significa que a integração correspondente já esteja ativa. Reproduções, curtidas, favoritos, playlists, desafios e interações externas só devem conceder pontos quando o evento de origem estiver realmente conectado, validado e coberto por testes.
 
@@ -677,3 +677,13 @@ As contagens externas das reactions possuem fonte, horario de observacao, cache,
 ## MAPHRA Reach Impact
 
 O painel administrativo agrega eventos first-party, page views, cliques externos, destinos e origens de descoberta. Os indicadores e suas limitações estão documentados em [docs/maphra-reach-impact.md](docs/maphra-reach-impact.md). Cliques e referrers não são tratados como prova de conversão ou causalidade e não geram pontos MaphraGrowthz.
+
+
+## Fórum da comunidade
+
+O fórum público está disponível em `forum.html`, com categorias, busca, ordenação, paginação, páginas de discussão, respostas encadeadas e votos autenticados. A interface consome a API `/api/forum/*`; criar discussões, responder e votar exige sessão iniciada em `conta.html`.
+
+
+## Operacao e moderacao do forum
+
+As regras de denuncia, rate limit, moderacao, trilha append-only e procedimentos de backup estao em [docs/forum-moderation.md](docs/forum-moderation.md).
