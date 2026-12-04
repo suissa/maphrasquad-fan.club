@@ -53,6 +53,47 @@
     reaction_featured: 'Reação em destaque', received_like: 'Curtida recebida', received_rating: 'Avaliação recebida',
     referral_signup: 'Indicação válida'
   };
+  var karmaHistoryOffset = 0;
+  var karmaHistoryPageSize = 25;
+  function renderKarmaHistory(entries, append) {
+    var host = $('karma-history');
+    var html = (entries || []).map(function (x) {
+      var proof = {};
+      try { proof = x.proof_json ? JSON.parse(x.proof_json) : {}; } catch (e) { proof = {}; }
+      var points = Number(x.points || 0);
+      var proofLabel = x.verification_method === 'admin_review' ? 'Revisão administrativa' :
+        x.verification_method === 'trusted_server_event' ? 'Evento confirmado pelo servidor' :
+        x.verification_method === 'admin_compensating_entry' ? 'Reversão administrativa' :
+        (x.verification_method || 'Registro legado');
+      var evidence = x.evidence_ref || x.source_id || x.event_key || 'Sem referência externa';
+      var verified = x.verified_at ? new Date(x.verified_at).toLocaleString('pt-BR') : 'Confirmação não registrada';
+      var detail = proof.reviewNote || proof.reason || proof.description || '';
+      return '<article class="karma-entry karma-entry--audit"><div class="karma-entry__main"><strong>' +
+        esc(karmaLabels[x.event_type] || x.description || x.event_type) +
+        '</strong><small>Ação: ' + esc(x.event_type) + ' · ' + esc(new Date(x.created_at).toLocaleString('pt-BR')) +
+        '</small><small>Confirmação: ' + esc(proofLabel) + ' · ' + esc(verified) +
+        (x.verified_by ? ' · responsável: ' + esc(x.verified_by) : '') + '</small><small>Evidência: ' +
+        esc(evidence) + (x.claim_id ? ' · solicitação: ' + esc(x.claim_id) : '') +
+        (detail ? ' · ' + esc(detail) : '') + '</small></div><strong class="' +
+        (points < 0 ? 'karma-points--negative' : 'karma-points--positive') + '">' +
+        (points > 0 ? '+' : '') + esc(points) + '</strong></article>';
+    }).join('');
+    if (append) host.insertAdjacentHTML('beforeend', html);
+    else host.innerHTML = html || '<p class="pmuted">Seu histórico aparecerá aqui.</p>';
+    $('karma-history-more').hidden = (entries || []).length < karmaHistoryPageSize;
+  }
+  function loadKarmaHistory(reset) {
+    if (reset) karmaHistoryOffset = 0;
+    return api('api/karma/history?limit=' + karmaHistoryPageSize + '&offset=' + karmaHistoryOffset)
+      .then(function (d) {
+        renderKarmaHistory(d.entries || [], !reset && karmaHistoryOffset > 0);
+        karmaHistoryOffset += (d.entries || []).length;
+      }).catch(function (err) { toast(err.message || 'Não foi possível carregar a auditoria.'); });
+  }
+  $('karma-history-more').addEventListener('click', function () {
+    this.disabled = true;
+    loadKarmaHistory(false).then(function () { $('karma-history-more').disabled = false; });
+  });
   function loadKarma() {
     return api('api/karma/me').then(function (d) {
       $('karma-total').textContent = Number(d.total || 0).toLocaleString('pt-BR');
@@ -60,13 +101,9 @@
       var categories = d.byCategory || [];
       $('karma-categories').innerHTML = categories.length ? categories.map(function (x) {
         return '<div class="karma-category"><span>' + esc(karmaLabels[x.event_type] || x.event_type) +
-          '</span><strong>+' + esc(x.points) + '</strong><small>' + esc(x.events) + ' eventos</small></div>';
+          '</span><strong>' + (Number(x.points) > 0 ? '+' : '') + esc(x.points) + '</strong><small>' + esc(x.events) + ' eventos</small></div>';
       }).join('') : '<p class="pmuted">Você ainda não possui pontos registrados.</p>';
-      $('karma-history').innerHTML = (d.recent || []).length ? d.recent.map(function (x) {
-        return '<div class="karma-entry"><span>' + esc(karmaLabels[x.event_type] || x.event_type) +
-          '<small>' + esc(new Date(x.created_at).toLocaleDateString()) + '</small></span><strong>+' +
-          esc(x.points) + '</strong></div>';
-      }).join('') : '<p class="pmuted">Seu histórico aparecerá aqui.</p>';
+      return loadKarmaHistory(true);
     }).catch(function (err) {
       $('karma-pending').textContent = err.message || 'Não foi possível carregar o Karma.';
     });
