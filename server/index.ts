@@ -50,6 +50,7 @@ import {
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
 import { RankingError, createRankingStore, isRankingKind, rankingIdentity } from './rankings.js';
+import { ChallengeError, challengeIdentity, createChallengeStore, isChallengeKind } from './challenges.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
@@ -103,6 +104,7 @@ const karma = createKarmaStore(dbI);
 const officialIntegrations = createOfficialIntegrations(dbI);
 const favorites = createFavoriteStore(dbC);
 const rankings = createRankingStore(dbI);
+const challenges = createChallengeStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -594,6 +596,59 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!getSiteSongs().some((item) => item.key === key)) return sendJSON(res, 404, { error: 'musica nao encontrada' });
       const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
       return sendJSON(res, 200, { song: key, signal: 'internal', rankings: rankings.listBySong(key, who) });
+    }
+
+    /* ---------- desafios da comunidade: visual e vocal ---------- */
+    if (url.pathname === '/api/challenges') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { signal: 'internal', challenges: challenges.list(url.searchParams.get('status')) });
+    }
+
+    const challengeVoteMatch = url.pathname.match(/^\/api\/challenges\/entries\/([a-f0-9-]{36})\/vote$/);
+    if (challengeVoteMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const entry = challenges.vote(challengeVoteMatch[1], who, body.stars);
+        return sendJSON(res, 200, { ok: true, entry });
+      } catch (err) {
+        return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const challengeEntrySubmitMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})\/entries$/);
+    if (challengeEntrySubmitMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const entry = challenges.submitEntry(challengeEntrySubmitMatch[1], {
+          who,
+          title: String(body.title ?? ''),
+          url: String(body.url ?? ''),
+          rights: body.rights
+        });
+        return sendJSON(res, 201, { ok: true, entry });
+      } catch (err) {
+        return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const challengeEventsMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})\/events$/);
+    if (challengeEventsMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session || session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      return sendJSON(res, 200, { events: challenges.events(challengeEventsMatch[1], Number(url.searchParams.get('limit') || 50)) });
+    }
+
+    const challengeDetailMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})$/);
+    if (challengeDetailMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
+      const challenge = challenges.get(challengeDetailMatch[1], who);
+      if (!challenge) return sendJSON(res, 404, { error: 'desafio nao encontrado' });
+      return sendJSON(res, 200, { signal: 'internal', challenge });
     }
 
     /* ---------- comunidade: comentarios + coracoes ---------- */
@@ -1675,6 +1730,45 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
         } catch (err) {
           return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/challenges' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 16 * 1024);
+          if (!isChallengeKind(body.kind)) return sendJSON(res, 400, { error: 'tipo de desafio invalido' });
+          const challenge = challenges.create({
+            kind: body.kind,
+            title: String(body.title ?? ''),
+            brief: String(body.brief ?? ''),
+            rules: String(body.rules ?? ''),
+            songKey: body.songKey ? String(body.songKey) : null,
+            opensAt: body.opensAt ? String(body.opensAt) : null,
+            closesAt: body.closesAt ? String(body.closesAt) : null,
+            createdBy: session.user.id
+          });
+          return sendJSON(res, 201, { ok: true, challenge });
+        } catch (err) {
+          return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      const adminChallengeStatusMatch = url.pathname.match(/^\/api\/admin\/challenges\/([a-f0-9-]{36})\/status$/);
+      if (adminChallengeStatusMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const challenge = challenges.setStatus(adminChallengeStatusMatch[1], body.status, 'u:' + session.user.id, String(body.note ?? ''));
+          return sendJSON(res, 200, { ok: true, challenge });
+        } catch (err) {
+          return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      const adminChallengeEntryMatch = url.pathname.match(/^\/api\/admin\/challenges\/entries\/([a-f0-9-]{36})\/moderate$/);
+      if (adminChallengeEntryMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const entry = challenges.moderateEntry(adminChallengeEntryMatch[1], body.action, 'u:' + session.user.id, String(body.note ?? ''));
+          return sendJSON(res, 200, { ok: true, entry });
+        } catch (err) {
+          return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
         }
       }
       if (url.pathname === '/api/admin/reaction-views' && req.method === 'GET') {

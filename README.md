@@ -254,6 +254,33 @@ Toda resposta carrega `signal: "internal"`: ranking é engajamento interno e nun
 views/plays do YouTube. Testes: `tests/rankings.test.mjs` (ordenação, empates, média, consenso,
 autoavaliação, duplicidade, moderação, limite por hora e validações).
 
+## Desafios da comunidade (Visual Challenge e Vocal Challenge)
+
+`server/challenges.ts` guarda os desafios em `data/interactions.db` com dois tipos explícitos:
+`visual` (criação visual) e `vocal` (interpretação vocal).
+
+Ciclo: `draft → open → judging → closed`.
+
+- Inscrição só com status `open` **e** dentro da janela `opens_at`/`closes_at`.
+- **Uma inscrição por identidade** e desafio; exige confirmação de direitos de uso e link **https**.
+- Voto de 1 a 5, único por identidade/inscrição e editável; ninguém vota na própria inscrição.
+- Votação vale em `open` e `judging`; só inscrições `approved` entram na apuração.
+- Encerrar (`closed`) congela o vencedor: média desc → nº de votos desc → id.
+- Toda ação relevante (criação, mudança de status, inscrição, moderação, encerramento)
+vira evento auditável em `challenge_events`, com ator e nota.
+
+Rotas:
+
+- `GET /api/challenges?status=` — lista; `GET /api/challenges/{id}?visitorId=` — detalhe com inscrições.
+- `POST /api/challenges/{id}/entries` — `{ title, url, rights: true, visitorId }` (ou sessão).
+- `POST /api/challenges/entries/{id}/vote` — `{ stars, visitorId }`.
+- `GET /api/challenges/{id}/events` — auditoria (admin).
+- Admin: `POST /api/admin/challenges` (criar), `POST /api/admin/challenges/{id}/status`
+  (`open`/`judging`/`closed`), `POST /api/admin/challenges/entries/{id}/moderate`
+  (`approve`/`reject`/`hide`/`restore`).
+
+Testes: `tests/challenges.test.mjs` (janela, direitos, duplicidade, votação, apuração, moderação, auditoria).
+
 ## Rodar localmente (com SQLite)
 
     npm install
