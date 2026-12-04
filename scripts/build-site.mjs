@@ -96,6 +96,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
     <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
+    <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -1089,6 +1090,8 @@ writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
 writeFileSync(join(OUT, 'buscar.html'), searchPage());
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
 writeFileSync(join(OUT, 'forum.html'), forumPage());
+mkdirSync(join(OUT, 'MaphraGrowthz'), { recursive: true });
+copyFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), join(OUT, 'MaphraGrowthz', 'Index.html'));
 writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 

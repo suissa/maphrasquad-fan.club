@@ -18,7 +18,9 @@
     "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/forum.playwright.mjs",
     "mcp:social": "npm run build:api && node server/dist/social-mcp.js",
     "mock:social": "npm run build:api && node server/dist/social-mock.js",
-    "test:social-mcp": "npm run build:api && node --test tests/social-mcp.test.mjs"
+    "test:social-mcp": "npm run build:api && node --test tests/social-mcp.test.mjs",
+    "build:modular": "node scripts/generate-site.mjs",
+    "verify:modular-build": "node scripts/verify-modular-build.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.0.3",
