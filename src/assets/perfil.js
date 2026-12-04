@@ -44,6 +44,62 @@
     return null;
   }
 
+  /* ==================== Karma + descoberta de reações ==================== */
+  var karmaLabels = {
+    valid_play: 'Reprodução válida', song_like: 'Curtir música', song_favorite: 'Favoritar música',
+    playlist_create: 'Criar playlist', post_create: 'Publicação original', music_review: 'Review musical',
+    external_content_share: 'Conteúdo externo', reaction_discovery_approved: 'Reação inédita aprovada',
+    reaction_positive_5: 'Reação com 5 avaliações positivas', reaction_positive_10: 'Reação com 10 avaliações positivas',
+    reaction_featured: 'Reação em destaque', received_like: 'Curtida recebida', received_rating: 'Avaliação recebida',
+    referral_signup: 'Indicação válida'
+  };
+  function loadKarma() {
+    return api('api/karma/me').then(function (d) {
+      $('karma-total').textContent = Number(d.total || 0).toLocaleString('pt-BR');
+      $('karma-pending').textContent = (d.pendingClaims || 0) + ' solicitações aguardando validação';
+      var categories = d.byCategory || [];
+      $('karma-categories').innerHTML = categories.length ? categories.map(function (x) {
+        return '<div class="karma-category"><span>' + esc(karmaLabels[x.event_type] || x.event_type) +
+          '</span><strong>+' + esc(x.points) + '</strong><small>' + esc(x.events) + ' eventos</small></div>';
+      }).join('') : '<p class="pmuted">Você ainda não possui pontos registrados.</p>';
+      $('karma-history').innerHTML = (d.recent || []).length ? d.recent.map(function (x) {
+        return '<div class="karma-entry"><span>' + esc(karmaLabels[x.event_type] || x.event_type) +
+          '<small>' + esc(new Date(x.created_at).toLocaleDateString()) + '</small></span><strong>+' +
+          esc(x.points) + '</strong></div>';
+      }).join('') : '<p class="pmuted">Seu histórico aparecerá aqui.</p>';
+    }).catch(function (err) {
+      $('karma-pending').textContent = err.message || 'Não foi possível carregar o Karma.';
+    });
+  }
+  function loadReactions() {
+    return api('api/karma/reactions?mine=1').then(function (d) {
+      var list = d.reactions || [];
+      $('reaction-list').innerHTML = list.length ? list.map(function (r) {
+        return '<article class="reaction-entry"><div><a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' +
+          esc(r.title) + '</a><small>' + esc(r.platform) + ' · ' + esc(r.status) + '</small></div>' +
+          '<p>' + esc(r.note || '') + '</p><div class="reaction-entry__stats">' +
+          '<span>' + esc(r.positive_count || 0) + ' avaliações positivas</span>' +
+          '<span>média ' + Number(r.rating_avg || 0).toFixed(1) + '/5</span>' +
+          '<span>' + esc(r.rating_count || 0) + ' avaliações</span></div></article>';
+      }).join('') : '<p class="pmuted">Você ainda não enviou nenhuma reação.</p>';
+    }).catch(function (err) { $('reaction-list').textContent = err.message || 'Não foi possível carregar as reações.'; });
+  }
+  $('reaction-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var btn = $('reaction-submit');
+    btn.disabled = true;
+    $('reaction-form-state').textContent = 'Enviando para validação…';
+    api('api/karma/reactions', { method: 'POST', body: {
+      url: $('reaction-url').value, title: $('reaction-title').value, note: $('reaction-note').value
+    }}).then(function () {
+      $('reaction-form').reset();
+      $('reaction-form-state').textContent = 'Reação enviada. Ela ficará pendente até a equipe validar a originalidade e a qualidade.';
+      return loadReactions();
+    }).catch(function (err) {
+      $('reaction-form-state').textContent = err.message || 'Não foi possível enviar a reação.';
+    }).then(function () { btn.disabled = false; });
+  });
+
   /* ==================== abas ==================== */
   Array.prototype.forEach.call(document.querySelectorAll('.ptab'), function (b) {
     b.addEventListener('click', function () {
@@ -428,6 +484,8 @@
         });
         state.order = saved.concat(rest);
 
+        loadKarma();
+        loadReactions();
         renderRank();
         renderArts();
         renderMoments();
