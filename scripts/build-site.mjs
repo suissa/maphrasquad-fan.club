@@ -886,18 +886,18 @@ galleryAlbums.forEach((album) => album.photos.forEach((photo) => { photo.tags = 
 const blogDir = join(ROOT, 'blog');
 const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => f.endsWith('.md')).map((file) => {
   const raw = readFileSync(join(blogDir, file), 'utf8');
-  const match = raw.match(/^---\\s*\\n([\\s\\S]*?)\\n---\\s*\\n([\\s\\S]*)$/);
+  const match = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
   const meta = {};
-  if (match) match[1].split('\\n').forEach((line) => {
-    const m = line.match(/^([a-zA-Z]+):\\s*(.*)$/);
+  if (match) match[1].split('\n').forEach((line) => {
+    const m = line.match(/^([a-zA-Z]+):\s*(.*)$/);
     if (m) meta[m[1]] = m[2].replace(/^["']|["']$/g, '');
   });
   const body = match ? match[2].trim() : raw;
-  const tagLine = match && match[1].match(/^tags:\\s*\\[(.*?)\\]$/m);
+  const tagLine = match && match[1].match(/^tags:\s*\[(.*?)\]$/m);
   const tags = tagLine ? tagLine[1].split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean) : [];
-  const title = meta.title || file.replace(/\\.md$/, '');
-  const lang = meta.lang || (/\\.en\\.md$/i.test(file) ? 'en' : 'pt');
-  const slug = meta.slug || file.replace(/\\.(pt|en)\\.md$/i, '');
+  const title = meta.title || file.replace(/\.md$/, '');
+  const lang = meta.lang || (/\.en\.md$/i.test(file) ? 'en' : 'pt');
+  const slug = meta.slug || file.replace(/\.(pt|en)\.md$/i, '');
   return { title, date: meta.date || '', lang, slug, excerpt: meta.excerpt || '', tags, body, file };
 }) : [];
 const blogSearchPosts = blogPosts.map((p) => ({
