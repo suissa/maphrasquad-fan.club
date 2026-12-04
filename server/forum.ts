@@ -40,10 +40,10 @@ function mapTopic(row: Record<string, unknown> | undefined): Record<string, unkn
   };
 }
 function assertSafeContent(value: string, maxLinks = 2): void {
-  if (/<\\s*\\/?\\s*(script|iframe|object|embed|style)\\b/i.test(value) || /javascript\\s*:/i.test(value) || /data\\s*:\\s*text\\/html/i.test(value)) {
+  if (/<\s*\/?\s*(script|iframe|object|embed|style)\b/i.test(value) || /javascript\s*:/i.test(value) || /data\s*:\s*text\/html/i.test(value)) {
     throw new ForumError(400, 'conteudo contem markup ou protocolo nao permitido');
   }
-  const links = value.match(/(?:https?:\\/\\/|www\\.)/gi) || [];
+  const links = value.match(/(?:https?:\/\/|www\.)/gi) || [];
   if (links.length > maxLinks) throw new ForumError(400, 'limite de links por publicacao excedido');
 }
 function mapReply(row: Record<string, unknown>): Record<string, unknown> {
@@ -225,7 +225,7 @@ export function createForumStore(db: Sqlite) {
     if (!existing) throw new ForumError(404, 'discussao nao encontrada');
     if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para editar esta discussao');
     const fields: string[] = []; const values: string[] = [];
-    if (input.title !== undefined) { const title = cleanTitle(input.title); if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres'); fields.push('title = ?'); values.push(title); }
+    if (input.title !== undefined) { const title = cleanTitle(input.title); if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres'); assertSafeContent(title, 0); fields.push('title = ?'); values.push(title); }
     if (input.body !== undefined) { const body = cleanBody(input.body); if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres'); assertSafeContent(body, 2); fields.push('body = ?'); values.push(body); }
     if (input.categoryId !== undefined) { const categoryId = String(input.categoryId ?? '').trim(); if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) throw new ForumError(400, 'categoria invalida'); fields.push('category_id = ?'); values.push(categoryId); }
     if (fields.length) { fields.push('updated_at = ?'); values.push(nowISO(), id); db.prepare('UPDATE forum_topics SET ' + fields.join(', ') + ' WHERE id = ?').run(...values); }
@@ -423,7 +423,7 @@ export function createForumStore(db: Sqlite) {
     if (action === 'hide' || action === 'restore' || action === 'remove') {
       const nextStatus = action === 'hide' ? 'hidden' : action === 'restore' ? 'published' : 'deleted';
       if (action === 'hide' && target.status !== 'published') throw new ForumError(409, 'somente conteudo publicado pode ser ocultado');
-      if (action === 'restore' && target.status === 'published') throw new ForumError(409, 'conteudo ja esta publicado');
+      if (action === 'restore' && target.status !== 'hidden') throw new ForumError(409, 'somente conteudo oculto pode ser restaurado');
       if (report.target_type === 'topic') {
         db.prepare(`UPDATE forum_topics SET status=?, deleted_at=?, updated_at=? WHERE id=?`)
           .run(nextStatus, nextStatus === 'deleted' ? timestamp : null, timestamp, report.target_id);
