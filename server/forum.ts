@@ -402,7 +402,11 @@ export function createForumStore(db: Sqlite) {
         CASE WHEN r.target_type='topic'
           THEN (SELECT title FROM forum_topics WHERE id=r.target_id)
           ELSE (SELECT substr(body,1,300) FROM forum_replies WHERE id=r.target_id)
-        END AS targetPreview
+        END AS targetPreview,
+        CASE WHEN r.target_type='topic'
+          THEN (SELECT status FROM forum_topics WHERE id=r.target_id)
+          ELSE (SELECT status FROM forum_replies WHERE id=r.target_id)
+        END AS targetStatus
       FROM forum_reports r WHERE r.status=?
       ORDER BY r.created_at ASC LIMIT ?
     `).all(status, limit);
