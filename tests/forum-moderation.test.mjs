@@ -25,6 +25,18 @@ test('reports are private, validated, deduplicated and auditable', () => {
   db.close();
 });
 
+test('moderators can resolve reports and preserve reviewer attribution', () => {
+  const { db, store, topic } = setup();
+  const report = store.createReport('topic', topic.id, 'reporter', 'other', 'Revisar');
+  assert.deepEqual(store.resolveReport(report.id, 'review', 'admin'), { ok: true, status: 'reviewed' });
+  assert.equal(store.listReports({ status: 'pending' }).length, 0);
+  assert.equal(store.listReports({ status: 'reviewed' })[0].reviewedBy, 'admin');
+  assert.throws(() => store.resolveReport(report.id, 'dismiss', 'admin'),
+    (error) => error instanceof ForumError && error.status === 409);
+  assert.equal(store.listModerationEvents().some((event) => event.action === 'reviewed'), true);
+  db.close();
+});
+
 test('moderators can hide and restore content without deleting its history', () => {
   const { db, store, topic, reply } = setup();
   store.moderateContent('topic', topic.id, 'hide', 'admin', 'Revisão necessária');
