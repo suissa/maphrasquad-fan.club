@@ -183,3 +183,78 @@ test('supports explicit popularity and recent-activity ordering with stable pagi
   assert.notEqual(older.id, newer.id);
   db.close();
 });
+
+test('persists private reports, rejects duplicates and moderates hidden topics with an append-only history', () => {
+  const { db, store, author } = setup();
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão denunciada', body: 'Conteúdo que será moderado' }, author);
+  const report = store.reportContent('topic', topic.id, 'reporter-1', 'spam', 'Publicação repetitiva');
+  assert.equal(report.status, 'pending');
+  assert.equal(store.listReports({ status: 'pending' }).length, 1);
+  assert.throws(() => store.reportContent('topic', topic.id, 'reporter-1', 'spam', ''),
+    (err) => err instanceof ForumError && err.status === 409);
+  assert.equal(store.listTopics().total, 1);
+
+  assert.equal(store.moderateReport(report.id, 'admin-1', 'hide', 'Revisado pela moderação').action, 'hide');
+  assert.equal(store.getTopic(topic.id), null);
+  assert.equal(store.listTopics().total, 0);
+  const resolved = store.listReports({ status: 'resolved' })[0];
+  assert.equal(resolved.targetStatus, 'hidden');
+
+  assert.equal(store.moderateReport(report.id, 'admin-1', 'restore', 'Conteúdo restaurado após revisão').action, 'restore');
+  assert.equal(store.getTopic(topic.id).id, topic.id);
+  const history = store.moderationHistory('topic', topic.id);
+  assert.deepEqual(history.map((event) => event.action), ['restore', 'hide']);
+  assert.throws(() => db.prepare('UPDATE forum_moderation_events SET reason=? WHERE id=?').run('alterado', history[0].id));
+  assert.throws(() => db.prepare('DELETE FROM forum_moderation_events WHERE id=?').run(history[0].id));
+  db.close();
+});
+
+test('moderation hides and removes replies without exposing their content or counting them publicly', () => {
+  const { db, store, author } = setup();
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão com respostas moderadas', body: 'Texto inicial' }, author);
+  const hiddenReply = store.createReply(topic.id, null, 'Resposta que será ocultada', author);
+  const report = store.reportContent('reply', hiddenReply.id, 'reporter-2', 'harassment', 'Ataque pessoal');
+  store.moderateReport(report.id, 'admin-1', 'hide', 'Ocultada para revisão');
+  assert.equal(store.getReplies(topic.id).length, 0);
+  assert.equal(store.getTopic(topic.id).replyCount, 0);
+  assert.equal(store.getReplies(topic.id, { includeHidden: true })[0].body, 'Resposta que será ocultada');
+  store.moderateReport(report.id, 'admin-1', 'restore', 'Revisada e restaurada');
+  assert.equal(store.getTopic(topic.id).replyCount, 1);
+
+  const removedReply = store.createReply(topic.id, null, 'Resposta removida', author);
+  const removeReport = store.reportContent('reply', removedReply.id, 'reporter-3', 'spam', '');
+  store.moderateReport(removeReport.id, 'admin-1', 'remove', 'Spam confirmado');
+  assert.equal(store.getTopic(topic.id).replyCount, 1);
+  assert.equal(store.getReplies(topic.id).some((reply) => reply.body === 'Resposta removida'), false);
+  db.close();
+});
+
+test('forum action limits are separate by action and enforce both identity and IP', () => {
+  const { db, store } = setup();
+  const previous = process.env.MAPHRA_FORUM_TOPIC_RATE_MAX;
+  process.env.MAPHRA_FORUM_TOPIC_RATE_MAX = '1';
+  try {
+    store.consumeRateLimit('topic', 'user-a', '127.0.0.1');
+    assert.throws(() => store.consumeRateLimit('topic', 'user-b', '127.0.0.1'),
+      (err) => err instanceof ForumError && err.status === 429);
+    assert.doesNotThrow(() => store.consumeRateLimit('reply', 'user-a', '127.0.0.1'));
+  } finally {
+    if (previous === undefined) delete process.env.MAPHRA_FORUM_TOPIC_RATE_MAX;
+    else process.env.MAPHRA_FORUM_TOPIC_RATE_MAX = previous;
+  }
+  db.close();
+});
+
+test('rejects dangerous markup, javascript protocols and excessive links on topics and replies', () => {
+  const { db, store, author } = setup();
+  assert.throws(() => store.createTopic({ categoryId: 'general', title: '<script>alert(1)</script>', body: 'Texto' }, author),
+    (err) => err instanceof ForumError && err.status === 400);
+  assert.throws(() => store.createTopic({ categoryId: 'general', title: 'Título seguro', body: 'javascript:alert(1)' }, author),
+    (err) => err instanceof ForumError && err.status === 400);
+  assert.throws(() => store.createTopic({ categoryId: 'general', title: 'Título seguro', body: 'https://a.test https://b.test https://c.test' }, author),
+    (err) => err instanceof ForumError && err.status === 400);
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão segura', body: 'Texto com https://a.test e https://b.test' }, author);
+  assert.throws(() => store.createReply(topic.id, null, '<iframe src=x></iframe>', author),
+    (err) => err instanceof ForumError && err.status === 400);
+  db.close();
+});
