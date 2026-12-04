@@ -46,7 +46,7 @@ import {
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
-  setRating, toggleHeart, validScope, validTarget
+  ratingSummary, setRating, toggleHeart, validScope, validTarget
 } from './community.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
@@ -518,6 +518,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 429, { error: rate.error, code: rate.errorCode, retryMin: rate.retryMin });
       }
       const comment = addComment(scope, target, author, text, visitorId, userId);
+      if (scope === 'blog' && userId) karma.award({
+        userId, eventType: 'blog_comment', sourceId: target, eventKey: 'blog-comment:' + comment.id,
+        metadata: { evidenceRef: 'blog-comment:' + comment.id, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, commentId: comment.id, userId } }
+      });
       return sendJSON(res, 201, { ok: true, comment });
     }
 
@@ -533,7 +538,13 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const who = identityOf(visitorId, userId);
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
       const on = typeof body.on === 'boolean' ? body.on : undefined;
-      return sendJSON(res, 200, { ok: true, hearts: toggleHeart(who, scope, target, on) });
+      const hearts = toggleHeart(who, scope, target, on);
+      if (scope === 'blog' && userId && hearts.mine) karma.award({
+        userId, eventType: 'blog_like', sourceId: target, eventKey: 'blog-like:' + userId + ':' + target,
+        metadata: { evidenceRef: 'blog-like:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, userId, active: true } }
+      });
+      return sendJSON(res, 200, { ok: true, hearts });
     }
 
     if (url.pathname === '/api/gallery') {
@@ -559,7 +570,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const visitorId = cleanText(body.visitorId, 64) || null;
       const who = identityOf(visitorId, userId);
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
-      return sendJSON(res, 200, { ok: true, rating: setRating(who, scope, target, rating) });
+      const previous = scope === 'blog' ? ratingSummary(scope, target, who) : null;
+      const result = setRating(who, scope, target, rating);
+      if (scope === 'blog' && userId && previous && previous.mine === 0) karma.award({
+        userId, eventType: 'blog_rating', sourceId: target, eventKey: 'blog-rating:' + userId + ':' + target,
+        metadata: { evidenceRef: 'blog-rating:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, userId, rating } }
+      });
+      return sendJSON(res, 200, { ok: true, rating: result });
     }
 
     /* ---------- login ---------- */
@@ -1201,6 +1219,27 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    /* ---------- blog: external share proof ---------- */
+    if (url.pathname === '/api/blog/share') {
+      if (!session) return sendJSON(res, 401, { error: 'sign in to register a blog share' });
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const slug = cleanText(body.slug, 100);
+        const publicUrl = cleanText(body.publicUrl, 2048);
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return sendJSON(res, 400, { error: 'invalid article' });
+        if (!existsSync(join(ROOT, 'blog', slug + '.pt-BR.md')) && !existsSync(join(ROOT, 'blog', slug + '.en.md'))) return sendJSON(res, 404, { error: 'article not found' });
+        let parsed: URL;
+        try { parsed = new URL(publicUrl); } catch { return sendJSON(res, 400, { error: 'provide the public post URL' }); }
+        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || parsed.hostname === String(req.headers.host || '').split(':')[0]) {
+          return sendJSON(res, 400, { error: 'proof must be a public HTTPS URL on an external profile or network' });
+        }
+        const claim = karma.submitClaim(session.user.id, { eventType: 'blog_share', sourceId: slug,
+          idempotencyKey: 'blog-share:' + slug + ':' + sha256Hex(parsed.toString()), details: { publicUrl: parsed.toString() } });
+        return sendJSON(res, 202, { ok: true, status: 'pending', claim, message: 'Share submitted for review. MaphraGrowth points are credited after approval.' });
+      } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+    }
+
     /* ---------- Karma: saldo, solicitacoes e moderacao ---------- */
     if (url.pathname === '/api/karma/rules' && req.method === 'GET') {
       return sendJSON(res, 200, { rules: karma.rules() });
@@ -1355,7 +1394,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'rota não encontrada' });
     }
 
-    /* ---------- busca universal: posts publicos ---------- */
+    /* ---------- universal search: public community posts ---------- */
     if (url.pathname === '/api/search/posts' && req.method === 'GET') {
       const q = url.searchParams.get('q') || '';
       return sendJSON(res, 200, { posts: searchPublicPosts(q) });

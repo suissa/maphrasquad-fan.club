@@ -9,6 +9,18 @@ const sugPath = join(ROOT, 'data', 'suggestions.json');
 const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
 const analysisPath = join(ROOT, 'data', 'analysis.json');
 const analysis = existsSync(analysisPath) ? JSON.parse(readFileSync(analysisPath, 'utf8')) : [];
+const BLOG_DIR = join(ROOT, 'blog');
+const blogFiles = existsSync(BLOG_DIR) ? readdirSync(BLOG_DIR).filter((f) => /\.(pt-BR|pt|en)\.md$/i.test(f)).sort() : [];
+const blogArticles = blogFiles.map((file) => {
+  const raw = readFileSync(join(BLOG_DIR, file), 'utf8');
+  const match = raw.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+  if (!match) throw new Error('Invalid frontmatter in blog/' + file);
+  const meta = {};
+  for (const line of match[1].split(/\r?\n/)) { const pos = line.indexOf(':'); if (pos > 0) meta[line.slice(0, pos).trim()] = line.slice(pos + 1).trim(); }
+  const language = meta.language || (meta.lang === 'pt' ? 'pt-BR' : meta.lang);
+  if (!meta.slug || !['pt-BR', 'en'].includes(language) || !meta.title) throw new Error('Incomplete metadata in blog/' + file);
+  return { slug: meta.slug, language, title: meta.title, date: meta.date || '', excerpt: meta.excerpt || '', tags: meta.tags ? JSON.parse(meta.tags) : [], body: match[2].trim(), file };
+});
 
 /* ---------- formatting ---------- */
 const MONTHS_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -77,11 +89,11 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
-    <a href="blog.html">Blog</a>
+    <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
-      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." aria-label="Busca universal por conteúdo e hashtag" autocomplete="off" />
+      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." aria-label="Universal content and hashtag search" autocomplete="off" />
       ${SEARCH_ICON}
     </div>` : ''}
     <!-- <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
@@ -132,6 +144,7 @@ function footer() {
     <a href="visao.html" data-i18n="nav.vision">Minha visão</a>
     <span class="footer__sep">·</span>
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
+    <span class="footer__sep">·</span>
     <a href="blog.html">Blog</a>
     <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
@@ -172,6 +185,9 @@ const hashOf = (rel) => {
 };
 const V = {
   css: hashOf('styles.css'),
+  blogJs: hashOf('blog.js'),
+  blogCss: hashOf('blog.css'),
+  searchJs: hashOf('universal-search.js'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -190,9 +206,6 @@ const V = {
   socialJs: hashOf('social.js'),
   shareJs: hashOf('share.js'),
   galleryJs: hashOf('gallery.js'),
-  blogJs: hashOf('blog.js'),
-  blogCss: hashOf('blog.css'),
-  searchJs: hashOf('universal-search.js'),
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop-thrash-flat.png'),
@@ -879,43 +892,27 @@ const galleryAlbums = existsSync(GALLERY_SRC_DIR)
       }).filter((album) => album.photos.length > 0)
   : [];
 const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
-
 const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
 const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
-galleryAlbums.forEach((album) => album.photos.forEach((photo) => { photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Galeria'])); }));
-const blogDir = join(ROOT, 'blog');
-const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => /\.(pt|en)\.md$/i.test(f)).map((file) => {
-  const raw = readFileSync(join(blogDir, file), 'utf8');
-  const match = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
-  const meta = {};
-  if (match) match[1].split('\n').forEach((line) => {
-    const m = line.match(/^([a-zA-Z]+):\s*(.*)$/);
-    if (m) meta[m[1]] = m[2].replace(/^["']|["']$/g, '');
-  });
-  const body = match ? match[2].trim() : raw;
-  const tagLine = match && match[1].match(/^tags:\s*\[(.*?)\]$/m);
-  const tags = tagLine ? tagLine[1].split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean) : [];
-  const title = meta.title || file.replace(/\.md$/, '');
-  const lang = meta.lang || (/\.en\.md$/i.test(file) ? 'en' : 'pt');
-  const slug = meta.slug || file.replace(/\.(pt|en)\.md$/i, '');
-  return { title, date: meta.date || '', lang, slug, excerpt: meta.excerpt || '', tags, body, file };
-}) : [];
-const blogSearchPosts = blogPosts.map((p) => ({
+galleryAlbums.forEach((album) => album.photos.forEach((photo) => {
+  photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Gallery']));
+}));
+const blogSearchPosts = blogArticles.map((p) => ({
   type: 'Blog', title: p.title, description: p.excerpt, content: p.body,
-  tags: p.tags, url: 'blog.html#' + encodeURIComponent(p.slug)
+  tags: p.tags || [], url: 'blog.html?article=' + encodeURIComponent(p.slug)
 }));
 const gallerySearchPosts = galleryPhotos.map((p) => {
   const album = galleryAlbums.find((a) => a.id === p.id.split('/')[0]);
-  const tags = p.tags || Array.from(new Set([...(galleryTagMap[p.id] || galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Galeria']));
-  return { type: 'Galeria', title: p.id.split('/').pop(), description: album ? album.title : 'Foto da galeria',
+  const tags = p.tags || Array.from(new Set([...(galleryTagMap[p.id] || galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Gallery']));
+  return { type: 'Gallery', title: p.id.split('/').pop(), description: album ? album.title : 'Gallery photo',
     content: p.id, tags, url: 'galeria.html?foto=' + encodeURIComponent(p.id) };
 });
 const songSearchPosts = data.songs.flatMap((song) => [
-  { type: 'Cover', title: song.title, description: song.artist + ' · ' + exactPt(song.totalReactions) + ' reações',
+  { type: 'Cover', title: song.title, description: song.artist + ' · ' + exactPt(song.totalReactions) + ' reactions',
     content: song.song + ' ' + song.artist, tags: ['MAPHRA', 'Cover', 'VocalCover', song.artist], url: song.key + '.html' },
-  ...(song.reactions || []).map((rx) => ({ type: 'Reação', title: rx.title || rx.channel || 'Reação do YouTube',
+  ...(song.reactions || []).map((rx) => ({ type: 'Reaction', title: rx.title || rx.channel || 'YouTube reaction',
     description: song.title, content: [rx.title, rx.channel, rx.description].join(' '),
-    tags: ['MAPHRA', 'Reaction', 'Reação', song.song], url: song.key + '.html#reacoes' }))
+    tags: ['MAPHRA', 'Reaction', song.song], url: song.key + '.html#reacoes' }))
 ]);
 const demoSearchPath = join(ROOT, 'data', 'demo-search-content.json');
 const demoSearch = existsSync(demoSearchPath) ? JSON.parse(readFileSync(demoSearchPath, 'utf8')) : [];
@@ -957,21 +954,18 @@ ${footer()}
 </html>`;
 }
 
-
 function blogPage() {
-  return head('Blog — maphrasquad', 'Artigos e novidades sobre MAPHRA.') + `
-<link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
-${header('', '', '', { search: true })}
-<main class="blog-page"><p class="bio__tag">MAPHRA SQUAD · JOURNAL</p><h1 class="blog-heading">Blog</h1><div id="blog-list"></div></main>
-<script type="application/json" id="blog-data">${JSON.stringify(blogPosts).replace(/</g, '\\u003c')}</script>
-${footer()}
-<script src="assets/app.js?v=${V.app}"></script><script src="assets/blog.js?v=${V.blogJs}"></script>
-<script src="assets/track.js?v=${V.track}"></script></body></html>`;
+  return readFileSync(join(ROOT, 'src', 'assets', 'blog.html'), 'utf8')
+    .replace('assets/styles.css', 'assets/styles.css?v=' + V.css)
+    .replace('assets/blog.css', 'assets/blog.css?v=' + V.blogCss)
+    .replace('assets/app.js', 'assets/app.js?v=' + V.app)
+    .replace('assets/blog.js', 'assets/blog.js?v=' + V.blogJs);
 }
+
 function searchPage() {
-  return head('Busca universal — maphrasquad', 'Busque posts, fotos, covers, reações e artigos por hashtag.') + `
+  return head('Universal Search — MAPHRA SQUAD', 'Search posts, photos, covers, reactions, and blog articles by text or hashtag.') + `
 ${header('', '', '', { search: true })}
-<main class="blog-page"><p class="bio__tag">MAPHRA SQUAD</p><h1 class="blog-heading">Busca universal</h1><p>Pesquise por texto ou por uma hashtag, por exemplo <b>#MAPHRA</b>, <b>#Doomed</b> ou <b>#VocalCover</b>.</p><div id="search-page-results"></div></main>
+<main class="blog-page"><p class="bio__tag">MAPHRA SQUAD</p><h1 class="blog-heading">Universal Search</h1><p>Search by text or hashtag, for example <b>#MAPHRA</b>, <b>#Doomed</b>, or <b>#VocalCover</b>.</p><div id="search-page-results"></div></main>
 ${footer()}
 <script src="assets/app.js?v=${V.app}"></script></body></html>`;
 }
@@ -985,17 +979,21 @@ mkdirSync(join(OUT, 'assets', 'vendor'), { recursive: true });
 
 writeFileSync(join(OUT, 'index.html'), indexHtml);
 writeFileSync(join(OUT, 'galeria.html'), galleryPage());
-writeFileSync(join(OUT, 'blog.html'), blogPage());
-writeFileSync(join(OUT, 'buscar.html'), searchPage());
-writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 writeFileSync(join(OUT, 'biografia.html'), bioPage());
 writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
 writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
 writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
+writeFileSync(join(OUT, 'blog.html'), blogPage());
+writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
+writeFileSync(join(OUT, 'buscar.html'), searchPage());
+writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
 copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'styles.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
@@ -1015,9 +1013,6 @@ copyFileSync(join(ROOT, 'src', 'assets', 'timeline.js'), join(OUT, 'assets', 'ti
 copyFileSync(join(ROOT, 'src', 'assets', 'social.js'), join(OUT, 'assets', 'social.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'share.js'), join(OUT, 'assets', 'share.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'gallery.js'), join(OUT, 'assets', 'gallery.js'));
-copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
-copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
-copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'brazil-flag.png'), join(OUT, 'assets', 'brazil-flag.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'eua-flag.png'), join(OUT, 'assets', 'eua-flag.png'));
 
