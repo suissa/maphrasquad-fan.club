@@ -28,7 +28,7 @@ export const ROOT = findRoot(dirname(fileURLToPath(import.meta.url)));
 // Load .env before opening SQLite files; DATA_DIR is evaluated at module import time.
 try {
   const envText = readFileSync(join(ROOT, '.env'), 'utf8');
-  for (const line of envText.split(/\\r?\\n/)) {
+  for (const line of envText.split(/\r?\n/)) {
     const raw = line.trim();
     if (!raw || raw.startsWith('#')) continue;
     const eq = raw.indexOf('=');
