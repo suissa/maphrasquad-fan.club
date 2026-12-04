@@ -491,3 +491,13 @@
 .reaction-star { border:1px solid var(--line); border-radius:8px; background:rgba(20,20,20,.9); color:var(--bone); font-size:20px; min-width:38px; min-height:38px; cursor:pointer; }
 .reaction-star:hover,.reaction-star:focus-visible { border-color:var(--amethyst-bright); color:#fff; }
 .reaction-star:disabled { opacity:.45; cursor:wait; }
+
+
+/* Auditoria individual dos lançamentos de Karma */
+.karma-entry--audit { align-items:flex-start; }
+.karma-entry__main { min-width:0; flex:1; }
+.karma-entry__main > strong { display:block; color:var(--bone); font-size:13px; }
+.karma-entry__main small { overflow-wrap:anywhere; line-height:1.5; }
+.karma-points--positive { color:var(--teal)!important; }
+.karma-points--negative { color:#e08b8b!important; }
+.karma-history-more { margin-top:12px; width:100%; }
