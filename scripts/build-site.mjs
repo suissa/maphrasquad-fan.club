@@ -95,6 +95,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
+    <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}">Fórum / Forum</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -154,6 +155,8 @@ function footer() {
     <span class="footer__sep">·</span>
     <a href="novidades.html">Novidades / Updates</a>
     <span class="footer__sep">·</span>
+    <a href="forum.html">Fórum / Forum</a>
+    <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
@@ -198,6 +201,8 @@ const V = {
   searchJs: hashOf('universal-search.js'),
   officialUpdatesJs: hashOf('official-updates.js'),
   officialUpdatesCss: hashOf('official-updates.css'),
+  forumJs: hashOf('forum.js'),
+  forumCss: hashOf('forum.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -1000,6 +1005,52 @@ ${footer()}
 <script src="assets/app.js?v=${V.app}"></script></body></html>`;
 }
 
+function forumPage() {
+  return head('Fórum — MAPHRA SQUAD', 'Discussões da comunidade MAPHRA SQUAD.')
+    .replace('</head>', '<link rel="stylesheet" href="assets/forum.css?v=' + V.forumCss + '" /></head>') + `
+${header('forum', '', '', { search: false })}
+<main class="forum-page">
+  <p class="bio__tag">MAPHRA SQUAD</p>
+  <h1 class="blog-heading">Fórum / Forum</h1>
+  <p class="forum-page__intro">Um espaço para conversar sobre músicas, reações, novidades e a comunidade. / A place to discuss songs, reactions, updates and the community.</p>
+  <p id="forum-status" class="forum-status" role="status" aria-live="polite">Carregando… / Loading…</p>
+  <section id="forum-filters" class="forum-filters" role="search" aria-label="Filtrar discussões / Filter discussions">
+    <select id="forum-category-filter" aria-label="Categoria / Category"><option value="">Todas as categorias / All categories</option></select>
+    <input id="forum-query" type="search" maxlength="100" placeholder="Buscar discussões… / Search discussions…" aria-label="Buscar discussões / Search discussions" />
+    <select id="forum-sort" aria-label="Ordenar / Sort">
+      <option value="newest">Mais recentes / Newest</option>
+      <option value="active">Ativas / Active</option>
+      <option value="popular">Populares / Popular</option>
+      <option value="oldest">Mais antigas / Oldest</option>
+    </select>
+    <button id="forum-search" type="button">Buscar / Search</button>
+  </section>
+  <section id="forum-topics" class="forum-topics" aria-label="Discussões"></section>
+  <section id="forum-detail" hidden></section>
+  <nav class="forum-pagination" aria-label="Paginação do fórum / Forum pagination">
+    <button id="forum-prev" type="button" disabled>Anterior / Previous</button>
+    <span id="forum-page-label">Página 1 / 1</span>
+    <button id="forum-next" type="button" disabled>Próxima / Next</button>
+  </nav>
+  <form id="forum-create-form" class="forum-create-form">
+    <h2>Iniciar discussão / Start a discussion</h2>
+    <label for="forum-category">Categoria / Category</label>
+    <select id="forum-category" name="categoryId" required><option value="">Selecione / Select</option></select>
+    <label for="forum-title">Título / Title</label>
+    <input id="forum-title" name="title" minlength="5" maxlength="120" required />
+    <label for="forum-body">Mensagem / Message</label>
+    <textarea id="forum-body" name="body" rows="5" maxlength="12000" required></textarea>
+    <button class="forum-submit" type="submit">Publicar discussão / Publish discussion</button>
+    <p><a href="conta.html">Entre na sua conta para publicar ou votar / Sign in to post or vote</a></p>
+  </form>
+  <button id="forum-retry" type="button" hidden>Tentar novamente / Try again</button>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/forum.js?v=${V.forumJs}"></script>
+</body></html>`;
+}
+
 function officialUpdatesPage() {
   return head('Novidades oficiais — MAPHRA SQUAD', 'Publicações públicas dos canais oficiais da MAPHRA em um só lugar.')
     .replace('</head>', '<link rel="stylesheet" href="assets/official-updates.css?v=' + V.officialUpdatesCss + '" /></head>') + `
@@ -1037,6 +1088,7 @@ writeFileSync(join(OUT, 'blog.html'), blogPage());
 writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
 writeFileSync(join(OUT, 'buscar.html'), searchPage());
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
+writeFileSync(join(OUT, 'forum.html'), forumPage());
 writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
@@ -1047,6 +1099,8 @@ copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.
 copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.js'), join(OUT, 'assets', 'official-updates.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.css'), join(OUT, 'assets', 'official-updates.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'forum.js'), join(OUT, 'assets', 'forum.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'forum.css'), join(OUT, 'assets', 'forum.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
