@@ -117,7 +117,8 @@ O campo de idempotência impede que o mesmo pedido seja submetido várias vezes.
 
 - `karma_rules`: regras, pontos, ativação e modo de validação.
 - `karma_claims`: pedidos de recompensa e estado de revisão.
-- `karma_ledger`: lançamentos de pontos, com chave de evento/solicitação única.
+- `karma_ledger`: lançamentos de pontos, com chave de evento/solicitação única e metadados de proveniência/evidência.
+- `karma_audit_events`: trilha append-only de concessões e reversões, com confirmação, ator, prova e valor efetivamente aplicado.
 - `karma_referrals`: atribuição única de indicador para convidado.
 - `karma_reactions` e `karma_reaction_ratings`: catálogo de reações, estado de revisão e avaliação única por membro.
 - `server/karma.ts`: regras de domínio, idempotência, aprovação e resumo.
@@ -125,10 +126,23 @@ O campo de idempotência impede que o mesmo pedido seja submetido várias vezes.
 
 O ledger é a fonte da verdade para o saldo. O perfil autenticado exibe saldo, categorias, histórico e as reações enviadas com situação e avaliações. As ações legadas de reprodução/favoritos ainda não são creditadas automaticamente: seus eventos de navegador não são prova confiável suficiente para conceder pontos. Não aceite do cliente um campo `points`; a pontuação sempre vem da regra do servidor.
 
+### Auditoria de cada ponto
+
+Cada crédito é um lançamento independente, com fotografia do valor da regra no momento da concessão e proveniência própria. O lançamento guarda: identificador, usuário, tipo de ação, referência da ação de origem, chave de idempotência, pontos efetivamente concedidos, valor da regra, data, estado de validação, método de confirmação, responsável pela confirmação, data da confirmação, referência da evidência e metadados/prova estruturada.
+
+A tabela `karma_audit_events` registra a concessão e suas confirmações em uma trilha append-only: atualizações e exclusões são bloqueadas por triggers SQLite. A auditoria do lançamento é gravada na mesma transação lógica da concessão. Uma duplicidade não cria um segundo lançamento nem um segundo evento de crédito.
+
+O perfil mostra a ação, a quantidade exata (+/-), o método e a data da confirmação, o responsável e a referência da evidência. A rota autenticada `GET /api/karma/history?limit=25&offset=0` oferece paginação e só retorna os lançamentos do próprio usuário. O saldo continua sendo a soma do ledger, não um contador independente.
+
+Créditos antigos, anteriores à migração, são marcados como `legacy_unverified`: não inventamos evidências retroativamente. Novos créditos são marcados como verificados apenas quando registrados pelo serviço confiável ou após revisão administrativa, e guardam o método de validação utilizado.
+
+Uma correção posterior nunca edita nem apaga o crédito original. A reversão cria um lançamento compensatório negativo, com referência ao lançamento original, motivo e administrador responsável. Uma chave única impede reverter o mesmo crédito mais de uma vez.
+
 ## Rotas da API
 
 - `GET /api/karma/rules`: regras públicas e valores atualmente configurados.
 - `GET /api/karma/me`: saldo, categorias, lançamentos recentes e solicitações pendentes do usuário autenticado.
+- `GET /api/karma/history?limit=25&offset=0`: auditoria paginada dos próprios lançamentos, com prova, método, responsável e valor aplicado.
 - `GET /api/karma/reactions`: reações aprovadas; `?mine=1` lista as reações do usuário autenticado.
 - `POST /api/karma/reactions`: cadastra URL/título/nota e cria submissão pendente.
 - `POST /api/karma/reactions/:id/rating`: registra ou atualiza avaliação de 1 a 5 estrelas.
