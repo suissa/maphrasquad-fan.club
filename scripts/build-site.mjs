@@ -628,7 +628,7 @@ ${footer()}
 /* ---------- reaction compilations: page module isolated from the main builder ---------- */
 function compilationsPage() {
   return reactionCompilationsPage({ head, header, footer, videos: compilations })
-    .replace('</head>', '<link rel="stylesheet" href="assets/reaction-compilations.css?v=' + V.compilationsCss + ' /></head>')
+    .replace('</head>', '<link rel="stylesheet" href="assets/reaction-compilations.css?v=' + V.compilationsCss + '" /></head>')
     .replace('<link rel="stylesheet" href="assets/reaction-compilations.css" />', '');
 }
 
