@@ -396,6 +396,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
         try {
+          forum.consumeRateLimit('topic', session.user.id, req.socket.remoteAddress || '');
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
           const topic = forum.createTopic({
@@ -428,6 +429,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
         try {
+          forum.consumeRateLimit('reply', session.user.id, req.socket.remoteAddress || '');
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
           const reply = forum.createReply(topicId, body.parentId, body.body, { id: session.user.id, name: profile?.display_name || session.user.name || 'Fã', nick: profile?.nick || null });
@@ -450,6 +452,20 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         catch (err) { return sendJSON(res, err instanceof ForumError ? err.status : errCode(err), { error: errMsg(err) }); }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/forum/reports') {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      try {
+        forum.consumeRateLimit('report', session.user.id, req.socket.remoteAddress || '');
+        const body = await readBody(req, 16 * 1024);
+        const report = forum.reportContent(body.targetType, body.targetId, session.user.id, body.reason, body.details);
+        return sendJSON(res, 201, { ok: true, report });
+      } catch (err) {
+        const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+        return sendJSON(res, status, { error: errMsg(err) });
+      }
     }
 
     if (url.pathname === '/api/forum/votes') {
@@ -1571,6 +1587,29 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         });
         res.end(csvRows(rows));
         return;
+      }
+      if (url.pathname === '/api/admin/forum/reports' && req.method === 'GET') {
+        return sendJSON(res, 200, { reports: forum.listReports({
+          status: url.searchParams.get('status'),
+          limit: Number(url.searchParams.get('limit') || 50)
+        }) });
+      }
+      if (url.pathname === '/api/admin/forum/moderation-history' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: forum.moderationHistory(
+          url.searchParams.get('targetType'), url.searchParams.get('targetId'),
+          Number(url.searchParams.get('limit') || 50)
+        ) });
+      }
+      const forumReportMatch = url.pathname.match(/^\\/api\\/admin\\/forum\\/reports\\/([a-f0-9-]{36})$/);
+      if (forumReportMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const result = forum.moderateReport(forumReportMatch[1], session.user.id, body.action, body.note);
+          return sendJSON(res, 200, { ok: true, result });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
       }
       if (url.pathname === '/api/admin/comments') {
         const scopeRaw = url.searchParams.get('scope');
