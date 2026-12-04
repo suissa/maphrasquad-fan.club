@@ -280,6 +280,18 @@
         body.textContent = (r.targetExcerpt || '[conteúdo indisponível]') + (r.details ? '\nDenúncia: ' + r.details : '');
         art.appendChild(body);
         var actions = document.createElement('div'); actions.className = 'row';
+        if (r.status === 'pending') {
+          [['review','Marcar analisada'],['dismiss','Descartar denúncia']].forEach(function (pair) {
+            var resolve = document.createElement('button'); resolve.textContent = pair[1]; resolve.className = 'ghost';
+            resolve.onclick = function () {
+              resolve.disabled = true;
+              api('api/admin/forum/reports/resolve', { method: 'POST', body: { reportId: r.id, action: pair[0] } })
+                .then(function () { loadForumReports(); loadForumEvents(); })
+                .catch(function (e) { el('forum-report-error').textContent = e.message; resolve.disabled = false; });
+            };
+            actions.appendChild(resolve);
+          });
+        }
         [['hide','Ocultar'],['restore','Restaurar'],['remove','Remover']].forEach(function (pair) {
           var b = document.createElement('button'); b.textContent = pair[1];
           b.className = pair[0] === 'remove' ? 'danger' : 'ghost';
