@@ -1,5 +1,7 @@
 # Sistema de MaphraGrowthz — MAPHRA Fan Club
 
+> Terminologia pública oficial: **MaphraGrowthz** e **pontos MaphraGrowthz**. O nome deste arquivo, as tabelas `karma_*`, os identificadores internos e as rotas `/api/karma/*` são legado técnico temporário e não devem aparecer como nome do produto na interface.
+
 ## Objetivo
 
 O MaphraGrowthz reconhece contribuições que ajudam a construir uma comunidade ativa em torno da MAPHRA. Ele não é uma contagem de popularidade nem substitui métricas como reproduções, visualizações, salvamentos e comentários. É um histórico auditável de participação.
