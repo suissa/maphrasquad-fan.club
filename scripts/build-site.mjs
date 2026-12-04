@@ -489,7 +489,7 @@ ${footer()}
 /* ---------- pagina: minha visao ---------- */
 function visionPage() {
   return head('Minha visão — maphrasquad', 'Um texto pessoal sobre a voz da MAPHRA, sobre o meu top 3 de bandas e sobre as indicações de vocalistas que cantam com essa mesma emoção.') + `
-${header('vision', null, null, { search: false })}
+${header('vision', null, null, { search: true })}
 <main class="vision">
   <section class="vision__hero">
     <h1 class="vision__title fade-up" style="--d:.06s" data-i18n="vision.title">Minha visão</h1>
