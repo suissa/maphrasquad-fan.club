@@ -396,7 +396,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
-    const forumRepliesMatch = url.pathname.match(/^\\/api\\/forum\\/topics\\/([a-f0-9-]{36})\\/replies$/);
+    const forumRepliesMatch = url.pathname.match(/^\/api\/forum\/topics\/([a-f0-9-]{36})\/replies$/);
     if (forumRepliesMatch) {
       const topicId = forumRepliesMatch[1];
       const isAdmin = !!session && session.user.role === 'admin';
@@ -416,7 +416,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
-    const forumReplyMatch = url.pathname.match(/^\\/api\\/forum\\/replies\\/([a-f0-9-]{36})$/);
+    const forumReplyMatch = url.pathname.match(/^\/api\/forum\/replies\/([a-f0-9-]{36})$/);
     if (forumReplyMatch) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
       const replyId = forumReplyMatch[1]; const isAdmin = session.user.role === 'admin';
