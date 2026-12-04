@@ -49,6 +49,14 @@ test('admin approval credits the ledger exactly once; rejection never credits', 
   db.close();
 });
 
+test('public claims cannot forge server-only events', () => {
+  const { db, karma } = setup();
+  assert.throws(() => karma.submitClaim('user-a', {
+    eventType: 'valid_play', idempotencyKey: 'fake-play'
+  }), /evento confiável do servidor/);
+  db.close();
+});
+
 test('trusted server awards are idempotent and reject disabled rules', () => {
   const { db, karma } = setup();
   assert.deepEqual(karma.award({ userId: 'user-a', eventType: 'valid_play', eventKey: 'play-1' }),
