@@ -82,7 +82,13 @@ test('reversal is a compensating ledger entry and never edits the original credi
   const { db, karma } = setup();
   const credit = karma.award({
     userId: 'fan-c', eventType: 'song_like', sourceId: 'song-99',
-    eventKey: 'like:fan-c:song-99'
+    eventKey: 'like:fan-c:song-99',
+    metadata: {
+      evidenceRef: 'song-like:fan-c:song-99',
+      verificationMethod: 'trusted_server_event',
+      verifiedBy: 'community-service',
+      evidence: { userId: 'fan-c', songId: 'song-99', action: 'like' }
+    }
   });
   const [original] = karma.listHistory('fan-c');
   const reversal = karma.reverseAward(original.id, 'admin-9', 'Evento identificado como fraudulento');
