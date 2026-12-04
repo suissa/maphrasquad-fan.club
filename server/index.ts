@@ -57,6 +57,7 @@ import {
 import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
+import { getReachMetrics } from './reach.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -1522,6 +1523,10 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/admin/stats') {
         const days = url.searchParams.get('days');
         return sendJSON(res, 200, stats(days && Number(days) > 0 ? Number(days) : null));
+      }
+      if (url.pathname === '/api/admin/reach') {
+        const days = Number(url.searchParams.get('days') || 30);
+        return sendJSON(res, 200, getReachMetrics(dbI, days));
       }
       if (url.pathname === '/api/admin/users') {
         return sendJSON(res, 200, { users: listUsers() });
