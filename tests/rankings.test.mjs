@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import {
+  MIN_CONSENSUS,
+  RankingError,
+  cleanRankingUrl,
+  cleanStars,
+  createRankingStore,
+  isRankingKind,
+  rankingIdentity
+} from '../server/dist/rankings.js';
+
+function setup() {
+  const db = new Database(':memory:');
+  const rankings = createRankingStore(db);
+  const submit = (overrides = {}) => rankings.submit({
+    kind: 'technical_analysis',
+    title: 'Analise da performance em Doomed',
+    author: 'Vocal Coach',
+    url: 'https://www.youtube.com/watch?v=' + (overrides.id || Math.random().toString(36).slice(2, 13)),
+    songKey: 'doomed',
+    actorId: 'u:submiter',
+    ...overrides
+  });
+  return { db, rankings, submit };
+}
+
+test('categorias sao explicitas e nunca se misturam', () => {
+  const { rankings, submit } = setup();
+  const analysis = submit({ kind: 'technical_analysis', url: 'https://example.com/a' });
+  const remix = submit({ kind: 'remix', url: 'https://example.com/b' });
+  const mashup = submit({ kind: 'mashup', url: 'https://example.com/c' });
+  assert.equal(analysis.kind, 'technical_analysis');
+  assert.equal(rankings.top('technical_analysis').length, 1);
+  assert.equal(rankings.top('remix').length, 1);
+  assert.equal(rankings.top('remix')[0].id, remix.id);
+  assert.equal(rankings.top('mashup')[0].id, mashup.id);
+  assert.equal(isRankingKind('podcast'), false);
+});
+
+test('media e quantidade ordenam o ranking, com desempate determinístico', () => {
+  const { db, rankings, submit } = setup();
+  const best = submit({ url: 'https://example.com/best' });
+  const few = submit({ url: 'https://example.com/few' });
+  const worst = submit({ url: 'https://example.com/worst' });
+
+  rankings.rate(best.id, 'u:a', 5); rankings.rate(best.id, 'u:b', 5);
+  rankings.rate(few.id, 'u:a', 5);
+  rankings.rate(worst.id, 'u:a', 2);
+
+  const top = rankings.top('technical_analysis');
+  assert.deepEqual(top.map((entry) => entry.id), [best.id, few.id, worst.id]);
+  assert.equal(top[0].reviews, 2);
+  assert.equal(top[0].average, 5);
+
+  // empate total (mesma media, mesma quantidade, mesmo created_at) -> ordena por id
+  const t1 = submit({ url: 'https://example.com/tie-1' });
+  const t2 = submit({ url: 'https://example.com/tie-2' });
+  rankings.rate(t1.id, 'u:tie', 5);
+  rankings.rate(t2.id, 'u:tie', 5);
+  db.prepare('UPDATE ranking_content SET created_at = ? WHERE id IN (?, ?)').run('2026-01-01T00:00:00Z', t1.id, t2.id);
+  const tied = rankings.top('technical_analysis', { limit: 10 }).filter((entry) => entry.id === t1.id || entry.id === t2.id);
+  assert.deepEqual(tied.map((entry) => entry.id), [t1.id, t2.id].sort());
+});
+
+test('poucas avaliacoes nao viram consenso', () => {
+  const { rankings, submit } = setup();
+  const entry = submit({ url: 'https://example.com/consensus' });
+  rankings.rate(entry.id, 'u:a', 5);
+  assert.equal(rankings.top('technical_analysis')[0].hasConsensus, false);
+  for (let i = 0; i < MIN_CONSENSUS - 1; i += 1) rankings.rate(entry.id, 'u:x' + i, 4);
+  assert.equal(rankings.top('technical_analysis')[0].hasConsensus, true);
+});
+
+test('uma avaliacao por identidade, editavel, sem inflar a contagem', () => {
+  const { rankings, submit } = setup();
+  const entry = submit({ url: 'https://example.com/edit' });
+  rankings.rate(entry.id, 'u:a', 2);
+  const updated = rankings.rate(entry.id, 'u:a', 5);
+  assert.equal(updated.reviews, 1);
+  assert.equal(updated.average, 5);
+  assert.equal(updated.myStars, 5);
+});
+
+test('autor nao avalia o proprio envio', () => {
+  const { rankings, submit } = setup();
+  const entry = submit({ url: 'https://example.com/self', actorId: 'u:autor' });
+  assert.throws(() => rankings.rate(entry.id, 'u:autor', 5), (error) => error instanceof RankingError && error.status === 403);
+});
+
+test('conteudo oculto sai do ranking e volta ao restaurar', () => {
+  const { rankings, submit } = setup();
+  const entry = submit({ url: 'https://example.com/hidden' });
+  rankings.moderate(entry.id, 'hide');
+  assert.equal(rankings.top('technical_analysis').length, 0);
+  assert.equal(rankings.get(entry.id).status, 'hidden');
+  assert.throws(() => rankings.rate(entry.id, 'u:a', 5), (error) => error.status === 404);
+  rankings.moderate(entry.id, 'restore');
+  assert.equal(rankings.top('technical_analysis').length, 1);
+});
+
+test('filtro por musica e lista por musica com as tres categorias', () => {
+  const { rankings, submit } = setup();
+  submit({ url: 'https://example.com/doomed', songKey: 'doomed' });
+  submit({ url: 'https://example.com/silence', songKey: 'silence' });
+  submit({ kind: 'remix', url: 'https://example.com/doomed-remix', songKey: 'doomed' });
+  assert.equal(rankings.top('technical_analysis', { songKey: 'doomed' }).length, 1);
+  const bySong = rankings.listBySong('doomed');
+  assert.equal(bySong.technical_analysis.length, 1);
+  assert.equal(bySong.remix.length, 1);
+  assert.deepEqual(bySong.mashup, []);
+});
+
+test('validacao de url, estrelas, titulo e identidade', () => {
+  assert.throws(() => cleanRankingUrl('http://example.com'), /https/);
+  assert.throws(() => cleanRankingUrl('nao-e-url'), /invalida/);
+  assert.equal(cleanRankingUrl('https://example.com/x#frag'), 'https://example.com/x');
+  assert.throws(() => cleanStars(0), /1 a 5/);
+  assert.throws(() => cleanStars(6), /1 a 5/);
+  assert.throws(() => cleanStars(3.5), /1 a 5/);
+  assert.equal(cleanStars('4'), 4);
+  assert.equal(rankingIdentity('u:abc'), 'u:abc');
+  assert.equal(rankingIdentity('abc'), '');
+  const { rankings } = setup();
+  assert.throws(() => rankings.submit({ kind: 'remix', title: 'ab', author: 'x', url: 'https://example.com/z', actorId: 'u:a' }), /3 caracteres/);
+  assert.throws(() => rankings.submit({ kind: 'remix', title: 'abc', author: '', url: 'https://example.com/z', actorId: 'u:a' }), /autoria/);
+  assert.throws(() => rankings.submit({ kind: 'remix', title: 'abc', author: 'x', url: 'https://example.com/z', actorId: '' }), /identidade/);
+});
+
+test('mesmo conteudo nao entra duas vezes e envio tem limite por hora', () => {
+  const { rankings, submit } = setup();
+  submit({ url: 'https://example.com/dup', actorId: 'u:dup' });
+  assert.throws(() => submit({ url: 'https://example.com/dup', actorId: 'u:dup' }), (error) => error.status === 409);
+  for (let i = 1; i <= 5; i += 1) submit({ url: 'https://example.com/burst' + i, actorId: 'u:burst' });
+  assert.throws(
+    () => submit({ url: 'https://example.com/burst6', actorId: 'u:burst' }),
+    (error) => error instanceof RankingError && error.status === 429
+  );
+});

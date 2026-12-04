@@ -49,6 +49,7 @@ import {
   ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
+import { RankingError, createRankingStore, isRankingKind, rankingIdentity } from './rankings.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
@@ -101,6 +102,7 @@ const PORT = Number(process.env.PORT || 8338);
 const karma = createKarmaStore(dbI);
 const officialIntegrations = createOfficialIntegrations(dbI);
 const favorites = createFavoriteStore(dbC);
+const rankings = createRankingStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -525,6 +527,73 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const song = getSiteSongs().find((item) => item.key === key);
       if (!song) return sendJSON(res, 404, { error: 'musica nao encontrada' });
       return sendJSON(res, 200, { song: { key: song.key, title: song.title, artist: song.artist }, rankings: reactionCreatorRankings(song.reactions || []) });
+    }
+
+    /* ---------- rankings da comunidade: analise tecnica, remix, mashup ---------- */
+    const rankingTopMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup)$/);
+    if (rankingTopMatch) {
+      const kind = rankingTopMatch[1];
+      if (!isRankingKind(kind)) return sendJSON(res, 400, { error: 'categoria invalida' });
+      if (req.method === 'GET') {
+        const songParam = String(url.searchParams.get('song') || '').trim();
+        if (songParam && !getSiteSongs().some((item) => item.key === songParam)) {
+          return sendJSON(res, 404, { error: 'musica nao encontrada' });
+        }
+        const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+        try {
+          return sendJSON(res, 200, {
+            kind,
+            signal: 'internal',
+            top: rankings.top(kind, { songKey: songParam || null, limit: Number(url.searchParams.get('limit') || 10), who })
+          });
+        } catch (err) {
+          return sendJSON(res, err instanceof RankingError ? err.status : errCode(err), { error: errMsg(err) });
+        }
+      }
+      if (req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const who = rankingIdentity(identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null));
+          const songKey = body.songKey ? String(body.songKey) : null;
+          if (songKey && !getSiteSongs().some((item) => item.key === songKey)) {
+            return sendJSON(res, 400, { error: 'musica invalida' });
+          }
+          const entry = rankings.submit({
+            kind,
+            title: String(body.title ?? ''),
+            author: String(body.author ?? ''),
+            url: String(body.url ?? ''),
+            songKey,
+            actorId: who
+          });
+          return sendJSON(res, 201, { ok: true, entry });
+        } catch (err) {
+          return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const rankingRateMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/rating$/);
+    if (rankingRateMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const entry = rankings.rate(rankingRateMatch[1], who, body.stars);
+        return sendJSON(res, 200, { ok: true, entry });
+      } catch (err) {
+        return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const rankingSongMatch = url.pathname.match(/^\/api\/songs\/([a-z0-9-]{1,60})\/rankings$/);
+    if (rankingSongMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const key = rankingSongMatch[1];
+      if (!getSiteSongs().some((item) => item.key === key)) return sendJSON(res, 404, { error: 'musica nao encontrada' });
+      const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+      return sendJSON(res, 200, { song: key, signal: 'internal', rankings: rankings.listBySong(key, who) });
     }
 
     /* ---------- comunidade: comentarios + coracoes ---------- */
@@ -1599,6 +1668,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (url.pathname === '/api/admin/forum/events' && req.method === 'GET') {
         return sendJSON(res, 200, { events: forum.listModerationEvents(url.searchParams.get('limit') || 50) });
+      }
+      if (url.pathname === '/api/admin/rankings/moderate' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
+        } catch (err) {
+          return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
       }
       if (url.pathname === '/api/admin/reaction-views' && req.method === 'GET') {
         return sendJSON(res, 200, reactionMetrics.status());

@@ -221,6 +221,39 @@ A especificação funcional, os valores, os estados, as rotas e os critérios t�
 
 O projeto utiliza **Node.js 24**. A instalação, os scripts de build e os testes devem ser executados nesse runtime para manter o ambiente local alinhado ao CI.
 
+## Rankings da comunidade (análise técnica, remix, mashup)
+
+Três rankings **independentes** em `data/interactions.db` (`server/rankings.ts`), sem misturar
+resultados e sem gerar MaphraGrowthz: posição, média e estrelas são só leitura.
+
+| Categoria (`kind`) | O que entra |
+| --- | --- |
+| `technical_analysis` | análise técnica de performance, cover ou produção |
+| `remix` | versão remixada de uma música |
+| `mashup` | combinação de duas ou mais músicas/partes |
+
+Regras verificadas no servidor:
+
+- 1 avaliação (1–5 estrelas) por identidade e conteúdo, **editável** (upsert), sem duplicar contagem.
+- Autor não avalia o próprio envio (`403`).
+- Ordem determinística: média desc → nº de avaliações desc → envio mais antigo → `id`.
+- Média com menos de 3 avaliações vem com `hasConsensus: false` (não é consenso).
+- Conteúdo oculto sai do ranking e não aceita novas avaliações; restaurar volta ao Top.
+- Envio: título 3–140, autoria obrigatória, URL **https** válida, no máximo 5 envios por hora por identidade.
+- Mesmo link na mesma categoria não entra duas vezes (`409`). `songKey` precisa existir no catálogo.
+
+Rotas:
+
+- `GET /api/rankings/{kind}?limit=10&song={key}&visitorId=…` — Top 10 (com filtro opcional por música).
+- `POST /api/rankings/{kind}` — `{ title, author, url, songKey?, visitorId }` (ou sessão).
+- `POST /api/rankings/content/{id}/rating` — `{ stars, visitorId }`.
+- `GET /api/songs/{key}/rankings` — as três categorias daquela música.
+- `POST /api/admin/rankings/moderate` — `{ id, action: "hide" | "restore" }` (admin).
+
+Toda resposta carrega `signal: "internal"`: ranking é engajamento interno e nunca se soma a
+views/plays do YouTube. Testes: `tests/rankings.test.mjs` (ordenação, empates, média, consenso,
+autoavaliação, duplicidade, moderação, limite por hora e validações).
+
 ## Rodar localmente (com SQLite)
 
     npm install
