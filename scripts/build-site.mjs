@@ -884,7 +884,7 @@ const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
 const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
 galleryAlbums.forEach((album) => album.photos.forEach((photo) => { photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Galeria'])); }));
 const blogDir = join(ROOT, 'blog');
-const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => f.endsWith('.md')).map((file) => {
+const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => /\\.(pt|en)\\.md$/i.test(f)).map((file) => {
   const raw = readFileSync(join(blogDir, file), 'utf8');
   const match = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
   const meta = {};
