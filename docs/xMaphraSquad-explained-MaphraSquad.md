@@ -105,7 +105,7 @@ O ciclo principal é:
 5. Criadores publicam reactions, covers, análises e outros conteúdos em suas próprias plataformas.
 6. A comunidade encontra, cadastra, organiza e avalia essas manifestações.
 7. Rankings, compilações, hashtags e busca tornam os conteúdos mais fáceis de encontrar.
-8. O Karma reconhece contribuições elegíveis e verificadas.
+8. O MaphraGrowthz reconhece contribuições elegíveis e verificadas.
 9. Métricas mostram a atividade e os resultados observados.
 10. O acervo e a comunidade ficam mais preparados para os próximos lançamentos.
 
@@ -338,11 +338,11 @@ O visitante pode indicar sua reaction/vídeo favorito. O sistema registra a esco
 
 Favorito não equivale a avaliação técnica nem deve ser confundido com visualização.
 
-### 4.15 Sistema de Karma / MaphraGrowth
+### 4.15 Sistema de MaphraGrowthz / MaphraGrowth
 
 **Estado:** implementado em sua base de regras, claims, ledger, auditoria, reações e testes; algumas categorias dependem de integrações ou ativação adicional.
 
-O Karma reconhece contribuições elegíveis. Não é um placar de popularidade nem uma compra de divulgação.
+O MaphraGrowthz reconhece contribuições elegíveis. Não é um placar de popularidade nem uma compra de divulgação.
 
 **Por que existe:** tornar visível e reconhecível o trabalho que ajuda a descobrir, organizar, contextualizar e divulgar a música da MAPHRA.
 
@@ -384,9 +384,9 @@ Valores de salvamento/compartilhamento de playlist, comentários externos com ha
 
 **Regra crítica:** nenhum ponto pode ser concedido apenas porque o navegador informou que uma ação aconteceu. Eventos externos exigem integração autorizada ou prova analisável. Regras sem evidência confiável não devem ser ativadas.
 
-### 4.16 Auditoria individual do Karma
+### 4.16 Auditoria individual do MaphraGrowthz
 
-**Estado:** implementado na especificação técnica e rotas do Karma; conferir a experiência final no perfil.
+**Estado:** implementado na especificação técnica e rotas do MaphraGrowthz; conferir a experiência final no perfil.
 
 Cada ponto precisa ter uma explicação legível: qual ação gerou o crédito, quando aconteceu, quantos pontos foram concedidos e como foi validada.
 
@@ -412,7 +412,7 @@ Um membro pode convidar outra pessoa por link/código. A atribuição deve ser �
 
 **Auditoria:** indicador, convidado, código, data, origem, estado de validação e prevenção de autorreferência/duplicidade.
 
-A proposta documentada de +100 por cadastro válido e 5% do Karma elegível do convidado direto deve permanecer sujeita a aprovação, limites e controles antifraude. Não há recompensa em cadeia multinível.
+A proposta documentada de +100 por cadastro válido e 5% do MaphraGrowthz elegível do convidado direto deve permanecer sujeita a aprovação, limites e controles antifraude. Não há recompensa em cadeia multinível.
 
 ### 4.18 Desafios de criação: Visual Challenge e Vocal Challenge
 
@@ -457,7 +457,7 @@ O navegador atualiza contagens de visualizações para reduzir a defasagem dos d
 
 **Auditoria:** vídeo, origem consultada, timestamp, valor retornado, cache e fallback utilizado.
 
-Visualizações são métricas de alcance, não pontos de Karma. Não se deve assumir que a contagem é exata ou em tempo real quando a fonte não garante isso.
+Visualizações são métricas de alcance, não pontos de MaphraGrowthz. Não se deve assumir que a contagem é exata ou em tempo real quando a fonte não garante isso.
 
 ### 4.21 Conteúdo oficial centralizado: Instagram, YouTube e TikTok
 
@@ -485,7 +485,7 @@ O coletor não deve fazer scraping que viole termos, contornar autenticação ou
 
 **Estado:** ideia definida na conversa; ainda não é uma regra ativa confirmada no sistema.
 
-Uma interação positiva verificada da conta oficial da MAPHRA em uma contribuição da comunidade pode gerar um reconhecimento excepcional chamado **MAPHRA LIKE**. Foi sugerida uma recompensa de +1.000 Karma.
+Uma interação positiva verificada da conta oficial da MAPHRA em uma contribuição da comunidade pode gerar um reconhecimento excepcional chamado **MAPHRA LIKE**. Foi sugerida uma recompensa de +1.000 MaphraGrowthz.
 
 **Por que existe:** reconhecer simbolicamente um acontecimento raro e significativo para a comunidade: a artista encontrou e interagiu espontaneamente com uma contribuição de fã.
 
@@ -535,7 +535,7 @@ O painel de impacto deve separar indicadores de operação, participação, desc
 ### 6.1 Métricas que não podem ser confundidas
 
 - Membros cadastrados não são necessariamente fãs ativos.
-- Karma não é alcance.
+- MaphraGrowthz não é alcance.
 - Visualizações não são ouvintes únicos.
 - Clique em compartilhar não é compartilhamento comprovado.
 - Reaction catalogada não significa que foi causada pelo site.
@@ -577,7 +577,7 @@ Uma funcionalidade não deve entrar em produção sem justificativa, estado expl
 ## 8. Governança de mudanças
 
 1. Toda proposta nova deve indicar o benefício esperado para a carreira da MAPHRA.
-2. Toda alteração de regra de Karma deve preservar os valores históricos já aplicados.
+2. Toda alteração de regra de MaphraGrowthz deve preservar os valores históricos já aplicados.
 3. Integrações externas devem documentar permissões, limites, termos, disponibilidade e fallback.
 4. Toda coleta deve registrar fonte e horário; dados ausentes não podem ser inventados.
 5. Toda recompensa deve ter critérios antifraude e processo de revisão.
@@ -597,7 +597,7 @@ Uma funcionalidade não deve entrar em produção sem justificativa, estado expl
 - Consolidar avaliação e ranking por música.
 - Unificar hashtags e busca.
 - Garantir que posts, blog e galeria tenham autoria, origem e metadados pesquisáveis.
-- Preservar auditoria do Karma e corrigir regras ainda sem evidência suficiente.
+- Preservar auditoria do MaphraGrowthz e corrigir regras ainda sem evidência suficiente.
 - Instrumentar cliques externos e eventos de descoberta.
 
 ### Amplificação — reduzir a distância entre publicação e fã
@@ -610,7 +610,7 @@ Uma funcionalidade não deve entrar em produção sem justificativa, estado expl
 
 ### Mobilização — reconhecer contribuição real
 
-- Evoluir Karma com critérios explícitos e antifraude.
+- Evoluir MaphraGrowthz com critérios explícitos e antifraude.
 - Ativar desafios somente quando houver critérios de qualidade e auditoria.
 - Implementar o MAPHRA LIKE apenas com comprovação confiável.
 - Melhorar convites e medir a participação dos novos membros.
@@ -639,10 +639,10 @@ A banda não precisa entrar na plataforma. A comunidade não existe para obter a
 ## Referências internas
 
 - `README.md` — visão geral, estrutura, coleta, execução e operação do projeto.
-- `docs/karma-system.md` — regras, valores, estados, ledger, auditoria, rotas e critérios de ativação do Karma.
+- `docs/karma-system.md` — regras, valores, estados, ledger, auditoria, rotas e critérios de ativação do MaphraGrowthz.
 - `docs/forum-api.md` — comportamento e API do fórum.
 - `docs/superpowers/specs/2026-11-27-maphra-fan-club-social-design.md` — especificação da comunidade, comentários e corações.
-- `server/karma.ts` — regras e armazenamento de Karma.
+- `server/karma.ts` — regras e armazenamento de MaphraGrowthz.
 - `server/community.ts` — comentários, corações, avaliações e moderação.
 - `server/social.ts` — timeline, amizades, bloqueios e visibilidade.
 - `server/forum.ts` — tópicos, respostas e categorias.
