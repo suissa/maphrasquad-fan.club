@@ -14,5 +14,5 @@ test('public MaphraGrowthz surfaces do not expose legacy product names', async (
   }
   const docs = await readFile('docs/karma-system.md', 'utf8');
   assert.match(docs, /MaphraGrowthz/);
-  assert.match(docs, /legacy tecnico/i);
+  assert.match(docs, /legado técnico/i);
 });
