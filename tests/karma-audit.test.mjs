@@ -80,16 +80,13 @@ test('approved claims record reviewer, source evidence and exact awarded value',
 
 test('reversal is a compensating ledger entry and never edits the original credit', () => {
   const { db, karma } = setup();
-  const credit = karma.award({
-    userId: 'fan-c', eventType: 'song_like', sourceId: 'song-99',
-    eventKey: 'like:fan-c:song-99',
-    metadata: {
-      evidenceRef: 'song-like:fan-c:song-99',
-      verificationMethod: 'trusted_server_event',
-      verifiedBy: 'community-service',
-      evidence: { userId: 'fan-c', songId: 'song-99', action: 'like' }
-    }
+  const claim = karma.submitClaim('fan-c', {
+    eventType: 'external_content_share',
+    sourceId: 'external-post-99',
+    idempotencyKey: 'share:external-post-99',
+    details: { url: 'https://example.com/posts/99', platform: 'external' }
   });
+  karma.reviewClaim(claim.id, 'admin-9', true, 'Conteúdo validado');
   const [original] = karma.listHistory('fan-c');
   const reversal = karma.reverseAward(original.id, 'admin-9', 'Evento identificado como fraudulento');
   assert.equal(reversal.reversed, true);
@@ -98,8 +95,8 @@ test('reversal is a compensating ledger entry and never edits the original credi
   });
   const history = karma.listHistory('fan-c');
   assert.equal(history.length, 2);
-  assert.equal(history.find((row) => row.id === original.id).points, 2);
-  assert.equal(history.find((row) => row.id === reversal.ledgerId).points, -2);
+  assert.equal(history.find((row) => row.id === original.id).points, 8);
+  assert.equal(history.find((row) => row.id === reversal.ledgerId).points, -8);
   assert.equal(karma.userSummary('fan-c').total, 0);
   db.close();
 });
