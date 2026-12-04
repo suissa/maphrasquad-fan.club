@@ -677,3 +677,8 @@ As contagens externas das reactions possuem fonte, horario de observacao, cache,
 ## MAPHRA Reach Impact
 
 O painel administrativo agrega eventos first-party, page views, cliques externos, destinos e origens de descoberta. Os indicadores e suas limitações estão documentados em [docs/maphra-reach-impact.md](docs/maphra-reach-impact.md). Cliques e referrers não são tratados como prova de conversão ou causalidade e não geram pontos MaphraGrowthz.
+
+
+## Fórum da comunidade
+
+O fórum público está disponível em `forum.html`, com categorias, busca, ordenação, paginação, páginas de discussão, respostas encadeadas e votos autenticados. A interface consome a API `/api/forum/*`; criar discussões, responder e votar exige sessão iniciada em `conta.html`.

@@ -313,7 +313,9 @@ html[data-theme="goth"] body::after { opacity: .5; }
 a { color: inherit; text-decoration: none; }
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid rgba(var(--a1), .7);
   outline-offset: 2px;
 }
