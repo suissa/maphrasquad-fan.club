@@ -49,5 +49,5 @@
   }
   function changeLang(){lang=document.documentElement.lang==='en'?'en':'pt-BR';var lead=document.querySelector('.blog-lead');if(lead)lead.textContent=lang==='en'?'Stories, discoveries, and conversations about MAPHRA’s journey.':'Histórias, descobertas e conversas sobre a jornada da MAPHRA.';if(slug)render();else list();}
   document.addEventListener('langchange',changeLang);
-  fetch('blog-articles.json').then(function(r){if(!r.ok)throw new Error('articles');return r.json();}).then(function(d){lang=document.documentElement.lang==='en'?'en':'pt-BR';articles=Array.isArray(d)?d:[];slug=new URLSearchParams(location.search).get('article')||'';if(slug&&!article())slug='';render();}).catch(function(){root.innerHTML='<p class="blog-empty">'+t('error')+'</p>';});
+  fetch('blog-articles.json').then(function(r){if(!r.ok)throw new Error('articles');return r.json();}).then(function(d){lang=document.documentElement.lang==='en'?'en':'pt-BR';articles=Array.isArray(d)?d:[];slug=new URLSearchParams(location.search).get('article')||'';if(slug&&!article())slug='';changeLang();}).catch(function(){root.innerHTML='<p class="blog-empty">'+t('error')+'</p>';});
 })();
