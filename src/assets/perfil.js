@@ -304,10 +304,12 @@
   $('rank-save').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;
-    api('api/profile/ranking', { method: 'PUT', body: { order: state.order } })
+    api('api/profile/ranking', { method: 'PUT', body: { order: state.order, rankingPublic: $('rank-public').checked } })
       .then(function () {
         $('rank-state').textContent = 'Ordem salva.';
         $('rank-state').style.color = 'var(--teal)';
+        state.profile.rankingPublic = $('rank-public').checked;
+        document.querySelectorAll('.ptab').forEach(function (tab) { tab.hidden = false; });
         toast('Ranking salvo');
       })
       .catch(function (err) { toast(err.message || 'nao foi possivel salvar'); })
@@ -544,6 +546,7 @@
         $('p-nick').value = p.profile.nick || '';
         updateNickHint(p.profile.nick || '');
         $('p-private').checked = !!p.profile.isPrivate;
+        $('rank-public').checked = !!p.profile.rankingPublic;
         if (countrySel) countrySel.set(p.profile.country || '');
         $('p-email').textContent = p.profile.email || d.user.email;
         $('p-role').textContent = d.user.role === 'admin' ? 'administrador' : 'visitante';
@@ -565,6 +568,13 @@
         renderMoments();
         momSelect = buildSelect($('mom-select'), function () {});
         if (!state.order.length) $('rank-state').textContent = 'Sem covers na lista.';
+        var rankingComplete = saved.length === state.songs.length;
+        if (!rankingComplete) {
+          document.querySelectorAll('.ptab').forEach(function (tab) { if (tab.getAttribute('data-tab') !== 'ranking') tab.hidden = true; });
+          document.querySelector('[data-tab="ranking"]').click();
+          $('rank-state').textContent = 'Conclua o ranking de todos os covers para finalizar seu perfil. Você pode mantê-lo privado.';
+        }
+        if (new URLSearchParams(location.search).get('complete') === 'ranking') document.querySelector('[data-tab="ranking"]').click();
       });
     }).catch(function (err) {
       $('gate').style.display = '';
