@@ -242,7 +242,7 @@ export function createForumStore(db: Sqlite) {
   const deleteReplyTx = db.transaction((id: string) => {
     const existing = db.prepare("SELECT topic_id FROM forum_replies WHERE id=? AND status='published'").get(id) as { topic_id: string } | undefined;
     if (!existing) return null;
-    db.prepare("UPDATE forum_replies SET status='deleted', body='', deleted_at=?, updated_at=? WHERE id=?").run(nowISO(), nowISO(), id);
+    db.prepare("UPDATE forum_replies SET status='deleted', body='[resposta removida]', deleted_at=?, updated_at=? WHERE id=?").run(nowISO(), nowISO(), id);
     db.prepare('UPDATE forum_topics SET reply_count=MAX(0, reply_count-1), updated_at=? WHERE id=?').run(nowISO(), existing.topic_id);
     return existing.topic_id;
   });
@@ -258,7 +258,7 @@ export function createForumStore(db: Sqlite) {
     if (!target) throw new ForumError(404, 'alvo de voto nao encontrado');
     const old = db.prepare('SELECT value FROM forum_votes WHERE target_type=? AND target_id=? AND user_id=?')
       .get(targetType, targetId, userId) as { value: number } | undefined;
-    const next = value === 0 || old?.value === value ? null : value;
+    const next = value === 0 ? null : value;
     if (next === null) {
       if (old) db.prepare('DELETE FROM forum_votes WHERE target_type=? AND target_id=? AND user_id=?').run(targetType, targetId, userId);
     } else {
