@@ -276,7 +276,7 @@ export function createKarmaStore(db: Database.Database) {
         FROM karma_reactions r WHERE r.status = ? ORDER BY r.created_at DESC LIMIT ?`)
         .all(options.status, limit);
     }
-    return db.prepare(`SELECT r.id, r.user_id, r.url, r.platform, r.title, r.note, r.created_at,
+    return db.prepare(`SELECT r.id, r.url, r.platform, r.title, r.note, r.created_at, r.featured_at,
       (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_count,
       (SELECT COALESCE(AVG(rating),0) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_avg,
       (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id AND x.rating >= 4) AS positive_count
