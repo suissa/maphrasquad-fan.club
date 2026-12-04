@@ -395,7 +395,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
-    const forumTopicMatch = url.pathname.match(/^\\/api\\/forum\\/topics\\/([a-f0-9-]{36})$/);
+    const forumTopicMatch = url.pathname.match(/^\/api\/forum\/topics\/([a-f0-9-]{36})$/);
     if (forumTopicMatch) {
       const topicId = forumTopicMatch[1];
       const isAdmin = !!session && session.user.role === 'admin';
