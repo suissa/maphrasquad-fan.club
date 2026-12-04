@@ -215,7 +215,7 @@ A fundação do MaphraGrowth contempla regras configuráveis, solicitações de 
 
 A existência de uma regra planejada não significa que a integração correspondente já esteja ativa. Reproduções, curtidas, favoritos, playlists, desafios e interações externas só devem conceder pontos quando o evento de origem estiver realmente conectado, validado e coberto por testes.
 
-A especificação funcional, os valores, os estados, as rotas e os critérios técnicos estão detalhados em [docs/MaphraGrowth-system.md](docs/MaphraGrowth-system.md).
+A especificação funcional, os valores, os estados, as rotas e os critérios técnicos estão detalhados em [docs/karma-system.md](docs/karma-system.md).
 
 ### Runtime
 
