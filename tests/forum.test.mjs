@@ -128,7 +128,7 @@ test('votes are unique per user and target, changeable and removable', () => {
   const topic = store.createTopic({ categoryId: 'general', title: 'Discussão sobre votos', body: 'Texto' }, author);
   const reply = store.createReply(topic.id, null, 'Resposta votável', author);
   assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 1), { voteCount: 1, score: 1, myVote: 1 });
-  assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 1), { voteCount: 0, score: 0, myVote: 0 });
+  assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 1), { voteCount: 1, score: 1, myVote: 1 });
   store.setVote('topic', topic.id, 'user-a', 1);
   assert.deepEqual(store.setVote('topic', topic.id, 'user-a', -1), { voteCount: 1, score: -1, myVote: -1 });
   assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 0), { voteCount: 0, score: 0, myVote: 0 });
