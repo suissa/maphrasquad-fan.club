@@ -52,3 +52,37 @@ Limites: título de 5–120 caracteres; corpo de 1–12.000 caracteres; payload 
 - Cada usuário possui no máximo um voto por alvo. Repetir o mesmo voto é idempotente; enviar o valor oposto troca o voto e enviar `0` remove o voto.
 - `voteCount` é a quantidade de votos ativos; `score` é a soma dos votos positivos e negativos. `myVote` informa o voto da sessão atual (`-1`, `0` ou `1`). Os agregados são atualizados dentro de transações SQLite; o cliente não envia contadores nem score.
 - Visitantes leem respostas e contagens; criação, edição, exclusão e votação exigem sessão.
+
+
+## Denúncias e moderação
+
+- `POST /api/forum/reports` exige sessão. Corpo: `{ "targetType": "topic", "targetId": "UUID", "reason": "spam", "details": "..." }`.
+- `targetType` aceita `topic` ou `reply`. Motivos aceitos: `spam`, `harassment`, `hate`, `sexual`, `violence`, `misinformation` e `other`. Detalhes opcionais: até 1.000 caracteres.
+- Cada usuário pode denunciar um alvo uma vez. Denúncias ficam privadas e são listadas apenas no painel admin.
+- `GET /api/admin/forum/reports?status=pending&limit=50` lista a fila; estados: `pending`, `reviewed` e `dismissed`.
+- `POST /api/admin/forum/moderate` recebe `{ "targetType": "topic", "targetId": "UUID", "action": "hide", "note": "..." }`. Ações: `hide`, `restore` e `remove`. Remover é exclusão lógica; ocultar/restaurar preserva o conteúdo e seu histórico.
+- `GET /api/admin/forum/events?limit=50` retorna a trilha de auditoria de ações administrativas.
+- Conteúdo oculto/removido não aparece em feeds, busca ou leitura pública. Respostas ocultas são removidas da árvore pública e o contador é recalculado; respostas removidas permanecem como marcador de hierarquia.
+- O painel em `/admin` contém a fila de denúncias e a auditoria. Conteúdo de usuário é inserido na interface via `textContent`, nunca como HTML executável.
+
+## Proteção contra abuso
+
+Rate limits independentes por ação e por combinação de usuário/IP (janela deslizante persistida em SQLite):
+
+| Variável | Padrão |
+|---|---:|
+| `FORUM_TOPIC_RATE_MAX` | 5 |
+| `FORUM_TOPIC_RATE_WINDOW_MS` | 600000 |
+| `FORUM_REPLY_RATE_MAX` | 10 |
+| `FORUM_REPLY_RATE_WINDOW_MS` | 600000 |
+| `FORUM_REPORT_RATE_MAX` | 5 |
+| `FORUM_REPORT_RATE_WINDOW_MS` | 3600000 |
+
+Ao exceder o limite, a API responde `429` e inclui `Retry-After`. Também são recusados protocolos perigosos (`javascript:`, `data:`) e mais de três URLs por conteúdo. Os limites de payload permanecem em 16 KB para publicações/respostas e 8 KB para denúncias. O frontend usa nós de texto, sem interpretar HTML enviado por usuários.
+
+## Testes e operação
+
+- `npm test`: testes unitários e de integração de domínio, incluindo fixture isolada, denúncias, moderação, autorização, rate limit e validação de conteúdo.
+- `npm run test:e2e`: smoke tests Playwright das páginas públicas, incluindo o fórum.
+- Backup: pare a API ou use o backup consistente do SQLite para copiar `data/forum.db`; mantenha o arquivo junto dos backups de `community.db` e `interactions.db`.
+- Recuperação: restaure `data/forum.db` a partir do último snapshot consistente e reinicie a API. As tabelas novas são criadas de forma idempotente na inicialização; não apague o banco para aplicar a atualização.
