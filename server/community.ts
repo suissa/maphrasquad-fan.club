@@ -52,11 +52,18 @@ dbC.exec(`
   CREATE TABLE IF NOT EXISTS comment_rate (
     who TEXT NOT NULL,
     ip  TEXT NOT NULL,
-    ts  TEXT NOT NULL
+    ts  TEXT NOT NULL,
+    action TEXT NOT NULL DEFAULT 'comment'
   );
   CREATE INDEX IF NOT EXISTS idx_rate_who ON comment_rate(who, ts);
   CREATE INDEX IF NOT EXISTS idx_rate_ip ON comment_rate(ip, ts);
+  CREATE INDEX IF NOT EXISTS idx_rate_action ON comment_rate(action, who, ts);
 `);
+const rateColumns = dbC.prepare('PRAGMA table_info(comment_rate)').all() as Array<{ name: string }>;
+if (!rateColumns.some((column) => column.name === 'action')) {
+  dbC.exec("ALTER TABLE comment_rate ADD COLUMN action TEXT NOT NULL DEFAULT 'comment'");
+}
+dbC.exec('CREATE INDEX IF NOT EXISTS idx_rate_action ON comment_rate(action, who, ts)');
 
 /* ---------- limites ---------- */
 export const MAX_AUTHOR = 24;
@@ -125,23 +132,37 @@ export function checkComment(body: string, author: string): FilterResult {
 /* ---------- rate limit ---------- */
 export interface RateResult { ok: boolean; error?: string; errorCode?: string; retryMin?: number; }
 
-export function rateCheck(who: string, ip: string): RateResult {
+export function rateCheck(
+  who: string, ip: string, action: 'comment' | 'forum_topic' | 'forum_reply' | 'forum_report' = 'comment'
+): RateResult {
+  const forumPrefix = action === 'comment' ? '' : 'MAPHRA_FORUM_' + action.replace('forum_', '').toUpperCase();
+  const envNumber = (name: string, fallback: number, min: number, max: number): number => {
+    const parsed = Number(process.env[name]);
+    return Number.isFinite(parsed) && parsed >= min ? Math.min(max, Math.floor(parsed)) : fallback;
+  };
+  const windowMs = action === 'comment'
+    ? RATE_WINDOW_MS
+    : envNumber(forumPrefix + '_RATE_WINDOW_MS', action === 'forum_topic' ? 300000 : action === 'forum_reply' ? 60000 : 3600000, 1000, 86400000);
+  const max = action === 'comment'
+    ? RATE_MAX
+    : envNumber(forumPrefix + '_RATE_MAX', action === 'forum_topic' ? 3 : 5, 1, 100);
+  const dayMax = action === 'comment' ? RATE_DAY_MAX : envNumber('MAPHRA_FORUM_DAILY_ACTION_MAX', 20, 1, 200);
   const now = Date.now();
-  const windowIso = new Date(now - RATE_WINDOW_MS).toISOString();
+  const windowIso = new Date(now - windowMs).toISOString();
   const dayIso = new Date(now - RATE_DAY_MS).toISOString();
   const inWindow = dbC.prepare(
-    'SELECT COUNT(*) AS n FROM comment_rate WHERE (who = ? OR ip = ?) AND ts >= ?'
-  ).get(who, ip, windowIso) as { n: number };
-  if (inWindow.n >= RATE_MAX) {
-    return { ok: false, error: 'calma: você já mandou muitos recados. Tente de novo em alguns minutos.', errorCode: 'rate', retryMin: 5 };
+    'SELECT COUNT(*) AS n FROM comment_rate WHERE action = ? AND (who = ? OR ip = ?) AND ts >= ?'
+  ).get(action, who, ip, windowIso) as { n: number };
+  if (inWindow.n >= max) {
+    return { ok: false, error: 'limite temporario atingido; tente novamente mais tarde.', errorCode: 'rate', retryMin: Math.max(1, Math.ceil(windowMs / 60000)) };
   }
   const inDay = dbC.prepare(
-    'SELECT COUNT(*) AS n FROM comment_rate WHERE (who = ? OR ip = ?) AND ts >= ?'
-  ).get(who, ip, dayIso) as { n: number };
-  if (inDay.n >= RATE_DAY_MAX) {
-    return { ok: false, error: 'limite diário de recados atingido. Volte amanhã.', errorCode: 'rate', retryMin: 60 };
+    'SELECT COUNT(*) AS n FROM comment_rate WHERE action = ? AND (who = ? OR ip = ?) AND ts >= ?'
+  ).get(action, who, ip, dayIso) as { n: number };
+  if (inDay.n >= dayMax) {
+    return { ok: false, error: 'limite diario atingido para esta acao.', errorCode: 'rate', retryMin: 60 };
   }
-  dbC.prepare('INSERT INTO comment_rate (who, ip, ts) VALUES (?, ?, ?)').run(who, ip, nowISO());
+  dbC.prepare('INSERT INTO comment_rate (who, ip, ts, action) VALUES (?, ?, ?, ?)').run(who, ip, nowISO(), action);
   return { ok: true };
 }
 
