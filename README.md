@@ -672,3 +672,8 @@ O feed de novidades publicas dos canais oficiais do YouTube, Instagram e TikTok 
 ## Metricas de visualizacoes
 
 As contagens externas das reactions possuem fonte, horario de observacao, cache, estado e indicador de precisao. A coleta e independente do MaphraGrowthz; visualizacoes nao geram pontos. Consulte [docs/reaction-view-metrics.md](docs/reaction-view-metrics.md).
+
+
+## MAPHRA Reach Impact
+
+O painel administrativo agrega eventos first-party, page views, cliques externos, destinos e origens de descoberta. Os indicadores e suas limitações estão documentados em [docs/maphra-reach-impact.md](docs/maphra-reach-impact.md). Cliques e referrers não são tratados como prova de conversão ou causalidade e não geram pontos MaphraGrowthz.
