@@ -77,6 +77,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
+    <a href="blog.html">Blog</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -131,6 +132,7 @@ function footer() {
     <a href="visao.html" data-i18n="nav.vision">Minha visão</a>
     <span class="footer__sep">·</span>
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
+    <a href="blog.html">Blog</a>
     <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
@@ -155,6 +157,8 @@ function head(title, desc, bodyClass, htmlClass) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/styles.css?v=${V.css}" />
+<link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
+<script defer src="assets/universal-search.js?v=${V.searchJs}"></script>
 </head>
 <body class="${bodyClass || ''}">`;
 }
@@ -878,6 +882,7 @@ const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 
 const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
 const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
+galleryAlbums.forEach((album) => album.photos.forEach((photo) => { photo.tags = Array.from(new Set([...(galleryTagMap[album.id] || []), 'MAPHRA', 'Galeria'])); }));
 const blogDir = join(ROOT, 'blog');
 const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => f.endsWith('.md')).map((file) => {
   const raw = readFileSync(join(blogDir, file), 'utf8');
@@ -901,7 +906,7 @@ const blogSearchPosts = blogPosts.map((p) => ({
 }));
 const gallerySearchPosts = galleryPhotos.map((p) => {
   const album = galleryAlbums.find((a) => a.id === p.id.split('/')[0]);
-  const tags = Array.from(new Set([...(galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Galeria']));
+  const tags = p.tags || Array.from(new Set([...(galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Galeria']));
   return { type: 'Galeria', title: p.id.split('/').pop(), description: album ? album.title : 'Foto da galeria',
     content: p.id, tags, url: 'galeria.html?foto=' + encodeURIComponent(p.id) };
 });
@@ -960,7 +965,7 @@ ${header('', '', '', { search: true })}
 <main class="blog-page"><p class="bio__tag">MAPHRA SQUAD · JOURNAL</p><h1 class="blog-heading">Blog</h1><div id="blog-list"></div></main>
 <script type="application/json" id="blog-data">${JSON.stringify(blogPosts).replace(/</g, '\\\\u003c')}</script>
 ${footer()}
-<script src="assets/app.js?v=${V.app}"></script><script src="assets/blog.js?v=${V.blogJs}"></script><script src="assets/universal-search.js?v=${V.searchJs}"></script>
+<script src="assets/app.js?v=${V.app}"></script><script src="assets/blog.js?v=${V.blogJs}"></script>
 <script src="assets/track.js?v=${V.track}"></script></body></html>`;
 }
 function searchPage() {
@@ -968,7 +973,7 @@ function searchPage() {
 ${header('', '', '', { search: true })}
 <main class="blog-page"><p class="bio__tag">MAPHRA SQUAD</p><h1 class="blog-heading">Busca universal</h1><p>Pesquise por texto ou por uma hashtag, por exemplo <b>#MAPHRA</b>, <b>#Doomed</b> ou <b>#VocalCover</b>.</p><div id="search-page-results"></div></main>
 ${footer()}
-<script src="assets/app.js?v=${V.app}"></script><script src="assets/universal-search.js?v=${V.searchJs}"></script></body></html>`;
+<script src="assets/app.js?v=${V.app}"></script></body></html>`;
 }
 
 /* ---------- write ---------- */
