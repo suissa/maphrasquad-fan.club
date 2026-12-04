@@ -106,7 +106,7 @@ test('public forum renders topics, opens a discussion and handles empty search r
 
   await page.getByRole('button', { name: /Voltar ao fórum/ }).click();
   await page.locator('#forum-query').fill('not-found');
-  await page.getByRole('button', { name: /Buscar \/ Search/ }).click();
+  await page.getByRole('button', { name: 'Buscar' }).click();
   await page.getByText(/Nenhuma discussão encontrada/).waitFor();
   assert.equal(await page.locator('.forum-topic-card').count(), 0);
 });
