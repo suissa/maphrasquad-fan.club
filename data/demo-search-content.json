@@ -1,0 +1,27 @@
+[
+  {
+    "type": "post",
+    "title": "Meu cover favorito da MAPHRA",
+    "description": "Discussão de fã sobre performances e covers.",
+    "content": "Qual cover merece uma nova análise? #MAPHRA #VocalCover #Community",
+    "tags": [
+      "MAPHRA",
+      "VocalCover",
+      "Community"
+    ],
+    "url": "perfil.html"
+  },
+  {
+    "type": "reaction",
+    "title": "Reação: Doomed — Bring Me The Horizon",
+    "description": "Reações da comunidade ao cover de Doomed.",
+    "content": "#MAPHRA #Doomed #BringMeTheHorizon #Reaction",
+    "tags": [
+      "MAPHRA",
+      "Doomed",
+      "BringMeTheHorizon",
+      "Reaction"
+    ],
+    "url": "index.html#reacoes"
+  }
+]

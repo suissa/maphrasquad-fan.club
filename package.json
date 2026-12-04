@@ -13,18 +13,26 @@
     "cli": "npm run build:api && node server/dist/cli.js",
     "admin": "npm run build:api && node server/dist/cli.js create-admin",
     "test:2fa": "node scripts/2fa-e2e.mjs",
-    "audit:db": "node scripts/audit-statements.mjs"
+    "audit:db": "node scripts/audit-statements.mjs",
+    "test": "npm run build:api && node --test tests/*.test.mjs",
+    "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/forum.playwright.mjs",
+    "mcp:social": "npm run build:api && node server/dist/social-mcp.js",
+    "mock:social": "npm run build:api && node server/dist/social-mock.js",
+    "test:social-mcp": "npm run build:api && node --test tests/social-mcp.test.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.0.3",
     "better-sqlite3": "^11.7.0",
     "pngjs": "^7.0.0",
-    "three": "0.160.1"
+    "three": "0.160.1",
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.19.43",
     "@types/pngjs": "^6.0.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "playwright": "^1.58.2"
   }
 }

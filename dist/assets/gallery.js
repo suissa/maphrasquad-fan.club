@@ -384,43 +384,67 @@
 
   function boot() {
     var dataNode = document.getElementById('gallery-data');
+    var albumsNode = document.getElementById('gal-albums');
+    var albumView = document.getElementById('gal-album-view');
     var grid = document.getElementById('gal-grid');
-    if (!dataNode || !grid) return;
-
-    try { photos = JSON.parse(dataNode.textContent || '[]'); } catch (e) { photos = []; }
-    if (!photos.length) return;
-
+    var backBtn = document.getElementById('gal-back');
+    var titleNode = document.getElementById('gal-album-title');
+    if (!dataNode || !albumsNode || !albumView || !grid) return;
+    var payload;
+    try { payload = JSON.parse(dataNode.textContent || '{}'); } catch (e) { payload = {}; }
+    var albums = Array.isArray(payload) ? [{ id: 'all-photos', title: 'Gallery', photos: payload }] : (payload.albums || []);
+    if (!albums.length) { albumsNode.innerHTML = '<p class="gal-empty">No albums available yet.</p>'; return; }
+    photos = albums.reduce(function (all, album) { return all.concat(album.photos || []); }, []);
     state = loadLocalFallback();
 
-    var frag = document.createDocumentFragment();
-    photos.forEach(function (p, i) {
-      var card = document.createElement('figure');
-      card.className = 'gal-card motion-item';
-      card.style.setProperty('--m-d', (0.04 + Math.min(i, 12) * 0.035).toFixed(3) + 's');
-
-      var media = document.createElement('button');
-      media.type = 'button';
-      media.className = 'gal-card__media';
-      media.setAttribute('aria-label', 'Zoom');
-      var img = document.createElement('img');
-      img.src = p.src;
-      img.alt = '';
-      img.loading = i < 6 ? 'eager' : 'lazy';
-      img.decoding = 'async';
-      media.appendChild(img);
-      media.addEventListener('click', function () {
-        openLightbox(i, true);
+    function renderAlbum(album) {
+      photos = album.photos || [];
+      grid.innerHTML = '';
+      titleNode.textContent = album.title;
+      albumsNode.hidden = true;
+      albumView.hidden = false;
+      var frag = document.createDocumentFragment();
+      photos.forEach(function (p, i) {
+        var card = document.createElement('figure');
+        card.className = 'gal-card motion-item';
+        card.style.setProperty('--m-d', (0.04 + Math.min(i, 12) * 0.035).toFixed(3) + 's');
+        var media = document.createElement('button');
+        media.type = 'button'; media.className = 'gal-card__media'; media.setAttribute('aria-label', 'Zoom');
+        var img = document.createElement('img'); img.src = p.src; img.alt = '';
+        img.loading = i < 6 ? 'eager' : 'lazy'; img.decoding = 'async';
+        media.appendChild(img);
+        media.addEventListener('click', function () { openLightbox(i, true); });
+        card.appendChild(media); card.appendChild(buildControls(p.id)); frag.appendChild(card);
+        requestAnimationFrame(function () { card.classList.add('is-shown'); });
       });
+      grid.appendChild(frag);
+      if (window.history && window.history.replaceState) {
+        var u = new URL(window.location.href); u.searchParams.set('album', album.id); u.searchParams.delete('foto');
+        window.history.replaceState(null, '', u.pathname + u.search);
+      }
+    }
 
-      card.appendChild(media);
-      card.appendChild(buildControls(p.id));
-      frag.appendChild(card);
-
-      requestAnimationFrame(function () {
-        card.classList.add('is-shown');
-      });
+    albums.forEach(function (album) {
+      var card = document.createElement('button');
+      card.type = 'button'; card.className = 'gal-album motion-item';
+      var cover = document.createElement('img'); cover.src = album.photos[0] ? album.photos[0].src : ''; cover.alt = ''; cover.loading = 'lazy';
+      var meta = document.createElement('span'); meta.className = 'gal-album__meta';
+      var name = document.createElement('strong'); name.textContent = album.title;
+      var count = document.createElement('small'); count.textContent = String((album.photos || []).length) + ' photos';
+      meta.appendChild(name); meta.appendChild(count); card.appendChild(cover); card.appendChild(meta);
+      card.addEventListener('click', function () { renderAlbum(album); });
+      albumsNode.appendChild(card);
+      requestAnimationFrame(function () { card.classList.add('is-shown'); });
     });
-    grid.appendChild(frag);
+
+    if (backBtn) backBtn.addEventListener('click', function () {
+      albumView.hidden = true; albumsNode.hidden = false; grid.innerHTML = '';
+      photos = albums.reduce(function (all, album) { return all.concat(album.photos || []); }, []);
+      if (window.history && window.history.replaceState) {
+        var u = new URL(window.location.href); u.searchParams.delete('album'); u.searchParams.delete('foto');
+        window.history.replaceState(null, '', u.pathname + u.search);
+      }
+    });
 
     lb = document.getElementById('gal-lightbox');
     lbImg = document.getElementById('gal-lb-img');
@@ -432,14 +456,9 @@
       if (btnClose) btnClose.addEventListener('click', closeLightbox);
       if (btnPrev) btnPrev.addEventListener('click', function (e) { e.stopPropagation(); openLightbox(activeIdx - 1, true); });
       if (btnNext) btnNext.addEventListener('click', function (e) { e.stopPropagation(); openLightbox(activeIdx + 1, true); });
-      lb.addEventListener('click', function (e) {
-        if (e.target === lb) closeLightbox();
-      });
+      lb.addEventListener('click', function (e) { if (e.target === lb) closeLightbox(); });
     }
-
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest || !e.target.closest('.gal-share-wrap')) closeAllSharePops();
-    });
+    document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.gal-share-wrap')) closeAllSharePops(); });
     document.addEventListener('keydown', function (e) {
       if (!lb || lb.hidden) return;
       if (e.key === 'Escape') closeLightbox();
@@ -447,25 +466,25 @@
       if (e.key === 'ArrowRight') openLightbox(activeIdx + 1, true);
     });
 
-    // Busca contagens/ratings reais do SQLite
     var targets = photos.map(function (p) { return p.id; }).join(',');
     api('api/gallery?targets=' + encodeURIComponent(targets) + '&visitorId=' + encodeURIComponent(VID))
       .then(function (data) {
         if (data && data.hearts) state.hearts = data.hearts;
         if (data && data.ratings) state.ratings = data.ratings;
-        photos.forEach(function (p) { syncAll(p.id); });
-        saveLocalFallback();
-      })
-      .catch(function () {});
+        photos.forEach(function (p) { syncAll(p.id); }); saveLocalFallback();
+      }).catch(function () {});
 
-    // Deep-link (?foto=...)
-    try {
-      var targetFoto = new URLSearchParams(window.location.search).get('foto');
-      if (targetFoto) {
-        var idx = photos.findIndex(function (p) { return p.id === targetFoto; });
-        if (idx !== -1) openLightbox(idx, false);
-      }
-    } catch (e) {}
+    var params = new URLSearchParams(window.location.search);
+    var targetAlbum = params.get('album');
+    if (targetAlbum) {
+      var chosen = albums.find(function (album) { return album.id === targetAlbum; });
+      if (chosen) renderAlbum(chosen);
+    }
+    var targetFoto = params.get('foto');
+    if (targetFoto) {
+      var idx = photos.findIndex(function (p) { return p.id === targetFoto; });
+      if (idx !== -1) openLightbox(idx, false);
+    }
   }
 
   if (document.readyState === 'loading') {

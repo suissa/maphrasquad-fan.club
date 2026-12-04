@@ -2940,6 +2940,7 @@ body.gal-lb-open { overflow: hidden; }
   .gal-lb__nav--next { right: 8px; }
 }
 
+<<<<<<< HEAD
 /* ======================= PAGINA: BIOGRAFIA ============================ */
 .bio {
   max-width: 1080px;
@@ -3296,3 +3297,19 @@ body.gal-lb-open { overflow: hidden; }
   .bio-table td { padding: 10px; font-size: 13px; }
   .bio-table__song img { width: 56px; height: 32px; }
 }
+=======
+
+/* Album overview */
+.gal-albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;width:min(1200px,100%);margin:0 auto}
+.gal-album{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.035);color:inherit;cursor:pointer;transition:transform .22s ease,border-color .22s ease,background .22s ease;opacity:0;transform:translateY(12px)}
+.gal-album.is-shown{opacity:1;transform:translateY(0)}
+.gal-album:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.07)}
+.gal-album img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.gal-album__meta{display:flex;flex-direction:column;gap:5px;padding:14px 16px 16px}
+.gal-album__meta strong{font-family:'Cinzel',serif;font-size:1rem;text-transform:capitalize}
+.gal-album__meta small{color:var(--muted,#aaa);font-size:.78rem}
+.gal-album-view[hidden],.gal-albums[hidden]{display:none}
+.gal-back{margin:0 0 22px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;cursor:pointer}
+.gal-album-title{margin:0 0 24px;font-family:'Cinzel',serif;text-transform:capitalize}
+.gal-empty{opacity:.7;text-align:center}
+>>>>>>> f1d96c1a488509b3d7c75cd9e56f24295927888e

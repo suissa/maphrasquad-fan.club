@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { reactionCompilationsPage } from './pages/reaction-compilations.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
 const OUT = join(ROOT, 'dist');
@@ -9,6 +10,20 @@ const sugPath = join(ROOT, 'data', 'suggestions.json');
 const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
 const analysisPath = join(ROOT, 'data', 'analysis.json');
 const analysis = existsSync(analysisPath) ? JSON.parse(readFileSync(analysisPath, 'utf8')) : [];
+const compilationPath = join(ROOT, 'data', 'reaction-compilations.json');
+const compilations = existsSync(compilationPath) ? JSON.parse(readFileSync(compilationPath, 'utf8')) : [];
+const BLOG_DIR = join(ROOT, 'blog');
+const blogFiles = existsSync(BLOG_DIR) ? readdirSync(BLOG_DIR).filter((f) => /\.(pt-BR|pt|en)\.md$/i.test(f)).sort() : [];
+const blogArticles = blogFiles.map((file) => {
+  const raw = readFileSync(join(BLOG_DIR, file), 'utf8');
+  const match = raw.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
+  if (!match) throw new Error('Invalid frontmatter in blog/' + file);
+  const meta = {};
+  for (const line of match[1].split(/\r?\n/)) { const pos = line.indexOf(':'); if (pos > 0) meta[line.slice(0, pos).trim()] = line.slice(pos + 1).trim().replace(/^[\"']|[\"']$/g, ''); }
+  const language = meta.language || (meta.lang === 'pt' ? 'pt-BR' : meta.lang);
+  if (!meta.slug || !['pt-BR', 'en'].includes(language) || !meta.title) throw new Error('Incomplete metadata in blog/' + file);
+  return { slug: meta.slug, language, title: meta.title, date: meta.date || '', excerpt: meta.excerpt || '', tags: meta.tags ? JSON.parse(meta.tags) : [], body: match[2].trim(), file };
+});
 
 /* ---------- formatting ---------- */
 const MONTHS_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -77,10 +92,14 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
+    <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
+    <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
+    <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
+    <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
-      <input type="search" id="q" placeholder="Buscar covers..." data-i18n-placeholder="${filterPhKey}" data-filter-for="${filterFor}" aria-label="search" />
+      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." aria-label="Universal content and hashtag search" autocomplete="off" />
       ${SEARCH_ICON}
     </div>` : ''}
     <!-- <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
@@ -132,6 +151,12 @@ function footer() {
     <span class="footer__sep">·</span>
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
     <span class="footer__sep">·</span>
+    <a href="blog.html">Blog</a>
+    <span class="footer__sep">·</span>
+    <a href="novidades.html">Novidades / Updates</a>
+    <span class="footer__sep">·</span>
+    <a href="forum.html" data-i18n="nav.forum">Fórum</a>
+    <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
@@ -155,6 +180,8 @@ function head(title, desc, bodyClass, htmlClass) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/styles.css?v=${V.css}" />
+<link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
+<script defer src="assets/universal-search.js?v=${V.searchJs}"></script>
 </head>
 <body class="${bodyClass || ''}">`;
 }
@@ -168,6 +195,14 @@ const hashOf = (rel) => {
 };
 const V = {
   css: hashOf('styles.css'),
+  compilationsCss: hashOf('reaction-compilations.css'),
+  blogJs: hashOf('blog.js'),
+  blogCss: hashOf('blog.css'),
+  searchJs: hashOf('universal-search.js'),
+  officialUpdatesJs: hashOf('official-updates.js'),
+  officialUpdatesCss: hashOf('official-updates.css'),
+  forumJs: hashOf('forum.js'),
+  forumCss: hashOf('forum.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -297,6 +332,10 @@ function rxItem(r, i) {
       <span data-ago="${esc(r.published || '')}">${esc(agoPt(r.published))}</span>
     </p>
     <div class="rx__community">
+      <div class="rx__rating" data-reaction-rating data-target="${esc(r.id)}" aria-label="Avaliar esta reação">
+        <span class="rx__rating-stars" role="group" aria-label="Avaliação de 1 a 5">${[1,2,3,4,5].map((v) => '<button type="button" data-rating-value="' + v + '" aria-label="Nota ' + v + ' de 5">★</button>').join('')}</span>
+        <span class="rx__rating-summary" data-rating-summary>Sem avaliações</span>
+      </div>
       <button class="heart heart--sm" type="button" data-heart data-scope="reaction" data-target="${esc(r.id)}" aria-label="Dar um coração">
         <span class="heart__icon">${HEART_ICON}</span>
         <span class="heart__count" data-heart-count>0</span>
@@ -468,6 +507,15 @@ ${header('reactions', 'watch-collections', 'nav.searchPhRx')}
     </div>
     <p class="empty" id="rx-empty" style="display:none" data-empty-for="watch-collections" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
   </section>
+  <section class="section creator-ranking" data-creator-ranking data-song-key="${esc(s.key)}">
+    <div class="section__head reveal">
+      <h2 class="section__title"><span class="st-main">Top 10 Reaction Creators</span><span class="st-sub">Melhores avaliações da comunidade para esta música</span></h2>
+      <span class="pill pill--accent">Ranking por música</span>
+    </div>
+    <div class="creator-ranking__list" data-ranking-list aria-live="polite"><p class="creator-ranking__empty">Carregando ranking...</p></div>
+    <p class="creator-ranking__note">A média considera todas as avaliações recebidas nas reações deste criador para esta música. Empates são decididos pela quantidade de avaliações.</p>
+  </section>
+  </section>
   </div>
 </main>
 ${footer()}
@@ -483,7 +531,7 @@ ${footer()}
 /* ---------- pagina: minha visao ---------- */
 function visionPage() {
   return head('Minha visão — maphrasquad', 'Um texto pessoal sobre a voz da MAPHRA, sobre o meu top 3 de bandas e sobre as indicações de vocalistas que cantam com essa mesma emoção.') + `
-${header('vision', null, null, { search: false })}
+${header('vision', null, null, { search: true })}
 <main class="vision">
   <section class="vision__hero">
     <h1 class="vision__title fade-up" style="--d:.06s" data-i18n="vision.title">Minha visão</h1>
@@ -605,6 +653,13 @@ ${footer()}
 <script src="assets/embers.js?v=${V.embers}"></script>
 </body>
 </html>`;
+}
+
+/* ---------- reaction compilations: page module isolated from the main builder ---------- */
+function compilationsPage() {
+  return reactionCompilationsPage({ head, header, footer, videos: compilations })
+    .replace('</head>', '<link rel="stylesheet" href="assets/reaction-compilations.css?v=' + V.compilationsCss + '" /></head>')
+    .replace('<link rel="stylesheet" href="assets/reaction-compilations.css" />', '');
 }
 
 /* ---------- redirect legado: analises-tecnicas.html -> analise-vocal.html ---------- */
@@ -873,23 +928,57 @@ ${footer()}
 </html>`;
 }
 
-/* ---------- galeria de fotos (images/gallery) ---------- */
+/* ---------- photo gallery albums (images/gallery/<album-name>) ---------- */
 const GALLERY_SRC_DIR = join(ROOT, 'images', 'gallery');
-const galleryFiles = existsSync(GALLERY_SRC_DIR)
-  ? readdirSync(GALLERY_SRC_DIR)
-      .filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+const galleryAlbums = existsSync(GALLERY_SRC_DIR)
+  ? readdirSync(GALLERY_SRC_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+      .map((entry) => {
+        const albumId = entry.name;
+        const photos = readdirSync(join(GALLERY_SRC_DIR, albumId))
+          .filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+          .map((f) => ({ id: albumId + '/' + f, src: 'assets/gallery/' + encodeURIComponent(albumId) + '/' + encodeURIComponent(f) }));
+        return { id: albumId, title: albumId.replace(/[-_]+/g, ' '), photos };
+      }).filter((album) => album.photos.length > 0)
   : [];
-const galleryPhotos = galleryFiles.map((f) => ({
-  id: f,
-  src: 'assets/gallery/' + encodeURIComponent(f)
+const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
+const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
+const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
+galleryAlbums.forEach((album) => album.photos.forEach((photo) => {
+  photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Gallery']));
 }));
+const blogSearchPosts = blogArticles.map((p) => ({
+  type: 'Blog', title: p.title, description: p.excerpt, content: p.body,
+  tags: p.tags || [], url: 'blog.html?article=' + encodeURIComponent(p.slug)
+}));
+const gallerySearchPosts = galleryPhotos.map((p) => {
+  const album = galleryAlbums.find((a) => a.id === p.id.split('/')[0]);
+  const tags = p.tags || Array.from(new Set([...(galleryTagMap[p.id] || galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Gallery']));
+  return { type: 'Gallery', title: p.id.split('/').pop(), description: album ? album.title : 'Gallery photo',
+    content: p.id, tags, url: 'galeria.html?foto=' + encodeURIComponent(p.id) };
+});
+const songSearchPosts = data.songs.flatMap((song) => [
+  { type: 'Cover', title: song.title, description: song.artist + ' · ' + exactPt(song.totalReactions) + ' reactions',
+    content: song.song + ' ' + song.artist, tags: ['MAPHRA', 'Cover', 'VocalCover', song.artist], url: song.key + '.html' },
+  ...(song.reactions || []).map((rx) => ({ type: 'Reaction', title: rx.title || rx.channel || 'YouTube reaction',
+    description: song.title, content: [rx.title, rx.channel, rx.description].join(' '),
+    tags: ['MAPHRA', 'Reaction', song.song], url: song.key + '.html#reacoes' }))
+]);
+const demoSearchPath = join(ROOT, 'data', 'demo-search-content.json');
+const demoSearch = existsSync(demoSearchPath) ? JSON.parse(readFileSync(demoSearchPath, 'utf8')) : [];
+const universalSearchIndex = [...blogSearchPosts, ...gallerySearchPosts, ...songSearchPosts, ...demoSearch];
 
 function galleryPage() {
   return head('Galeria — maphrasquad', 'Galeria de fotos da MAPHRA.') + `
-${header('gallery', '', '', { search: false })}
+${header('gallery', '', '', { search: true })}
 <main class="gal-page">
-  <div class="gal-grid" id="gal-grid"></div>
+  <div class="gal-albums" id="gal-albums"></div>
+  <div class="gal-album-view" id="gal-album-view" hidden>
+    <button class="gal-back" id="gal-back" type="button">← <span data-i18n="gallery.back">All albums</span></button>
+    <h1 class="gal-album-title" id="gal-album-title"></h1>
+    <div class="gal-grid" id="gal-grid"></div>
+  </div>
 </main>
 <div class="gal-lightbox" id="gal-lightbox" hidden role="dialog" aria-modal="true" aria-label="Galeria">
   <button type="button" class="gal-lb__close" data-gal-close aria-label="Fechar">
@@ -907,13 +996,93 @@ ${header('gallery', '', '', { search: false })}
   </button>
 </div>
 ${footer()}
-<script type="application/json" id="gallery-data">${JSON.stringify(galleryPhotos)}</script>
+<script type="application/json" id="gallery-data">${JSON.stringify({ albums: galleryAlbums })}</script>
 <script src="assets/app.js?v=${V.app}"></script>
 <script src="assets/gallery.js?v=${V.galleryJs}"></script>
 <script src="assets/track.js?v=${V.track}"></script>
 <script src="assets/embers.js?v=${V.embers}"></script>
 </body>
 </html>`;
+}
+
+function blogPage() {
+  return readFileSync(join(ROOT, 'src', 'assets', 'blog.html'), 'utf8')
+    .replace('assets/styles.css', 'assets/styles.css?v=' + V.css)
+    .replace('assets/blog.css', 'assets/blog.css?v=' + V.blogCss)
+    .replace('assets/app.js', 'assets/app.js?v=' + V.app)
+    .replace('assets/blog.js', 'assets/blog.js?v=' + V.blogJs);
+}
+
+function searchPage() {
+  return head('Universal Search — MAPHRA SQUAD', 'Search posts, photos, covers, reactions, and blog articles by text or hashtag.') + `
+${header('', '', '', { search: true })}
+<main class="blog-page"><p class="bio__tag">MAPHRA SQUAD</p><h1 class="blog-heading">Universal Search</h1><p>Search by text or hashtag, for example <b>#MAPHRA</b>, <b>#Doomed</b>, or <b>#VocalCover</b>.</p><div id="search-page-results"></div></main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script></body></html>`;
+}
+
+function forumPage() {
+  return head('Fórum — MAPHRA SQUAD', 'Discussões da comunidade MAPHRA SQUAD.')
+    .replace('</head>', '<link rel="stylesheet" href="assets/forum.css?v=' + V.forumCss + '" /></head>') + `
+${header('forum', '', '', { search: false })}
+<main class="forum-page">
+  <p class="bio__tag">MAPHRA SQUAD</p>
+  <h1 class="blog-heading" data-i18n="forum.title">Fórum</h1>
+  <p class="forum-page__intro" data-i18n="forum.intro">Um espaço para conversar sobre músicas, reações, novidades e a comunidade.</p>
+  <p id="forum-status" class="forum-status" role="status" aria-live="polite" data-i18n="forum.loading">Carregando…</p>
+  <section id="forum-filters" class="forum-filters" role="search" data-i18n-aria="forum.filtersAria" aria-label="Filtrar discussões">
+    <select id="forum-category-filter" data-i18n-aria="forum.categoryAria" aria-label="Categoria"><option value="" data-i18n="forum.allCategories">Todas as categorias</option></select>
+    <input id="forum-query" type="search" maxlength="100" data-i18n-placeholder="forum.searchPlaceholder" data-i18n-aria="forum.searchAria" placeholder="Buscar discussões…" aria-label="Buscar discussões" />
+    <select id="forum-sort" data-i18n-aria="forum.sortAria" aria-label="Ordenar">
+      <option value="newest" data-i18n="forum.sortNewest">Mais recentes</option>
+      <option value="active" data-i18n="forum.sortActive">Ativas</option>
+      <option value="popular" data-i18n="forum.sortPopular">Populares</option>
+      <option value="oldest" data-i18n="forum.sortOldest">Mais antigas</option>
+    </select>
+    <button id="forum-search" type="button" data-i18n="forum.searchButton">Buscar</button>
+  </section>
+  <section id="forum-topics" class="forum-topics" data-i18n-aria="forum.topicsAria" aria-label="Discussões"></section>
+  <section id="forum-detail" hidden></section>
+  <nav id="forum-pagination" class="forum-pagination" data-i18n-aria="forum.paginationAria" aria-label="Paginação do fórum">
+    <button id="forum-prev" type="button" disabled data-i18n="forum.previous">Anterior</button>
+    <span id="forum-page-label" data-i18n="forum.pageLabel">Página 1 / 1</span>
+    <button id="forum-next" type="button" disabled data-i18n="forum.next">Próxima</button>
+  </nav>
+  <form id="forum-create-form" class="forum-create-form">
+    <h2 data-i18n="forum.createTitle">Iniciar discussão</h2>
+    <label for="forum-category" data-i18n="forum.categoryLabel">Categoria</label>
+    <select id="forum-category" name="categoryId" required><option value="" data-i18n="forum.selectCategory">Selecione</option></select>
+    <label for="forum-title" data-i18n="forum.titleLabel">Título</label>
+    <input id="forum-title" name="title" minlength="5" maxlength="120" required />
+    <label for="forum-body" data-i18n="forum.messageLabel">Mensagem</label>
+    <textarea id="forum-body" name="body" rows="5" maxlength="12000" required></textarea>
+    <button class="forum-submit" type="submit" data-i18n="forum.publish">Publicar discussão</button>
+    <p><a href="conta.html" data-i18n="forum.signIn">Entre na sua conta para publicar ou votar</a></p>
+  </form>
+  <button id="forum-retry" type="button" hidden data-i18n="forum.retry">Tentar novamente</button>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/forum.js?v=${V.forumJs}"></script>
+</body></html>`;
+}
+
+function officialUpdatesPage() {
+  return head('Novidades oficiais — MAPHRA SQUAD', 'Publicações públicas dos canais oficiais da MAPHRA em um só lugar.')
+    .replace('</head>', '<link rel="stylesheet" href="assets/official-updates.css?v=' + V.officialUpdatesCss + '" /></head>') + `
+${header('updates', '', '', { search: false })}
+<main class="official-page">
+  <p class="bio__tag">MAPHRA SQUAD</p>
+  <h1 class="blog-heading">Novidades oficiais / Official updates</h1>
+  <p class="official-page__intro">Publicações públicas dos canais oficiais da MAPHRA, reunidas em um único feed. / Public posts from MAPHRA's official channels, gathered in one feed.</p>
+  <p id="official-updates-status" class="official-page__status" role="status" aria-live="polite">Carregando… / Loading…</p>
+  <button id="official-updates-retry" type="button" hidden>Tentar novamente / Try again</button>
+  <section id="official-updates-feed" class="official-feed" aria-label="Novidades oficiais / Official updates"></section>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/official-updates.js?v=${V.officialUpdatesJs}"></script>
+</body></html>`;
 }
 
 /* ---------- write ---------- */
@@ -930,9 +1099,24 @@ writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
 writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
 writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
+writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
+writeFileSync(join(OUT, 'blog.html'), blogPage());
+writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
+writeFileSync(join(OUT, 'buscar.html'), searchPage());
+writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
+writeFileSync(join(OUT, 'forum.html'), forumPage());
+writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
 copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'styles.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'reaction-compilations.css'), join(OUT, 'assets', 'reaction-compilations.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.js'), join(OUT, 'assets', 'official-updates.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.css'), join(OUT, 'assets', 'official-updates.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'forum.js'), join(OUT, 'assets', 'forum.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'forum.css'), join(OUT, 'assets', 'forum.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
@@ -1001,9 +1185,14 @@ for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'covers'))) {
   copyFileSync(join(ROOT, 'src', 'assets', 'covers', f), join(OUT, 'assets', 'covers', f));
 }
-for (const f of galleryFiles) {
-  copyFileSync(join(GALLERY_SRC_DIR, f), join(OUT, 'assets', 'gallery', f));
+for (const album of galleryAlbums) {
+  const targetDir = join(OUT, 'assets', 'gallery', album.id);
+  mkdirSync(targetDir, { recursive: true });
+  for (const photo of album.photos) {
+    const filename = photo.id.slice(album.id.length + 1);
+    copyFileSync(join(GALLERY_SRC_DIR, album.id, filename), join(targetDir, filename));
+  }
 }
 
 console.log('built ->', OUT);
-console.log('pages:', data.songs.length + 6, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length, '| analyses:', analysis.length, '| suggestions:', suggestions.length);
+console.log('pages:', data.songs.length + 7, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length, '| analyses:', analysis.length, '| suggestions:', suggestions.length);

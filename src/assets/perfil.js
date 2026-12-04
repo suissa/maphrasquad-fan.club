@@ -44,6 +44,135 @@
     return null;
   }
 
+  /* ==================== Karma + descoberta de reações ==================== */
+  var karmaLabels = {
+    valid_play: 'Reprodução válida', song_like: 'Curtir música', song_favorite: 'Favoritar música',
+    playlist_create: 'Criar playlist', post_create: 'Publicação original', music_review: 'Review musical',
+    external_content_share: 'Conteúdo externo', reaction_discovery_approved: 'Reação inédita aprovada',
+    reaction_positive_5: 'Reação com 5 avaliações positivas', reaction_positive_10: 'Reação com 10 avaliações positivas',
+    reaction_featured: 'Reação em destaque', received_like: 'Curtida recebida', received_rating: 'Avaliação recebida',
+    referral_signup: 'Indicação válida'
+  };
+  var karmaHistoryOffset = 0;
+  var karmaHistoryPageSize = 25;
+  function renderKarmaHistory(entries, append) {
+    var host = $('karma-history');
+    var html = (entries || []).map(function (x) {
+      var proof = {};
+      try { proof = x.proof_json ? JSON.parse(x.proof_json) : {}; } catch (e) { proof = {}; }
+      var points = Number(x.points || 0);
+      var proofLabel = x.verification_status === 'legacy_unverified' ? 'Crédito legado sem prova registrada' :
+        x.verification_method === 'admin_review' ? 'Revisão administrativa' :
+        x.verification_method === 'trusted_server_event' ? 'Evento confirmado pelo servidor' :
+        x.verification_method === 'admin_compensating_entry' ? 'Reversão administrativa' :
+        x.verification_method === 'community_rating_threshold' ? 'Marco confirmado pelas avaliações da comunidade' :
+        x.verification_method === 'admin_featured' ? 'Destaque confirmado pela administração' :
+        (x.verification_method || 'Registro legado');
+      var evidence = x.evidence_ref || x.source_id || x.event_key || 'Sem referência externa';
+      var verified = x.verified_at ? new Date(x.verified_at).toLocaleString('pt-BR') : 'Confirmação não registrada';
+      var detail = proof.reviewNote || (proof.evidence && (proof.evidence.reviewNote || proof.evidence.reason)) || proof.reason || proof.description || '';
+      var evidenceDetails = proof.evidence ? JSON.stringify(proof.evidence) : '';
+      return '<article class="karma-entry karma-entry--audit"><div class="karma-entry__main"><strong>' +
+        esc(karmaLabels[x.event_type] || x.description || x.event_type) +
+        '</strong><small>Ação: ' + esc(x.event_type) + ' · ' + esc(new Date(x.created_at).toLocaleString('pt-BR')) +
+        ' · situação: ' + esc(x.verification_status || 'legado') +
+        '</small><small>Confirmação: ' + esc(proofLabel) + ' · ' + esc(verified) +
+        (x.verified_by ? ' · responsável: ' + esc(x.verified_by) : '') + '</small><small>Evidência: ' +
+        esc(evidence) + ' · valor da regra: ' + esc(x.rule_points == null ? 'não registrado' : x.rule_points) +
+        (x.claim_id ? ' · solicitação: ' + esc(x.claim_id) : '') +
+        (detail ? ' · ' + esc(detail) : '') +
+        (evidenceDetails ? ' · prova: ' + esc(evidenceDetails) : '') + '</small></div><strong class="'
+        (points < 0 ? 'karma-points--negative' : 'karma-points--positive') + '">' +
+        (points > 0 ? '+' : '') + esc(points) + '</strong></article>';
+    }).join('');
+    if (append) host.insertAdjacentHTML('beforeend', html);
+    else host.innerHTML = html || '<p class="pmuted">Seu histórico aparecerá aqui.</p>';
+    $('karma-history-more').hidden = (entries || []).length < karmaHistoryPageSize;
+  }
+  function loadKarmaHistory(reset) {
+    if (reset) karmaHistoryOffset = 0;
+    return api('api/karma/history?limit=' + karmaHistoryPageSize + '&offset=' + karmaHistoryOffset)
+      .then(function (d) {
+        renderKarmaHistory(d.entries || [], !reset && karmaHistoryOffset > 0);
+        karmaHistoryOffset += (d.entries || []).length;
+      }).catch(function (err) { toast(err.message || 'Não foi possível carregar a auditoria.'); });
+  }
+  $('karma-history-more').addEventListener('click', function () {
+    this.disabled = true;
+    loadKarmaHistory(false).then(function () { $('karma-history-more').disabled = false; });
+  });
+  function loadKarma() {
+    return api('api/karma/me').then(function (d) {
+      $('karma-total').textContent = Number(d.total || 0).toLocaleString('pt-BR');
+      $('karma-pending').textContent = (d.pendingClaims || 0) + ' solicitações aguardando validação';
+      var categories = d.byCategory || [];
+      $('karma-categories').innerHTML = categories.length ? categories.map(function (x) {
+        return '<div class="karma-category"><span>' + esc(karmaLabels[x.event_type] || x.event_type) +
+          '</span><strong>' + (Number(x.points) > 0 ? '+' : '') + esc(x.points) + '</strong><small>' + esc(x.events) + ' eventos</small></div>';
+      }).join('') : '<p class="pmuted">Você ainda não possui pontos registrados.</p>';
+      return loadKarmaHistory(true);
+    }).catch(function (err) {
+      $('karma-pending').textContent = err.message || 'Não foi possível carregar o MaphraGrowthz.';
+    });
+  }
+  function loadCommunityReactions() {
+    return api('api/karma/reactions?limit=50').then(function (d) {
+      var list = d.reactions || [];
+      $('community-reactions').innerHTML = list.length ? list.map(function (r) {
+        var stars = [1,2,3,4,5].map(function (n) {
+          return '<button type="button" class="reaction-star" data-reaction-id="' + esc(r.id) +
+            '" data-rating="' + n + '" aria-label="Avaliar com ' + n + ' estrelas">' + (n <= Math.round(Number(r.rating_avg || 0)) ? '★' : '☆') + '</button>';
+        }).join('');
+        return '<article class="reaction-entry"><div><a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' +
+          esc(r.title) + '</a><small>' + esc(r.platform) + (r.featured_at ? ' · destaque da comunidade' : '') + '</small></div>' +
+          '<p>' + esc(r.note || '') + '</p><div class="reaction-entry__stats"><span>' +
+          esc(r.positive_count || 0) + ' avaliações positivas</span><span>média ' +
+          Number(r.rating_avg || 0).toFixed(1) + '/5</span><span>' + esc(r.rating_count || 0) +
+          ' avaliações</span></div><div class="reaction-stars" aria-label="Avaliar reação">' + stars + '</div></article>';
+      }).join('') : '<p class="pmuted">Ainda não há reações aprovadas. Seja a primeira pessoa a descobrir uma.</p>';
+    }).catch(function (err) { $('community-reactions').textContent = err.message || 'Não foi possível carregar o catálogo.'; });
+  }
+  $('community-reactions').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-reaction-id][data-rating]');
+    if (!button) return;
+    var reactionId = button.getAttribute('data-reaction-id');
+    var rating = Number(button.getAttribute('data-rating'));
+    Array.prototype.forEach.call($('community-reactions').querySelectorAll('button'), function (b) { b.disabled = true; });
+    api('api/karma/reactions/' + reactionId + '/rating', { method: 'POST', body: { rating: rating } })
+      .then(function () { return loadCommunityReactions(); })
+      .catch(function (err) { toast(err.message || 'Não foi possível registrar a avaliação.'); })
+      .then(function () { Array.prototype.forEach.call($('community-reactions').querySelectorAll('button'), function (b) { b.disabled = false; }); });
+  });
+
+  function loadReactions() {
+    return api('api/karma/reactions?mine=1').then(function (d) {
+      var list = d.reactions || [];
+      $('reaction-list').innerHTML = list.length ? list.map(function (r) {
+        return '<article class="reaction-entry"><div><a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' +
+          esc(r.title) + '</a><small>' + esc(r.platform) + ' · ' + esc(r.status) + '</small></div>' +
+          '<p>' + esc(r.note || '') + '</p><div class="reaction-entry__stats">' +
+          '<span>' + esc(r.positive_count || 0) + ' avaliações positivas</span>' +
+          '<span>média ' + Number(r.rating_avg || 0).toFixed(1) + '/5</span>' +
+          '<span>' + esc(r.rating_count || 0) + ' avaliações</span></div></article>';
+      }).join('') : '<p class="pmuted">Você ainda não enviou nenhuma reação.</p>';
+    }).catch(function (err) { $('reaction-list').textContent = err.message || 'Não foi possível carregar as reações.'; });
+  }
+  $('reaction-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var btn = $('reaction-submit');
+    btn.disabled = true;
+    $('reaction-form-state').textContent = 'Enviando para validação…';
+    api('api/karma/reactions', { method: 'POST', body: {
+      url: $('reaction-url').value, title: $('reaction-title').value, note: $('reaction-note').value
+    }}).then(function () {
+      $('reaction-form').reset();
+      $('reaction-form-state').textContent = 'Reação enviada. Ela ficará pendente até a equipe validar a originalidade e a qualidade.';
+      return loadReactions();
+    }).catch(function (err) {
+      $('reaction-form-state').textContent = err.message || 'Não foi possível enviar a reação.';
+    }).then(function () { btn.disabled = false; });
+  });
+
   /* ==================== abas ==================== */
   Array.prototype.forEach.call(document.querySelectorAll('.ptab'), function (b) {
     b.addEventListener('click', function () {
@@ -428,6 +557,9 @@
         });
         state.order = saved.concat(rest);
 
+        loadKarma();
+        loadReactions();
+        loadCommunityReactions();
         renderRank();
         renderArts();
         renderMoments();

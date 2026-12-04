@@ -24,6 +24,7 @@
   var CACHE_KEY = 'maphra-live-views-v1';
   var INSTANCES_KEY = 'maphra-live-instances-v1';
   var TTL = 10 * 60 * 1000;
+  var SERVER_TTL = 24 * 60 * 60 * 1000;
   var INSTANCES_TTL = 24 * 60 * 60 * 1000;
   var HARDCODE_INSTANCES = ['https://yt.chocolatemoo53.com'];
   var CONCURRENCY = 5;
@@ -106,7 +107,8 @@
             return {
               views: j.viewCount,
               published: typeof j.published === 'number' ? j.published * 1000 : null,
-              source: 'invidious'
+              source: 'invidious',
+              precision: 'reported'
             };
           }),
           9000
@@ -127,7 +129,7 @@
         if (!m) throw new Error('sem views');
         var n = Number(String(m[1]).replace(/,/g, ''));
         if (!n) throw new Error('views invalidas');
-        return { views: n, published: null, source: 'jina' };
+        return { views: n, published: null, source: 'jina_reader', precision: 'approximate' };
       }),
       20000
     );
@@ -189,17 +191,32 @@
   }
 
   function applyStat(id, stat, cache) {
-    cache[id] = { views: stat.views, published: stat.published, t: now() };
+    var observedAt = stat.observedAt || new Date().toISOString();
+    cache[id] = {
+      views: stat.views,
+      published: stat.published || null,
+      t: stat.server ? Date.parse(observedAt) : now(),
+      source: stat.source || 'browser_fallback',
+      precision: stat.precision || 'reported',
+      observedAt: observedAt,
+      server: !!stat.server
+    };
     window.MaphraLive = window.MaphraLive || {};
     window.MaphraLive[id] = stat.views;
     document.querySelectorAll('[data-yt-id="' + id + '"]').forEach(function (el) {
       if (el.hasAttribute('data-views')) {
         el.setAttribute('data-views', stat.views);
         el.setAttribute('data-live', '1');
+        el.setAttribute('data-view-source', cache[id].source);
+        el.setAttribute('data-view-observed-at', observedAt);
+        el.setAttribute('data-view-precision', cache[id].precision);
       }
     });
     document.dispatchEvent(new CustomEvent('maphra:liveviews', {
-      detail: { id: id, views: stat.views }
+      detail: {
+        id: id, views: stat.views, source: cache[id].source,
+        observedAt: observedAt, precision: cache[id].precision
+      }
     }));
   }
 
@@ -252,43 +269,85 @@
     }, CONCURRENCY);
   }
 
+  function fetchPersisted(ids) {
+    var batches = [];
+    for (var i = 0; i < ids.length; i += 80) batches.push(ids.slice(i, i + 80));
+    return Promise.all(batches.map(function (batch) {
+      return fetch('/api/reaction-views?ids=' + encodeURIComponent(batch.join(',')), {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      }).then(function (response) {
+        if (!response.ok) throw new Error('HTTP_' + response.status);
+        return response.json();
+      }).then(function (payload) {
+        return Array.isArray(payload.metrics) ? payload.metrics : [];
+      });
+    })).then(function (groups) {
+      return [].concat.apply([], groups);
+    });
+  }
+
   function boot() {
     var ids = collectIds();
     if (!ids.length) return;
 
     var cache = readCache();
-    var fresh = {};
-    var stale = [];
-    ids.forEach(function (id) {
-      var e = cache[id];
-      if (e && typeof e.views === 'number' && now() - e.t < TTL) fresh[id] = e;
-      else stale.push(id);
-    });
-
-    // mostra o cache na hora
-    Object.keys(fresh).forEach(function (id) {
-      document.querySelectorAll('[data-yt-id="' + id + '"]').forEach(function (el) {
-        if (el.hasAttribute('data-views')) {
-          el.setAttribute('data-views', fresh[id].views);
-          el.setAttribute('data-live', '1');
+    fetchPersisted(ids).then(function (metrics) {
+      metrics.forEach(function (metric) {
+        var observed = metric.observedAt ? Date.parse(metric.observedAt) : 0;
+        var cacheUntil = metric.cacheUntil ? Date.parse(metric.cacheUntil) : 0;
+        if ((metric.status === 'success' || metric.status === 'error') && typeof metric.views === 'number' &&
+            observed > 0 && cacheUntil > now()) {
+          applyStat(metric.videoId, {
+            views: metric.views,
+            source: metric.source,
+            precision: metric.precision,
+            observedAt: metric.observedAt,
+            server: true
+          }, cache);
         }
       });
-      window.MaphraLive = window.MaphraLive || {};
-      window.MaphraLive[id] = fresh[id].views;
-      document.dispatchEvent(new CustomEvent('maphra:liveviews', { detail: { id: id, views: fresh[id].views } }));
+    }).catch(function () {
+      // O cache local e os provedores de fallback continuam disponiveis.
+    }).then(function () {
+      var fresh = {};
+      var stale = [];
+      ids.forEach(function (id) {
+        var entry = cache[id];
+        var ttl = entry && entry.server ? SERVER_TTL : TTL;
+        if (entry && typeof entry.views === 'number' && now() - entry.t < ttl) fresh[id] = entry;
+        else stale.push(id);
+      });
+
+      Object.keys(fresh).forEach(function (id) {
+        var entry = fresh[id];
+        document.querySelectorAll('[data-yt-id="' + id + '"]').forEach(function (el) {
+          if (el.hasAttribute('data-views')) {
+            el.setAttribute('data-views', entry.views);
+            el.setAttribute('data-live', '1');
+            if (entry.source) el.setAttribute('data-view-source', entry.source);
+            if (entry.observedAt) el.setAttribute('data-view-observed-at', entry.observedAt);
+            if (entry.precision) el.setAttribute('data-view-precision', entry.precision);
+          }
+        });
+        window.MaphraLive = window.MaphraLive || {};
+        window.MaphraLive[id] = entry.views;
+        document.dispatchEvent(new CustomEvent('maphra:liveviews', {
+          detail: { id: id, views: entry.views, source: entry.source, observedAt: entry.observedAt, precision: entry.precision }
+        }));
+      });
+      applySums(fresh);
+
+      var afterLoad = function () {
+        writeCache(cache);
+        applySums(cache);
+        reformat();
+        startPolling(cache);
+      };
+
+      if (!stale.length) { afterLoad(); return; }
+      fetchIds(stale, cache).then(afterLoad);
     });
-    applySums(fresh);
-
-    var afterLoad = function () {
-      writeCache(cache);
-      applySums(cache);
-      reformat();
-      startPolling(cache);
-    };
-
-    if (!stale.length) { afterLoad(); return; }
-
-    fetchIds(stale, cache).then(afterLoad);
   }
 
   /* ---------- long polling: 1 minuto ---------- */

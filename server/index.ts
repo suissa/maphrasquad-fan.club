@@ -46,14 +46,19 @@ import {
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
-  setRating, toggleHeart, validScope, validTarget
+  ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings
 } from './community.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
-  listTimelineOf, removeFriend, respondFriendRequest, searchUsers, sendFriendRequest,
+  listTimelineOf, removeFriend, respondFriendRequest, searchPublicPosts, searchUsers, sendFriendRequest,
   setFriendsVisibility, unblockUser, updatePost, validFriendsVisibility, validPostVisibility
 } from './social.js';
+import { forum, ForumError } from './forum.js';
+import { createKarmaStore } from './karma.js';
+import { createOfficialIntegrations } from './integrations.js';
+import { getReachMetrics } from './reach.js';
+import { createReactionMetrics } from './reaction-metrics.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -92,6 +97,11 @@ function loadEnvFile(): void {
 loadEnvFile();
 
 const PORT = Number(process.env.PORT || 8338);
+const karma = createKarmaStore(dbI);
+const officialIntegrations = createOfficialIntegrations(dbI);
+officialIntegrations.scheduleDaily();
+const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
+reactionMetrics.scheduleDaily();
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -115,7 +125,7 @@ function sendJSON(res: ServerResponse, code: number, payload: unknown, headers?:
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
     ...(headers || {})
   });
   res.end(body);
@@ -351,6 +361,151 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    if (url.pathname === '/api/reaction-views') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const rawIds = url.searchParams.get('ids');
+      const ids = rawIds ? rawIds.split(',').slice(0, 2000).map((id) => id.trim()) : undefined;
+      return sendJSON(res, 200, { metrics: reactionMetrics.list(ids), status: reactionMetrics.status() });
+    }
+
+    if (url.pathname === '/api/official-updates') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { items: officialIntegrations.feed(Number(url.searchParams.get('limit') || 30)) });
+    }
+
+    /* ---------- forum publico ---------- */
+    if (url.pathname === '/api/forum/categories') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { categories: forum.listCategories() });
+    }
+
+    if (url.pathname === '/api/forum/topics') {
+      if (req.method === 'GET') {
+        const isAdmin = !!session && session.user.role === 'admin';
+        const result = forum.listTopics({
+          category: url.searchParams.get('category'),
+          q: url.searchParams.get('q'),
+          sort: url.searchParams.get('sort'),
+          page: Number(url.searchParams.get('page') || 1),
+          limit: Number(url.searchParams.get('limit') || 20),
+          includeHidden: isAdmin && url.searchParams.get('includeHidden') === '1',
+          viewerId: session?.user.id || null
+        });
+        return sendJSON(res, 200, result);
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
+          const topic = forum.createTopic({
+            categoryId: body.categoryId,
+            title: body.title,
+            body: body.body
+          }, {
+            id: session.user.id,
+            name: profile?.display_name || session.user.name || 'Fã',
+            nick: profile?.nick || null
+          });
+          return sendJSON(res, 201, { ok: true, topic });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status
+            : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const forumRepliesMatch = url.pathname.match(/^\/api\/forum\/topics\/([a-f0-9-]{36})\/replies$/);
+    if (forumRepliesMatch) {
+      const topicId = forumRepliesMatch[1];
+      const isAdmin = !!session && session.user.role === 'admin';
+      if (req.method === 'GET') {
+        try { return sendJSON(res, 200, { replies: forum.getReplies(topicId, { includeHidden: isAdmin && url.searchParams.get('includeHidden') === '1', viewerId: session?.user.id || null }) }); }
+        catch (err) { return sendJSON(res, err instanceof ForumError ? err.status : errCode(err), { error: errMsg(err) }); }
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
+          const reply = forum.createReply(topicId, body.parentId, body.body, { id: session.user.id, name: profile?.display_name || session.user.name || 'Fã', nick: profile?.nick || null });
+          return sendJSON(res, 201, { ok: true, reply });
+        } catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const forumReplyMatch = url.pathname.match(/^\/api\/forum\/replies\/([a-f0-9-]{36})$/);
+    if (forumReplyMatch) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const replyId = forumReplyMatch[1]; const isAdmin = session.user.role === 'admin';
+      if (req.method === 'PUT') {
+        try { const body = await readBody(req, 16 * 1024); const result = forum.updateReply(replyId, session.user.id, isAdmin, body.body); return sendJSON(res, 200, { ok: true, topicId: result.topic_id }); }
+        catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
+      }
+      if (req.method === 'DELETE') {
+        try { if (!forum.deleteReply(replyId, session.user.id, isAdmin)) return sendJSON(res, 404, { error: 'resposta nao encontrada' }); return sendJSON(res, 200, { ok: true }); }
+        catch (err) { return sendJSON(res, err instanceof ForumError ? err.status : errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/forum/votes') {
+      if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      try { const body = await readBody(req, 16 * 1024); return sendJSON(res, 200, { ok: true, vote: forum.setVote(body.targetType, body.targetId, session.user.id, body.value) }); }
+      catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
+    }
+    const forumTopicMatch = url.pathname.match(/^\/api\/forum\/topics\/([a-f0-9-]{36})$/);
+    if (forumTopicMatch) {
+      const topicId = forumTopicMatch[1];
+      const isAdmin = !!session && session.user.role === 'admin';
+      if (req.method === 'GET') {
+        const topic = forum.getTopic(topicId, isAdmin && url.searchParams.get('includeHidden') === '1', session?.user.id || null);
+        if (!topic) return sendJSON(res, 404, { error: 'discussao nao encontrada' });
+        return sendJSON(res, 200, { topic });
+      }
+      if (req.method === 'PUT') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const topic = forum.updateTopic(topicId, session.user.id, isAdmin, {
+            categoryId: body.categoryId,
+            title: body.title,
+            body: body.body
+          });
+          return sendJSON(res, 200, { ok: true, topic });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status
+            : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
+      }
+      if (req.method === 'DELETE') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          if (!forum.deleteTopic(topicId, session.user.id, isAdmin)) {
+            return sendJSON(res, 404, { error: 'discussao nao encontrada' });
+          }
+          return sendJSON(res, 200, { ok: true });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status : errCode(err);
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/reaction-rankings') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const key = String(url.searchParams.get('song') || '').trim();
+      const song = getSiteSongs().find((item) => item.key === key);
+      if (!song) return sendJSON(res, 404, { error: 'musica nao encontrada' });
+      return sendJSON(res, 200, { song: { key: song.key, title: song.title, artist: song.artist }, rankings: reactionCreatorRankings(song.reactions || []) });
+    }
+
     /* ---------- comunidade: comentarios + coracoes ---------- */
     if (url.pathname === '/api/community') {
       if (req.method === 'GET') {
@@ -363,7 +518,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
         const targets = String(url.searchParams.get('targets') || '')
           .split(',').map((t) => cleanText(t, 120)).filter(Boolean).slice(0, 400);
-        if (targets.length) return sendJSON(res, 200, { scope, counts: countsFor(scope, targets) });
+        if (targets.length) return sendJSON(res, 200, { scope, counts: countsFor(scope, targets, who) });
         return sendJSON(res, 400, { error: 'target obrigatorio' });
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
@@ -390,6 +545,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 429, { error: rate.error, code: rate.errorCode, retryMin: rate.retryMin });
       }
       const comment = addComment(scope, target, author, text, visitorId, userId);
+      if (scope === 'blog' && userId) karma.award({
+        userId, eventType: 'blog_comment', sourceId: target, eventKey: 'blog-comment:' + comment.id,
+        metadata: { evidenceRef: 'blog-comment:' + comment.id, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, commentId: comment.id, userId } }
+      });
       return sendJSON(res, 201, { ok: true, comment });
     }
 
@@ -405,7 +565,13 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const who = identityOf(visitorId, userId);
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
       const on = typeof body.on === 'boolean' ? body.on : undefined;
-      return sendJSON(res, 200, { ok: true, hearts: toggleHeart(who, scope, target, on) });
+      const hearts = toggleHeart(who, scope, target, on);
+      if (scope === 'blog' && userId && hearts.mine) karma.award({
+        userId, eventType: 'blog_like', sourceId: target, eventKey: 'blog-like:' + userId + ':' + target,
+        metadata: { evidenceRef: 'blog-like:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, userId, active: true } }
+      });
+      return sendJSON(res, 200, { ok: true, hearts });
     }
 
     if (url.pathname === '/api/gallery') {
@@ -431,7 +597,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const visitorId = cleanText(body.visitorId, 64) || null;
       const who = identityOf(visitorId, userId);
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
-      return sendJSON(res, 200, { ok: true, rating: setRating(who, scope, target, rating) });
+      const previous = scope === 'blog' ? ratingSummary(scope, target, who) : null;
+      const result = setRating(who, scope, target, rating);
+      if (scope === 'blog' && userId && previous && previous.mine === 0) karma.award({
+        userId, eventType: 'blog_rating', sourceId: target, eventKey: 'blog-rating:' + userId + ':' + target,
+        metadata: { evidenceRef: 'blog-rating:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, userId, rating } }
+      });
+      return sendJSON(res, 200, { ok: true, rating: result });
     }
 
     /* ---------- login ---------- */
@@ -1023,6 +1196,141 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'not found' });
     }
 
+    /* ---------- descoberta de reações ---------- */
+    if (url.pathname === '/api/karma/reactions') {
+      if (req.method === 'GET') {
+        if (url.searchParams.get('mine') === '1') {
+          if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+          return sendJSON(res, 200, { reactions: karma.listReactions({ userId: session.user.id }) });
+        }
+        return sendJSON(res, 200, { reactions: karma.listReactions({ limit: Number(url.searchParams.get('limit') || 30) }) });
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const reaction = karma.submitReaction(session.user.id, {
+            url: String(body.url || ''), title: String(body.title || ''), note: String(body.note || '')
+          });
+          return sendJSON(res, 201, { ok: true, reaction });
+        } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+    const reactionRatingMatch = url.pathname.match(/^\/api\/karma\/reactions\/([a-f0-9-]{36})\/rating$/);
+    if (reactionRatingMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      try {
+        const body = await readBody(req, 2 * 1024);
+        return sendJSON(res, 200, { ok: true, result: karma.rateReaction(reactionRatingMatch[1], session.user.id, Number(body.rating)) });
+      } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+    }
+    if (url.pathname.startsWith('/api/admin/karma/reactions')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (url.pathname === '/api/admin/karma/reactions' && req.method === 'GET') {
+        const status = url.searchParams.get('status') || 'pending';
+        return sendJSON(res, 200, { reactions: karma.listReactions({ status, limit: Number(url.searchParams.get('limit') || 50) }) });
+      }
+      const reactionAdminMatch = url.pathname.match(/^\/api\/admin\/karma\/reactions\/([a-f0-9-]{36})$/);
+      if (reactionAdminMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const result = body.featured === true
+            ? karma.featureReaction(reactionAdminMatch[1], session.user.id)
+            : karma.reviewReaction(reactionAdminMatch[1], session.user.id, body.approve === true, String(body.note || ''));
+          return sendJSON(res, 200, { ok: true, result });
+        } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- blog: external share proof ---------- */
+    if (url.pathname === '/api/blog/share') {
+      if (!session) return sendJSON(res, 401, { error: 'sign in to register a blog share' });
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const slug = cleanText(body.slug, 100);
+        const publicUrl = cleanText(body.publicUrl, 2048);
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return sendJSON(res, 400, { error: 'invalid article' });
+        if (!existsSync(join(ROOT, 'blog', slug + '.pt-BR.md')) && !existsSync(join(ROOT, 'blog', slug + '.en.md'))) return sendJSON(res, 404, { error: 'article not found' });
+        let parsed: URL;
+        try { parsed = new URL(publicUrl); } catch { return sendJSON(res, 400, { error: 'provide the public post URL' }); }
+        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || parsed.hostname === String(req.headers.host || '').split(':')[0]) {
+          return sendJSON(res, 400, { error: 'proof must be a public HTTPS URL on an external profile or network' });
+        }
+        const claim = karma.submitClaim(session.user.id, { eventType: 'blog_share', sourceId: slug,
+          idempotencyKey: 'blog-share:' + slug + ':' + sha256Hex(parsed.toString()), details: { publicUrl: parsed.toString() } });
+        return sendJSON(res, 202, { ok: true, status: 'pending', claim, message: 'Share submitted for review. MaphraGrowth points are credited after approval.' });
+      } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+    }
+
+    /* ---------- Karma: saldo, solicitacoes e moderacao ---------- */
+    if (url.pathname === '/api/karma/rules' && req.method === 'GET') {
+      return sendJSON(res, 200, { rules: karma.rules() });
+    }
+
+    if (url.pathname === '/api/karma/history') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const limit = Number(url.searchParams.get('limit') || 25);
+      const offset = Number(url.searchParams.get('offset') || 0);
+      return sendJSON(res, 200, {
+        entries: karma.listHistory(session.user.id, limit, offset),
+        limit: Math.max(1, Math.min(100, Math.floor(limit) || 25)),
+        offset: Math.max(0, Math.floor(offset) || 0)
+      });
+    }
+
+    if (url.pathname === '/api/karma/me') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, karma.userSummary(session.user.id));
+    }
+
+    if (url.pathname === '/api/karma/claims') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const claim = karma.submitClaim(session.user.id, {
+          eventType: String(body.eventType || ''),
+          sourceId: body.sourceId == null ? null : String(body.sourceId),
+          idempotencyKey: String(body.idempotencyKey || ''),
+          details: body.details && typeof body.details === 'object'
+            ? body.details as Record<string, unknown> : undefined
+        });
+        return sendJSON(res, 202, { ok: true, claim });
+      } catch (err) {
+        return sendJSON(res, errCode(err), { error: errMsg(err) });
+      }
+    }
+
+    if (url.pathname.startsWith('/api/admin/karma/claims')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (url.pathname === '/api/admin/karma/claims' && req.method === 'GET') {
+        return sendJSON(res, 200, {
+          claims: karma.listClaims(url.searchParams.get('status') || 'pending',
+            Number(url.searchParams.get('limit') || 50))
+        });
+      }
+      const claimMatch = url.pathname.match(/^\/api\/admin\/karma\/claims\/([a-f0-9-]{36})$/);
+      if (claimMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const claim = karma.reviewClaim(claimMatch[1], session.user.id, body.approve === true,
+            String(body.note || ''));
+          return sendJSON(res, 200, { ok: true, claim });
+        } catch (err) {
+          return sendJSON(res, errCode(err), { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
     /* ---------- rede social: amigos, bloqueios e timeline ---------- */
     if (url.pathname.startsWith('/api/social')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
@@ -1111,6 +1419,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
 
       return sendJSON(res, 404, { error: 'rota não encontrada' });
+    }
+
+    /* ---------- universal search: public community posts ---------- */
+    if (url.pathname === '/api/search/posts' && req.method === 'GET') {
+      const q = url.searchParams.get('q') || '';
+      return sendJSON(res, 200, { posts: searchPublicPosts(q) });
     }
 
     /* ---------- timeline ---------- */
@@ -1210,6 +1524,22 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
       if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
 
+      if (url.pathname === '/api/admin/reaction-views' && req.method === 'GET') {
+        return sendJSON(res, 200, reactionMetrics.status());
+      }
+      if (url.pathname === '/api/admin/reaction-views/sync' && req.method === 'POST') {
+        return sendJSON(res, 200, await reactionMetrics.sync());
+      }
+      if (url.pathname === '/api/admin/reach' && req.method === 'GET') {
+        const days = Number(url.searchParams.get('days') || 30);
+        return sendJSON(res, 200, getReachMetrics(dbI, days));
+      }
+      if (url.pathname === '/api/admin/integrations' && req.method === 'GET') {
+        return sendJSON(res, 200, { integrations: officialIntegrations.status() });
+      }
+      if (url.pathname === '/api/admin/integrations/sync' && req.method === 'POST') {
+        return sendJSON(res, 200, await officialIntegrations.syncAll());
+      }
       if (url.pathname === '/api/admin/stats') {
         const days = url.searchParams.get('days');
         return sendJSON(res, 200, stats(days && Number(days) > 0 ? Number(days) : null));
