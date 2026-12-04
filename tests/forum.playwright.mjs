@@ -90,7 +90,13 @@ test('public forum renders topics, opens a discussion and handles empty search r
   }));
 
   await page.goto('http://127.0.0.1:' + address.port + '/forum.html');
-  await page.getByRole('heading', { name: /Fórum \/ Forum/ }).waitFor();
+  await page.getByRole('heading', { name: 'Fórum' }).waitFor();
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('heading', { name: 'Forum' }).waitFor();
+  await page.getByRole('link', { name: 'Forum' }).waitFor();
+  await page.getByRole('button', { name: 'Português' }).click();
+  await page.getByRole('heading', { name: 'Fórum' }).waitFor();
+
   await page.getByRole('link', { name: 'Doomed reactions' }).waitFor();
   assert.equal(await page.locator('.forum-topic-card').count(), 1);
 
