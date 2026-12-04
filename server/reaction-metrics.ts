@@ -248,6 +248,7 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
     try {
       const key = env('YOUTUBE_DATA_API_KEY');
       if (key) {
+        let failedIds: string[] = [];
         for (const batch of chunks(ids, 50)) {
           try {
             const metrics = await youtubeBatch(batch);
@@ -263,12 +264,30 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
                 errors++;
               }
             }
-          } catch (error) {
-            for (const id of batch) {
+          } catch {
+            const offset = ids.indexOf(batch[0]);
+            failedIds = ids.slice(offset);
+            break;
+          }
+        }
+        if (failedIds.length) {
+          let instances: string[] = [];
+          try { instances = await invidiousInstances(); } catch { instances = []; }
+          const fallbackIds = failedIds.slice(0, FALLBACK_DAILY_LIMIT);
+          await runPool(fallbackIds, async (id) => {
+            try {
+              const metric = await fallbackMetric(id, instances);
+              recordSuccess(metric);
+              updated++;
+              sources.add(metric.source);
+            } catch (error) {
               recordFailure(id, error);
               errors++;
             }
-            break;
+          }, 5);
+          for (const id of failedIds.slice(FALLBACK_DAILY_LIMIT)) {
+            recordFailure(id, new Error('FALLBACK_DAILY_LIMIT'));
+            errors++;
           }
         }
       } else {
