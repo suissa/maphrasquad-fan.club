@@ -131,7 +131,7 @@ export function createKarmaStore(db: Database.Database) {
   const ledgerColumns = new Set((db.pragma('table_info(karma_ledger)') as Array<{ name: string }>).map((column) => column.name));
   const ledgerMigrations: Array<[string, string]> = [
     ['rule_points', 'INTEGER'],
-    ['verification_status', "TEXT NOT NULL DEFAULT 'verified'"],
+    ['verification_status', "TEXT NOT NULL DEFAULT 'legacy_unverified'"],
     ['verification_method', "TEXT NOT NULL DEFAULT 'legacy_import'"],
     ['verified_by', 'TEXT'],
     ['verified_at', 'TEXT'],
@@ -271,6 +271,9 @@ export function createKarmaStore(db: Database.Database) {
       const original = db.prepare('SELECT * FROM karma_ledger WHERE id=?').get(ledgerId) as
         { id: string; user_id: string; event_type: string; source_id: string | null; points: number; event_key: string | null } | undefined;
       if (!original) throw Object.assign(new Error('lançamento não encontrado'), { code: 404 });
+      if (original.points <= 0 || original.event_type === 'karma_reversal') {
+        throw Object.assign(new Error('somente créditos positivos originais podem ser revertidos'), { code: 409 });
+      }
       const reversalKey = 'reversal:' + ledgerId;
       const existing = db.prepare('SELECT id FROM karma_ledger WHERE event_key=?').get(reversalKey) as { id: string } | undefined;
       if (existing) return { reversed: false, ledgerId: existing.id };
@@ -448,12 +451,12 @@ export function createKarmaStore(db: Database.Database) {
   function reviewReaction(reactionId: string, reviewerId: string, approve: boolean, note = '', featured = false) {
     const tx = db.transaction(() => {
       const reaction = db.prepare('SELECT * FROM karma_reactions WHERE id = ?').get(reactionId) as
-        { id: string; user_id: string; status: string } | undefined;
+        { id: string; user_id: string; status: string; url: string } | undefined;
       if (!reaction) throw Object.assign(new Error('reação não encontrada'), { code: 404 });
       if (reaction.status !== 'pending') throw Object.assign(new Error('reação já foi analisada'), { code: 409 });
       db.prepare(`UPDATE karma_reactions SET status=?, reviewed_at=?, reviewed_by=?, review_note=? WHERE id=?`)
         .run(approve ? 'approved' : 'rejected', now(), reviewerId, String(note).slice(0, 500), reactionId);
-      if (approve) award({ userId: reaction.user_id, eventType: 'reaction_discovery_approved', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':approved', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'admin_review', verifiedBy: reviewerId, evidence: { reactionId, url: (reaction as { url?: string }).url || null, reviewNote: String(note).slice(0,500) } } });
+      if (approve) award({ userId: reaction.user_id, eventType: 'reaction_discovery_approved', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':approved', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'admin_review', verifiedBy: reviewerId, evidence: { reactionId, url: reaction.url, reviewNote: String(note).slice(0,500) } } });
       if (approve && featured) {
         db.prepare('UPDATE karma_reactions SET featured_at=? WHERE id=?').run(now(), reactionId);
         award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'admin_featured', verifiedBy: reviewerId, evidence: { reactionId, reviewNote: String(note).slice(0,500) } } });
