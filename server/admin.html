@@ -330,7 +330,7 @@
           actions.appendChild(b);
         }
         if (report.status === 'pending' && report.targetStatus === 'published') actionButton('hide', 'Ocultar', false);
-        if (report.status === 'resolved' && report.targetStatus === 'hidden') actionButton('restore', 'Restaurar', false);
+        if (report.targetStatus === 'hidden') actionButton('restore', 'Restaurar', false);
         if (report.status === 'pending' && (report.targetStatus === 'published' || report.targetStatus === 'hidden')) actionButton('remove', 'Remover', true);
         if (report.status === 'pending') actionButton('dismiss', 'Ignorar denúncia', false);
         article.appendChild(actions);
