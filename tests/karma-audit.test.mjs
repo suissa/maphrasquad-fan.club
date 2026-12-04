@@ -24,7 +24,13 @@ test('every credited point has immutable proof, rule snapshot and audit event', 
   });
   const duplicate = karma.award({
     userId: 'fan-a', eventType: 'valid_play', sourceId: 'song-123',
-    eventKey: 'player-session:session-456:valid-play'
+    eventKey: 'player-session:session-456:valid-play',
+    metadata: {
+      evidenceRef: 'player-session:session-456',
+      verificationMethod: 'trusted_player_completion',
+      verifiedBy: 'player-service',
+      evidence: { songId: 'song-123', listenedSeconds: 92, thresholdSeconds: 75 }
+    }
   });
   assert.equal(first.awarded, true);
   assert.equal(first.points, 10);
