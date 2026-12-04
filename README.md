@@ -667,3 +667,8 @@ O visitante escolhe o tema no controle **TEMA** do cabeçalho (`Gótico` | `Cybe
 ## Integracoes oficiais
 
 O feed de novidades publicas dos canais oficiais do YouTube, Instagram e TikTok fica em `novidades.html`. A configuracao, permissoes, sincronizacao e limitacoes esta em [docs/official-integrations.md](docs/official-integrations.md).
+
+
+## Metricas de visualizacoes
+
+As contagens externas das reactions possuem fonte, horario de observacao, cache, estado e indicador de precisao. A coleta e independente do MaphraGrowthz; visualizacoes nao geram pontos. Consulte [docs/reaction-view-metrics.md](docs/reaction-view-metrics.md).
