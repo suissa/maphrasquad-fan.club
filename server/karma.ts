@@ -1,5 +1,6 @@
 /**
- * Karma ledger and moderation workflow for MAPHRA Fan Club.
+ * MaphraGrowthz contribution ledger and moderation workflow for MAPHRA Fan Club.
+ * Legacy table/type/API identifiers keep the `karma_*` naming until a separate migration.
  * All public submissions are claims; only trusted server events or an admin review
  * can create ledger entries.
  */
@@ -50,7 +51,7 @@ const DEFAULT_RULES: KarmaRule[] = [
   { event_type: 'challenge_featured', points: null, enabled: 0, validation_mode: 'admin', description: 'Destaque oficial em desafio' },
   { event_type: 'discussion_participation', points: null, enabled: 0, validation_mode: 'review', description: 'Participação relevante em discussão' },
   { event_type: 'referral_signup', points: 100, enabled: 1, validation_mode: 'server', description: 'Cadastro válido por indicação' },
-  { event_type: 'referral_share', points: null, enabled: 0, validation_mode: 'server', description: 'Percentual sobre Karma elegível de convidado direto' }
+  { event_type: 'referral_share', points: null, enabled: 0, validation_mode: 'server', description: 'Percentual sobre pontos MaphraGrowthz elegíveis de convidado direto' }
 ];
 
 export function createKarmaStore(db: Database.Database) {
@@ -201,7 +202,7 @@ export function createKarmaStore(db: Database.Database) {
     const idempotencyKey = String(input.idempotencyKey || '').trim().slice(0, 120);
     const rule = db.prepare('SELECT * FROM karma_rules WHERE event_type = ?').get(eventType) as KarmaRule | undefined;
     if (!userId) throw Object.assign(new Error('autenticação necessária'), { code: 401 });
-    if (!rule || !rule.enabled) throw Object.assign(new Error('esta ação ainda não gera Karma'), { code: 400 });
+    if (!rule || !rule.enabled) throw Object.assign(new Error('esta ação ainda não gera pontos MaphraGrowthz'), { code: 400 });
     if (rule.validation_mode === 'server') throw Object.assign(new Error('esta ação é registrada apenas por evento confiável do servidor'), { code: 403 });
     if (!idempotencyKey) throw Object.assign(new Error('idempotencyKey obrigatório'), { code: 400 });
     const details = input.details && typeof input.details === 'object'
@@ -286,7 +287,7 @@ export function createKarmaStore(db: Database.Database) {
         throw Object.assign(new Error('somente créditos positivos originais podem ser revertidos'), { code: 409 });
       }
       const reversalKey = 'reversal:' + ledgerId;
-      const existing = db.prepare('SELECT id FROM karma_ledger WHERE event_key=?').get(reversalKey) as { id: string } | undefined;
+      const existing = db.prepare('SELECT id FROM karma_ledger WHERE reversal_of = ? OR event_key = ?').get(ledgerId, reversalKey) as { id: string } | undefined;
       if (existing) return { reversed: false, ledgerId: existing.id };
       const id = randomUUID(), timestamp = now(), note = String(reason || '').trim().slice(0, 500);
       if (!note) throw Object.assign(new Error('informe o motivo da reversão'), { code: 400 });
