@@ -351,8 +351,10 @@ export function createKarmaStore(db: Database.Database) {
       SELECT id, event_type, source_id, points, created_at
       FROM karma_ledger WHERE user_id = ? ORDER BY created_at DESC LIMIT 50
     `).all(userId);
-    const pending = db.prepare("SELECT COUNT(*) AS count FROM karma_claims WHERE user_id = ? AND status = 'pending'")
-      .get(userId) as { count: number };
+    const pending = db.prepare(`SELECT
+      (SELECT COUNT(*) FROM karma_claims WHERE user_id = ? AND status = 'pending') +
+      (SELECT COUNT(*) FROM karma_reactions WHERE user_id = ? AND status = 'pending') AS count`)
+      .get(userId, userId) as { count: number };
     return { total: total.total, byCategory, recent, pendingClaims: pending.count };
   }
 
