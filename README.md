@@ -662,3 +662,8 @@ O visitante escolhe o tema no controle **TEMA** do cabeçalho (`Gótico` | `Cybe
   isso remove MV oficial e reações ao original (ex.: a collab "End of You" da Sumerian).
 - Cada reaction é embutida com iframe do YouTube; o clique na thumbnail troca pelo player.
 - Site de fã não oficial. Todos os vídeos pertencem aos seus canais no YouTube.
+
+
+## Integracoes oficiais
+
+O feed de novidades publicas dos canais oficiais do YouTube, Instagram e TikTok fica em `novidades.html`. A configuracao, permissoes, sincronizacao e limitacoes esta em [docs/official-integrations.md](docs/official-integrations.md).
