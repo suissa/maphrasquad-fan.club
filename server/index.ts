@@ -518,7 +518,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 429, { error: rate.error, code: rate.errorCode, retryMin: rate.retryMin });
       }
       const comment = addComment(scope, target, author, text, visitorId, userId);
-      if (scope === 'blog' && userId) karma.award({ userId, eventType: 'blog_comment', sourceId: target, eventKey: 'blog-comment:' + comment.id });
+      if (scope === 'blog' && userId) karma.award({
+        userId, eventType: 'blog_comment', sourceId: target, eventKey: 'blog-comment:' + comment.id,
+        metadata: { evidenceRef: 'blog-comment:' + comment.id, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, commentId: comment.id, userId } }
+      });
       return sendJSON(res, 201, { ok: true, comment });
     }
 
@@ -535,7 +539,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
       const on = typeof body.on === 'boolean' ? body.on : undefined;
       const hearts = toggleHeart(who, scope, target, on);
-      if (scope === 'blog' && userId && hearts.mine) karma.award({ userId, eventType: 'blog_like', sourceId: target, eventKey: 'blog-like:' + userId + ':' + target });
+      if (scope === 'blog' && userId && hearts.mine) karma.award({
+        userId, eventType: 'blog_like', sourceId: target, eventKey: 'blog-like:' + userId + ':' + target,
+        metadata: { evidenceRef: 'blog-like:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, userId, active: true } }
+      });
       return sendJSON(res, 200, { ok: true, hearts });
     }
 
@@ -564,7 +572,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
       const previous = scope === 'blog' ? ratingSummary(scope, target, who) : null;
       const result = setRating(who, scope, target, rating);
-      if (scope === 'blog' && userId && previous && previous.mine === 0) karma.award({ userId, eventType: 'blog_rating', sourceId: target, eventKey: 'blog-rating:' + userId + ':' + target });
+      if (scope === 'blog' && userId && previous && previous.mine === 0) karma.award({
+        userId, eventType: 'blog_rating', sourceId: target, eventKey: 'blog-rating:' + userId + ':' + target,
+        metadata: { evidenceRef: 'blog-rating:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
+          verifiedBy: 'community-service', evidence: { scope, target, userId, rating } }
+      });
       return sendJSON(res, 200, { ok: true, rating: result });
     }
 
@@ -1157,29 +1169,92 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'not found' });
     }
 
-    /* ---------- blog: comprovacao de compartilhamento externo ---------- */
+    /* ---------- descoberta de reações ---------- */
+    if (url.pathname === '/api/karma/reactions') {
+      if (req.method === 'GET') {
+        if (url.searchParams.get('mine') === '1') {
+          if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+          return sendJSON(res, 200, { reactions: karma.listReactions({ userId: session.user.id }) });
+        }
+        return sendJSON(res, 200, { reactions: karma.listReactions({ limit: Number(url.searchParams.get('limit') || 30) }) });
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const reaction = karma.submitReaction(session.user.id, {
+            url: String(body.url || ''), title: String(body.title || ''), note: String(body.note || '')
+          });
+          return sendJSON(res, 201, { ok: true, reaction });
+        } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+    const reactionRatingMatch = url.pathname.match(/^\/api\/karma\/reactions\/([a-f0-9-]{36})\/rating$/);
+    if (reactionRatingMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      try {
+        const body = await readBody(req, 2 * 1024);
+        return sendJSON(res, 200, { ok: true, result: karma.rateReaction(reactionRatingMatch[1], session.user.id, Number(body.rating)) });
+      } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+    }
+    if (url.pathname.startsWith('/api/admin/karma/reactions')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (url.pathname === '/api/admin/karma/reactions' && req.method === 'GET') {
+        const status = url.searchParams.get('status') || 'pending';
+        return sendJSON(res, 200, { reactions: karma.listReactions({ status, limit: Number(url.searchParams.get('limit') || 50) }) });
+      }
+      const reactionAdminMatch = url.pathname.match(/^\/api\/admin\/karma\/reactions\/([a-f0-9-]{36})$/);
+      if (reactionAdminMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const result = body.featured === true
+            ? karma.featureReaction(reactionAdminMatch[1], session.user.id)
+            : karma.reviewReaction(reactionAdminMatch[1], session.user.id, body.approve === true, String(body.note || ''));
+          return sendJSON(res, 200, { ok: true, result });
+        } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- blog: external share proof ---------- */
     if (url.pathname === '/api/blog/share') {
-      if (!session) return sendJSON(res, 401, { error: 'faca login para registrar o compartilhamento' });
+      if (!session) return sendJSON(res, 401, { error: 'sign in to register a blog share' });
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
       try {
         const body = await readBody(req, 8 * 1024);
         const slug = cleanText(body.slug, 100);
         const publicUrl = cleanText(body.publicUrl, 2048);
-        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return sendJSON(res, 400, { error: 'artigo invalido' });
-        if (!existsSync(join(ROOT, 'blog', slug + '.pt-BR.md')) && !existsSync(join(ROOT, 'blog', slug + '.en.md'))) return sendJSON(res, 404, { error: 'artigo nao encontrado' });
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return sendJSON(res, 400, { error: 'invalid article' });
+        if (!existsSync(join(ROOT, 'blog', slug + '.pt-BR.md')) && !existsSync(join(ROOT, 'blog', slug + '.en.md'))) return sendJSON(res, 404, { error: 'article not found' });
         let parsed: URL;
-        try { parsed = new URL(publicUrl); } catch { return sendJSON(res, 400, { error: 'informe a URL publica da publicacao' }); }
+        try { parsed = new URL(publicUrl); } catch { return sendJSON(res, 400, { error: 'provide the public post URL' }); }
         if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || parsed.hostname === String(req.headers.host || '').split(':')[0]) {
-          return sendJSON(res, 400, { error: 'a comprovacao precisa ser um link HTTPS publico de uma rede ou perfil externo' });
+          return sendJSON(res, 400, { error: 'proof must be a public HTTPS URL on an external profile or network' });
         }
         const claim = karma.submitClaim(session.user.id, { eventType: 'blog_share', sourceId: slug,
           idempotencyKey: 'blog-share:' + slug + ':' + sha256Hex(parsed.toString()), details: { publicUrl: parsed.toString() } });
-        return sendJSON(res, 202, { ok: true, status: 'pending', claim, message: 'Compartilhamento enviado para validacao. O Karma sera creditado apos a aprovacao.' });
+        return sendJSON(res, 202, { ok: true, status: 'pending', claim, message: 'Share submitted for review. MaphraGrowth points are credited after approval.' });
       } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
     }
+
     /* ---------- Karma: saldo, solicitacoes e moderacao ---------- */
     if (url.pathname === '/api/karma/rules' && req.method === 'GET') {
       return sendJSON(res, 200, { rules: karma.rules() });
+    }
+
+    if (url.pathname === '/api/karma/history') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const limit = Number(url.searchParams.get('limit') || 25);
+      const offset = Number(url.searchParams.get('offset') || 0);
+      return sendJSON(res, 200, {
+        entries: karma.listHistory(session.user.id, limit, offset),
+        limit: Math.max(1, Math.min(100, Math.floor(limit) || 25)),
+        offset: Math.max(0, Math.floor(offset) || 0)
+      });
     }
 
     if (url.pathname === '/api/karma/me') {

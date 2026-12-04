@@ -8,7 +8,7 @@ import Database from 'better-sqlite3';
 import { DATA_DIR, nowISO } from './db.js';
 
 type Sqlite = InstanceType<typeof Database>;
-export type ForumSort = 'newest' | 'oldest' | 'active';
+export type ForumSort = 'newest' | 'oldest' | 'popular' | 'active';
 export interface TopicInput { categoryId?: unknown; title?: unknown; body?: unknown }
 export interface TopicAuthor { id: string; name: string; nick: string | null }
 export interface TopicListOptions {
@@ -126,18 +126,20 @@ export function createForumStore(db: Sqlite) {
   function listTopics(options: TopicListOptions = {}) {
     const page = Math.min(1000000, Math.max(1, Math.floor(Number(options.page) || 1)));
     const limit = Math.min(50, Math.max(1, Math.floor(Number(options.limit) || 20)));
-    const sort: ForumSort = options.sort === 'oldest' || options.sort === 'active' ? options.sort : 'newest';
+    const sort: ForumSort = options.sort === 'oldest' || options.sort === 'popular' || options.sort === 'active' ? options.sort : 'newest';
     const where = ["t.status = 'published'", 'c.active = 1'];
     const params: Array<string | number> = [];
     if (options.includeHidden) where[0] = "t.status IN ('published', 'hidden')";
     if (options.category) { where.push('t.category_id = ?'); params.push(String(options.category).slice(0, 40)); }
-    const query = String(options.q || '').trim().slice(0, 100);
+    const query = String(options.q || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
     if (query) { where.push('(t.title LIKE ? OR t.body LIKE ?)'); params.push('%' + query + '%', '%' + query + '%'); }
     const clause = ' WHERE ' + where.join(' AND ');
     const total = (db.prepare('SELECT COUNT(*) AS n FROM forum_topics t JOIN forum_categories c ON c.id=t.category_id' + clause)
       .get(...params) as { n: number }).n;
     const order = sort === 'oldest' ? 't.created_at ASC, t.id ASC'
-      : sort === 'active' ? '(t.reply_count + t.vote_score) DESC, t.created_at DESC' : 't.created_at DESC, t.id DESC';
+      : sort === 'popular' ? '(t.vote_score + t.reply_count) DESC, t.vote_count DESC, t.created_at DESC, t.id DESC'
+      : sort === 'active' ? 'COALESCE(t.updated_at, t.created_at) DESC, t.created_at DESC, t.id DESC'
+      : 't.created_at DESC, t.id DESC';
     const rows = db.prepare(topicSelect + clause + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?')
       .all(options.viewerId || '', ...params, limit, (page - 1) * limit) as Array<Record<string, unknown>>;
     return { topics: rows.map((row) => mapTopic(row) as Record<string, unknown>), page, limit, total, pages: Math.ceil(total / limit) };
