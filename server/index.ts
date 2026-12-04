@@ -116,7 +116,7 @@ function sendJSON(res: ServerResponse, code: number, payload: unknown, headers?:
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
     ...(headers || {})
   });
   res.end(body);
@@ -367,7 +367,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           sort: url.searchParams.get('sort'),
           page: Number(url.searchParams.get('page') || 1),
           limit: Number(url.searchParams.get('limit') || 20),
-          includeHidden: isAdmin && url.searchParams.get('includeHidden') === '1'
+          includeHidden: isAdmin && url.searchParams.get('includeHidden') === '1',
+          viewerId: session?.user.id || null
         });
         return sendJSON(res, 200, result);
       }
@@ -395,12 +396,53 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    const forumRepliesMatch = url.pathname.match(/^\\/api\\/forum\\/topics\\/([a-f0-9-]{36})\\/replies$/);
+    if (forumRepliesMatch) {
+      const topicId = forumRepliesMatch[1];
+      const isAdmin = !!session && session.user.role === 'admin';
+      if (req.method === 'GET') {
+        try { return sendJSON(res, 200, { replies: forum.getReplies(topicId, { includeHidden: isAdmin && url.searchParams.get('includeHidden') === '1', viewerId: session?.user.id || null }) }); }
+        catch (err) { return sendJSON(res, err instanceof ForumError ? err.status : errCode(err), { error: errMsg(err) }); }
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
+          const reply = forum.createReply(topicId, body.parentId, body.body, { id: session.user.id, name: profile?.display_name || session.user.name || 'Fã', nick: profile?.nick || null });
+          return sendJSON(res, 201, { ok: true, reply });
+        } catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const forumReplyMatch = url.pathname.match(/^\\/api\\/forum\\/replies\\/([a-f0-9-]{36})$/);
+    if (forumReplyMatch) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const replyId = forumReplyMatch[1]; const isAdmin = session.user.role === 'admin';
+      if (req.method === 'PUT') {
+        try { const body = await readBody(req, 16 * 1024); const result = forum.updateReply(replyId, session.user.id, isAdmin, body.body); return sendJSON(res, 200, { ok: true, topicId: result.topic_id }); }
+        catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
+      }
+      if (req.method === 'DELETE') {
+        try { if (!forum.deleteReply(replyId, session.user.id, isAdmin)) return sendJSON(res, 404, { error: 'resposta nao encontrada' }); return sendJSON(res, 200, { ok: true }); }
+        catch (err) { return sendJSON(res, err instanceof ForumError ? err.status : errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/forum/votes') {
+      if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      try { const body = await readBody(req, 16 * 1024); return sendJSON(res, 200, { ok: true, vote: forum.setVote(body.targetType, body.targetId, session.user.id, body.value) }); }
+      catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
+    }
     const forumTopicMatch = url.pathname.match(/^\/api\/forum\/topics\/([a-f0-9-]{36})$/);
     if (forumTopicMatch) {
       const topicId = forumTopicMatch[1];
       const isAdmin = !!session && session.user.role === 'admin';
       if (req.method === 'GET') {
-        const topic = forum.getTopic(topicId, isAdmin && url.searchParams.get('includeHidden') === '1');
+        const topic = forum.getTopic(topicId, isAdmin && url.searchParams.get('includeHidden') === '1', session?.user.id || null);
         if (!topic) return sendJSON(res, 404, { error: 'discussao nao encontrada' });
         return sendJSON(res, 200, { topic });
       }
