@@ -877,7 +877,12 @@ function galleryPage() {
   return head('Galeria — maphrasquad', 'Galeria de fotos da MAPHRA.') + `
 ${header('gallery', '', '', { search: false })}
 <main class="gal-page">
-  <div class="gal-grid" id="gal-grid"></div>
+  <div class="gal-albums" id="gal-albums"></div>
+  <div class="gal-album-view" id="gal-album-view" hidden>
+    <button class="gal-back" id="gal-back" type="button">← <span data-i18n="gallery.back">All albums</span></button>
+    <h1 class="gal-album-title" id="gal-album-title"></h1>
+    <div class="gal-grid" id="gal-grid"></div>
+  </div>
 </main>
 <div class="gal-lightbox" id="gal-lightbox" hidden role="dialog" aria-modal="true" aria-label="Galeria">
   <button type="button" class="gal-lb__close" data-gal-close aria-label="Fechar">
