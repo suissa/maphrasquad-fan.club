@@ -46,8 +46,9 @@ import {
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
-  ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings
+  ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
+import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
@@ -99,6 +100,7 @@ loadEnvFile();
 const PORT = Number(process.env.PORT || 8338);
 const karma = createKarmaStore(dbI);
 const officialIntegrations = createOfficialIntegrations(dbI);
+const favorites = createFavoriteStore(dbC);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -533,12 +535,44 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
         const target = validTarget(url.searchParams.get('target'));
         if (target) {
-          return sendJSON(res, 200, { scope, target, ...commentsFor(scope, target, who) });
+          const payload: Record<string, unknown> = { scope, target, ...commentsFor(scope, target, who) };
+          if (isFavoriteScope(scope)) payload.favorites = favorites.state(who, scope, target);
+          return sendJSON(res, 200, payload);
         }
         const targets = String(url.searchParams.get('targets') || '')
           .split(',').map((t) => cleanText(t, 120)).filter(Boolean).slice(0, 400);
-        if (targets.length) return sendJSON(res, 200, { scope, counts: countsFor(scope, targets, who) });
+        if (targets.length) {
+          const payload: Record<string, unknown> = { scope, counts: countsFor(scope, targets, who) };
+          if (isFavoriteScope(scope)) payload.favorites = favorites.countsFor(scope, targets);
+          return sendJSON(res, 200, payload);
+        }
         return sendJSON(res, 400, { error: 'target obrigatorio' });
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- favoritos por identidade (musica/reaction) ---------- */
+    if (url.pathname === '/api/community/favorites') {
+      const visitorId = req.method === 'GET'
+        ? url.searchParams.get('visitorId')
+        : null;
+      const whoParam = req.method === 'GET'
+        ? identityOf(visitorId, session ? session.user.id : null)
+        : '';
+      if (req.method === 'GET') {
+        if (!whoParam) return sendJSON(res, 401, { error: 'identidade obrigatoria' });
+        return sendJSON(res, 200, { signal: 'internal', items: favorites.listFor(whoParam, Number(url.searchParams.get('limit') || 100)) });
+      }
+      if (req.method === 'POST') {
+        const body = await readBody(req, 4 * 1024);
+        const scope = body.scope;
+        if (!isFavoriteScope(scope)) return sendJSON(res, 400, { error: 'scope invalido' });
+        const target = cleanFavoriteTarget(body.target);
+        if (!target) return sendJSON(res, 400, { error: 'target obrigatorio' });
+        const who = cleanFavoriteIdentity(identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null));
+        if (!who) return sendJSON(res, 401, { error: 'identidade obrigatoria' });
+        const on = typeof body.on === 'boolean' ? body.on : undefined;
+        return sendJSON(res, 200, { ok: true, favorites: favorites.toggle(who, scope, target, on) });
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }

@@ -318,6 +318,35 @@ Para ver os dados:
 > um domínio para ele. Hoje o domínio **cognitiveai.digital** (túnel Cloudflare)
 > aponta para a porta 8338, então é lá que a API, o login e o SQLite funcionam.
 
+### Sinais internos: comentários, corações, avaliações e favoritos
+
+Sinais de engajamento ficam em `data/community.db` (`server/community.ts`, `server/favorites.ts`)
+e **nunca** são somados ao alcance externo do YouTube (views, plays, inscritos vêm só da coleta).
+Cada resposta carrega `signal: "internal"` quando é um sinal interno.
+
+| Sinal | Escopos | Unicidade | Autoria | Moderação |
+| --- | --- | --- | --- | --- |
+| Comentário | `song`, `reaction`, `gallery`, `blog` | livre | conta ou apelido | filtro + `/admin` (soft delete) |
+| Coração | `song`, `reaction`, `gallery`, `blog` | 1 por identidade/alvo | conta ou visitante (`v:`) | — |
+| Avaliação 1–5 | `song`, `reaction` | 1 por identidade/alvo, editável | conta ou visitante | — |
+| Favorito | `song`, `reaction` | 1 por identidade/alvo | conta (`u:`) ou visitante (`v:`) | — |
+
+Rotas:
+
+- `GET /api/community?scope=…&target=…&visitorId=…` — comentários, corações, avaliações e (em song/reaction) `favorites: { count, mine, signal }`.
+- `GET /api/community?scope=…&targets=a,b,c` — contadores em lote (`counts` + `favorites`).
+- `POST /api/comments` — comentário (limite de 3/5 min e 20/dia por identidade **e** por IP).
+- `POST /api/hearts` — coração (`on` explícito ou alterna).
+- `POST /api/community/favorites` — `{ scope, target, on?, visitorId }`; alterna por padrão.
+- `GET /api/community/favorites?visitorId=…` — lista pessoal, mais recente primeiro.
+
+Favorito é uma lista pessoal (“salvar para depois”), distinto de coração e da votação
+global **“Minha favorita”** (`/api/favorites`, por vídeo). Favorito exige identidade:
+sem conta, o `visitorId` do `localStorage` é a identidade; sem nenhum dos dois, a API
+responde 401 em vez de gravar um registro sem dono.
+
+Testes: `tests/favorites.test.mjs` (unicidade, escopos, lote, lista, validação).
+
 ## API (TypeScript) e login
 
 A API é **TypeScript** (`server/*.ts`, compilado com `tsc` para `server/dist/').
