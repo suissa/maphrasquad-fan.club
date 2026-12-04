@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { reactionCompilationsPage } from './pages/reaction-compilations.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
 const OUT = join(ROOT, 'dist');
@@ -9,6 +10,8 @@ const sugPath = join(ROOT, 'data', 'suggestions.json');
 const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
 const analysisPath = join(ROOT, 'data', 'analysis.json');
 const analysis = existsSync(analysisPath) ? JSON.parse(readFileSync(analysisPath, 'utf8')) : [];
+const compilationPath = join(ROOT, 'data', 'reaction-compilations.json');
+const compilations = existsSync(compilationPath) ? JSON.parse(readFileSync(compilationPath, 'utf8')) : [];
 const BLOG_DIR = join(ROOT, 'blog');
 const blogFiles = existsSync(BLOG_DIR) ? readdirSync(BLOG_DIR).filter((f) => /\.(pt-BR|pt|en)\.md$/i.test(f)).sort() : [];
 const blogArticles = blogFiles.map((file) => {
@@ -89,6 +92,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
+    <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
   </nav>
   <div class="header-right">
@@ -185,6 +189,7 @@ const hashOf = (rel) => {
 };
 const V = {
   css: hashOf('styles.css'),
+  compilationsCss: hashOf('reaction-compilations.css'),
   blogJs: hashOf('blog.js'),
   blogCss: hashOf('blog.css'),
   searchJs: hashOf('universal-search.js'),
@@ -626,6 +631,13 @@ ${footer()}
 </html>`;
 }
 
+/* ---------- reaction compilations: page module isolated from the main builder ---------- */
+function compilationsPage() {
+  return reactionCompilationsPage({ head, header, footer, videos: compilations })
+    .replace('</head>', '<link rel="stylesheet" href="assets/reaction-compilations.css?v=' + V.compilationsCss + ' /></head>')
+    .replace('<link rel="stylesheet" href="assets/reaction-compilations.css" />', '');
+}
+
 /* ---------- redirect legado: analises-tecnicas.html -> analise-vocal.html ---------- */
 function technicalAnalysisRedirect() {
   return `<!DOCTYPE html>
@@ -984,6 +996,7 @@ writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
 writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
 writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
+writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
 writeFileSync(join(OUT, 'blog.html'), blogPage());
 writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
 writeFileSync(join(OUT, 'buscar.html'), searchPage());
@@ -991,6 +1004,7 @@ writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universal
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
 copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'styles.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'reaction-compilations.css'), join(OUT, 'assets', 'reaction-compilations.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
