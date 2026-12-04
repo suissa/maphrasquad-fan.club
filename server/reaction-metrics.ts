@@ -242,7 +242,7 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
     if (syncing) return { busy: true, requested: ids.length, updated: 0, errors: 0 };
     syncing = true;
     const startedAt = new Date().toISOString();
-    const run = insertRun.run(startedAt, ids.length);
+    const run = insertRun.run(startedAt);
     let attempted = 0;
     let updated = 0;
     let errors = 0;
