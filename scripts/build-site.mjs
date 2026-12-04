@@ -923,7 +923,7 @@ const universalSearchIndex = [...blogSearchPosts, ...gallerySearchPosts, ...song
 
 function galleryPage() {
   return head('Galeria — maphrasquad', 'Galeria de fotos da MAPHRA.') + `
-${header('gallery', '', '', { search: false })}
+${header('gallery', '', '', { search: true })}
 <main class="gal-page">
   <div class="gal-albums" id="gal-albums"></div>
   <div class="gal-album-view" id="gal-album-view" hidden>
