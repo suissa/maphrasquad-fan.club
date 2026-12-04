@@ -116,6 +116,23 @@
       <p class="erro" id="cmt-erro"></p>
       <div id="cmts"></div>
     </div>
+    <h2>Denúncias do fórum</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <select id="forum-report-status" aria-label="Estado das denúncias">
+          <option value="pending">Pendentes</option>
+          <option value="">Todas</option>
+          <option value="reviewed">Analisadas</option>
+          <option value="dismissed">Descartadas</option>
+        </select>
+        <button id="btn-forum-reports">Atualizar denúncias</button>
+      </div>
+      <p class="erro" id="forum-report-error"></p>
+      <div id="forum-reports"></div>
+    </div>
+    <h2>Auditoria de moderação do fórum</h2>
+    <div class="card"><div id="forum-moderation-events"></div></div>
+
   </div>
 </div>
 <script>
@@ -247,11 +264,70 @@
       });
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
   }
+  function loadForumReports() {
+    var status = el('forum-report-status').value;
+    var path = 'api/admin/forum/reports?limit=100' + (status ? '&status=' + encodeURIComponent(status) : '');
+    api(path).then(function (data) {
+      var box = el('forum-reports'); box.replaceChildren();
+      (data.reports || []).forEach(function (r) {
+        var art = document.createElement('article'); art.className = 'cmt';
+        var head = document.createElement('div'); head.className = 'cmt__head';
+        var scope = document.createElement('span'); scope.className = 'cmt__scope';
+        scope.textContent = r.targetType + ' · ' + r.status + ' · ' + r.reason;
+        var date = document.createElement('span'); date.textContent = when(r.createdAt);
+        head.appendChild(scope); head.appendChild(date); art.appendChild(head);
+        var body = document.createElement('p'); body.className = 'cmt__body';
+        body.textContent = (r.targetExcerpt || '[conteúdo indisponível]') + (r.details ? '\nDenúncia: ' + r.details : '');
+        art.appendChild(body);
+        var actions = document.createElement('div'); actions.className = 'row';
+        if (r.status === 'pending') {
+          [['review','Marcar analisada'],['dismiss','Descartar denúncia']].forEach(function (pair) {
+            var resolve = document.createElement('button'); resolve.textContent = pair[1]; resolve.className = 'ghost';
+            resolve.onclick = function () {
+              resolve.disabled = true;
+              api('api/admin/forum/reports/resolve', { method: 'POST', body: { reportId: r.id, action: pair[0] } })
+                .then(function () { loadForumReports(); loadForumEvents(); })
+                .catch(function (e) { el('forum-report-error').textContent = e.message; resolve.disabled = false; });
+            };
+            actions.appendChild(resolve);
+          });
+        }
+        [['hide','Ocultar'],['restore','Restaurar'],['remove','Remover']].forEach(function (pair) {
+          var b = document.createElement('button'); b.textContent = pair[1];
+          b.className = pair[0] === 'remove' ? 'danger' : 'ghost';
+          b.onclick = function () {
+            b.disabled = true;
+            api('api/admin/forum/moderate', { method: 'POST', body: {
+              targetType: r.targetType, targetId: r.targetId, action: pair[0], note: 'Ação iniciada pelo painel de denúncias'
+            }}).then(function () { loadForumReports(); loadForumEvents(); })
+              .catch(function (e) { el('forum-report-error').textContent = e.message; b.disabled = false; });
+          };
+          actions.appendChild(b);
+        });
+        art.appendChild(actions); box.appendChild(art);
+      });
+      if (!box.children.length) { var empty = document.createElement('p'); empty.className = 'sub'; empty.textContent = 'Nenhuma denúncia neste filtro.'; box.appendChild(empty); }
+      el('forum-report-error').textContent = '';
+    }).catch(function (e) { el('forum-report-error').textContent = e.message; });
+  }
+  function loadForumEvents() {
+    api('api/admin/forum/events?limit=50').then(function (data) {
+      var box = el('forum-moderation-events'); box.replaceChildren();
+      (data.events || []).forEach(function (event) {
+        var row = document.createElement('div'); row.className = 'reach-row';
+        var label = document.createElement('span');
+        label.textContent = event.action + ' · ' + event.targetType + ' · ' + event.targetId + (event.note ? ' · ' + event.note : '');
+        var date = document.createElement('b'); date.textContent = when(event.createdAt);
+        row.appendChild(label); row.appendChild(date); box.appendChild(row);
+      });
+      if (!box.children.length) { var empty = document.createElement('p'); empty.className = 'sub'; empty.textContent = 'Nenhuma ação de moderação registrada.'; box.appendChild(empty); }
+    }).catch(function (e) { el('forum-report-error').textContent = e.message; });
+  }
   function enter(u) {
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
     el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
-    loadStats(); loadReach(); loadComments();
+    loadStats(); loadReach(); loadComments(); loadForumReports(); loadForumEvents();
   }
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
@@ -267,6 +343,8 @@
     api('api/auth/logout', { method: 'POST' }).catch(function () {}).then(function () { location.reload(); });
   };
   el('btn-reach').onclick = loadReach;
+  el('btn-forum-reports').onclick = loadForumReports;
+  el('forum-report-status').onchange = loadForumReports;
   el('btn-filtrar').onclick = loadComments;
   el('btn-recarregar').onclick = function () { loadStats(); loadComments(); };
   api('api/auth/me').then(function (d) {

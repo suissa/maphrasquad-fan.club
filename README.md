@@ -681,4 +681,4 @@ O painel administrativo agrega eventos first-party, page views, cliques externos
 
 ## Fórum da comunidade
 
-O fórum público está disponível em `forum.html`, com categorias, busca, ordenação, paginação, páginas de discussão, respostas encadeadas e votos autenticados. A interface consome a API `/api/forum/*`; criar discussões, responder e votar exige sessão iniciada em `conta.html`.
+O fórum público está disponível em `forum.html`, com categorias, busca, ordenação, paginação, páginas de discussão, respostas encadeadas e votos autenticados. A interface consome a API `/api/forum/*`; criar discussões, responder e votar exige sessão iniciada em `conta.html`. Denúncias de discussões e respostas são encaminhadas à fila privada do painel `/admin`, com ações de ocultar, restaurar e remover logicamente e trilha de auditoria. Rate limits separados para publicações, respostas e denúncias são configuráveis por variáveis `FORUM_*_RATE_*`; conteúdo é validado no servidor e renderizado como texto, sem interpretação de HTML. A operação, rotas, limites, testes e recuperação estão em [docs/forum-api.md](docs/forum-api.md).
