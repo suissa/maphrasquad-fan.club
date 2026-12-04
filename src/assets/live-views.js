@@ -295,7 +295,7 @@
       metrics.forEach(function (metric) {
         var observed = metric.observedAt ? Date.parse(metric.observedAt) : 0;
         var cacheUntil = metric.cacheUntil ? Date.parse(metric.cacheUntil) : 0;
-        if (metric.status === 'success' && typeof metric.views === 'number' &&
+        if ((metric.status === 'success' || metric.status === 'error') && typeof metric.views === 'number' &&
             observed > 0 && cacheUntil > now()) {
           applyStat(metric.videoId, {
             views: metric.views,
