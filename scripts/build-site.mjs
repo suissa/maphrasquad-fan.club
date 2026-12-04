@@ -446,7 +446,6 @@ function visionPage() {
 ${header('vision', null, null, { search: false })}
 <main class="vision">
   <section class="vision__hero">
-    <p class="vision__eyebrow fade-up" data-i18n="vision.eyebrow">Manifesto</p>
     <h1 class="vision__title fade-up" style="--d:.06s" data-i18n="vision.title">Minha visão</h1>
     <div class="hero__rule fade-up" style="--d:.12s">${FLOURISH}</div>
     <p class="vision__lead fade-up" style="--d:.18s" data-i18n="vision.lead">Linkin Park sempre foi meu top 3 de bandas — junto de System of a Down e Korn. Mas hoje eu vejo a luz de alguém capaz de fazer algo parecido com o que o Linkin Park fez.</p>
@@ -539,7 +538,6 @@ function analysisPage() {
 ${header('analysis', 'analises-list', 'nav.searchPhTech')}
 <main class="analysis">
   <section class="analysis__hero">
-    <p class="analysis__eyebrow fade-up" data-i18n="analysis.eyebrow">Análise vocal</p>
     <h1 class="analysis__title fade-up" style="--d:.06s" data-i18n="analysis.title">Análise vocal</h1>
     <div class="hero__rule fade-up" style="--d:.12s">${FLOURISH}</div>
     <p class="analysis__lead fade-up" style="--d:.18s" data-i18n="analysis.lead">Professores de canto, cantores de ópera e vocal coaches destrincham as técnicas vocais da MAPHRA música por música — drive, fry, belting, mix, ressonância e controle em cada cover.</p>
@@ -593,7 +591,6 @@ function suggestionsPage() {
 ${header('suggest', 'sug-grid', 'nav.searchPhSug')}
 <main class="sug-page">
   <section class="sug-hero">
-    <p class="sug-hero__eyebrow fade-up" data-i18n="sug.eyebrow">Sugestões</p>
     <h1 class="sug-hero__title fade-up" style="--d:.06s" data-i18n="sug.title">Melhores músicas para ela fazer cover</h1>
     <div class="hero__rule fade-up" style="--d:.12s">${FLOURISH}</div>
     <p class="sug-hero__lead fade-up" style="--d:.18s" data-i18n="sug.lead">Uma curadoria de músicas que combinam com a voz da MAPHRA — do metalcore ao alt rock, com o vocal clean e o raspy no lugar certo, e faixas que ainda não foram cobertas.</p>

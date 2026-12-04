@@ -13,7 +13,7 @@
 }
 .ptop__eyebrow {
   margin: 0;
-  font-family: var(--font-head);
+  font-family: var(--font-body);
   font-size: 10.5px;
   letter-spacing: .3em;
   text-transform: uppercase;
@@ -22,7 +22,8 @@
 .ptop__title {
   margin: 4px 0 0;
   font-family: var(--font-head);
-  font-size: 26px;
+  font-size: 20px;
+  line-height: 1.32;
   letter-spacing: .04em;
   color: var(--bone);
 }
@@ -36,7 +37,7 @@
   border: 1px solid var(--line);
   background: rgba(20, 20, 20, .8);
   color: var(--silver);
-  font-family: var(--font-head);
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -202,7 +203,7 @@
   cursor: pointer;
 }
 .pdrop:active { background: rgba(var(--a3), .16); }
-.pdrop__title { font-family: var(--font-head); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--bone); }
+.pdrop__title { font-family: var(--font-body); font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--bone); }
 .pdrop__sub { font-size: 12.5px; color: var(--silver-dim); }
 .pdrop input {
   margin-top: 12px;

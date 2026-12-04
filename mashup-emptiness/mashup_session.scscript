@@ -1,0 +1,39 @@
+session.new {"name": "emptiness_machine_maphra_mashup", "sample_rate": 48000, "bit_depth": 24}
+track.new {"name": "Orig_Inst", "format": "stereo", "kind": "audio"}
+track.new {"name": "Orig_Vocals", "format": "stereo", "kind": "audio"}
+track.new {"name": "Maphra_Vocals", "format": "stereo", "kind": "audio"}
+track.new {"format": "stereo", "kind": "master"}
+file.import_audio {"path": "d:\\www\\Freelas\\_____suissadev\\Maphra\\mashup-emptiness\\stems\\orig_inst.wav", "track": "Orig_Inst", "at": 0, "new_tracks": false}
+file.import_audio {"path": "d:\\www\\Freelas\\_____suissadev\\Maphra\\mashup-emptiness\\stems\\orig_vocals.wav", "track": "Orig_Vocals", "at": 0, "new_tracks": false}
+file.import_audio {"path": "d:\\www\\Freelas\\_____suissadev\\Maphra\\mashup-emptiness\\stems\\maphra_vocals_aligned.wav", "track": "Maphra_Vocals", "at": 0, "new_tracks": false}
+edit.select {"tracks": ["Orig_Vocals"], "start": 3216960, "end": 5825280}
+edit.separate {"tracks": ["Orig_Vocals"], "start": 3216960, "end": 5825280}
+edit.select {"tracks": ["Orig_Vocals"], "start": 6395280, "end": 6395280}
+edit.separate {"tracks": ["Orig_Vocals"], "at": 6395280}
+edit.select {"tracks": ["Maphra_Vocals"], "start": 3215040, "end": 5829120}
+edit.separate {"tracks": ["Maphra_Vocals"], "start": 3215040, "end": 5829120}
+edit.select {"tracks": ["Maphra_Vocals"], "start": 6393840, "end": 9000000}
+edit.separate {"tracks": ["Maphra_Vocals"], "start": 6393840, "end": 9000000}
+edit.fades_create {"clip": 6, "side": "out", "length": 24000, "shape": "equal power"}
+edit.mute_clips {"clips": [11, 13]}
+edit.fades_create {"clip": 8, "side": "out", "length": 1920, "shape": "equal power"}
+edit.fades_create {"clip": 12, "side": "in", "length": 3840, "shape": "equal power"}
+edit.fades_create {"clip": 12, "side": "out", "length": 1440, "shape": "equal power"}
+edit.mute_clips {"clips": [10, 15, 17]}
+edit.fades_create {"clip": 14, "side": "in", "length": 1920, "shape": "equal power"}
+edit.fades_create {"clip": 14, "side": "out", "length": 3840, "shape": "equal power"}
+edit.fades_create {"clip": 16, "side": "in", "length": 1440, "shape": "equal power"}
+edit.fades_create {"clip": 16, "side": "out", "length": 24000, "shape": "equal power"}
+mix.volume {"tracks": ["Orig_Inst"], "db": 0.0}
+mix.volume {"tracks": ["Orig_Vocals"], "db": 0.0}
+mix.volume {"tracks": ["Maphra_Vocals"], "db": -0.5}
+mix.insert {"track": "Orig_Vocals", "slot": "a", "plugin": "eq_7band", "params": {"hpf_on": 1.0, "hpf_freq": 80.0}}
+mix.insert {"track": "Maphra_Vocals", "slot": "a", "plugin": "expander_gate", "params": {"threshold": -44.0, "ratio": 3.0, "range": 24.0, "attack": 1.0, "hold": 80.0, "release": 150.0}}
+mix.insert {"track": "Maphra_Vocals", "slot": "b", "plugin": "eq_7band", "params": {"hpf_on": 1.0, "hpf_freq": 85.0, "low_mid_freq": 220.0, "low_mid_gain": 1.8, "low_mid_q": 0.9, "mid_freq": 1800.0, "mid_gain": 1.4, "mid_q": 0.85, "high_mid_freq": 3800.0, "high_mid_gain": 2.6, "high_mid_q": 0.9, "high_shelf_freq": 7500.0, "high_shelf_gain": 1.5, "high_shelf_q": 0.707}}
+mix.insert {"track": "Maphra_Vocals", "slot": "c", "plugin": "de_esser", "params": {"freq": 6500.0, "threshold": -24.0, "range": 6.0}}
+mix.insert {"track": "Maphra_Vocals", "slot": "d", "plugin": "compressor", "params": {"threshold": -15.0, "ratio": 2.5, "attack": 10.0, "release": 80.0, "makeup": 1.0, "mix": 100.0}}
+mix.insert {"track": "Maphra_Vocals", "slot": "e", "plugin": "plate_reverb", "params": {"mix": 10.0, "decay": 1.8, "pre_delay": 22.0, "low_cut": 180.0, "damping": 7500.0, "size": 55.0, "width": 90.0}}
+mix.insert {"track": "Master 1", "slot": "a", "plugin": "maximizer", "params": {"ceiling": -0.8, "release": 60.0, "threshold": -2.5}}
+track.inspect {"track": "Orig_Vocals"}
+track.inspect {"track": "Maphra_Vocals"}
+file.bounce_mix {"path": "d:\\www\\Freelas\\_____suissadev\\Maphra\\mashup-emptiness\\output\\emptiness_machine_maphra_mashup.wav", "format": "wav", "bit_depth": 24, "start": 0, "end": 9622528, "normalize": false, "dither": false}

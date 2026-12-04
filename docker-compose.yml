@@ -85,18 +85,6 @@ services:
       retries: 3
       start_period: 15s
 
-  # tunel Cloudflare (opcional): docker compose --profile tunnel up -d
-  # pegue o token em Cloudflare > Zero Trust > Tunnels > meu-site > Configurar
-  tunnel:
-    image: cloudflare/cloudflared:2026.11.2
-    container_name: maphra-tunnel
-    profiles: ["tunnel"]
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
-    depends_on:
-      maphra:
-        condition: service_healthy
-
 volumes:
   maphra-data:
   maphra-gateway-data:
