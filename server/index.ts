@@ -51,7 +51,7 @@ import {
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
-  listTimelineOf, removeFriend, respondFriendRequest, searchUsers, sendFriendRequest,
+  listTimelineOf, removeFriend, respondFriendRequest, searchPublicPosts, searchUsers, sendFriendRequest,
   setFriendsVisibility, unblockUser, updatePost, validFriendsVisibility, validPostVisibility
 } from './social.js';
 import { forum, ForumError } from './forum.js';
@@ -1353,6 +1353,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
 
       return sendJSON(res, 404, { error: 'rota não encontrada' });
+    }
+
+    /* ---------- busca universal: posts publicos ---------- */
+    if (url.pathname === '/api/search/posts' && req.method === 'GET') {
+      const q = url.searchParams.get('q') || '';
+      return sendJSON(res, 200, { posts: searchPublicPosts(q) });
     }
 
     /* ---------- timeline ---------- */
