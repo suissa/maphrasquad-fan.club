@@ -10,6 +10,9 @@ function setup() {
 
 test('every credited point has immutable proof, rule snapshot and audit event', () => {
   const { db, karma } = setup();
+  assert.throws(() => karma.award({
+    userId: 'fan-a', eventType: 'valid_play', eventKey: 'unproven-event'
+  }), /prova estruturada/);
   const first = karma.award({
     userId: 'fan-a',
     eventType: 'valid_play',
