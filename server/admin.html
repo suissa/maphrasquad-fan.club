@@ -44,6 +44,10 @@
   .cmt__author{color:var(--amethyst-bright);font-weight:600;font-size:13.5px}
   .cmt__scope{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--teal)}
   .cmt__body{font-family:var(--font-serif);font-size:15.5px;color:var(--silver);margin:6px 0 10px;white-space:pre-wrap;word-break:break-word}
+  .forum-report{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel-2)}
+  .forum-report__meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--silver-dim);font-size:12px}
+  .forum-report__preview{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--silver);font-family:var(--font-serif)}
+  .forum-report__actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .reach-list{display:grid;gap:7px}\n  .reach-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:12px;overflow-wrap:anywhere}\n  .reach-row b{color:var(--amethyst-bright);white-space:nowrap}\n  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}\n  .hidden{display:none}
   a{color:var(--amethyst-bright)}
 </style>
@@ -115,6 +119,22 @@
       </div>
       <p class="erro" id="cmt-erro"></p>
       <div id="cmts"></div>
+    </div>
+
+    <h2>Denúncias do fórum</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <select id="forum-report-status" aria-label="Estado das denúncias">
+          <option value="pending">Pendentes</option>
+          <option value="resolved">Resolvidas</option>
+          <option value="dismissed">Ignoradas</option>
+        </select>
+        <button id="btn-forum-reports">Atualizar denúncias</button>
+      </div>
+      <p class="erro" id="forum-report-error"></p>
+      <div id="forum-reports"></div>
+      <h3>Histórico de moderação</h3>
+      <div id="forum-moderation-history" class="reach-list"></div>
     </div>
   </div>
 </div>
@@ -247,11 +267,83 @@
       });
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
   }
+  function loadForumHistory() {
+    api('api/admin/forum/moderation-history?limit=30').then(function (d) {
+      var box = el('forum-moderation-history'); box.innerHTML = '';
+      (d.events || []).forEach(function (event) {
+        var row = document.createElement('div'); row.className = 'reach-row';
+        var label = document.createElement('span');
+        label.textContent = event.action + ' · ' + event.targetType + ' · ' + event.targetId + ' · ' + (event.reason || '');
+        var date = document.createElement('b'); date.textContent = when(event.createdAt);
+        row.appendChild(label); row.appendChild(date); box.appendChild(row);
+      });
+      if (!box.children.length) {
+        var empty = document.createElement('p'); empty.className = 'sub';
+        empty.textContent = 'Nenhuma ação de moderação registrada.';
+        box.appendChild(empty);
+      }
+    }).catch(function (e) { el('forum-report-error').textContent = e.message; });
+  }
+  function loadForumReports() {
+    var status = el('forum-report-status').value;
+    el('forum-report-error').textContent = '';
+    api('api/admin/forum/reports?status=' + encodeURIComponent(status) + '&limit=100').then(function (d) {
+      var box = el('forum-reports'); box.innerHTML = '';
+      var reports = d.reports || [];
+      if (!reports.length) {
+        var empty = document.createElement('p'); empty.className = 'sub';
+        empty.textContent = 'Nenhuma denúncia nesta fila.';
+        box.appendChild(empty);
+        return;
+      }
+      reports.forEach(function (report) {
+        var article = document.createElement('article'); article.className = 'forum-report';
+        var meta = document.createElement('div'); meta.className = 'forum-report__meta';
+        meta.textContent = report.targetType + ' · ' + report.reason + ' · ' + report.status +
+          ' · denunciante ' + report.reporterId + ' · ' + when(report.createdAt);
+        article.appendChild(meta);
+        var preview = document.createElement('p'); preview.className = 'forum-report__preview';
+        preview.textContent = report.targetPreview || '[conteúdo indisponível]';
+        article.appendChild(preview);
+        if (report.details) {
+          var details = document.createElement('p'); details.className = 'sub';
+          details.textContent = 'Detalhes: ' + report.details;
+          article.appendChild(details);
+        }
+        var actions = document.createElement('div'); actions.className = 'forum-report__actions';
+        function actionButton(action, label, danger) {
+          var b = document.createElement('button');
+          b.textContent = label;
+          if (danger) b.className = 'danger';
+          b.onclick = function () {
+            b.disabled = true;
+            var note = window.prompt('Nota de moderação (opcional):', '') || '';
+            api('api/admin/forum/reports/' + report.id, {
+              method: 'POST', body: { action: action, note: note }
+            }).then(function () {
+              loadForumReports(); loadForumHistory(); loadStats();
+            }).catch(function (e) {
+              el('forum-report-error').textContent = e.message;
+              b.disabled = false;
+            });
+          };
+          actions.appendChild(b);
+        }
+        if (report.targetStatus === 'published') actionButton('hide', 'Ocultar', false);
+        if (report.targetStatus === 'hidden') actionButton('restore', 'Restaurar', false);
+        if (report.targetStatus === 'published' || report.targetStatus === 'hidden') actionButton('remove', 'Remover', true);
+        actionButton('dismiss', 'Ignorar denúncia', false);
+        article.appendChild(actions);
+        box.appendChild(article);
+      });
+    }).catch(function (e) { el('forum-report-error').textContent = e.message; });
+    loadForumHistory();
+  }
   function enter(u) {
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
     el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
-    loadStats(); loadReach(); loadComments();
+    loadStats(); loadReach(); loadComments(); loadForumReports();
   }
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
@@ -268,7 +360,8 @@
   };
   el('btn-reach').onclick = loadReach;
   el('btn-filtrar').onclick = loadComments;
-  el('btn-recarregar').onclick = function () { loadStats(); loadComments(); };
+  el('btn-recarregar').onclick = function () { loadStats(); loadComments(); loadForumReports(); };
+  el('btn-forum-reports').onclick = loadForumReports;
   api('api/auth/me').then(function (d) {
     if (d && d.user) {
       if (d.user.role !== 'admin') { el('login-erro').textContent = 'conta sem acesso admin'; return; }
