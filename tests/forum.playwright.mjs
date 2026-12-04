@@ -93,7 +93,7 @@ test('public forum renders topics, opens a discussion and handles empty search r
   await page.getByRole('heading', { name: 'Fórum' }).waitFor();
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('heading', { name: 'Forum' }).waitFor();
-  await page.getByRole('link', { name: 'Forum' }).waitFor();
+  await page.getByRole('banner').getByRole('link', { name: 'Forum' }).waitFor();
   await page.getByRole('button', { name: 'Português' }).click();
   await page.getByRole('heading', { name: 'Fórum' }).waitFor();
 
