@@ -9,60 +9,42 @@ import { DATA_DIR, nowISO } from './db.js';
 
 type Sqlite = InstanceType<typeof Database>;
 export type ForumSort = 'newest' | 'oldest' | 'active';
-
-export interface TopicInput {
-  categoryId?: unknown;
-  title?: unknown;
-  body?: unknown;
-}
-
-export interface TopicAuthor {
-  id: string;
-  name: string;
-  nick: string | null;
-}
-
+export interface TopicInput { categoryId?: unknown; title?: unknown; body?: unknown }
+export interface TopicAuthor { id: string; name: string; nick: string | null }
 export interface TopicListOptions {
-  category?: string | null;
-  q?: string | null;
-  sort?: string | null;
-  page?: number;
-  limit?: number;
-  includeHidden?: boolean;
+  category?: string | null; q?: string | null; sort?: string | null;
+  page?: number; limit?: number; includeHidden?: boolean; viewerId?: string | null;
 }
 
 export class ForumError extends Error {
   status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = 'ForumError';
-    this.status = status;
-  }
+  constructor(status: number, message: string) { super(message); this.name = 'ForumError'; this.status = status; }
 }
-
 function cleanTitle(value: unknown): string {
   return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 }
-
 function cleanBody(value: unknown): string {
   return String(value ?? '').replace(/\r\n?/g, '\n')
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .split('\n').map((line) => line.trim()).join('\n').trim();
 }
-
 function mapTopic(row: Record<string, unknown> | undefined): Record<string, unknown> | null {
   if (!row) return null;
   return {
-    id: row.id,
-    category: { id: row.category_id, name: row.category_name, slug: row.category_slug },
-    title: row.title,
-    body: row.body,
+    id: row.id, category: { id: row.category_id, name: row.category_name, slug: row.category_slug },
+    title: row.title, body: row.body, author: { id: row.author_id, name: row.author_name, nick: row.author_nick },
+    status: row.status, replyCount: row.reply_count, voteCount: row.vote_count, score: row.vote_score ?? 0,
+    myVote: row.my_vote ?? 0, createdAt: row.created_at, updatedAt: row.updated_at
+  };
+}
+function mapReply(row: Record<string, unknown>): Record<string, unknown> {
+  const deleted = row.status === 'deleted';
+  return {
+    id: row.id, topicId: row.topic_id, parentId: row.parent_id, depth: row.depth,
+    body: deleted ? '[resposta removida]' : row.body,
     author: { id: row.author_id, name: row.author_name, nick: row.author_nick },
-    status: row.status,
-    replyCount: row.reply_count,
-    voteCount: row.vote_count,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
+    status: row.status, voteCount: row.vote_count, score: row.vote_score ?? 0, myVote: row.my_vote ?? 0,
+    createdAt: row.created_at, updatedAt: row.updated_at
   };
 }
 
@@ -71,36 +53,49 @@ export function createForumStore(db: Sqlite) {
   db.pragma('journal_mode = WAL');
   db.exec(`
     CREATE TABLE IF NOT EXISTS forum_categories (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      description TEXT NOT NULL DEFAULT '',
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS forum_topics (
-      id TEXT PRIMARY KEY,
-      category_id TEXT NOT NULL REFERENCES forum_categories(id),
+      id TEXT PRIMARY KEY, category_id TEXT NOT NULL REFERENCES forum_categories(id),
       title TEXT NOT NULL CHECK(length(title) BETWEEN 5 AND 120),
       body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 12000),
-      author_id TEXT NOT NULL,
-      author_name TEXT NOT NULL,
-      author_nick TEXT,
+      author_id TEXT NOT NULL, author_name TEXT NOT NULL, author_nick TEXT,
       status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published', 'hidden', 'deleted')),
       reply_count INTEGER NOT NULL DEFAULT 0 CHECK(reply_count >= 0),
       vote_count INTEGER NOT NULL DEFAULT 0 CHECK(vote_count >= 0),
-      created_at TEXT NOT NULL,
-      updated_at TEXT,
-      deleted_at TEXT
+      vote_score INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL, updated_at TEXT, deleted_at TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_forum_topics_feed
-      ON forum_topics(status, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_forum_topics_category
-      ON forum_topics(category_id, status, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_forum_topics_author
-      ON forum_topics(author_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_feed ON forum_topics(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_category ON forum_topics(category_id, status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_forum_topics_author ON forum_topics(author_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS forum_replies (
+      id TEXT PRIMARY KEY, topic_id TEXT NOT NULL REFERENCES forum_topics(id),
+      parent_id TEXT REFERENCES forum_replies(id), depth INTEGER NOT NULL CHECK(depth BETWEEN 0 AND 4),
+      body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 12000),
+      author_id TEXT NOT NULL, author_name TEXT NOT NULL, author_nick TEXT,
+      status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published', 'hidden', 'deleted')),
+      vote_count INTEGER NOT NULL DEFAULT 0 CHECK(vote_count >= 0), vote_score INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL, updated_at TEXT, deleted_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_topic ON forum_replies(topic_id, created_at, id);
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_parent ON forum_replies(parent_id, created_at, id);
+    CREATE INDEX IF NOT EXISTS idx_forum_replies_author ON forum_replies(author_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS forum_votes (
+      id TEXT PRIMARY KEY, target_type TEXT NOT NULL CHECK(target_type IN ('topic', 'reply')),
+      target_id TEXT NOT NULL, user_id TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1, 1)),
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+      UNIQUE(target_type, target_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_forum_votes_target ON forum_votes(target_type, target_id);
+    CREATE INDEX IF NOT EXISTS idx_forum_votes_user ON forum_votes(user_id, target_type);
   `);
-
+  // Backward-compatible migration for databases created before score tracking.
+  const topicColumns = db.prepare('PRAGMA table_info(forum_topics)').all() as Array<{ name: string }>;
+  if (!topicColumns.some((column) => column.name === 'vote_score')) {
+    db.exec('ALTER TABLE forum_topics ADD COLUMN vote_score INTEGER NOT NULL DEFAULT 0');
+  }
   const seed = db.prepare(`
     INSERT OR IGNORE INTO forum_categories (id, name, description, sort_order, active, created_at)
     VALUES (?, ?, ?, ?, 1, ?)
@@ -121,115 +116,168 @@ export function createForumStore(db: Sqlite) {
   const topicSelect = `
     SELECT t.id, t.category_id, c.name AS category_name, c.id AS category_slug,
       t.title, t.body, t.author_id, t.author_name, t.author_nick, t.status,
-      t.reply_count, t.vote_count, t.created_at, t.updated_at
+      t.reply_count, t.vote_count, t.vote_score, t.created_at, t.updated_at,
+      COALESCE((SELECT value FROM forum_votes v WHERE v.target_type='topic' AND v.target_id=t.id AND v.user_id=?), 0) AS my_vote
     FROM forum_topics t JOIN forum_categories c ON c.id = t.category_id
   `;
-
   function listCategories(): Array<Record<string, unknown>> {
     return categoriesQuery.all() as Array<Record<string, unknown>>;
   }
-
-  function listTopics(options: TopicListOptions = {}): { topics: Array<Record<string, unknown>>; page: number; limit: number; total: number; pages: number } {
-    const page = Math.max(1, Math.floor(Number(options.page) || 1));
+  function listTopics(options: TopicListOptions = {}) {
+    const page = Math.min(1000000, Math.max(1, Math.floor(Number(options.page) || 1)));
     const limit = Math.min(50, Math.max(1, Math.floor(Number(options.limit) || 20)));
     const sort: ForumSort = options.sort === 'oldest' || options.sort === 'active' ? options.sort : 'newest';
     const where = ["t.status = 'published'", 'c.active = 1'];
     const params: Array<string | number> = [];
     if (options.includeHidden) where[0] = "t.status IN ('published', 'hidden')";
-    if (options.category) {
-      where.push('t.category_id = ?');
-      params.push(String(options.category).slice(0, 40));
-    }
+    if (options.category) { where.push('t.category_id = ?'); params.push(String(options.category).slice(0, 40)); }
     const query = String(options.q || '').trim().slice(0, 100);
-    if (query) {
-      where.push('(t.title LIKE ? OR t.body LIKE ?)');
-      params.push('%' + query + '%', '%' + query + '%');
-    }
+    if (query) { where.push('(t.title LIKE ? OR t.body LIKE ?)'); params.push('%' + query + '%', '%' + query + '%'); }
     const clause = ' WHERE ' + where.join(' AND ');
     const total = (db.prepare('SELECT COUNT(*) AS n FROM forum_topics t JOIN forum_categories c ON c.id=t.category_id' + clause)
       .get(...params) as { n: number }).n;
     const order = sort === 'oldest' ? 't.created_at ASC, t.id ASC'
-      : sort === 'active' ? '(t.reply_count + t.vote_count) DESC, t.created_at DESC'
-        : 't.created_at DESC, t.id DESC';
+      : sort === 'active' ? '(t.reply_count + t.vote_score) DESC, t.created_at DESC' : 't.created_at DESC, t.id DESC';
     const rows = db.prepare(topicSelect + clause + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?')
-      .all(...params, limit, (page - 1) * limit) as Array<Record<string, unknown>>;
-    return {
-      topics: rows.map((row) => mapTopic(row) as Record<string, unknown>),
-      page, limit, total, pages: Math.ceil(total / limit)
-    };
+      .all(options.viewerId || '', ...params, limit, (page - 1) * limit) as Array<Record<string, unknown>>;
+    return { topics: rows.map((row) => mapTopic(row) as Record<string, unknown>), page, limit, total, pages: Math.ceil(total / limit) };
   }
-
-  function getTopic(id: string, includeHidden = false): Record<string, unknown> | null {
+  function getTopic(id: string, includeHidden = false, viewerId: string | null = null) {
     const row = db.prepare(topicSelect + ' WHERE t.id = ? AND ' +
       (includeHidden ? "t.status IN ('published', 'hidden')" : "t.status = 'published'"))
-      .get(id) as Record<string, unknown> | undefined;
+      .get(viewerId || '', id) as Record<string, unknown> | undefined;
     return mapTopic(row);
   }
-
-  function createTopic(input: TopicInput, author: TopicAuthor): Record<string, unknown> {
+  function createTopic(input: TopicInput, author: TopicAuthor) {
     const categoryId = String(input.categoryId ?? '').trim().slice(0, 40);
-    const title = cleanTitle(input.title);
-    const body = cleanBody(input.body);
+    const title = cleanTitle(input.title); const body = cleanBody(input.body);
     if (!categoryId) throw new ForumError(400, 'categoria obrigatoria');
     if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres');
     if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres');
-    if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) {
-      throw new ForumError(400, 'categoria invalida');
-    }
-    const id = randomUUID();
-    const createdAt = nowISO();
-    db.prepare(`
-      INSERT INTO forum_topics
-        (id, category_id, title, body, author_id, author_name, author_nick, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, categoryId, title, body, author.id, cleanTitle(author.name).slice(0, 80) || 'Fã',
-      author.nick ? String(author.nick).slice(0, 32) : null, createdAt);
-    return getTopic(id) as Record<string, unknown>;
+    if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) throw new ForumError(400, 'categoria invalida');
+    const id = randomUUID(); const createdAt = nowISO();
+    db.prepare(`INSERT INTO forum_topics (id, category_id, title, body, author_id, author_name, author_nick, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, categoryId, title, body, author.id,
+      cleanTitle(author.name).slice(0, 80) || 'Fã', author.nick ? String(author.nick).slice(0, 32) : null, createdAt);
+    return getTopic(id, false, author.id);
   }
-
-  function updateTopic(id: string, actorId: string, isAdmin: boolean, input: TopicInput): Record<string, unknown> {
-    const existing = db.prepare("SELECT author_id FROM forum_topics WHERE id = ? AND status = 'published'")
-      .get(id) as { author_id: string } | undefined;
+  function updateTopic(id: string, actorId: string, isAdmin: boolean, input: TopicInput) {
+    const existing = db.prepare("SELECT author_id FROM forum_topics WHERE id = ? AND status = 'published'").get(id) as { author_id: string } | undefined;
     if (!existing) throw new ForumError(404, 'discussao nao encontrada');
     if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para editar esta discussao');
-    const fields: string[] = [];
-    const values: Array<string> = [];
-    if (input.title !== undefined) {
-      const title = cleanTitle(input.title);
-      if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres');
-      fields.push('title = ?'); values.push(title);
-    }
-    if (input.body !== undefined) {
-      const body = cleanBody(input.body);
-      if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres');
-      fields.push('body = ?'); values.push(body);
-    }
-    if (input.categoryId !== undefined) {
-      const categoryId = String(input.categoryId ?? '').trim();
-      if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) {
-        throw new ForumError(400, 'categoria invalida');
-      }
-      fields.push('category_id = ?'); values.push(categoryId);
-    }
-    if (fields.length) {
-      fields.push('updated_at = ?'); values.push(nowISO(), id);
-      db.prepare('UPDATE forum_topics SET ' + fields.join(', ') + ' WHERE id = ?').run(...values);
-    }
-    return getTopic(id, isAdmin) as Record<string, unknown>;
+    const fields: string[] = []; const values: string[] = [];
+    if (input.title !== undefined) { const title = cleanTitle(input.title); if (title.length < 5 || title.length > 120) throw new ForumError(400, 'titulo deve ter entre 5 e 120 caracteres'); fields.push('title = ?'); values.push(title); }
+    if (input.body !== undefined) { const body = cleanBody(input.body); if (!body || body.length > 12000) throw new ForumError(400, 'texto deve ter entre 1 e 12000 caracteres'); fields.push('body = ?'); values.push(body); }
+    if (input.categoryId !== undefined) { const categoryId = String(input.categoryId ?? '').trim(); if (!db.prepare('SELECT 1 FROM forum_categories WHERE id = ? AND active = 1').get(categoryId)) throw new ForumError(400, 'categoria invalida'); fields.push('category_id = ?'); values.push(categoryId); }
+    if (fields.length) { fields.push('updated_at = ?'); values.push(nowISO(), id); db.prepare('UPDATE forum_topics SET ' + fields.join(', ') + ' WHERE id = ?').run(...values); }
+    return getTopic(id, isAdmin, actorId);
   }
-
-  function deleteTopic(id: string, actorId: string, isAdmin: boolean): boolean {
-    const existing = db.prepare("SELECT author_id FROM forum_topics WHERE id = ? AND status = 'published'")
-      .get(id) as { author_id: string } | undefined;
+  function deleteTopic(id: string, actorId: string, isAdmin: boolean) {
+    const existing = db.prepare("SELECT author_id FROM forum_topics WHERE id = ? AND status = 'published'").get(id) as { author_id: string } | undefined;
     if (!existing) return false;
     if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para excluir esta discussao');
-    db.prepare("UPDATE forum_topics SET status = 'deleted', deleted_at = ?, updated_at = ? WHERE id = ?")
-      .run(nowISO(), nowISO(), id);
+    db.prepare("UPDATE forum_topics SET status = 'deleted', deleted_at = ?, updated_at = ? WHERE id = ?").run(nowISO(), nowISO(), id);
     return true;
   }
 
-  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic };
-}
+  const createReplyTx = db.transaction((topicId: string, parentId: string | null, body: string, author: TopicAuthor) => {
+    const topic = db.prepare("SELECT id FROM forum_topics WHERE id=? AND status='published'").get(topicId);
+    if (!topic) throw new ForumError(404, 'discussao nao encontrada');
+    let depth = 0;
+    if (parentId) {
+      const parent = db.prepare("SELECT id, topic_id, depth, status FROM forum_replies WHERE id=?").get(parentId) as
+        { id: string; topic_id: string; depth: number; status: string } | undefined;
+      if (!parent || parent.topic_id !== topicId || parent.status !== 'published') throw new ForumError(400, 'resposta-pai invalida');
+      depth = parent.depth + 1;
+      if (depth > 4) throw new ForumError(400, 'profundidade maxima de respostas: 5 niveis');
+    }
+    const id = randomUUID(); const createdAt = nowISO();
+    db.prepare(`INSERT INTO forum_replies
+      (id, topic_id, parent_id, depth, body, author_id, author_name, author_nick, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, topicId, parentId, depth, body, author.id,
+      cleanTitle(author.name).slice(0, 80) || 'Fã', author.nick ? String(author.nick).slice(0, 32) : null, createdAt);
+    db.prepare('UPDATE forum_topics SET reply_count=reply_count+1, updated_at=? WHERE id=?').run(createdAt, topicId);
+    return id;
+  });
+  function createReply(topicId: string, parentId: unknown, bodyValue: unknown, author: TopicAuthor) {
+    const body = cleanBody(bodyValue);
+    if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
+    const id = createReplyTx(topicId, parentId ? String(parentId) : null, body, author);
+    return getReplies(topicId, { viewerId: author.id }).find((reply) => reply.id === id) || null;
+  }
+  function getReplies(topicId: string, options: { includeHidden?: boolean; viewerId?: string | null } = {}) {
+    const topic = db.prepare("SELECT id FROM forum_topics WHERE id=? AND status IN ('published','hidden')").get(topicId);
+    if (!topic) throw new ForumError(404, 'discussao nao encontrada');
+    const rows = db.prepare(`
+      SELECT r.*, COALESCE((SELECT value FROM forum_votes v WHERE v.target_type='reply' AND v.target_id=r.id AND v.user_id=?),0) AS my_vote
+      FROM forum_replies r WHERE r.topic_id=? AND
+        (r.status='published' OR r.status='deleted' ${options.includeHidden ? "OR r.status='hidden'" : ''})
+      ORDER BY r.created_at ASC, r.id ASC
+    `).all(options.viewerId || '', topicId) as Array<Record<string, unknown>>;
+    const nodes = new Map<string, Record<string, unknown> & { replies: unknown[] }>();
+    for (const row of rows) nodes.set(String(row.id), { ...mapReply(row), replies: [] });
+    const roots: Array<Record<string, unknown>> = [];
+    for (const row of rows) {
+      const node = nodes.get(String(row.id))!;
+      const parentId = row.parent_id ? String(row.parent_id) : null;
+      const parent = parentId ? nodes.get(parentId) : null;
+      if (parent) parent.replies.push(node); else if (!parentId) roots.push(node);
+    }
+    return roots;
+  }
+  function updateReply(id: string, actorId: string, isAdmin: boolean, bodyValue: unknown) {
+    const body = cleanBody(bodyValue);
+    if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
+    const existing = db.prepare("SELECT author_id FROM forum_replies WHERE id=? AND status='published'").get(id) as { author_id: string } | undefined;
+    if (!existing) throw new ForumError(404, 'resposta nao encontrada');
+    if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para editar esta resposta');
+    db.prepare('UPDATE forum_replies SET body=?, updated_at=? WHERE id=?').run(body, nowISO(), id);
+    return db.prepare("SELECT topic_id FROM forum_replies WHERE id=?").get(id) as { topic_id: string };
+  }
+  const deleteReplyTx = db.transaction((id: string) => {
+    const existing = db.prepare("SELECT topic_id FROM forum_replies WHERE id=? AND status='published'").get(id) as { topic_id: string } | undefined;
+    if (!existing) return null;
+    db.prepare("UPDATE forum_replies SET status='deleted', body='', deleted_at=?, updated_at=? WHERE id=?").run(nowISO(), nowISO(), id);
+    db.prepare('UPDATE forum_topics SET reply_count=MAX(0, reply_count-1), updated_at=? WHERE id=?').run(nowISO(), existing.topic_id);
+    return existing.topic_id;
+  });
+  function deleteReply(id: string, actorId: string, isAdmin: boolean) {
+    const existing = db.prepare("SELECT author_id FROM forum_replies WHERE id=? AND status='published'").get(id) as { author_id: string } | undefined;
+    if (!existing) return false;
+    if (existing.author_id !== actorId && !isAdmin) throw new ForumError(403, 'sem permissao para excluir esta resposta');
+    return Boolean(deleteReplyTx(id));
+  }
+  const setVoteTx = db.transaction((targetType: 'topic' | 'reply', targetId: string, userId: string, value: number) => {
+    const table = targetType === 'topic' ? 'forum_topics' : 'forum_replies';
+    const target = db.prepare(`SELECT id FROM ${table} WHERE id=? AND status='published'`).get(targetId);
+    if (!target) throw new ForumError(404, 'alvo de voto nao encontrado');
+    const old = db.prepare('SELECT value FROM forum_votes WHERE target_type=? AND target_id=? AND user_id=?')
+      .get(targetType, targetId, userId) as { value: number } | undefined;
+    const next = value === 0 || old?.value === value ? null : value;
+    if (next === null) {
+      if (old) db.prepare('DELETE FROM forum_votes WHERE target_type=? AND target_id=? AND user_id=?').run(targetType, targetId, userId);
+    } else {
+      db.prepare(`INSERT INTO forum_votes (id,target_type,target_id,user_id,value,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?) ON CONFLICT(target_type,target_id,user_id)
+        DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`)
+        .run(randomUUID(), targetType, targetId, userId, next, nowISO(), nowISO());
+    }
+    const delta = (next || 0) - (old?.value || 0);
+    const countDelta = (next === null ? 0 : 1) - (old ? 1 : 0);
+    db.prepare(`UPDATE ${table} SET vote_score=vote_score+?, vote_count=MAX(0,vote_count+?) WHERE id=?`)
+      .run(delta, countDelta, targetId);
+    const row = db.prepare(`SELECT vote_count, vote_score FROM ${table} WHERE id=?`).get(targetId) as { vote_count: number; vote_score: number };
+    return { voteCount: row.vote_count, score: row.vote_score, myVote: next || 0 };
+  });
+  function setVote(targetTypeValue: unknown, targetIdValue: unknown, userId: string, valueValue: unknown) {
+    const targetType = targetTypeValue === 'topic' || targetTypeValue === 'reply' ? targetTypeValue : null;
+    const targetId = String(targetIdValue ?? '').trim();
+    const value = Number(valueValue);
+    if (!targetType || !targetId || ![-1, 0, 1].includes(value)) throw new ForumError(400, 'tipo, alvo ou voto invalido');
+    return setVoteTx(targetType, targetId, userId, value);
+  }
 
+  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote };
+}
 export const forumDB = new Database(join(DATA_DIR, 'forum.db'));
 export const forum = createForumStore(forumDB);
