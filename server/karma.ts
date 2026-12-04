@@ -106,6 +106,7 @@ export function createKarmaStore(db: Database.Database) {
     const rule = db.prepare('SELECT * FROM karma_rules WHERE event_type = ?').get(eventType) as KarmaRule | undefined;
     if (!userId) throw Object.assign(new Error('autenticação necessária'), { code: 401 });
     if (!rule || !rule.enabled) throw Object.assign(new Error('esta ação ainda não gera Karma'), { code: 400 });
+    if (rule.validation_mode === 'server') throw Object.assign(new Error('esta ação é registrada apenas por evento confiável do servidor'), { code: 403 });
     if (!idempotencyKey) throw Object.assign(new Error('idempotencyKey obrigatório'), { code: 400 });
     const details = input.details && typeof input.details === 'object'
       ? JSON.stringify(input.details).slice(0, 4000) : null;
