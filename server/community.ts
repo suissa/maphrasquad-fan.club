@@ -12,9 +12,9 @@
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { DATA_DIR, nowISO } from './db.js';
-import type { CommunityComment, CommunityCounts } from './types.js';
+import type { CommunityComment, CommunityCounts, RatingSummary } from './types.js';
 
-export type Scope = 'song' | 'reaction';
+export type Scope = 'song' | 'reaction' | 'gallery';
 
 export const dbC = new Database(join(DATA_DIR, 'community.db'));
 dbC.pragma('journal_mode = WAL');
@@ -40,6 +40,15 @@ dbC.exec(`
     PRIMARY KEY (who, scope, target_id)
   );
   CREATE INDEX IF NOT EXISTS idx_hearts_target ON hearts(scope, target_id);
+  CREATE TABLE IF NOT EXISTS ratings (
+    who        TEXT NOT NULL,
+    scope      TEXT NOT NULL,
+    target_id  TEXT NOT NULL,
+    rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (who, scope, target_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_ratings_target ON ratings(scope, target_id);
   CREATE TABLE IF NOT EXISTS comment_rate (
     who TEXT NOT NULL,
     ip  TEXT NOT NULL,
@@ -76,7 +85,7 @@ export function cleanText(v: unknown, max: number): string {
 }
 
 export function validScope(v: unknown): Scope | null {
-  return v === 'song' || v === 'reaction' ? v : null;
+  return v === 'song' || v === 'reaction' || v === 'gallery' ? v : null;
 }
 
 export function validTarget(v: unknown): string {
@@ -219,6 +228,68 @@ export function toggleHeart(
   if (want && !has) stmtHeartAdd.run(who, scope, target, nowISO());
   if (!want && has) stmtHeartDel.run(who, scope, target);
   return { count: heartCount(scope, target), mine: want };
+}
+
+/* ---------- avaliacoes (1..5 estrelas) ---------- */
+const stmtRateUpsert = dbC.prepare(
+  `INSERT INTO ratings (who, scope, target_id, rating, updated_at) VALUES (?, ?, ?, ?, ?)
+   ON CONFLICT(who, scope, target_id) DO UPDATE SET rating = excluded.rating, updated_at = excluded.updated_at`
+);
+const stmtRateSummary = dbC.prepare(
+  'SELECT ROUND(AVG(rating), 2) AS avg, COUNT(*) AS count FROM ratings WHERE scope = ? AND target_id = ?'
+);
+const stmtRateMine = dbC.prepare('SELECT rating FROM ratings WHERE who = ? AND scope = ? AND target_id = ?');
+const stmtRateAll = dbC.prepare(
+  'SELECT target_id, ROUND(AVG(rating), 2) AS avg, COUNT(*) AS count FROM ratings WHERE scope = ? GROUP BY target_id'
+);
+const stmtRateMineAll = dbC.prepare('SELECT target_id, rating FROM ratings WHERE who = ? AND scope = ?');
+const stmtHeartMineAll = dbC.prepare('SELECT target_id FROM hearts WHERE who = ? AND scope = ?');
+
+export function ratingSummary(scope: Scope, target: string, who: string): RatingSummary {
+  const row = stmtRateSummary.get(scope, target) as { avg: number | null; count: number };
+  const mineRow = who ? (stmtRateMine.get(who, scope, target) as { rating: number } | undefined) : undefined;
+  return {
+    avg: Number(row?.avg || 0),
+    count: Number(row?.count || 0),
+    mine: Number(mineRow?.rating || 0)
+  };
+}
+
+export function setRating(who: string, scope: Scope, target: string, rating: number): RatingSummary {
+  const r = Math.max(1, Math.min(5, Math.round(rating)));
+  if (who) stmtRateUpsert.run(who, scope, target, r, nowISO());
+  return ratingSummary(scope, target, who);
+}
+
+export function galleryStateFor(
+  targets: string[],
+  who: string
+): {
+  hearts: Record<string, { count: number; mine: boolean }>;
+  ratings: Record<string, RatingSummary>;
+} {
+  const hearts: Record<string, { count: number; mine: boolean }> = {};
+  const ratings: Record<string, RatingSummary> = {};
+  const hCounts = new Map(
+    (stmtHeartAll.all('gallery') as Array<{ target_id: string; n: number }>).map((r) => [r.target_id, r.n])
+  );
+  const hMine = new Set(
+    who ? (stmtHeartMineAll.all(who, 'gallery') as Array<{ target_id: string }>).map((r) => r.target_id) : []
+  );
+  const rCounts = new Map(
+    (stmtRateAll.all('gallery') as Array<{ target_id: string; avg: number; count: number }>)
+      .map((r) => [r.target_id, { avg: Number(r.avg || 0), count: Number(r.count || 0) }])
+  );
+  const rMine = new Map(
+    who ? (stmtRateMineAll.all(who, 'gallery') as Array<{ target_id: string; rating: number }>)
+      .map((r) => [r.target_id, Number(r.rating || 0)]) : []
+  );
+  for (const t of targets) {
+    hearts[t] = { count: hCounts.get(t) || 0, mine: hMine.has(t) };
+    const r = rCounts.get(t);
+    ratings[t] = { avg: r ? r.avg : 0, count: r ? r.count : 0, mine: rMine.get(t) || 0 };
+  }
+  return { hearts, ratings };
 }
 
 export function addComment(

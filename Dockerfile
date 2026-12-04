@@ -16,6 +16,7 @@ COPY tsconfig.json ./
 COPY server ./server
 COPY scripts ./scripts
 COPY src ./src
+COPY images/gallery ./images/gallery
 COPY data ./data
 
 RUN npx tsc -p tsconfig.json \

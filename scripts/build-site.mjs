@@ -67,7 +67,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <span class="brand__wordmark" aria-hidden="true">maphrasquad</span>
   </a>
   <nav class="nav">
-    <a href="index.html" class="${active === 'gallery' ? 'is-active' : ''}" data-i18n="nav.gallery">Galeria</a>
+    <a href="galeria.html" class="${active === 'gallery' ? 'is-active' : ''}" data-i18n="nav.gallery">Galeria</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="visao.html" class="${active === 'vision' ? 'is-active' : ''}" data-i18n="nav.visionShort">Visão</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
@@ -78,7 +78,7 @@ function header(active, filterFor, filterPhKey, opts) {
       <input type="search" id="q" placeholder="Buscar covers..." data-i18n-placeholder="${filterPhKey}" data-filter-for="${filterFor}" aria-label="search" />
       ${SEARCH_ICON}
     </div>` : ''}
-    <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
+    <!-- <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
     <div class="font-picker">
       <button type="button" class="font-picker__btn" data-font-toggle aria-expanded="false" aria-haspopup="true" data-i18n="font.label">Tipo</button>
       <div class="font-picker__menu" data-font-menu hidden>
@@ -103,10 +103,10 @@ function header(active, filterFor, filterPhKey, opts) {
       <button type="button" data-theme-btn="thrash" data-i18n="theme.thrash">Thrash</button>
       <button type="button" data-theme-btn="goth" data-i18n="theme.goth">Gótico</button>
       <button type="button" data-theme-btn="cyberpunk" data-i18n="theme.cyberpunk">Cyberpunk</button>
-    </div>
+    </div> -->
     <div class="lang-toggle" role="group" data-i18n-aria="nav.langAria" aria-label="Alternar idioma">
-      <button type="button" data-lang="pt">PT</button>
-      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="pt" aria-label="Português" title="Português"><img src="assets/brazil-flag.png?v=${V.brazilFlag}" alt="PT" width="24" height="24" /></button>
+      <button type="button" data-lang="en" aria-label="English" title="English"><img src="assets/eua-flag.png?v=${V.euaFlag}" alt="EN" width="24" height="24" /></button>
     </div>
   </div>
 </header>`;
@@ -117,7 +117,7 @@ function footer() {
   return `<footer class="site-footer">
   ${CREST}
   <nav class="footer__nav">
-    <a href="index.html" data-i18n="nav.gallery">Galeria</a>
+    <a href="galeria.html" data-i18n="nav.gallery">Galeria</a>
     <span class="footer__sep">·</span>
     <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
     <span class="footer__sep">·</span>
@@ -178,10 +178,13 @@ const V = {
   timelineJs: hashOf('timeline.js'),
   socialJs: hashOf('social.js'),
   shareJs: hashOf('share.js'),
+  galleryJs: hashOf('gallery.js'),
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop-thrash-flat.png'),
-  logoMark: hashOf('logo-mark-thrash-flat.png')
+  logoMark: hashOf('logo-mark-thrash-flat.png'),
+  brazilFlag: hashOf('brazil-flag.png'),
+  euaFlag: hashOf('eua-flag.png')
 };
 
 const totals = data.totals;
@@ -201,7 +204,7 @@ const covers = data.songs.map((s) => ({
 }));
 
 const indexHtml = head('maphrasquad', 'Fã-clube da MAPHRA: os covers vocais e as reações mais acessadas do YouTube.', 'page-fixed', 'no-scroll') + `
-${header('gallery', 'carousel', 'nav.searchPh')}
+${header('', 'carousel', 'nav.searchPh')}
 <main class="index">
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
@@ -621,13 +624,58 @@ ${footer()}
 </html>`;
 }
 
+/* ---------- galeria de fotos (images/gallery) ---------- */
+const GALLERY_SRC_DIR = join(ROOT, 'images', 'gallery');
+const galleryFiles = existsSync(GALLERY_SRC_DIR)
+  ? readdirSync(GALLERY_SRC_DIR)
+      .filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  : [];
+const galleryPhotos = galleryFiles.map((f) => ({
+  id: f,
+  src: 'assets/gallery/' + encodeURIComponent(f)
+}));
+
+function galleryPage() {
+  return head('Galeria — maphrasquad', 'Galeria de fotos da MAPHRA.') + `
+${header('gallery', '', '', { search: false })}
+<main class="gal-page">
+  <div class="gal-grid" id="gal-grid"></div>
+</main>
+<div class="gal-lightbox" id="gal-lightbox" hidden role="dialog" aria-modal="true" aria-label="Galeria">
+  <button type="button" class="gal-lb__close" data-gal-close aria-label="Fechar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button>
+  <button type="button" class="gal-lb__nav gal-lb__nav--prev" data-gal-prev aria-label="Anterior">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <figure class="gal-lb__frame">
+    <img id="gal-lb-img" alt="" />
+    <div class="gal-lb__foot" id="gal-lb-foot"></div>
+  </figure>
+  <button type="button" class="gal-lb__nav gal-lb__nav--next" data-gal-next aria-label="Próxima">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+</div>
+${footer()}
+<script type="application/json" id="gallery-data">${JSON.stringify(galleryPhotos)}</script>
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/gallery.js?v=${V.galleryJs}"></script>
+<script src="assets/track.js?v=${V.track}"></script>
+<script src="assets/embers.js?v=${V.embers}"></script>
+</body>
+</html>`;
+}
+
 /* ---------- write ---------- */
 if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
 mkdirSync(join(OUT, 'assets', 'covers'), { recursive: true });
+mkdirSync(join(OUT, 'assets', 'gallery'), { recursive: true });
 mkdirSync(join(OUT, 'assets', 'vendor'), { recursive: true });
 
 writeFileSync(join(OUT, 'index.html'), indexHtml);
+writeFileSync(join(OUT, 'galeria.html'), galleryPage());
 writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
 writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
@@ -653,6 +701,9 @@ copyFileSync(join(ROOT, 'src', 'assets', 'alias.js'), join(OUT, 'assets', 'alias
 copyFileSync(join(ROOT, 'src', 'assets', 'timeline.js'), join(OUT, 'assets', 'timeline.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'social.js'), join(OUT, 'assets', 'social.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'share.js'), join(OUT, 'assets', 'share.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'gallery.js'), join(OUT, 'assets', 'gallery.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'brazil-flag.png'), join(OUT, 'assets', 'brazil-flag.png'));
+copyFileSync(join(ROOT, 'src', 'assets', 'eua-flag.png'), join(OUT, 'assets', 'eua-flag.png'));
 
 // pagina de conta (login do visitante) — template com hash de cache
 const contaTemplate = readFileSync(join(ROOT, 'src', 'assets', 'conta.html'), 'utf8');
@@ -698,6 +749,9 @@ for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
 }
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'covers'))) {
   copyFileSync(join(ROOT, 'src', 'assets', 'covers', f), join(OUT, 'assets', 'covers', f));
+}
+for (const f of galleryFiles) {
+  copyFileSync(join(GALLERY_SRC_DIR, f), join(OUT, 'assets', 'gallery', f));
 }
 
 console.log('built ->', OUT);

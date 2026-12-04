@@ -8,7 +8,9 @@ server/dist
 clip
 kob-clip
 docs
-images
+images/*
+!images/gallery
+!images/gallery/**
 font
 data/*.db
 data/*.db-shm

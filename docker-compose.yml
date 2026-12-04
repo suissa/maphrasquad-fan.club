@@ -35,6 +35,8 @@ services:
         - action: rebuild
           path: ./src
         - action: rebuild
+          path: ./images/gallery
+        - action: rebuild
           path: ./scripts
         - action: rebuild
           path: ./server

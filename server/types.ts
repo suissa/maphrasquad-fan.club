@@ -150,7 +150,13 @@ export interface FavoriteState {
 
 /* ---------- comunidade (comentários + corações) ---------- */
 
-export type CommunityScope = 'song' | 'reaction';
+export type CommunityScope = 'song' | 'reaction' | 'gallery';
+
+export interface RatingSummary {
+  avg: number;
+  count: number;
+  mine: number;
+}
 
 export interface CommunityComment {
   id: number;

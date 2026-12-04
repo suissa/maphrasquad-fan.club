@@ -45,8 +45,8 @@ import {
 } from './db.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
-  cleanText, commentsFor, communitySummary, countsFor, identityOf, rateCheck, ratePurge,
-  toggleHeart, validScope, validTarget
+  cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
+  setRating, toggleHeart, validScope, validTarget
 } from './community.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
@@ -406,6 +406,32 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
       const on = typeof body.on === 'boolean' ? body.on : undefined;
       return sendJSON(res, 200, { ok: true, hearts: toggleHeart(who, scope, target, on) });
+    }
+
+    if (url.pathname === '/api/gallery') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
+      const targets = String(url.searchParams.get('targets') || '')
+        .split(',').map((t) => cleanText(t, 120)).filter(Boolean).slice(0, 400);
+      return sendJSON(res, 200, galleryStateFor(targets, who));
+    }
+
+    if (url.pathname === '/api/ratings') {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      const body = await readBody(req);
+      const scope = validScope(body.scope);
+      if (!scope) return sendJSON(res, 400, { error: 'scope invalido' });
+      const target = validTarget(body.target);
+      if (!target) return sendJSON(res, 400, { error: 'target obrigatorio' });
+      const rating = Number(body.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return sendJSON(res, 400, { error: 'rating invalido (1..5)' });
+      }
+      const userId = session ? session.user.id : null;
+      const visitorId = cleanText(body.visitorId, 64) || null;
+      const who = identityOf(visitorId, userId);
+      if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
+      return sendJSON(res, 200, { ok: true, rating: setRating(who, scope, target, rating) });
     }
 
     /* ---------- login ---------- */
