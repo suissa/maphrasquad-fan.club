@@ -77,6 +77,11 @@ test('public forum renders topics, opens a discussion and handles empty search r
       })
     });
   });
+  await page.route('**/api/forum/reports', (route) => route.fulfill({
+    status: 201,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, report: { id: '33333333-3333-4333-8333-333333333333', status: 'pending' } })
+  }));
   await page.route('**/api/forum/topics/11111111-1111-4111-8111-111111111111/replies', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -103,6 +108,11 @@ test('public forum renders topics, opens a discussion and handles empty search r
   await page.getByRole('link', { name: 'Doomed reactions' }).click();
   await page.getByRole('heading', { name: 'Doomed reactions' }).waitFor();
   await page.getByText('Essa versão ficou excelente.').waitFor();
+  await page.getByRole('button', { name: 'Denunciar' }).first().click();
+  await page.locator('.forum-report-form select[name="reason"]').selectOption('spam');
+  await page.locator('.forum-report-form textarea[name="details"]').fill('Publicação repetitiva');
+  await page.getByRole('button', { name: 'Enviar denúncia' }).click();
+  await page.getByText('Denúncia enviada para análise da moderação.').waitFor();
 
   await page.getByRole('button', { name: /Voltar ao fórum/ }).click();
   await page.locator('#forum-query').fill('not-found');
