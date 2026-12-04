@@ -128,7 +128,7 @@
         if (!m) throw new Error('sem views');
         var n = Number(String(m[1]).replace(/,/g, ''));
         if (!n) throw new Error('views invalidas');
-        return { views: n, published: null, source: 'jina' };
+        return { views: n, published: null, source: 'jina_reader', precision: 'approximate' };
       }),
       20000
     );
