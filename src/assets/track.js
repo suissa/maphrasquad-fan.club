@@ -133,7 +133,11 @@
       path: location.pathname,
       title: document.title,
       theme: document.documentElement.getAttribute('data-theme') || 'gothic',
-      lang: document.documentElement.lang || 'pt'
+      lang: document.documentElement.lang || 'pt',
+      referrer: document.referrer ? (new URL(document.referrer)).hostname : null,
+      utm_source: new URLSearchParams(location.search).get('utm_source'),
+      utm_medium: new URLSearchParams(location.search).get('utm_medium'),
+      utm_campaign: new URLSearchParams(location.search).get('utm_campaign')
     };
   }
 
@@ -166,9 +170,27 @@
       if (media) {
         track('play', videoIdFrom(media.getAttribute('data-embed')), { kind: media.className, path: location.pathname });
       }
-      var link = t.closest('a[href*="youtube.com/watch"], a[href*="youtu.be/"]');
+      var link = t.closest('a[href]');
       if (link) {
-        var m = (link.getAttribute('href') || '').match(/[?&]v=([^&]+)/);
+        try {
+          var destination = new URL(link.href, location.href);
+          if (destination.origin !== location.origin) {
+            var host = destination.hostname.toLowerCase().replace(/^www\\./, '');
+            var safeTarget = destination.origin + destination.pathname;
+            track('outbound_click', safeTarget, {
+              destinationHost: host,
+              platform: /youtube|youtu\\.be/.test(host) ? 'youtube' :
+                /instagram/.test(host) ? 'instagram' :
+                /tiktok/.test(host) ? 'tiktok' : 'other',
+              sourcePath: location.pathname,
+              utm_source: new URLSearchParams(location.search).get('utm_source')
+            });
+          }
+        } catch (ignore) {}
+      }
+      var youtubeLink = t.closest('a[href*="youtube.com/watch"], a[href*="youtu.be/"]');
+      if (youtubeLink) {
+        var m = (youtubeLink.getAttribute('href') || '').match(/[?&]v=([^&]+)/);
         track('open_youtube', m ? m[1] : null, { path: location.pathname });
       }
       var fav = t.closest('#fav-btn');
