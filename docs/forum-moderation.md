@@ -16,7 +16,7 @@ Defina `MAPHRA_DATA_DIR` como um caminho persistente e com permissao de escrita 
 - Titulos nao aceitam links; corpo de topicos e respostas aceitam ate 2 links.
 - Tags de script/iframe/object/embed/style, protocolo `javascript:` e `data:text/html` sao rejeitados.
 
-Os limites sao configuraveis por `MAPHRA_FORUM_TOPIC_RATE_WINDOW_MS`, `MAPHRA_FORUM_TOPIC_RATE_MAX`, `MAPHRA_FORUM_REPLY_RATE_WINDOW_MS`, `MAPHRA_FORUM_REPLY_RATE_MAX`, `MAPHRA_FORUM_REPORT_RATE_WINDOW_MS`, `MAPHRA_FORUM_REPORT_RATE_MAX` e `MAPHRA_FORUM_DAILY_ACTION_MAX`.
+Os limites usam a infraestrutura compartilhada `rateCheck`/`comment_rate` do modulo de comunidade, com buckets independentes para comentarios, topicos, respostas e denuncias. Assim, a politica de rate limit permanece centralizada sem misturar os contadores de cada acao. Sao configuraveis por `MAPHRA_FORUM_TOPIC_RATE_WINDOW_MS`, `MAPHRA_FORUM_TOPIC_RATE_MAX`, `MAPHRA_FORUM_REPLY_RATE_WINDOW_MS`, `MAPHRA_FORUM_REPLY_RATE_MAX`, `MAPHRA_FORUM_REPORT_RATE_WINDOW_MS`, `MAPHRA_FORUM_REPORT_RATE_MAX` e `MAPHRA_FORUM_DAILY_ACTION_MAX`.
 
 ## Denuncias e moderacao
 
