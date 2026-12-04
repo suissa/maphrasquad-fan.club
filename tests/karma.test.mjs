@@ -59,10 +59,13 @@ test('public claims cannot forge server-only events', () => {
 
 test('trusted server awards are idempotent and reject disabled rules', () => {
   const { db, karma } = setup();
-  assert.deepEqual(karma.award({ userId: 'user-a', eventType: 'valid_play', eventKey: 'play-1' }),
-    { awarded: true, points: 10 });
-  assert.deepEqual(karma.award({ userId: 'user-a', eventType: 'valid_play', eventKey: 'play-1' }),
-    { awarded: false, points: 0 });
+  const awardInput = {
+    userId: 'user-a', eventType: 'valid_play', sourceId: 'song-1', eventKey: 'play-1',
+    metadata: { evidenceRef: 'player-session-1', verificationMethod: 'trusted_player_completion',
+      verifiedBy: 'player-service', evidence: { songId: 'song-1', listenedSeconds: 90 } }
+  };
+  assert.deepEqual(karma.award(awardInput), { awarded: true, points: 10 });
+  assert.deepEqual(karma.award(awardInput), { awarded: false, points: 0 });
   assert.throws(() => karma.award({ userId: 'user-a', eventType: 'visual_guess_correct', eventKey: 'guess-1' }),
     /regra sem pontuação ativa/);
   db.close();
