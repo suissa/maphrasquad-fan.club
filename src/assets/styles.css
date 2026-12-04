@@ -2942,7 +2942,6 @@ body.gal-lb-open { overflow: hidden; }
   .gal-lb__nav--next { right: 8px; }
 }
 
-<<<<<<< HEAD
 /* ======================= PAGINA: BIOGRAFIA ============================ */
 .bio {
   max-width: 1080px;
@@ -3299,7 +3298,6 @@ body.gal-lb-open { overflow: hidden; }
   .bio-table td { padding: 10px; font-size: 13px; }
   .bio-table__song img { width: 56px; height: 32px; }
 }
-=======
 
 /* Album overview */
 .gal-albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;width:min(1200px,100%);margin:0 auto}
@@ -3334,4 +3332,3 @@ body.gal-lb-open { overflow: hidden; }
 .creator-ranking__score{white-space:nowrap;font-size:14px}
 .creator-ranking__note{max-width:900px;margin-top:14px}
 @media(max-width:520px){.creator-ranking__item{gap:8px;padding:10px}.creator-ranking__position{width:26px;flex-basis:26px}.creator-ranking__avatar{width:36px;height:36px}.creator-ranking__score{font-size:12px}}
->>>>>>> f1d96c1a488509b3d7c75cd9e56f24295927888e

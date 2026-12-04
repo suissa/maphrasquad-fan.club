@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber')t='cyberpunk';if(t!=='thrash'&&t!=='goth'&&t!=='cyberpunk'){t='thrash';localStorage.setItem('maphra-theme',t);}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <title>Biografia — maphrasquad</title>
-<meta name="description" content="Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com 9 covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1." />
+<meta name="description" content="Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com ${totals.songs} covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1." />
 <meta name="theme-color" content="#000000" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif'%3EM%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/styles.css?v=1a556c0a" />
+<link rel="stylesheet" href="assets/styles.css?v=526a5c3e" />
+<link rel="stylesheet" href="assets/blog.css?v=63ae7e49" />
+<script defer src="assets/universal-search.js?v=b9afad07"></script>
 </head>
 <body class="">
 <header class="site-header">
@@ -26,6 +28,10 @@
     <a href="biografia.html" class="is-active" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="" data-i18n="nav.analysis">Análise</a>
+    <a href="reaction-compilations.html" class="">Compilações</a>
+    <a href="blog.html" class="" data-i18n="nav.blog">Blog</a>
+    <a href="novidades.html" class="">Novidades / Updates</a>
+    <a href="forum.html" class="" data-i18n="nav.forum">Fórum</a>
   </nav>
   <div class="header-right">
     
@@ -78,8 +84,8 @@
   <article class="bio__body">
     <section class="bio__card bio__card--milestone reveal" id="patamar">
       <h2 class="bio__h2" data-i18n="bio.milestone.title">Um patamar nunca visto anteriormente</h2>
-      <p data-i18n="bio.milestone.p1" data-i18n-html="1">Com apenas <b>9 covers</b> publicados, <b>107.538.526 visualizações</b> somadas nessas faixas (ultrapassando <b>111 milhões de views totais</b> em seu canal no YouTube) e <b>1.704 vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?</p>
-      <p data-i18n="bio.milestone.p2" data-i18n-html="1">Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas 9 covers</b> e zero álbuns autorais havia combinado mais de 107,5 milhões de visualizações, mais de 1.700 reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.</p>
+      <p data-i18n="bio.milestone.p1" data-i18n-html="1" data-i18n-num="n=10;views=115524841;rx=1770">Com apenas <b>10 covers</b> publicados, <b>115.524.841 visualizações</b> somadas nessas faixas (o canal no YouTube já passa de <b>111 milhões de views totais</b>) e <b>1.770 vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?</p>
+      <p data-i18n="bio.milestone.p2" data-i18n-html="1" data-i18n-num="n=10;rx=1770">Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas 10 covers</b> e zero álbuns autorais havia combinado a soma de visualizações de todos os seus covers, mais de 1.770 reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.</p>
     </section>
 
     <section class="bio__wiki" id="wikipedia">
@@ -313,7 +319,7 @@
           <tfoot>
             <tr>
               <td>—</td>
-              <td><b data-i18n="bio.covers.totalLabel" data-i18n-vars='{"n":"10"}'>Total nos 10 covers</b></td>
+              <td><b data-i18n="bio.covers.totalLabel" data-i18n-num="n=10">Total nos 10 covers</b></td>
               <td data-i18n="bio.covers.period">Ago 2025 — Nov 2026</td>
               <td class="bio-table__views"><b data-live-sum="R9Tdxd04sYg,MhHvH1h7hzI,34I06lVcDkc,j9kwNByV-ww,LUiL0qsNg9w,r6L-GUOAhGo,M1IZdScIFew,uGSxkRifGPc,sZALWV6Af_A,ILR4LQiLDE4">115.524.841</b></td>
               <td class="bio-table__rx"><b>1.770</b></td>
@@ -373,15 +379,21 @@
     <span class="footer__sep">·</span>
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
     <span class="footer__sep">·</span>
+    <a href="blog.html">Blog</a>
+    <span class="footer__sep">·</span>
+    <a href="novidades.html">Novidades / Updates</a>
+    <span class="footer__sep">·</span>
+    <a href="forum.html" data-i18n="nav.forum">Fórum</a>
+    <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
   <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
   <p data-i18n="footer.collected" data-i18n-vars='{"date":"2026-12-04"}'>Dados coletados do YouTube em 2026-12-04</p>
 </footer>
-<script src="assets/app.js?v=a2a9055a"></script>
-<script src="assets/live-views.js?v=a1c029eb"></script>
-<script src="assets/track.js?v=83acab34"></script>
+<script src="assets/app.js?v=2e409e4b"></script>
+<script src="assets/live-views.js?v=e313ecab"></script>
+<script src="assets/track.js?v=ae2c29cc"></script>
 <script src="assets/embers.js?v=89234551"></script>
 </body>
 </html>

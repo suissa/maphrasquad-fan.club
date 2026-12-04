@@ -6,9 +6,7 @@
     pt: {
       'lang.name': 'Português',
       'nav.gallery': 'Galeria',
-<<<<<<< HEAD
       'nav.bio': 'Biografia',
-=======
       'nav.forum': 'Fórum',
       'forum.title': 'Fórum',
       'forum.intro': 'Um espaço para conversar sobre músicas, reações, novidades e a comunidade.',
@@ -37,7 +35,6 @@
       'forum.publish': 'Publicar discussão',
       'forum.signIn': 'Entre na sua conta para publicar ou votar',
       'forum.retry': 'Tentar novamente',
->>>>>>> f1d96c1a488509b3d7c75cd9e56f24295927888e
       'nav.reactions': 'Reações',
       'nav.vision': 'Minha visão',
       'nav.visionShort': 'Visão',
@@ -150,8 +147,8 @@
       'bio.eyebrow': 'Biografia · Wikipédia & Marcos Históricos',
       'bio.lead': 'A trajetória sem precedentes da vocalista que redefiniu o impacto de covers na era digital — da estreia silenciosa em 2025 ao topo da Billboard e aos maiores festivais do rock mundial.',
       'bio.milestone.title': 'Um patamar nunca visto anteriormente',
-      'bio.milestone.p1': 'Com apenas <b>9 covers</b> publicados, <b>107.538.526 visualizações</b> somadas nessas faixas (ultrapassando <b>111 milhões de views totais</b> em seu canal no YouTube) e <b>1.704 vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?',
-      'bio.milestone.p2': 'Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas 9 covers</b> e zero álbuns autorais havia combinado mais de 107,5 milhões de visualizações, mais de 1.700 reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.',
+      'bio.milestone.p1': 'Com apenas <b>{n} covers</b> publicados, <b>{views} visualizações</b> somadas nessas faixas (o canal no YouTube já passa de <b>111 milhões de views totais</b>) e <b>{rx} vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?',
+      'bio.milestone.p2': 'Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas {n} covers</b> e zero álbuns autorais havia combinado a soma de visualizações de todos os seus covers, mais de {rx} reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.',
       'bio.wiki.badge': 'Enciclopédia',
       'bio.wiki.title': 'Conteúdo da Wikipédia (en.wikipedia.org/wiki/Maphra)',
       'bio.wiki.sourceBtn': 'Ver artigo original ↗',
@@ -192,8 +189,8 @@
       'bio.covers.colDate': 'Data de lançamento',
       'bio.covers.colViews': 'Visualizações',
       'bio.covers.colRx': 'Reações',
-      'bio.covers.totalLabel': 'Total nos 9 covers',
-      'bio.covers.period': 'Set 2025 — Nov 2026',
+      'bio.covers.totalLabel': 'Total nos {n} covers',
+      'bio.covers.period': 'Ago 2025 — Nov 2026',
       'bio.jutes.badge': 'Penúltimo Cover',
       'bio.jutes.title': 'Jutes - Kill or be Killed (MAPHRA Vocal Cover)',
       'bio.jutes.p1': 'O penúltimo cover lançado pela artista — <a href="kill-or-be-killed.html"><b>Jutes - Kill or be Killed (MAPHRA Vocal Cover)</b></a> — alcançou cerca de <b>8,8 milhões de visualizações</b>, superando em mais de cinco vezes o <a href="https://www.youtube.com/watch?v=Pov20hzD6v4" target="_blank" rel="noopener noreferrer"><b>vídeo original oficial de Jutes</b></a>, lançado há aproximadamente 1 ano e que soma cerca de <b>1,7 milhão de visualizações</b>.',
@@ -208,9 +205,7 @@
     en: {
       'lang.name': 'English',
       'nav.gallery': 'Gallery',
-<<<<<<< HEAD
       'nav.bio': 'Biography',
-=======
       'nav.forum': 'Forum',
       'forum.title': 'Forum',
       'forum.intro': 'A place to discuss songs, reactions, updates and the community.',
@@ -239,7 +234,6 @@
       'forum.publish': 'Publish discussion',
       'forum.signIn': 'Sign in to post or vote',
       'forum.retry': 'Try again',
->>>>>>> f1d96c1a488509b3d7c75cd9e56f24295927888e
       'nav.reactions': 'Reactions',
       'nav.vision': 'My vision',
       'nav.visionShort': 'Vision',
@@ -352,8 +346,8 @@
       'bio.eyebrow': 'Biography · Wikipedia & Historic Milestones',
       'bio.lead': 'The unprecedented trajectory of the vocalist who redefined cover impact in the digital era — from a quiet 2025 debut to the top of Billboard and major rock festival stages.',
       'bio.milestone.title': 'A level never seen before',
-      'bio.milestone.p1': 'With just <b>9 published covers</b>, <b>107,538,526 cumulative views</b> across those tracks (surpassing <b>111 million total channel views</b> on YouTube), and <b>1,704 cataloged reaction videos</b> in our archive, MAPHRA’s numbers raise an unavoidable question: has any artist ever achieved all of this strictly with covers?',
-      'bio.milestone.p2': 'Throughout music history, established bands have charted with isolated cover singles — such as <em>The Sound of Silence</em> (Disturbed) or <em>Zombie</em> (Bad Wolves) — and veteran YouTubers have built large audiences across dozens or hundreds of uploads over many years. However, <b>no independent artist with a catalog built strictly on just 9 covers</b> and zero original albums had combined over 107.5 million views, over 1,700 documented reactions, consecutive weeks at <b>No. 1 on Billboard Hot Hard Rock Songs</b>, and major festival stage debuts alongside Bring Me the Horizon and Ice Nine Kills. Put together, <b>she reached a level never seen before</b>.',
+      'bio.milestone.p1': 'With just <b>{n} published covers</b>, <b>{views} cumulative views</b> across those tracks (the YouTube channel now passes <b>111 million total views</b>), and <b>{rx} cataloged reaction videos</b> in our archive, MAPHRA’s numbers raise an unavoidable question: has any artist ever achieved all of this strictly with covers?',
+      'bio.milestone.p2': 'Throughout music history, established bands have charted with isolated cover singles — such as <em>The Sound of Silence</em> (Disturbed) or <em>Zombie</em> (Bad Wolves) — and veteran YouTubers have built large audiences across dozens or hundreds of uploads over many years. However, <b>no independent artist with a catalog built strictly on just {n} covers</b> and zero original albums had combined the summed views of her covers, over {rx} documented reactions, consecutive weeks at <b>No. 1 on Billboard Hot Hard Rock Songs</b>, and major festival stage debuts alongside Bring Me the Horizon and Ice Nine Kills. Put together, <b>she reached a level never seen before</b>.',
       'bio.wiki.badge': 'Encyclopedia',
       'bio.wiki.title': 'Wikipedia Article Content (en.wikipedia.org/wiki/Maphra)',
       'bio.wiki.sourceBtn': 'Read on Wikipedia ↗',
@@ -394,8 +388,8 @@
       'bio.covers.colDate': 'Release date',
       'bio.covers.colViews': 'Views',
       'bio.covers.colRx': 'Reactions',
-      'bio.covers.totalLabel': 'Total across 9 covers',
-      'bio.covers.period': 'Sep 2025 — Nov 2026',
+      'bio.covers.totalLabel': 'Total across {n} covers',
+      'bio.covers.period': 'Aug 2025 — Nov 2026',
       'bio.jutes.badge': 'Penultimate Cover',
       'bio.jutes.title': 'Jutes - Kill or be Killed (MAPHRA Vocal Cover)',
       'bio.jutes.p1': 'Her penultimate cover release — <a href="kill-or-be-killed.html"><b>Jutes - Kill or be Killed (MAPHRA Vocal Cover)</b></a> — reached around <b>8.8 million views</b>, more than five times the <a href="https://www.youtube.com/watch?v=Pov20hzD6v4" target="_blank" rel="noopener noreferrer"><b>official original Jutes video</b></a>, released roughly 1 year ago with about <b>1.7 million views</b>.',
@@ -492,6 +486,22 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
 
+  /* data-i18n-num="n=10;views=115524841;rx=1770" -> { n: '10', views: '115.524.841', ... } */
+  function parseNums(raw) {
+    if (!raw) return null;
+    var locale = currentLang() === 'en' ? 'en-US' : 'pt-BR';
+    var out = {};
+    raw.split(';').forEach(function (pair) {
+      var i = pair.indexOf('=');
+      if (i < 1) return;
+      var k = pair.slice(0, i).trim();
+      var v = Number(pair.slice(i + 1));
+      if (!k || isNaN(v)) return;
+      out[k] = v.toLocaleString(locale);
+    });
+    return out;
+  }
+
   /* ---------- i18n application ---------- */
   function applyI18n() {
     var lang = currentLang();
@@ -500,6 +510,11 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');
       var vars = parseVars(el.getAttribute('data-i18n-vars'));
+      var nums = parseNums(el.getAttribute('data-i18n-num'));
+      if (nums) {
+        vars = vars || {};
+        Object.keys(nums).forEach(function (k) { vars[k] = nums[k]; });
+      }
       var val = t(key, vars);
       if (el.getAttribute('data-i18n-html') === '1') {
         el.innerHTML = val;

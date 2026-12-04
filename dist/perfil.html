@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/conta.css?v=9c2f9d16" />
 <link rel="stylesheet" href="assets/account.css?v=5dbb8992" />
-<link rel="stylesheet" href="assets/perfil.css?v=941e75d4" />
+<link rel="stylesheet" href="assets/perfil.css?v=8f9103bf" />
 </head>
 <body>
 
@@ -39,6 +39,8 @@
 
   <nav class="ptabs" id="ptabs">
     <button type="button" class="ptab is-on" data-tab="perfil">Perfil</button>
+    <button type="button" class="ptab" data-tab="karma">MaphraGrowthz</button>
+    <button type="button" class="ptab" data-tab="reacoes">Reações</button>
     <button type="button" class="ptab" data-tab="ranking">Ranking</button>
     <button type="button" class="ptab" data-tab="artes">Artes</button>
     <button type="button" class="ptab" data-tab="momentos">Momentos</button>
@@ -71,6 +73,33 @@
         <p class="pmuted" id="p-role">—</p>
         <a class="pmini" href="conta.html">Trocar conta / sair</a>
       </div>
+    </section>
+
+    <!-- KARMA -->
+    <section class="psec" id="tab-karma">
+      <div class="karma-summary">
+        <div class="karma-total"><span class="karma-total__label">MaphraGrowthz acumulado</span><strong id="karma-total">0</strong><span class="karma-total__unit">pontos MaphraGrowthz</span></div>
+        <div class="karma-pending" id="karma-pending">Carregando atividades pendentes…</div>
+      </div>
+      <div class="pcard"><h2 class="karma-heading">Contribuições por categoria</h2><div id="karma-categories" class="karma-categories"></div></div>
+      <div class="pcard"><h2 class="karma-heading">Histórico recente</h2><div id="karma-history" class="karma-history"></div><button class="btn karma-history-more" type="button" id="karma-history-more" hidden>Carregar mais lançamentos</button></div>
+    </section>
+
+    <!-- DESCOBERTA DE REAÇÕES -->
+    <section class="psec" id="tab-reacoes">
+      <p class="phint">Encontre vídeos de pessoas reagindo genuinamente às músicas da MAPHRA. Reações inéditas e aprovadas pela equipe geram pontos MaphraGrowthz.</p>
+      <form class="pcard" id="reaction-form">
+        <label class="plabel" for="reaction-url">Link do vídeo (YouTube, TikTok ou Instagram)</label>
+        <input class="pinput" id="reaction-url" type="url" maxlength="1000" required placeholder="https://…" />
+        <label class="plabel" for="reaction-title">Título</label>
+        <input class="pinput" id="reaction-title" type="text" maxlength="140" required placeholder="Quem está reagindo e a qual música?" />
+        <label class="plabel" for="reaction-note">Por que essa reação merece ser descoberta? (opcional)</label>
+        <textarea class="pinput ptextarea" id="reaction-note" maxlength="500" rows="3"></textarea>
+        <button class="btn" id="reaction-submit" type="submit">Enviar reação para avaliação</button>
+        <p class="pmuted" id="reaction-form-state" role="status"></p>
+      </form>
+      <div class="pcard"><h2 class="karma-heading">Minhas descobertas</h2><div id="reaction-list" class="reaction-list"></div></div>
+      <div class="pcard"><h2 class="karma-heading">Reações descobertas pela comunidade</h2><p class="pmuted">Avalie de 1 a 5 estrelas. Avaliações de 4 ou 5 contam como positivas para os marcos de pontos MaphraGrowthz.</p><div id="community-reactions" class="reaction-list"></div></div>
     </section>
 
     <!-- RANKING -->
@@ -110,7 +139,8 @@
       <p class="phint">Publique o que você criou dentro do site e escolha quem pode ver: só você, os amigos ou todo mundo.</p>
       <div class="pcard">
         <label class="plabel" for="tl-body">O que você criou</label>
-        <textarea class="pinput ptextarea" id="tl-body" maxlength="2000" rows="3" placeholder="Uma arte nova, um cover, um Show…"></textarea>
+        <textarea class="pinput ptextarea" id="tl-body" maxlength="2000" rows="3" placeholder="Uma arte nova, um cover, um show… use hashtags como #MAPHRA #VocalCover"></textarea>
+        <small class="phint">Adicione #hashtags no texto para que seu post apareça na busca universal.</small>
         <label class="plabel" for="tl-song">Anexar música (capa)</label>
         <select class="pinput" id="tl-song"><option value="">sem música</option></select>
         <label class="plabel" for="tl-art">Anexar arte</label>
@@ -171,9 +201,9 @@
 <script type="application/json" id="covers-data">[{"id":"ILR4LQiLDE4","key":"take-me-back-to-eden","title":"Sleep Token - Take Me Back To Eden","artist":"Sleep Token","song":"Take Me Back To Eden"},{"id":"sZALWV6Af_A","key":"kill-or-be-killed","title":"Jutes - Kill or be Killed","artist":"Jutes","song":"Kill or be Killed"},{"id":"uGSxkRifGPc","key":"unethical","title":"Faouzia - Unethical","artist":"Faouzia","song":"Unethical"},{"id":"M1IZdScIFew","key":"silence","title":"The Plot In You - Silence","artist":"The Plot In You","song":"Silence"},{"id":"r6L-GUOAhGo","key":"doomed","title":"Bring Me The Horizon - Doomed","artist":"Bring Me The Horizon","song":"Doomed"},{"id":"LUiL0qsNg9w","key":"circle-with-me","title":"Spiritbox - Circle With Me","artist":"Spiritbox","song":"Circle With Me"},{"id":"j9kwNByV-ww","key":"emptiness-machine","title":"Linkin Park - The Emptiness Machine","artist":"Linkin Park","song":"The Emptiness Machine"},{"id":"34I06lVcDkc","key":"impose","title":"Bad Omens - Impose","artist":"Bad Omens","song":"Impose"},{"id":"MhHvH1h7hzI","key":"end-of-you","title":"POPPY, Amy Lee, Courtney LaPlante - End of You","artist":"POPPY, Amy Lee, Courtney LaPlante","song":"End of You"},{"id":"R9Tdxd04sYg","key":"specter","title":"Bad Omens - Specter","artist":"Bad Omens","song":"Specter"}]</script>
 <script src="assets/country-select.js?v=7bc2f4a1"></script>
 <script src="assets/alias.js?v=aaeedee2"></script>
-<script src="assets/share.js?v=8ab6186b"></script>
+<script src="assets/share.js?v=1e09b9d0"></script>
 <script src="assets/timeline.js?v=8889ef51"></script>
 <script src="assets/social.js?v=450fd486"></script>
-<script src="assets/perfil.js?v=ee8a4f93"></script>
+<script src="assets/perfil.js?v=060bf880"></script>
 </body>
 </html>

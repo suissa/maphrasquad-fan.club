@@ -407,6 +407,8 @@
       photos.forEach(function (p, i) {
         var card = document.createElement('figure');
         card.className = 'gal-card motion-item';
+        card.setAttribute('data-searchable', [p.id, (p.tags || []).join(' '), album.title].join(' '));
+        card.setAttribute('data-hashtags', (p.tags || []).join(','));
         card.style.setProperty('--m-d', (0.04 + Math.min(i, 12) * 0.035).toFixed(3) + 's');
         var media = document.createElement('button');
         media.type = 'button'; media.className = 'gal-card__media'; media.setAttribute('aria-label', 'Zoom');
@@ -414,7 +416,14 @@
         img.loading = i < 6 ? 'eager' : 'lazy'; img.decoding = 'async';
         media.appendChild(img);
         media.addEventListener('click', function () { openLightbox(i, true); });
-        card.appendChild(media); card.appendChild(buildControls(p.id)); frag.appendChild(card);
+        card.appendChild(media);
+        if (Array.isArray(p.tags) && p.tags.length) {
+          var tags = document.createElement('figcaption');
+          tags.className = 'gal-card__tags';
+          tags.textContent = p.tags.map(function (tag) { return '#' + tag; }).join(' ');
+          card.appendChild(tags);
+        }
+        card.appendChild(buildControls(p.id)); frag.appendChild(card);
         requestAnimationFrame(function () { card.classList.add('is-shown'); });
       });
       grid.appendChild(frag);

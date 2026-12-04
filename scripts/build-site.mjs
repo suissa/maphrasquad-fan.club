@@ -737,7 +737,7 @@ function bioPage() {
 
   const coverSumIds = chronoSongs.map((s) => s.id).join(',');
 
-  return head('Biografia — maphrasquad', 'Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com 9 covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1.') + `
+  return head('Biografia — maphrasquad', 'Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com ${totals.songs} covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1.') + `
 ${header('bio', '', '', { search: false })}
 <main class="bio">
   <section class="bio__hero">
@@ -756,8 +756,8 @@ ${header('bio', '', '', { search: false })}
   <article class="bio__body">
     <section class="bio__card bio__card--milestone reveal" id="patamar">
       <h2 class="bio__h2" data-i18n="bio.milestone.title">Um patamar nunca visto anteriormente</h2>
-      <p data-i18n="bio.milestone.p1" data-i18n-html="1">Com apenas <b>9 covers</b> publicados, <b>107.538.526 visualizações</b> somadas nessas faixas (ultrapassando <b>111 milhões de views totais</b> em seu canal no YouTube) e <b>1.704 vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?</p>
-      <p data-i18n="bio.milestone.p2" data-i18n-html="1">Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas 9 covers</b> e zero álbuns autorais havia combinado mais de 107,5 milhões de visualizações, mais de 1.700 reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.</p>
+      <p data-i18n="bio.milestone.p1" data-i18n-html="1" data-i18n-num="n=${totals.songs};views=${totalViews};rx=${totals.reactions}">Com apenas <b>${totals.songs} covers</b> publicados, <b>${exactPt(totalViews)} visualizações</b> somadas nessas faixas (o canal no YouTube já passa de <b>111 milhões de views totais</b>) e <b>${exactPt(totals.reactions)} vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?</p>
+      <p data-i18n="bio.milestone.p2" data-i18n-html="1" data-i18n-num="n=${totals.songs};rx=${totals.reactions}">Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas ${totals.songs} covers</b> e zero álbuns autorais havia combinado a soma de visualizações de todos os seus covers, mais de ${exactPt(totals.reactions)} reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.</p>
     </section>
 
     <section class="bio__wiki" id="wikipedia">
@@ -872,7 +872,7 @@ ${songRows}
           <tfoot>
             <tr>
               <td>—</td>
-              <td><b data-i18n="bio.covers.totalLabel" data-i18n-vars='{"n":"${totals.songs}"}'>Total nos ${totals.songs} covers</b></td>
+              <td><b data-i18n="bio.covers.totalLabel" data-i18n-num="n=${totals.songs}">Total nos ${totals.songs} covers</b></td>
               <td data-i18n="bio.covers.period">Ago 2025 — Nov 2026</td>
               <td class="bio-table__views"><b data-live-sum="${coverSumIds}">${exactPt(totalViews)}</b></td>
               <td class="bio-table__rx"><b>${exactPt(totals.reactions)}</b></td>
