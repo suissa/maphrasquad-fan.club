@@ -18,26 +18,34 @@ import { writeFileSync, readFileSync } from 'node:fs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-const SONGS = [
-  { key: 'kill-or-be-killed', originalId: 'sZALWV6Af_A', artist: 'Jutes', song: 'Kill or be Killed',
-    title: 'Jutes - Kill or be Killed', artistAliases: ['jutes'] },
-  { key: 'doomed', originalId: 'r6L-GUOAhGo', artist: 'Bring Me The Horizon', song: 'Doomed',
-    title: 'Bring Me The Horizon - Doomed', artistAliases: ['bring me the horizon', 'bmth'] },
-  { key: 'emptiness-machine', originalId: 'j9kwNByV-ww', artist: 'Linkin Park', song: 'The Emptiness Machine',
-    title: 'Linkin Park - The Emptiness Machine', artistAliases: ['linkin park'] },
-  { key: 'unethical', originalId: 'uGSxkRifGPc', artist: 'Faouzia', song: 'Unethical',
-    title: 'Faouzia - Unethical', artistAliases: ['faouzia'] },
-  { key: 'circle-with-me', originalId: 'LUiL0qsNg9w', artist: 'Spiritbox', song: 'Circle With Me',
-    title: 'Spiritbox - Circle With Me', artistAliases: ['spiritbox'] },
-  { key: 'silence', originalId: 'M1IZdScIFew', artist: 'The Plot In You', song: 'Silence',
-    title: 'The Plot In You - Silence', artistAliases: ['the plot in you', 'plot in you'] },
-  { key: 'impose', originalId: '34I06lVcDkc', artist: 'Bad Omens', song: 'Impose',
-    title: 'BAD OMENS - Impose', artistAliases: ['bad omens'] },
-  { key: 'end-of-you', originalId: 'MhHvH1h7hzI', artist: 'POPPY, Amy Lee, Courtney LaPlante', song: 'End of You',
-    title: 'POPPY, AMY LEE, COURTNEY LAPLANTE - End of You', artistAliases: ['poppy', 'amy lee', 'courtney laplante'] },
-  { key: 'take-me-back-to-eden', originalId: 'ILR4LQiLDE4', artist: 'Sleep Token', song: 'Take Me Back To Eden',
-    title: 'Sleep Token - Take Me Back To Eden', artistAliases: ['sleep token'] }
-];
+const SONG_OVERRIDES = {
+  'sZALWV6Af_A': { key: 'kill-or-be-killed', artist: 'Jutes', song: 'Kill or be Killed', artistAliases: ['jutes'] },
+  'r6L-GUOAhGo': { key: 'doomed', artist: 'Bring Me The Horizon', song: 'Doomed', artistAliases: ['bring me the horizon', 'bmth'] },
+  'j9kwNByV-ww': { key: 'emptiness-machine', artist: 'Linkin Park', song: 'The Emptiness Machine', artistAliases: ['linkin park'] },
+  'uGSxkRifGPc': { key: 'unethical', artist: 'Faouzia', song: 'Unethical', artistAliases: ['faouzia'] },
+  'LUiL0qsNg9w': { key: 'circle-with-me', artist: 'Spiritbox', song: 'Circle With Me', artistAliases: ['spiritbox'] },
+  'M1IZdScIFew': { key: 'silence', artist: 'The Plot In You', song: 'Silence', artistAliases: ['the plot in you', 'plot in you'] },
+  '34I06lVcDkc': { key: 'impose', artist: 'Bad Omens', song: 'Impose', artistAliases: ['bad omens'] },
+  'MhHvH1h7hzI': { key: 'end-of-you', artist: 'POPPY, Amy Lee, Courtney LaPlante', song: 'End of You', artistAliases: ['poppy', 'amy lee', 'courtney laplante'] },
+  'ILR4LQiLDE4': { key: 'take-me-back-to-eden', artist: 'Sleep Token', song: 'Take Me Back To Eden', artistAliases: ['sleep token'] },
+  'R9Tdxd04sYg': { key: 'specter', artist: 'Bad Omens', song: 'Specter', artistAliases: ['bad omens'] }
+};
+
+function slugify(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+const videosMap = JSON.parse(readFileSync(new URL('../data/videos.json', import.meta.url), 'utf8'));
+const SONGS = Object.values(videosMap).map((v) => {
+  const ov = SONG_OVERRIDES[v.id];
+  const rawTitle = String(v.title || '');
+  const parts = rawTitle.split(/\s+-\s+/);
+  const artist = ov?.artist || (parts.length > 1 ? parts[0].trim() : 'MAPHRA');
+  const song = ov?.song || (parts.length > 1 ? parts.slice(1).join(' - ').trim() : rawTitle);
+  const key = ov?.key || slugify(song);
+  const artistAliases = ov?.artistAliases || [artist.toLowerCase()];
+  return { key, originalId: v.id, artist, song, title: `${artist} - ${song}`, artistAliases };
+});
 
 const EXCLUDE_CHANNELS = new Set([
   'MAPHRA', 'Maphra - Topic', 'Maphra Music', 'Spiritbox Official', 'Bring Me The Horizon',

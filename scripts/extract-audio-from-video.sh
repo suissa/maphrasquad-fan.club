@@ -1,0 +1,1 @@
+ffmpeg -i video.mp4 -vn -acodec copy audio.m4a

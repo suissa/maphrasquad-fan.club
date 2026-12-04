@@ -2,7 +2,8 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-const IDS = ['sZALWV6Af_A','r6L-GUOAhGo','j9kwNByV-ww','uGSxkRifGPc','LUiL0qsNg9w','M1IZdScIFew','MhHvH1h7hzI','34I06lVcDkc','ILR4LQiLDE4'];
+const CHANNEL_URL = 'https://www.youtube.com/@MaphraMusic/videos';
+const FALLBACK_IDS = ['ILR4LQiLDE4','sZALWV6Af_A','uGSxkRifGPc','M1IZdScIFew','r6L-GUOAhGo','LUiL0qsNg9w','j9kwNByV-ww','34I06lVcDkc','MhHvH1h7hzI'];
 
 function extractJson(html, marker) {
   const i = html.indexOf(marker);
@@ -61,6 +62,22 @@ function normViews(t) {
   return n;
 }
 
+async function discoverChannelIds() {
+  try {
+    const { html } = await get(CHANNEL_URL);
+    const matches = [...html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)].map((m) => m[1]);
+    const unique = [...new Set(matches)];
+    if (unique.length >= FALLBACK_IDS.length) {
+      console.log('Discovered', unique.length, 'videos from', CHANNEL_URL);
+      return unique;
+    }
+  } catch (e) {
+    console.warn('Channel discovery failed, using fallback IDs:', e.message);
+  }
+  return FALLBACK_IDS;
+}
+
+const IDS = await discoverChannelIds();
 const results = {};
 
 for (const id of IDS) {
