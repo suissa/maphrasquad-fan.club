@@ -303,6 +303,27 @@ Rotas:
 
 Testes: `tests/invites.test.mjs` (unicidade, limites, autoindicação, atribuição única, privacidade, auditoria).
 
+## MAPHRA LIKE — interação oficial verificada
+
+`server/official-likes.ts` registra o caso excepcional em que uma conta **oficial** da MAPHRA
+interagiu com uma contribuição da comunidade (like/coração/comentário).
+
+- Plataformas aceitas: `instagram`, `x`, `youtube`, `tiktok` — e a prova precisa ser um link
+  **https no host daquela plataforma** (`instagram.com`, `x.com`/`twitter.com`, `youtube.com`, `tiktok.com`).
+- **Idempotência**: uma interação por `(plataforma, tipo de alvo, alvo)` — reenviar dá `409`.
+- Todo registro nasce `pending` e **só admin** aprova/rejeita (revisão humana obrigatória).
+- Recompensa é **configurável por revisão**, entre 0 e 1000, e o padrão é **0**: os +1.000 pontos
+  são proposta, não regra ativa. Sem recompensa configurada, o reconhecimento não gera pontos.
+- Com recompensa > 0, a aprovação credita `official_like` com `eventKey: official-like:{id}`
+  (idempotente) e evidência da prova.
+- Trilha completa em `official_like_events`.
+
+Rotas: `POST /api/official-likes` (`{ account, targetType, targetId, proofUrl, visitorId }`),
+admin `GET /api/admin/official-likes?status=`, `POST /api/admin/official-likes/{id}`
+(`{ action: "approve" | "reject", rewardPoints?, note? }`) e `GET /api/admin/official-likes/events`.
+
+Testes: `tests/official-likes.test.mjs` (prova por plataforma, idempotência, revisão, recompensa, auditoria).
+
 ## Rodar localmente (com SQLite)
 
     npm install

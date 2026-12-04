@@ -52,6 +52,7 @@ import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavo
 import { RankingError, createRankingStore, isRankingKind, rankingIdentity } from './rankings.js';
 import { ChallengeError, challengeIdentity, createChallengeStore, isChallengeKind } from './challenges.js';
 import { InviteError, cleanInviteCode, createInviteStore, inviteIdentity } from './invites.js';
+import { OfficialLikeError, createOfficialLikeStore, officialIdentity } from './official-likes.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
@@ -107,6 +108,7 @@ const favorites = createFavoriteStore(dbC);
 const rankings = createRankingStore(dbI);
 const challenges = createChallengeStore(dbI);
 const invites = createInviteStore(dbI);
+const officialLikes = createOfficialLikeStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -691,6 +693,24 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         invite: { code: invite.code, status: invite.status, maxUses: invite.maxUses, uses: invite.uses, expiresAt: invite.expiresAt },
         open: invite.status === 'active' && !expired && invite.uses < invite.maxUses
       });
+    }
+
+    /* ---------- MAPHRA LIKE: interacao oficial verificada ---------- */
+    if (url.pathname === '/api/official-likes' && req.method === 'POST') {
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const like = officialLikes.submit({
+          account: body.account,
+          targetType: body.targetType,
+          targetId: body.targetId,
+          proofUrl: body.proofUrl,
+          submittedBy: who
+        });
+        return sendJSON(res, 201, { ok: true, like });
+      } catch (err) {
+        return sendJSON(res, err instanceof OfficialLikeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
     }
 
     /* ---------- comunidade: comentarios + coracoes ---------- */
@@ -1772,6 +1792,43 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
         } catch (err) {
           return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/official-likes' && req.method === 'GET') {
+        return sendJSON(res, 200, { likes: officialLikes.list(url.searchParams.get('status'), Number(url.searchParams.get('limit') || 50)) });
+      }
+      if (url.pathname === '/api/admin/official-likes/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: officialLikes.events(Number(url.searchParams.get('limit') || 50)) });
+      }
+      const adminOfficialLikeMatch = url.pathname.match(/^\/api\/admin\/official-likes\/([a-f0-9-]{36})$/);
+      if (adminOfficialLikeMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const like = officialLikes.review(adminOfficialLikeMatch[1], body.action, 'u:' + session.user.id, {
+            rewardPoints: body.rewardPoints,
+            note: body.note
+          });
+          if (like.status === 'approved' && like.rewardPoints > 0 && like.submittedBy.startsWith('u:')) {
+            try {
+              karma.award({
+                userId: like.submittedBy.slice(2),
+                eventType: 'official_like',
+                sourceId: like.id,
+                eventKey: 'official-like:' + like.id,
+                metadata: {
+                  evidenceRef: 'official-like:' + like.id,
+                  verificationMethod: 'verified_official_interaction',
+                  verifiedBy: 'u:' + session.user.id,
+                  evidence: { likeId: like.id, account: like.account, targetType: like.targetType, targetId: like.targetId, proofUrl: like.proofUrl }
+                }
+              });
+            } catch {
+              // regra desativada: o reconhecimento continua valido sem pontos
+            }
+          }
+          return sendJSON(res, 200, { ok: true, like });
+        } catch (err) {
+          return sendJSON(res, err instanceof OfficialLikeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
         }
       }
       if (url.pathname === '/api/admin/invites/claims' && req.method === 'GET') {
