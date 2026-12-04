@@ -313,7 +313,7 @@ export function searchPublicPosts(query: string, limit = 40): Array<{
     body: row.body || '',
     nick: row.nick,
     createdAt: row.created_at,
-    tags: Array.from(new Set(Array.from((row.body || '').matchAll(/#([\\p{L}\\p{N}_-]+)/gu), (m) => m[1])))
+    tags: Array.from(new Set(((row.body || '').match(/#[A-Za-z0-9_-]+/g) || []).map((tag) => tag.slice(1))))
   }));
 }
 
