@@ -64,29 +64,37 @@ Publicações originais e análises musicais têm valor proposto de +10 após va
 
 Vídeos de reação e reviews podem permanecer hospedados no YouTube, TikTok ou Instagram. O Fan Club armazena a URL e os metadados permitidos, sem copiar mídia protegida. Cadastrar conteúdo externo válido tem valor proposto de +8.
 
-### 4. Comentários externos com #MaphraSquad
+### 4. Descoberta de reações (Reaction Discovery)
+
+O fã pode cadastrar um vídeo público de reação do YouTube, TikTok ou Instagram. O sistema normaliza o endereço por identificador do vídeo/publicação para impedir que o mesmo conteúdo seja enviado novamente com parâmetros de rastreamento diferentes. Cada URL canônica só pode existir uma vez no catálogo.
+
+A submissão fica pendente até a equipe confirmar que o vídeo é público, realmente mostra uma reação facial à música da MAPHRA, é relevante e ainda não está no acervo. A aprovação credita +10 Karma ao descobridor. O autor do vídeo não pode avaliar a própria descoberta; cada membro possui uma avaliação ativa por vídeo, de 1 a 5 estrelas. Avaliações 4 ou 5 contam como positivas: ao alcançar 5 avaliadores positivos, o descobridor recebe +5; ao alcançar 10, recebe mais +10. Cada marco é creditado uma única vez, mesmo se avaliações forem alteradas depois.
+
+A equipe pode marcar uma reação aprovada como destaque, concedendo +20 uma única vez. O sistema guarda apenas URL e metadados textuais; não baixa nem replica mídia protegida. A pontuação depende da avaliação humana e não é concedida apenas pelo envio.
+
+### 5. Comentários externos com #MaphraSquad
 
 O fã cadastra um link de vídeo/post. Outros fãs visitam a publicação externa e comentam com a hashtag #MaphraSquad. A validação deve confirmar que o comentário existe, pertence ao conteúdo cadastrado, tem autor identificável e não é duplicado.
 
 A consulta depende das APIs, permissões e políticas da plataforma externa. Não se deve prometer leitura automática de comentários em toda rede. Se não houver API autorizada, a interação fica pendente ou requer mecanismo de comprovação. A pontuação permanece desativada até ser definida.
 
-### 5. Avaliações da comunidade
+### 6. Avaliações da comunidade
 
 Posts, imagens, vídeos, reviews, covers, conteúdo externo e submissões de desafios podem receber uma avaliação de 1 a 5 estrelas. Cada usuário tem uma avaliação ativa por conteúdo e pode alterá-la. O histórico de mudanças deve ser preservado.
 
 O autor pode receber +1 por avaliação válida conforme proposta existente. Não se deve premiar a própria avaliação, contas relacionadas ou ciclos artificiais. Média, quantidade de avaliações e número de avaliadores devem ser métricas distintas; uma média alta com amostra pequena não deve dominar rankings.
 
-### 6. Vocal Challenge
+### 7. Vocal Challenge
 
 O desafio é específico: o fã tenta reproduzir um trecho vocal interpretado pela MAPHRA. A plataforma associa o envio à música e ao trecho de referência; a comunidade escuta, comenta e avalia. A pontuação de envio e eventuais bônus ainda precisam de definição. A qualidade não deve ser decidida apenas por popularidade.
 
-### 7. Visual Challenge
+### 8. Visual Challenge
 
 O participante escolhe a música e cria uma imagem com IA que traduza a emoção, narrativa e atmosfera transmitidas pela interpretação. A música correta fica armazenada como resposta secreta; não aparece para quem avalia ou tenta adivinhar. A imagem não deve conter título, nome da banda ou pistas textuais que entreguem a resposta.
 
 Outros fãs enviam palpites. Acertar deve gerar Karma quando o valor for aprovado. Cada usuário deve ter um palpite pontuável por imagem (ou uma regra explícita de tentativas), para evitar tentativa e erro ilimitados. A imagem pode ser avaliada em fidelidade emocional e qualidade artística. Publicação válida tem valor proposto de +10; demais bônus ainda serão definidos.
 
-### 8. Indicações
+### 9. Indicações
 
 Cada conta terá um código/link exclusivo. O cadastro atribui o convidado a um único indicador e a atribuição não pode ser trocada depois. O valor proposto é +100 por cadastro válido. Também foi proposta uma participação de 5% do Karma elegível gerado pelo convidado direto. Esse percentual ainda precisa ser confirmado antes de ativação.
 
@@ -111,15 +119,21 @@ O campo de idempotência impede que o mesmo pedido seja submetido várias vezes.
 - `karma_claims`: pedidos de recompensa e estado de revisão.
 - `karma_ledger`: lançamentos de pontos, com chave de evento/solicitação única.
 - `karma_referrals`: atribuição única de indicador para convidado.
+- `karma_reactions` e `karma_reaction_ratings`: catálogo de reações, estado de revisão e avaliação única por membro.
 - `server/karma.ts`: regras de domínio, idempotência, aprovação e resumo.
 - `tests/karma.test.mjs`: testes de regras, duplicidade, revisão e indicações.
 
-O ledger é a fonte da verdade para o saldo. Não aceite do cliente um campo `points`; a pontuação sempre vem da regra do servidor.
+O ledger é a fonte da verdade para o saldo. O perfil autenticado exibe saldo, categorias, histórico e as reações enviadas com situação e avaliações. As ações legadas de reprodução/favoritos ainda não são creditadas automaticamente: seus eventos de navegador não são prova confiável suficiente para conceder pontos. Não aceite do cliente um campo `points`; a pontuação sempre vem da regra do servidor.
 
 ## Rotas da API
 
 - `GET /api/karma/rules`: regras públicas e valores atualmente configurados.
 - `GET /api/karma/me`: saldo, categorias, lançamentos recentes e solicitações pendentes do usuário autenticado.
+- `GET /api/karma/reactions`: reações aprovadas; `?mine=1` lista as reações do usuário autenticado.
+- `POST /api/karma/reactions`: cadastra URL/título/nota e cria submissão pendente.
+- `POST /api/karma/reactions/:id/rating`: registra ou atualiza avaliação de 1 a 5 estrelas.
+- `GET /api/admin/karma/reactions?status=pending`: fila de revisão (admin).
+- `POST /api/admin/karma/reactions/:id`: aprova/rejeita; `{ "featured": true }` destaca uma reação aprovada.
 - `POST /api/karma/claims`: solicita validação de uma ação. Campos: `eventType`, `sourceId`, `idempotencyKey`, `details`. Não concede pontos imediatamente.
 - `GET /api/admin/karma/claims?status=pending`: fila de validação (admin).
 - `POST /api/admin/karma/claims/:id`: aprovar/rejeitar com `{ "approve": true, "note": "..." }` (admin).
