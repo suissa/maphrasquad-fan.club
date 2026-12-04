@@ -83,7 +83,15 @@ export function createKarmaStore(db: Database.Database) {
       claim_id TEXT UNIQUE,
       event_key TEXT UNIQUE,
       metadata_json TEXT,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      rule_points INTEGER,
+      verification_status TEXT NOT NULL DEFAULT 'verified',
+      verification_method TEXT NOT NULL DEFAULT 'server_event',
+      verified_by TEXT,
+      verified_at TEXT,
+      evidence_ref TEXT,
+      proof_json TEXT,
+      reversal_of TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_karma_ledger_user ON karma_ledger(user_id, created_at DESC);
     CREATE TABLE IF NOT EXISTS karma_referrals (
@@ -119,7 +127,62 @@ export function createKarmaStore(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_karma_reaction_ratings_positive ON karma_reaction_ratings(reaction_id, rating);
   `);
 
+  // Migração aditiva: mantém os lançamentos existentes e enriquece a proveniência.
+  const ledgerColumns = new Set((db.pragma('table_info(karma_ledger)') as Array<{ name: string }>).map((column) => column.name));
+  const ledgerMigrations: Array<[string, string]> = [
+    ['rule_points', 'INTEGER'],
+    ['verification_status', "TEXT NOT NULL DEFAULT 'verified'"],
+    ['verification_method', "TEXT NOT NULL DEFAULT 'legacy_import'"],
+    ['verified_by', 'TEXT'],
+    ['verified_at', 'TEXT'],
+    ['evidence_ref', 'TEXT'],
+    ['proof_json', 'TEXT'],
+    ['reversal_of', 'TEXT']
+  ];
+  for (const [column, definition] of ledgerMigrations) {
+    if (!ledgerColumns.has(column)) db.exec('ALTER TABLE karma_ledger ADD COLUMN ' + column + ' ' + definition);
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS karma_audit_events (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      ledger_id TEXT,
+      claim_id TEXT,
+      action TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 0,
+      actor_id TEXT,
+      source_id TEXT,
+      evidence_ref TEXT,
+      verification_status TEXT NOT NULL,
+      verification_method TEXT NOT NULL,
+      details_json TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_karma_audit_user ON karma_audit_events(user_id, created_at DESC);
+    CREATE TRIGGER IF NOT EXISTS karma_audit_no_update
+      BEFORE UPDATE ON karma_audit_events BEGIN SELECT RAISE(ABORT, 'karma audit is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS karma_audit_no_delete
+      BEFORE DELETE ON karma_audit_events BEGIN SELECT RAISE(ABORT, 'karma audit is append-only'); END;
+  `);
+
   const now = () => new Date().toISOString();
+  function appendAudit(input: {
+    userId: string; ledgerId?: string | null; claimId?: string | null; action: string;
+    eventType: string; points?: number; actorId?: string | null; sourceId?: string | null;
+    evidenceRef?: string | null; verificationStatus: string; verificationMethod: string;
+    details?: Record<string, unknown> | null;
+  }) {
+    db.prepare(`INSERT INTO karma_audit_events
+      (id,user_id,ledger_id,claim_id,action,event_type,points,actor_id,source_id,evidence_ref,
+       verification_status,verification_method,details_json,created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      randomUUID(), input.userId, input.ledgerId || null, input.claimId || null, input.action,
+      input.eventType, input.points || 0, input.actorId || null, input.sourceId || null,
+      input.evidenceRef || null, input.verificationStatus, input.verificationMethod,
+      input.details ? JSON.stringify(input.details).slice(0, 4000) : null, now()
+    );
+  }
   const seed = db.prepare(`
     INSERT OR IGNORE INTO karma_rules (event_type, points, enabled, validation_mode, description)
     VALUES (@event_type, @points, @enabled, @validation_mode, @description)
@@ -158,18 +221,79 @@ export function createKarmaStore(db: Database.Database) {
   function award(input: {
     userId: string; eventType: string; sourceId?: string | null;
     eventKey: string; metadata?: Record<string, unknown>;
-  }): { awarded: boolean; points: number } {
+  }): { awarded: boolean; points: number; ledgerId?: string } {
+    if (!input.userId || !input.eventKey) throw Object.assign(new Error('usuário e chave do evento são obrigatórios'), { code: 400 });
     const rule = db.prepare('SELECT * FROM karma_rules WHERE event_type = ?').get(input.eventType) as KarmaRule | undefined;
     if (!rule || !rule.enabled || rule.points === null) {
       throw Object.assign(new Error('regra sem pontuação ativa'), { code: 409 });
     }
+    const proof = input.metadata || {};
+    const evidenceRef = typeof proof.evidenceRef === 'string' ? proof.evidenceRef : (input.sourceId || input.eventKey);
+    const verificationMethod = typeof proof.verificationMethod === 'string'
+      ? proof.verificationMethod : (rule.validation_mode === 'admin' || rule.validation_mode === 'review' ? 'admin_review' : 'trusted_server_event');
+    const verifiedBy = typeof proof.verifiedBy === 'string' ? proof.verifiedBy : 'system';
+    const verifiedAt = now();
+    const ledgerId = randomUUID();
     const result = db.prepare(`
       INSERT OR IGNORE INTO karma_ledger
-        (id, user_id, event_type, source_id, points, event_key, metadata_json, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(randomUUID(), input.userId, input.eventType, input.sourceId || null, rule.points,
-      input.eventKey, input.metadata ? JSON.stringify(input.metadata).slice(0, 4000) : null, now());
-    return { awarded: result.changes === 1, points: result.changes === 1 ? rule.points : 0 };
+        (id,user_id,event_type,source_id,points,event_key,metadata_json,created_at,
+         rule_points,verification_status,verification_method,verified_by,verified_at,evidence_ref,proof_json)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    `).run(ledgerId,input.userId,input.eventType,input.sourceId || null,rule.points,input.eventKey,
+      JSON.stringify(proof).slice(0,4000),verifiedAt,rule.points,'verified',verificationMethod,
+      verifiedBy,verifiedAt,evidenceRef,JSON.stringify(proof).slice(0,4000));
+    if (result.changes === 1) {
+      appendAudit({
+        userId: input.userId, ledgerId, action: 'points_awarded', eventType: input.eventType,
+        points: rule.points, actorId: verifiedBy, sourceId: input.sourceId || null,
+        evidenceRef, verificationStatus: 'verified', verificationMethod,
+        details: { eventKey: input.eventKey, rulePoints: rule.points, description: rule.description, proof }
+      });
+      return { awarded: true, points: rule.points, ledgerId };
+    }
+    return { awarded: false, points: 0 };
+  }
+
+  function listHistory(userId: string, limit = 25, offset = 0) {
+    const safeLimit = Math.max(1, Math.min(100, Math.floor(Number(limit) || 25)));
+    const safeOffset = Math.max(0, Math.floor(Number(offset) || 0));
+    return db.prepare(`
+      SELECT l.id,l.event_type,l.source_id,l.points,l.created_at,l.rule_points,
+        l.verification_status,l.verification_method,l.verified_by,l.verified_at,
+        l.evidence_ref,l.proof_json,l.reversal_of,l.claim_id,l.event_key,r.description
+      FROM karma_ledger l LEFT JOIN karma_rules r ON r.event_type=l.event_type
+      WHERE l.user_id=? ORDER BY l.created_at DESC,l.id DESC LIMIT ? OFFSET ?
+    `).all(userId,safeLimit,safeOffset);
+  }
+
+  function reverseAward(ledgerId: string, reviewerId: string, reason: string) {
+    const tx = db.transaction(() => {
+      const original = db.prepare('SELECT * FROM karma_ledger WHERE id=?').get(ledgerId) as
+        { id: string; user_id: string; event_type: string; source_id: string | null; points: number; event_key: string | null } | undefined;
+      if (!original) throw Object.assign(new Error('lançamento não encontrado'), { code: 404 });
+      const reversalKey = 'reversal:' + ledgerId;
+      const existing = db.prepare('SELECT id FROM karma_ledger WHERE event_key=?').get(reversalKey) as { id: string } | undefined;
+      if (existing) return { reversed: false, ledgerId: existing.id };
+      const id = randomUUID(), timestamp = now(), note = String(reason || '').trim().slice(0, 500);
+      if (!note) throw Object.assign(new Error('informe o motivo da reversão'), { code: 400 });
+      db.prepare(`INSERT INTO karma_ledger
+        (id,user_id,event_type,source_id,points,event_key,metadata_json,created_at,rule_points,
+         verification_status,verification_method,verified_by,verified_at,evidence_ref,proof_json,reversal_of)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        id,original.user_id,'karma_reversal',original.source_id,-original.points,reversalKey,
+        JSON.stringify({ reason: note, originalLedgerId: ledgerId }),timestamp,0,'verified',
+        'admin_compensating_entry',reviewerId,timestamp,ledgerId,
+        JSON.stringify({ reason: note, originalLedgerId: ledgerId }),ledgerId
+      );
+      appendAudit({
+        userId: original.user_id, ledgerId: id, action: 'points_reversed', eventType: 'karma_reversal',
+        points: -original.points, actorId: reviewerId, sourceId: original.source_id,
+        evidenceRef: ledgerId, verificationStatus: 'verified', verificationMethod: 'admin_compensating_entry',
+        details: { originalLedgerId: ledgerId, reason: note }
+      });
+      return { reversed: true, ledgerId: id };
+    });
+    return tx();
   }
 
   function reviewClaim(claimId: string, reviewerId: string, approve: boolean, note = '') {
@@ -186,12 +310,24 @@ export function createKarmaStore(db: Database.Database) {
         UPDATE karma_claims SET status = ?, reviewed_at = ?, reviewed_by = ?, review_note = ? WHERE id = ?
       `).run(approve ? 'approved' : 'rejected', now(), reviewerId, String(note).slice(0, 500), claimId);
       if (approve && rule && rule.points !== null) {
-        db.prepare(`
+        const details = claim.details_json ? JSON.parse(claim.details_json) as Record<string, unknown> : {};
+        const proof = { ...details, claimId: claim.id, reviewedBy: reviewerId, reviewNote: String(note).slice(0,500) };
+        const ledgerId = randomUUID(), timestamp = now();
+        const inserted = db.prepare(`
           INSERT OR IGNORE INTO karma_ledger
-            (id, user_id, event_type, source_id, points, claim_id, metadata_json, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(randomUUID(), claim.user_id, claim.event_type, claim.source_id, rule.points,
-          claim.id, claim.details_json, now());
+            (id,user_id,event_type,source_id,points,claim_id,metadata_json,created_at,rule_points,
+             verification_status,verification_method,verified_by,verified_at,evidence_ref,proof_json)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        `).run(ledgerId,claim.user_id,claim.event_type,claim.source_id,rule.points,claim.id,
+          JSON.stringify(proof).slice(0,4000),timestamp,rule.points,'verified','admin_review',
+          reviewerId,timestamp,claim.source_id || claim.id,JSON.stringify(proof).slice(0,4000));
+        if (inserted.changes === 1) appendAudit({
+          userId: claim.user_id, ledgerId, claimId: claim.id, action: 'claim_approved',
+          eventType: claim.event_type, points: rule.points, actorId: reviewerId,
+          sourceId: claim.source_id, evidenceRef: claim.source_id || claim.id,
+          verificationStatus: 'verified', verificationMethod: 'admin_review',
+          details: { claimId: claim.id, note: String(note).slice(0,500), proof: details, rulePoints: rule.points }
+        });
       }
       return db.prepare('SELECT * FROM karma_claims WHERE id = ?').get(claimId);
     });
@@ -347,10 +483,7 @@ export function createKarmaStore(db: Database.Database) {
       SELECT event_type, SUM(points) AS points, COUNT(*) AS events
       FROM karma_ledger WHERE user_id = ? GROUP BY event_type ORDER BY points DESC
     `).all(userId);
-    const recent = db.prepare(`
-      SELECT id, event_type, source_id, points, created_at
-      FROM karma_ledger WHERE user_id = ? ORDER BY created_at DESC LIMIT 50
-    `).all(userId);
+    const recent = listHistory(userId, 50, 0);
     const pending = db.prepare(`SELECT
       (SELECT COUNT(*) FROM karma_claims WHERE user_id = ? AND status = 'pending') +
       (SELECT COUNT(*) FROM karma_reactions WHERE user_id = ? AND status = 'pending') AS count`)
@@ -380,5 +513,5 @@ export function createKarmaStore(db: Database.Database) {
     }
   }
 
-  return { rules, submitClaim, award, reviewClaim, userSummary, listClaims, attributeReferral, submitReaction, listReactions, rateReaction, reviewReaction, featureReaction };
+  return { rules, submitClaim, award, reviewClaim, userSummary, listClaims, listHistory, reverseAward, attributeReferral, submitReaction, listReactions, rateReaction, reviewReaction, featureReaction };
 }
