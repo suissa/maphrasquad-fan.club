@@ -396,7 +396,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
         try {
-          forum.consumeRateLimit('topic', session.user.id, req.socket.remoteAddress || '');
+          const rate = rateCheck('u:' + session.user.id, req.socket.remoteAddress || '', 'forum_topic');
+          if (!rate.ok) return sendJSON(res, 429, { error: rate.error, errorCode: rate.errorCode, retryMin: rate.retryMin });
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
           const topic = forum.createTopic({
@@ -429,7 +430,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
         try {
-          forum.consumeRateLimit('reply', session.user.id, req.socket.remoteAddress || '');
+          const rate = rateCheck('u:' + session.user.id, req.socket.remoteAddress || '', 'forum_reply');
+          if (!rate.ok) return sendJSON(res, 429, { error: rate.error, errorCode: rate.errorCode, retryMin: rate.retryMin });
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
           const reply = forum.createReply(topicId, body.parentId, body.body, { id: session.user.id, name: profile?.display_name || session.user.name || 'Fã', nick: profile?.nick || null });
@@ -458,7 +460,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
       try {
-        forum.consumeRateLimit('report', session.user.id, req.socket.remoteAddress || '');
+        const rate = rateCheck('u:' + session.user.id, req.socket.remoteAddress || '', 'forum_report');
+        if (!rate.ok) return sendJSON(res, 429, { error: rate.error, errorCode: rate.errorCode, retryMin: rate.retryMin });
         const body = await readBody(req, 16 * 1024);
         const report = forum.reportContent(body.targetType, body.targetId, session.user.id, body.reason, body.details);
         return sendJSON(res, 201, { ok: true, report });
