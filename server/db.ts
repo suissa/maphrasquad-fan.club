@@ -5,7 +5,7 @@
  *   data/interactions.db  interacoes do site + usuarios + sessoes
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import type {
@@ -24,6 +24,23 @@ function findRoot(start: string): string {
 }
 
 export const ROOT = findRoot(dirname(fileURLToPath(import.meta.url)));
+
+// Load .env before opening SQLite files; DATA_DIR is evaluated at module import time.
+try {
+  const envText = readFileSync(join(ROOT, '.env'), 'utf8');
+  for (const line of envText.split(/\\r?\\n/)) {
+    const raw = line.trim();
+    if (!raw || raw.startsWith('#')) continue;
+    const eq = raw.indexOf('=');
+    if (eq < 1) continue;
+    const key = raw.slice(0, eq).trim();
+    if (process.env[key] !== undefined) continue;
+    let value = raw.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+    process.env[key] = value;
+  }
+} catch { /* .env is optional; process environment takes precedence */ }
+
 export const PUBLIC = join(ROOT, 'dist');
 export const DATA_DIR = process.env.MAPHRA_DATA_DIR ? resolve(process.env.MAPHRA_DATA_DIR) : join(ROOT, 'data');
 
