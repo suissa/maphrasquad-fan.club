@@ -57,7 +57,6 @@ dbC.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_rate_who ON comment_rate(who, ts);
   CREATE INDEX IF NOT EXISTS idx_rate_ip ON comment_rate(ip, ts);
-  CREATE INDEX IF NOT EXISTS idx_rate_action ON comment_rate(action, who, ts);
 `);
 const rateColumns = dbC.prepare('PRAGMA table_info(comment_rate)').all() as Array<{ name: string }>;
 if (!rateColumns.some((column) => column.name === 'action')) {
