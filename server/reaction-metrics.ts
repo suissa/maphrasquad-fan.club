@@ -29,7 +29,7 @@ export function parseViewCount(value: unknown): { views: number; precision: Metr
   const multiplier = suffix === 'K' ? 1e3 : suffix === 'M' ? 1e6 : suffix === 'B' ? 1e9 : 1;
   return {
     views: Math.round(number * multiplier),
-    precision: suffix ? 'approximate' : 'approximate'
+    precision: 'approximate'
   };
 }
 
@@ -232,7 +232,8 @@ export function createReactionMetrics(db: Database.Database, songs: CatalogSong[
     return {
       catalogVideos: ids.length,
       apiConfigured: !!env('YOUTUBE_DATA_API_KEY'),
-      fallbackConfigured: !!env('MAPHRA_INVIDIOUS_INSTANCES'),
+      fallbackDiscoveryEnabled: true,
+      fallbackInstancesConfigured: !!env('MAPHRA_INVIDIOUS_INSTANCES'),
       latest
     };
   }
