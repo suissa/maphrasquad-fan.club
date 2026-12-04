@@ -36,3 +36,6 @@ jobs:
 
       - name: Typecheck API
         run: npm run build:api
+
+      - name: Automated tests
+        run: npm test
