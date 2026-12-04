@@ -203,7 +203,11 @@ export function createForumStore(db: Sqlite) {
     const body = cleanBody(bodyValue);
     if (!body || body.length > 12000) throw new ForumError(400, 'resposta deve ter entre 1 e 12000 caracteres');
     const id = createReplyTx(topicId, parentId ? String(parentId) : null, body, author);
-    return getReplies(topicId, { viewerId: author.id }).find((reply) => reply.id === id) || null;
+    const find = (items: Array<Record<string, any>>): Record<string, any> | null => {
+      for (const item of items) { if (item.id === id) return item; const nested = find(item.replies || []); if (nested) return nested; }
+      return null;
+    };
+    return find(getReplies(topicId, { viewerId: author.id }));
   }
   function getReplies(topicId: string, options: { includeHidden?: boolean; viewerId?: string | null } = {}) {
     const topic = db.prepare("SELECT id FROM forum_topics WHERE id=? AND status IN ('published','hidden')").get(topicId);
