@@ -71,6 +71,35 @@
       $('karma-pending').textContent = err.message || 'Não foi possível carregar o Karma.';
     });
   }
+  function loadCommunityReactions() {
+    return api('api/karma/reactions?limit=50').then(function (d) {
+      var list = d.reactions || [];
+      $('community-reactions').innerHTML = list.length ? list.map(function (r) {
+        var stars = [1,2,3,4,5].map(function (n) {
+          return '<button type="button" class="reaction-star" data-reaction-id="' + esc(r.id) +
+            '" data-rating="' + n + '" aria-label="Avaliar com ' + n + ' estrelas">' + (n <= Math.round(Number(r.rating_avg || 0)) ? '★' : '☆') + '</button>';
+        }).join('');
+        return '<article class="reaction-entry"><div><a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' +
+          esc(r.title) + '</a><small>' + esc(r.platform) + (r.featured_at ? ' · destaque da comunidade' : '') + '</small></div>' +
+          '<p>' + esc(r.note || '') + '</p><div class="reaction-entry__stats"><span>' +
+          esc(r.positive_count || 0) + ' avaliações positivas</span><span>média ' +
+          Number(r.rating_avg || 0).toFixed(1) + '/5</span><span>' + esc(r.rating_count || 0) +
+          ' avaliações</span></div><div class="reaction-stars" aria-label="Avaliar reação">' + stars + '</div></article>';
+      }).join('') : '<p class="pmuted">Ainda não há reações aprovadas. Seja a primeira pessoa a descobrir uma.</p>';
+    }).catch(function (err) { $('community-reactions').textContent = err.message || 'Não foi possível carregar o catálogo.'; });
+  }
+  $('community-reactions').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-reaction-id][data-rating]');
+    if (!button) return;
+    var reactionId = button.getAttribute('data-reaction-id');
+    var rating = Number(button.getAttribute('data-rating'));
+    Array.prototype.forEach.call($('community-reactions').querySelectorAll('button'), function (b) { b.disabled = true; });
+    api('api/karma/reactions/' + reactionId + '/rating', { method: 'POST', body: { rating: rating } })
+      .then(function () { return loadCommunityReactions(); })
+      .catch(function (err) { toast(err.message || 'Não foi possível registrar a avaliação.'); })
+      .then(function () { Array.prototype.forEach.call($('community-reactions').querySelectorAll('button'), function (b) { b.disabled = false; }); });
+  });
+
   function loadReactions() {
     return api('api/karma/reactions?mine=1').then(function (d) {
       var list = d.reactions || [];
@@ -486,6 +515,7 @@
 
         loadKarma();
         loadReactions();
+        loadCommunityReactions();
         renderRank();
         renderArts();
         renderMoments();
