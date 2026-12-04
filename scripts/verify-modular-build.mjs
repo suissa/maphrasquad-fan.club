@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,15 +8,6 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, '..', 'dist');
 const SNAPSHOT_ROOT = mkdtempSync(join(tmpdir(), 'maphra-modular-build-'));
 const LEGACY_DIST = join(SNAPSHOT_ROOT, 'legacy-dist');
-
-function filesIn(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = join(directory, entry.name);
-    return entry.isDirectory()
-      ? filesIn(fullPath)
-      : [relative(directory, fullPath)];
-  });
-}
 
 function snapshotFiles(directory, root = directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
