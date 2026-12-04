@@ -169,6 +169,7 @@ test('supports explicit popularity and recent-activity ordering with stable pagi
   store.setVote('topic', popular.id, 'voter-1', 1);
   store.setVote('topic', popular.id, 'voter-2', 1);
   store.createReply(older.id, null, 'Resposta que atualiza atividade', author);
+  db.prepare('UPDATE forum_topics SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', older.id);
   const popularFeed = store.listTopics({ category: 'general', q: '  Tema   comum ', sort: 'popular', limit: 1 });
   assert.equal(popularFeed.total, 3);
   assert.equal(popularFeed.topics[0].id, popular.id);
