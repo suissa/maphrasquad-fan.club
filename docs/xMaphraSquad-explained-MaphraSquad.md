@@ -124,6 +124,8 @@ Os estados abaixo descrevem a situação identificável no repositório e nas de
 
 ### 4.1 Catálogo de músicas e covers da MAPHRA
 
+**Issue rastreável:** [#23](https://github.com/suissa/maphrasquad-fan.club/issues/23)
+
 **Estado:** implementado.
 
 O catálogo organiza as músicas/covers que servem de referência para as reactions, páginas de música, avaliações e rankings.
@@ -137,6 +139,8 @@ O catálogo organiza as músicas/covers que servem de referência para as reacti
 **Auditoria:** ID estável da música, URL de referência, metadados, origem da coleta, data da última atualização e associação dos conteúdos.
 
 ### 4.2 Catálogo de reactions do YouTube
+
+**Issue rastreável:** [#24](https://github.com/suissa/maphrasquad-fan.club/issues/24)
 
 **Estado:** implementado para o conjunto de dados coletado; atualização e cobertura dependem dos scripts e das fontes disponíveis.
 
@@ -153,6 +157,8 @@ O projeto coleta e organiza vídeos de reação encontrados no YouTube, incluind
 Visualizações externas devem ser identificadas como dados fornecidos pela plataforma ou pelo mecanismo de consulta, com horário de coleta. Não devem ser confundidas com visualizações geradas pelo MAPHRA SQUAD.
 
 ### 4.3 Filtro de reactions compilations
+
+**Issue rastreável:** [#24](https://github.com/suissa/maphrasquad-fan.club/issues/24)
 
 **Estado:** definido na conversa; implementação deve ser verificada antes de ser considerada concluída.
 
@@ -172,6 +178,8 @@ O filtro não deve aceitar vídeos apenas por conterem a palavra MAPHRA; o padr�
 
 ### 4.4 Avaliação de reactions pela comunidade
 
+**Issue rastreável:** [#25](https://github.com/suissa/maphrasquad-fan.club/issues/25)
+
 **Estado:** implementado no sistema de descoberta de reactions; critérios e regras devem ser respeitados.
 
 Membros podem avaliar reactions em escala de 1 a 5 estrelas, com uma avaliação ativa por usuário e reaction. O sistema registra alterações e impede autorreferência.
@@ -187,6 +195,8 @@ Membros podem avaliar reactions em escala de 1 a 5 estrelas, com uma avaliação
 Médias devem sempre ser acompanhadas do tamanho da amostra. Uma reaction com uma nota não deve ser tratada como equivalente a outra avaliada por dezenas de pessoas.
 
 ### 4.5 Ranking dos dez melhores criadores por música
+
+**Issue rastreável:** [#25](https://github.com/suissa/maphrasquad-fan.club/issues/25)
 
 **Estado:** especificado na conversa; a implementação deve ser verificada antes de ser considerada concluída.
 
@@ -204,6 +214,8 @@ O ranking deve ter proteção contra manipulação, critérios mínimos de amost
 
 ### 4.6 Hashtags universais
 
+**Issue rastreável:** [#30](https://github.com/suissa/maphrasquad-fan.club/issues/30)
+
 **Estado:** definido na conversa; implementação deve ser conferida em posts, galeria e blog.
 
 Hashtags devem poder ser utilizadas em qualquer tipo de post de usuário, nas fotos da galeria e nos artigos do blog. A busca no topo deve evoluir para busca universal, incluindo as reactions já pesquisáveis.
@@ -220,6 +232,8 @@ A hashtag `#MaphraSquad` tem relevância especial porque já é utilizada organi
 
 ### 4.7 Busca universal
 
+**Issue rastreável:** [#30](https://github.com/suissa/maphrasquad-fan.club/issues/30)
+
 **Estado:** planejado/implementação em evolução conforme a conversa recente.
 
 A busca deve unificar reactions, publicações, galeria e blog, com resultados identificando claramente o tipo de conteúdo e sua origem.
@@ -234,6 +248,8 @@ A busca deve unificar reactions, publicações, galeria e blog, com resultados i
 
 ### 4.8 Blog editorial
 
+**Issue rastreável:** [#26](https://github.com/suissa/maphrasquad-fan.club/issues/26)
+
 **Estado:** estrutura de artigos Markdown e apresentação do blog identificadas no repositório; criação e interações devem ser avaliadas separadamente.
 
 O blog permite publicar textos editoriais sobre a MAPHRA, música, interpretações, referências, reactions e temas que ajudem a contextualizar a artista.
@@ -247,6 +263,8 @@ O blog permite publicar textos editoriais sobre a MAPHRA, música, interpretaç�
 **Auditoria:** slug, idioma, autor, data de publicação e atualização, hashtags, status editorial e eventos de interação.
 
 ### 4.9 Publicações dos membros e timeline
+
+**Issue rastreável:** [#27](https://github.com/suissa/maphrasquad-fan.club/issues/27)
 
 **Estado:** implementado na API social e no front correspondente.
 
@@ -264,6 +282,8 @@ A timeline é um meio para amplificação, não o objetivo final da plataforma. 
 
 ### 4.10 Galeria de fotos e álbuns
 
+**Issue rastreável:** [#28](https://github.com/suissa/maphrasquad-fan.club/issues/28)
+
 **Estado:** galeria e gerenciamento de imagens identificados no projeto; hashtags universais na galeria foram solicitadas e precisam ser verificadas.
 
 A galeria organiza imagens e álbuns enviados pela comunidade.
@@ -278,6 +298,8 @@ A galeria organiza imagens e álbuns enviados pela comunidade.
 
 ### 4.11 Perfis públicos dos membros
 
+**Issue rastreável:** [#27](https://github.com/suissa/maphrasquad-fan.club/issues/27)
+
 **Estado:** implementado.
 
 Os perfis podem apresentar identidade pública, alias, biografia, país, preferências de privacidade, ranking de músicas, artes e momentos associados aos covers.
@@ -291,6 +313,8 @@ Os perfis podem apresentar identidade pública, alias, biografia, país, prefer�
 **Auditoria:** alterações de perfil, alias, preferências de visibilidade e autoria dos conteúdos. Dados privados não devem ser expostos em páginas públicas.
 
 ### 4.12 Comentários e corações em músicas e reactions
+
+**Issue rastreável:** [#29](https://github.com/suissa/maphrasquad-fan.club/issues/29)
 
 **Estado:** implementado conforme a especificação social do repositório.
 
@@ -308,6 +332,8 @@ Comentários e corações não devem ser tratados automaticamente como alcance e
 
 ### 4.13 Fórum da comunidade
 
+**Issues rastreáveis:** página pública [#4](https://github.com/suissa/maphrasquad-fan.club/issues/4), modelo/API [#5](https://github.com/suissa/maphrasquad-fan.club/issues/5), respostas/votos [#6](https://github.com/suissa/maphrasquad-fan.club/issues/6), feed/busca/ordenação [#7](https://github.com/suissa/maphrasquad-fan.club/issues/7), moderação e proteção contra abuso [#8](https://github.com/suissa/maphrasquad-fan.club/issues/8)
+
 **Estado:** API e estrutura de fórum identificadas no projeto.
 
 O fórum oferece categorias, tópicos, respostas, pesquisa, ordenação e moderação.
@@ -324,6 +350,8 @@ Discussões sem relação com descoberta, divulgação ou cultura musical da com
 
 ### 4.14 Favoritos de vídeos
 
+**Issue rastreável:** [#29](https://github.com/suissa/maphrasquad-fan.club/issues/29)
+
 **Estado:** implementado no mecanismo de favoritos do projeto.
 
 O visitante pode indicar sua reaction/vídeo favorito. O sistema registra a escolha e permite que o usuário troque seu favorito, evitando contagens negativas.
@@ -339,6 +367,8 @@ O visitante pode indicar sua reaction/vídeo favorito. O sistema registra a esco
 Favorito não equivale a avaliação técnica nem deve ser confundido com visualização.
 
 ### 4.15 Sistema de MaphraGrowthz / MaphraGrowth
+
+**Issue rastreável:** [#17](https://github.com/suissa/maphrasquad-fan.club/issues/17)
 
 **Estado:** implementado em sua base de regras, claims, ledger, auditoria, reações e testes; algumas categorias dependem de integrações ou ativação adicional.
 
@@ -386,6 +416,8 @@ Valores de salvamento/compartilhamento de playlist, comentários externos com ha
 
 ### 4.16 Auditoria individual do MaphraGrowthz
 
+**Issue rastreável:** [#17](https://github.com/suissa/maphrasquad-fan.club/issues/17)
+
 **Estado:** implementado na especificação técnica e rotas do MaphraGrowthz; conferir a experiência final no perfil.
 
 Cada ponto precisa ter uma explicação legível: qual ação gerou o crédito, quando aconteceu, quantos pontos foram concedidos e como foi validada.
@@ -399,6 +431,8 @@ Cada ponto precisa ter uma explicação legível: qual ação gerou o crédito, 
 **Auditoria:** ledger append-only, eventos de auditoria, valor da regra no momento do crédito, responsável e referência de evidência. Correções devem usar lançamentos compensatórios, nunca apagar silenciosamente o original.
 
 ### 4.17 Indicações e convites
+
+**Issue rastreável:** [#34](https://github.com/suissa/maphrasquad-fan.club/issues/34)
 
 **Estado:** regras e estrutura documentadas; ativação e validação de ponta a ponta devem ser confirmadas.
 
@@ -416,6 +450,8 @@ A proposta documentada de +100 por cadastro válido e 5% do MaphraGrowthz elegí
 
 ### 4.18 Desafios de criação: Visual Challenge e Vocal Challenge
 
+**Issue rastreável:** [#33](https://github.com/suissa/maphrasquad-fan.club/issues/33)
+
 **Estado:** planejado/documentado; valores e critérios ainda precisam ser fechados para cada modalidade.
 
 - **Visual Challenge:** criar imagem que represente a emoção, narrativa ou atmosfera de uma música, sem revelar o título ou a resposta. Outros membros tentam identificar a música.
@@ -431,6 +467,8 @@ A proposta documentada de +100 por cadastro válido e 5% do MaphraGrowthz elegí
 
 ### 4.19 Métricas e analytics do site
 
+**Issue rastreável:** [#31](https://github.com/suissa/maphrasquad-fan.club/issues/31)
+
 **Estado:** implementado parcialmente por eventos, preferências, estatísticas administrativas e coleta de métricas de visualização.
 
 O sistema registra eventos como pageview, busca, reprodução e interações, além de preferências e estatísticas agregadas.
@@ -444,6 +482,8 @@ O sistema registra eventos como pageview, busca, reprodução e interações, al
 **Auditoria:** evento, timestamp, identificador de visitante/conta quando aplicável, página, alvo e metadados mínimos. Retenção e privacidade devem ser respeitadas.
 
 ### 4.20 Atualização de visualizações das reactions
+
+**Issue rastreável:** [#36](https://github.com/suissa/maphrasquad-fan.club/issues/36)
 
 **Estado:** implementado no front com Invidious e fallback; sujeito à disponibilidade das instâncias e da origem.
 
@@ -460,6 +500,8 @@ O navegador atualiza contagens de visualizações para reduzir a defasagem dos d
 Visualizações são métricas de alcance, não pontos de MaphraGrowthz. Não se deve assumir que a contagem é exata ou em tempo real quando a fonte não garante isso.
 
 ### 4.21 Conteúdo oficial centralizado: Instagram, YouTube e TikTok
+
+**Issue rastreável:** [#32](https://github.com/suissa/maphrasquad-fan.club/issues/32)
 
 **Estado:** planejado; depende de integração autorizada, configuração de contas/fontes e validação das APIs.
 
@@ -482,6 +524,8 @@ Tipos de conteúdo a considerar, conforme as permissões de cada API:
 O coletor não deve fazer scraping que viole termos, contornar autenticação ou prometer cobertura de formatos não disponibilizados pelas APIs. A verificação diária é a frequência de produto pretendida; a implementação precisa registrar se cada execução realmente ocorreu.
 
 ### 4.22 MAPHRA LIKE
+
+**Issue rastreável:** [#35](https://github.com/suissa/maphrasquad-fan.club/issues/35)
 
 **Estado:** ideia definida na conversa; ainda não é uma regra ativa confirmada no sistema.
 
