@@ -40,7 +40,7 @@ No caso da MAPHRA, cada interpretação faz parte de sua trajetória artística.
 ## Fontes
 
 - [Music Feeds — Gotye cover to crack 10 million views](https://musicfeeds.com.au/news/gotye-cover-to-crack-10-million-views/)
-- [Tubefilter — Walk Off The Earth: from viral cover to a professional career](https://www.tubefilter.com/2020/01/22/creators-going-pro-walk-off-the-earth/)
+- [Tubefilter — Creators Going Pro: Walk Off The Earth](https://www.tubefilter.com/2020/01/22/creators-going-pro-walk-off-the-earth/)
 - [Columbia Records — comunicado sobre a contratação do Walk Off The Earth](https://www.prnewswire.com/news-releases/columbia-records-signs-walk-off-the-earth-139020229.html)
 - [Vídeo original no YouTube](https://www.youtube.com/watch?v=d9NF2edxy-M)
 
