@@ -40,7 +40,7 @@ test('public forum renders topics, opens a discussion and handles empty search r
     contentType: 'application/json',
     body: JSON.stringify({ categories: [{ id: 'music', name: 'Músicas', description: 'Canções', sortOrder: 1 }] })
   }));
-  await page.route('**/api/forum/topics?**', (route) => {
+  await page.route(/\\/api\\/forum\\/topics\\?/, (route) => {
     const url = new URL(route.request().url());
     const topics = url.searchParams.get('q')
       ? []
