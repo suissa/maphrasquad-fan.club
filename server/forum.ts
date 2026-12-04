@@ -382,12 +382,26 @@ export function createForumStore(db: Sqlite) {
     }
     return { ok: true, status: action === 'remove' ? 'deleted' : action === 'hide' ? 'hidden' : 'published' };
   }
+  function resolveReport(reportIdValue: unknown, actionValue: unknown, actorId: string) {
+    const reportId = String(reportIdValue ?? '').trim();
+    const action = actionValue === 'review' ? 'reviewed' : actionValue === 'dismiss' ? 'dismissed' : null;
+    if (!reportId || !action) throw new ForumError(400, 'acao de denúncia invalida');
+    const report = db.prepare('SELECT id,status,target_type,target_id FROM forum_reports WHERE id=?').get(reportId) as
+      { id:string; status:string; target_type:string; target_id:string } | undefined;
+    if (!report) throw new ForumError(404, 'denúncia não encontrada');
+    if (report.status !== 'pending') throw new ForumError(409, 'denúncia já foi processada');
+    db.prepare('UPDATE forum_reports SET status=?,reviewed_at=?,reviewed_by=? WHERE id=?')
+      .run(action,nowISO(),actorId,reportId);
+    db.prepare('INSERT INTO forum_moderation_events (id,actor_id,target_type,target_id,action,note,created_at) VALUES (?,?,?,?,?,?,?)')
+      .run(randomUUID(),actorId,'report',reportId,action,'Denúncia processada: '+report.target_type+'/'+report.target_id,nowISO());
+    return { ok:true, status:action };
+  }
   function listModerationEvents(limitValue: unknown = 50) {
     const limit = Math.min(100,Math.max(1,Math.floor(Number(limitValue)||50)));
     return db.prepare('SELECT id,actor_id AS actorId,target_type AS targetType,target_id AS targetId,action,note,created_at AS createdAt FROM forum_moderation_events ORDER BY created_at DESC LIMIT ?').all(limit);
   }
 
-  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote, consumeRateLimit, createReport, listReports, moderateContent, listModerationEvents };
+  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote, consumeRateLimit, createReport, listReports, moderateContent, resolveReport, listModerationEvents };
 }
 export const forumDB = new Database(join(DATA_DIR, 'forum.db'));
 export const forum = createForumStore(forumDB);
