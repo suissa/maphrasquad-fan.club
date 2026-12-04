@@ -80,7 +80,7 @@ function header(active, filterFor, filterPhKey, opts) {
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
-      <input type="search" id="q" placeholder="Buscar covers..." data-i18n-placeholder="${filterPhKey}" data-filter-for="${filterFor}" aria-label="search" />
+      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." aria-label="Busca universal por conteúdo e hashtag" autocomplete="off" />
       ${SEARCH_ICON}
     </div>` : ''}
     <!-- <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
@@ -186,6 +186,9 @@ const V = {
   socialJs: hashOf('social.js'),
   shareJs: hashOf('share.js'),
   galleryJs: hashOf('gallery.js'),
+  blogJs: hashOf('blog.js'),
+  blogCss: hashOf('blog.css'),
+  searchJs: hashOf('universal-search.js'),
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
   logoDesktop: hashOf('logo-desktop-thrash-flat.png'),
@@ -873,6 +876,46 @@ const galleryAlbums = existsSync(GALLERY_SRC_DIR)
   : [];
 const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 
+const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
+const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
+const blogDir = join(ROOT, 'blog');
+const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => f.endsWith('.md')).map((file) => {
+  const raw = readFileSync(join(blogDir, file), 'utf8');
+  const match = raw.match(/^---\\s*\\n([\\s\\S]*?)\\n---\\s*\\n([\\s\\S]*)$/);
+  const meta = {};
+  if (match) match[1].split('\\n').forEach((line) => {
+    const m = line.match(/^([a-zA-Z]+):\\s*(.*)$/);
+    if (m) meta[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  });
+  const body = match ? match[2].trim() : raw;
+  const tagLine = match && match[1].match(/^tags:\\s*\\[(.*?)\\]$/m);
+  const tags = tagLine ? tagLine[1].split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean) : [];
+  const title = meta.title || file.replace(/\\.md$/, '');
+  const lang = meta.lang || (/\\.en\\.md$/i.test(file) ? 'en' : 'pt');
+  const slug = meta.slug || file.replace(/\\.(pt|en)\\.md$/i, '');
+  return { title, date: meta.date || '', lang, slug, excerpt: meta.excerpt || '', tags, body, file };
+}) : [];
+const blogSearchPosts = blogPosts.map((p) => ({
+  type: 'Blog', title: p.title, description: p.excerpt, content: p.body,
+  tags: p.tags, url: 'blog.html#' + encodeURIComponent(p.slug)
+}));
+const gallerySearchPosts = galleryPhotos.map((p) => {
+  const album = galleryAlbums.find((a) => a.id === p.id.split('/')[0]);
+  const tags = Array.from(new Set([...(galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Galeria']));
+  return { type: 'Galeria', title: p.id.split('/').pop(), description: album ? album.title : 'Foto da galeria',
+    content: p.id, tags, url: 'galeria.html?foto=' + encodeURIComponent(p.id) };
+});
+const songSearchPosts = data.songs.flatMap((song) => [
+  { type: 'Cover', title: song.title, description: song.artist + ' · ' + exactPt(song.totalReactions) + ' reações',
+    content: song.song + ' ' + song.artist, tags: ['MAPHRA', 'Cover', 'VocalCover', song.artist], url: song.key + '.html' },
+  ...(song.reactions || []).map((rx) => ({ type: 'Reação', title: rx.title || rx.channel || 'Reação do YouTube',
+    description: song.title, content: [rx.title, rx.channel, rx.description].join(' '),
+    tags: ['MAPHRA', 'Reaction', 'Reação', song.song], url: song.key + '.html#reacoes' }))
+]);
+const demoSearchPath = join(ROOT, 'data', 'demo-search-content.json');
+const demoSearch = existsSync(demoSearchPath) ? JSON.parse(readFileSync(demoSearchPath, 'utf8')) : [];
+const universalSearchIndex = [...blogSearchPosts, ...gallerySearchPosts, ...songSearchPosts, ...demoSearch];
+
 function galleryPage() {
   return head('Galeria — maphrasquad', 'Galeria de fotos da MAPHRA.') + `
 ${header('gallery', '', '', { search: false })}
@@ -909,6 +952,25 @@ ${footer()}
 </html>`;
 }
 
+
+function blogPage() {
+  return head('Blog — maphrasquad', 'Artigos e novidades sobre MAPHRA.') + `
+<link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
+${header('', '', '', { search: true })}
+<main class="blog-page"><p class="bio__tag">MAPHRA SQUAD · JOURNAL</p><h1 class="blog-heading">Blog</h1><div id="blog-list"></div></main>
+<script type="application/json" id="blog-data">${JSON.stringify(blogPosts).replace(/</g, '\\\\u003c')}</script>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script><script src="assets/blog.js?v=${V.blogJs}"></script><script src="assets/universal-search.js?v=${V.searchJs}"></script>
+<script src="assets/track.js?v=${V.track}"></script></body></html>`;
+}
+function searchPage() {
+  return head('Busca universal — maphrasquad', 'Busque posts, fotos, covers, reações e artigos por hashtag.') + `
+${header('', '', '', { search: true })}
+<main class="blog-page"><p class="bio__tag">MAPHRA SQUAD</p><h1 class="blog-heading">Busca universal</h1><p>Pesquise por texto ou por uma hashtag, por exemplo <b>#MAPHRA</b>, <b>#Doomed</b> ou <b>#VocalCover</b>.</p><div id="search-page-results"></div></main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script><script src="assets/universal-search.js?v=${V.searchJs}"></script></body></html>`;
+}
+
 /* ---------- write ---------- */
 if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
@@ -918,6 +980,9 @@ mkdirSync(join(OUT, 'assets', 'vendor'), { recursive: true });
 
 writeFileSync(join(OUT, 'index.html'), indexHtml);
 writeFileSync(join(OUT, 'galeria.html'), galleryPage());
+writeFileSync(join(OUT, 'blog.html'), blogPage());
+writeFileSync(join(OUT, 'buscar.html'), searchPage());
+writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\\\u003c'));
 writeFileSync(join(OUT, 'biografia.html'), bioPage());
 writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
@@ -945,6 +1010,9 @@ copyFileSync(join(ROOT, 'src', 'assets', 'timeline.js'), join(OUT, 'assets', 'ti
 copyFileSync(join(ROOT, 'src', 'assets', 'social.js'), join(OUT, 'assets', 'social.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'share.js'), join(OUT, 'assets', 'share.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'gallery.js'), join(OUT, 'assets', 'gallery.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'brazil-flag.png'), join(OUT, 'assets', 'brazil-flag.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'eua-flag.png'), join(OUT, 'assets', 'eua-flag.png'));
 
