@@ -15,7 +15,9 @@
     "test:2fa": "node scripts/2fa-e2e.mjs",
     "audit:db": "node scripts/audit-statements.mjs",
     "test": "npm run build:api && node --test tests/*.test.mjs",
-    "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/forum.playwright.mjs"
+    "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/forum.playwright.mjs",
+    "build:modular": "node scripts/generate-site.mjs",
+    "verify:modular-build": "node scripts/verify-modular-build.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.0.3",
