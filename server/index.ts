@@ -57,6 +57,7 @@ import {
 import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
+import { getReachMetrics } from './reach.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
@@ -1528,6 +1529,10 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (url.pathname === '/api/admin/reaction-views/sync' && req.method === 'POST') {
         return sendJSON(res, 200, await reactionMetrics.sync());
+      }
+      if (url.pathname === '/api/admin/reach' && req.method === 'GET') {
+        const days = Number(url.searchParams.get('days') || 30);
+        return sendJSON(res, 200, getReachMetrics(dbI, days));
       }
       if (url.pathname === '/api/admin/integrations' && req.method === 'GET') {
         return sendJSON(res, 200, { integrations: officialIntegrations.status() });
