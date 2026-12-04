@@ -1,5 +1,5 @@
 /**
- * MaphraGrowthz contribution ledger and moderation workflow for MAPHRA Fan Club.
+ * Karma ledger and moderation workflow for MAPHRA Fan Club.
  * All public submissions are claims; only trusted server events or an admin review
  * can create ledger entries.
  */
@@ -286,9 +286,7 @@ export function createKarmaStore(db: Database.Database) {
         throw Object.assign(new Error('somente créditos positivos originais podem ser revertidos'), { code: 409 });
       }
       const reversalKey = 'reversal:' + ledgerId;
-      const existing = db.prepare(
-        'SELECT id FROM karma_ledger WHERE reversal_of = ? OR event_key = ?'
-      ).get(ledgerId, reversalKey) as { id: string } | undefined;
+      const existing = db.prepare('SELECT id FROM karma_ledger WHERE event_key=?').get(reversalKey) as { id: string } | undefined;
       if (existing) return { reversed: false, ledgerId: existing.id };
       const id = randomUUID(), timestamp = now(), note = String(reason || '').trim().slice(0, 500);
       if (!note) throw Object.assign(new Error('informe o motivo da reversão'), { code: 400 });
