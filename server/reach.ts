@@ -36,7 +36,7 @@ export function getReachMetrics(db: Database.Database, days = 30) {
       outbound.set(row.target, (outbound.get(row.target) || 0) + 1);
     }
     const meta = parseMeta(row.meta);
-    const source = String(meta.utm_source || meta.source || '').trim().slice(0, 80);
+    const source = String(meta.utm_source || meta.referrer || meta.source || '').trim().slice(0, 80);
     if (source) sources.set(source, (sources.get(source) || 0) + 1);
   }
 
