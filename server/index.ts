@@ -54,6 +54,7 @@ import {
   listTimelineOf, removeFriend, respondFriendRequest, searchUsers, sendFriendRequest,
   setFriendsVisibility, unblockUser, updatePost, validFriendsVisibility, validPostVisibility
 } from './social.js';
+import { forum, ForumError } from './forum.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -347,6 +348,89 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const id = String(body.videoId || '').trim();
         if (!id) return sendJSON(res, 400, { error: 'videoId obrigatorio' });
         return sendJSON(res, 200, vote(id));
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- forum publico ---------- */
+    if (url.pathname === '/api/forum/categories') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { categories: forum.listCategories() });
+    }
+
+    if (url.pathname === '/api/forum/topics') {
+      if (req.method === 'GET') {
+        const isAdmin = !!session && session.user.role === 'admin';
+        const result = forum.listTopics({
+          category: url.searchParams.get('category'),
+          q: url.searchParams.get('q'),
+          sort: url.searchParams.get('sort'),
+          page: Number(url.searchParams.get('page') || 1),
+          limit: Number(url.searchParams.get('limit') || 20),
+          includeHidden: isAdmin && url.searchParams.get('includeHidden') === '1'
+        });
+        return sendJSON(res, 200, result);
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
+          const topic = forum.createTopic({
+            categoryId: body.categoryId,
+            title: body.title,
+            body: body.body
+          }, {
+            id: session.user.id,
+            name: profile?.display_name || session.user.name || 'Fã',
+            nick: profile?.nick || null
+          });
+          return sendJSON(res, 201, { ok: true, topic });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status
+            : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const forumTopicMatch = url.pathname.match(/^\/api\/forum\/topics\/([a-f0-9-]{36})$/);
+    if (forumTopicMatch) {
+      const topicId = forumTopicMatch[1];
+      const isAdmin = !!session && session.user.role === 'admin';
+      if (req.method === 'GET') {
+        const topic = forum.getTopic(topicId, isAdmin && url.searchParams.get('includeHidden') === '1');
+        if (!topic) return sendJSON(res, 404, { error: 'discussao nao encontrada' });
+        return sendJSON(res, 200, { topic });
+      }
+      if (req.method === 'PUT') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 16 * 1024);
+          const topic = forum.updateTopic(topicId, session.user.id, isAdmin, {
+            categoryId: body.categoryId,
+            title: body.title,
+            body: body.body
+          });
+          return sendJSON(res, 200, { ok: true, topic });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status
+            : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
+      }
+      if (req.method === 'DELETE') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          if (!forum.deleteTopic(topicId, session.user.id, isAdmin)) {
+            return sendJSON(res, 404, { error: 'discussao nao encontrada' });
+          }
+          return sendJSON(res, 200, { ok: true });
+        } catch (err) {
+          const status = err instanceof ForumError ? err.status : errCode(err);
+          return sendJSON(res, status, { error: errMsg(err) });
+        }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
