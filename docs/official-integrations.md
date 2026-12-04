@@ -4,13 +4,44 @@ O feed de novidades centraliza publicacoes publicas dos canais oficiais configur
 
 ## Fontes suportadas
 
-| Plataforma | API | Configuracao |
-| --- | --- | --- |
-| YouTube | YouTube Data API v3, playlist de uploads do canal | `YOUTUBE_DATA_API_KEY`, `MAPHRA_YOUTUBE_CHANNEL_ID` |
-| Instagram | Meta Graph API, endpoint de midias da conta profissional | `MAPHRA_INSTAGRAM_USER_ID`, `MAPHRA_INSTAGRAM_ACCESS_TOKEN` |
-| TikTok | TikTok Display API, lista de videos da conta autorizada | `MAPHRA_TIKTOK_OPEN_ID`, `MAPHRA_TIKTOK_ACCESS_TOKEN` |
+| Plataforma | API | Rotas/metodos utilizados | Documentacao oficial |
+| --- | --- | --- | --- |
+| YouTube | YouTube Data API v3, playlist de uploads do canal | `GET channels.list`; `GET playlistItems.list` | [channels.list](https://developers.google.com/youtube/data/reference/rest/v3/channels/list) · [playlistItems.list](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems/list) |
+| Instagram | Meta Graph API, endpoint de midias da conta profissional | `GET /{ig-user-id}/media` | [IG User Media edge (Meta Graph API)](https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/media/) |
+| TikTok | TikTok Display API, lista de videos da conta autorizada | `POST /v2/video/list/` | [Display API - Get Started](https://developers.tiktok.com/docs/en/display-api-get-started) · [List Videos v2](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-list) |
 
 Copie os nomes de variaveis de `.env.example` para o ambiente de execucao. Os valores secretos devem ficar somente no `.env` ou no gerenciador de secrets do deploy. Nunca os adicione ao repositorio, a logs ou ao frontend.
+
+## Referencia das estruturas e requisicoes utilizadas
+
+Os adaptadores em `server/integrations.ts` leem os endpoints oficiais abaixo e convertem as respostas para o modelo interno `ExternalItem`. Os links apontam para a documentacao mantida por cada provedor.
+
+### YouTube Data API v3
+
+- Primeiro consulta `channels.list` com `part=contentDetails` e o ID do canal para obter `contentDetails.relatedPlaylists.uploads`.
+- Depois consulta `playlistItems.list` com `part=snippet,contentDetails`, `playlistId` e `maxResults`.
+- A normalizacao usa o ID do video, titulo, descricao, data de publicacao, titulo do canal e thumbnails da resposta `snippet`/`contentDetails`.
+
+Referencias: [metodo channels.list](https://developers.google.com/youtube/data/reference/rest/v3/channels/list) · [metodo playlistItems.list](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems/list) · [recurso Channel](https://developers.google.com/youtube/data/reference/rest/v3/channels) · [recurso PlaylistItem](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems).
+
+### Instagram Graph API
+
+- Consulta `GET /{ig-user-id}/media` usando os campos `id,caption,media_type,media_url,thumbnail_url,permalink,timestamp`.
+- A normalizacao utiliza ID, legenda, tipo de midia, URL da midia/thumbnail, permalink e timestamp.
+
+Referencia: [IG User Media edge - Meta Graph API](https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/media/).
+
+### TikTok Display API
+
+- Consulta `POST /v2/video/list/` com o escopo `video.list`, token Bearer e os campos `id,title,video_description,create_time,share_url,cover_image_url`.
+- O corpo da requisicao informa `max_count`; a resposta e lida em `data.videos`.
+- A normalizacao utiliza ID, titulo, descricao do video, data de criacao, URL de compartilhamento e imagem de capa.
+
+Referencias: [Display API - Get Started](https://developers.tiktok.com/docs/en/display-api-get-started) · [endpoint List Videos v2](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-list) · [visao geral da Display API](https://developers.tiktok.com/docs/en/display-api-overview).
+
+### API normalizada interna
+
+As rotas `/v1/content` e `/v1/analytics` usadas por `server/social-api-client.ts` pertencem a nossa Social Network API, nao aos provedores externos. O contrato e implementado em `server/social-contract.ts` e simulado por `server/social-mock.ts`. A rota de analytics e parte do contrato interno; ela nao significa que os adaptadores atuais consultem diretamente endpoints de analytics de cada rede.
 
 ### YouTube
 
