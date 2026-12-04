@@ -68,10 +68,9 @@ function header(active, filterFor, filterPhKey, opts) {
   </a>
   <nav class="nav">
     <a href="galeria.html" class="${active === 'gallery' ? 'is-active' : ''}" data-i18n="nav.gallery">Galeria</a>
+    <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
-    <a href="visao.html" class="${active === 'vision' ? 'is-active' : ''}" data-i18n="nav.visionShort">Visão</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
-    <a href="musicas-para-cover.html" class="${active === 'suggest' ? 'is-active' : ''}" data-i18n="nav.suggest">Sugestões</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -118,6 +117,8 @@ function footer() {
   ${CREST}
   <nav class="footer__nav">
     <a href="galeria.html" data-i18n="nav.gallery">Galeria</a>
+    <span class="footer__sep">·</span>
+    <a href="biografia.html" data-i18n="nav.bio">Biografia</a>
     <span class="footer__sep">·</span>
     <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
     <span class="footer__sep">·</span>
@@ -189,6 +190,15 @@ const V = {
 
 const totals = data.totals;
 const totalViews = data.songs.reduce((s, x) => s + (x.views || 0), 0);
+const analysisBySong = new Map();
+for (const v of analysis) {
+  const k = v.songKey || 'other';
+  if (!analysisBySong.has(k)) analysisBySong.set(k, []);
+  analysisBySong.get(k).push(v);
+}
+for (const [k, list] of analysisBySong.entries()) {
+  list.sort((a, b) => (b.views || 0) - (a.views || 0));
+}
 
 /* ---------- index: carousel 3D, sem barra de rolagem ---------- */
 const covers = data.songs.map((s) => ({
@@ -352,8 +362,23 @@ function suggestionCard(s, i) {
 }
 
 function watchPage(s) {
-  return head(s.title + ' — maphrasquad', 'Todas as reações do YouTube para ' + s.title + ', em ordem de visualizações.') + `
-${header('reactions', 'rx-grid', 'nav.searchPhRx')}
+  const songAnalyses = analysisBySong.get(s.key) || [];
+  const analysesHtml = songAnalyses.length ? `
+  <section class="section" id="analises" data-group>
+    <div class="section__head reveal">
+      <h2 class="section__title"><span class="st-main" data-i18n="watch.analysisTitle">Análises vocais</span><span class="st-sub" data-i18n="watch.analysisSub">Professores de canto e vocal coaches analisando este cover</span></h2>
+      <div class="section__aside">
+        <a class="analysis-group__link" href="analise-vocal.html#song-${esc(s.key)}" data-i18n="watch.analysisAll">Todas as análises</a>
+        <span class="pill pill--accent">${songAnalyses.length} ${songAnalyses.length === 1 ? 'análise' : 'análises'}</span>
+      </div>
+    </div>
+    <div class="rx-grid" id="analysis-grid">
+      ${songAnalyses.map((v, i) => analysisItem(v, i, s)).join('\n      ')}
+    </div>
+  </section>` : '';
+
+  return head(s.title + ' — maphrasquad', 'Todas as reações e análises do YouTube para ' + s.title + ', em ordem de visualizações.') + `
+${header('reactions', 'watch-collections', 'nav.searchPhRx')}
 <main>
   <section class="watch">
     <p class="fade-up" style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--silver-dim);margin:0 0 14px">
@@ -398,6 +423,7 @@ ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
           <span class="pill" data-views="${s.views}" data-yt-id="${esc(s.id)}" data-poll="1" data-views-mode="exact" data-views-unit="watch.views">${exactPt(s.views)} visualizações</span>
           <span class="pill" data-ago="${esc(s.publish || '')}">${esc(agoPt(s.publish))}</span>
           <span class="pill"><span data-i18n="watch.duration">Duração</span>: ${esc(dur(s.lengthSeconds))}</span>
+          ${songAnalyses.length ? `<a class="pill" href="#analises" data-i18n="watch.jumpAnalyses">${songAnalyses.length} análises</a>` : ''}
           <a class="pill pill--accent" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-i18n="watch.openYt">Abrir no YouTube</a>
         </div>
       </aside>
@@ -412,7 +438,10 @@ ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
     <p class="blurb fade-up" style="--d:.18s" data-i18n="watch.blurb" data-i18n-html="1" data-i18n-vars='{"song":"${esc(s.song)}","artist":"${esc(s.artist)}"}'>Cover vocal.</p>
   </section>
 
-  <section class="section" id="reacoes">
+  <div id="watch-collections">
+  ${analysesHtml}
+
+  <section class="section" id="reacoes" data-group>
     <div class="count-hero reveal">
       <div class="count-hero__num" data-count-to="${s.totalReactions}">${s.totalReactions}</div>
       <div class="count-hero__label">
@@ -430,8 +459,9 @@ ${header('reactions', 'rx-grid', 'nav.searchPhRx')}
     <div class="rx-grid" id="rx-grid">
       ${s.reactions.map(rxItem).join('\n      ')}
     </div>
-    <p class="empty" id="rx-empty" style="display:none" data-empty-for="rx-grid" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
+    <p class="empty" id="rx-empty" style="display:none" data-empty-for="watch-collections" data-i18n="rx.empty">Nenhuma reação encontrada para este filtro.</p>
   </section>
+  </div>
 </main>
 ${footer()}
 <script src="assets/app.js?v=${V.app}"></script>
