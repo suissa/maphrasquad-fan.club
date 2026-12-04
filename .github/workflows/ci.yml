@@ -39,3 +39,9 @@ jobs:
 
       - name: Automated tests
         run: npm test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Reaction Compilations browser test
+        run: npm run test:e2e
