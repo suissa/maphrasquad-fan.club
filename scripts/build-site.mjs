@@ -16,7 +16,7 @@ const blogArticles = blogFiles.map((file) => {
   const match = raw.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n([\s\S]*)$/);
   if (!match) throw new Error('Invalid frontmatter in blog/' + file);
   const meta = {};
-  for (const line of match[1].split(/\r?\n/)) { const pos = line.indexOf(':'); if (pos > 0) meta[line.slice(0, pos).trim()] = line.slice(pos + 1).trim(); }
+  for (const line of match[1].split(/\r?\n/)) { const pos = line.indexOf(':'); if (pos > 0) meta[line.slice(0, pos).trim()] = line.slice(pos + 1).trim().replace(/^[\"']|[\"']$/g, ''); }
   const language = meta.language || (meta.lang === 'pt' ? 'pt-BR' : meta.lang);
   if (!meta.slug || !['pt-BR', 'en'].includes(language) || !meta.title) throw new Error('Incomplete metadata in blog/' + file);
   return { slug: meta.slug, language, title: meta.title, date: meta.date || '', excerpt: meta.excerpt || '', tags: meta.tags ? JSON.parse(meta.tags) : [], body: match[2].trim(), file };
