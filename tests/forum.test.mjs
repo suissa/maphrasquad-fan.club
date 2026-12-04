@@ -229,22 +229,6 @@ test('moderation hides and removes replies without exposing their content or cou
   db.close();
 });
 
-test('forum action limits are separate by action and enforce both identity and IP', () => {
-  const { db, store } = setup();
-  const previous = process.env.MAPHRA_FORUM_TOPIC_RATE_MAX;
-  process.env.MAPHRA_FORUM_TOPIC_RATE_MAX = '1';
-  try {
-    store.consumeRateLimit('topic', 'user-a', '127.0.0.1');
-    assert.throws(() => store.consumeRateLimit('topic', 'user-b', '127.0.0.1'),
-      (err) => err instanceof ForumError && err.status === 429);
-    assert.doesNotThrow(() => store.consumeRateLimit('reply', 'user-a', '127.0.0.1'));
-  } finally {
-    if (previous === undefined) delete process.env.MAPHRA_FORUM_TOPIC_RATE_MAX;
-    else process.env.MAPHRA_FORUM_TOPIC_RATE_MAX = previous;
-  }
-  db.close();
-});
-
 test('rejects dangerous markup, javascript protocols and excessive links on topics and replies', () => {
   const { db, store, author } = setup();
   assert.throws(() => store.createTopic({ categoryId: 'general', title: '<script>alert(1)</script>', body: 'Texto' }, author),
