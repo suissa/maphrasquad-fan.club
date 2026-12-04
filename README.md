@@ -324,6 +324,29 @@ admin `GET /api/admin/official-likes?status=`, `POST /api/admin/official-likes/{
 
 Testes: `tests/official-likes.test.mjs` (prova por plataforma, idempotência, revisão, recompensa, auditoria).
 
+## Galeria: autoria, direitos e tags
+
+A galeria vem de `images/gallery/<album>/<arquivo>` (o build copia para `dist/assets/gallery/`).
+Dois arquivos opcionais completam o acervo:
+
+- `data/gallery-tags.json` — tags por álbum ou por foto (`album/arquivo`). Tag: 2–24 caracteres
+  `[A-Za-z0-9_]`, sem repetição (ignorando caixa), no máximo 12 por alvo. `MAPHRA` e `Gallery` entram sempre.
+- `data/gallery.json` — `author`, `license`, `description`, `source` e `hidden` por álbum ou foto.
+  Licenças aceitas: `own-work`, `permission`, `cc0`, `cc-by`, `cc-by-sa`, `cc-by-nd`, `unknown`.
+  `unknown` **não** comprova direito: aparece como aviso. `hidden: true` tira do site sem apagar o arquivo.
+
+    npm run check:gallery   # valida pastas, tags, metadados e os arquivos publicados em dist/
+
+O build aplica os metadados (herança do álbum para a foto), remove fotos ocultas e leva autoria,
+licença e descrição para o JSON da galeria e para a busca universal. Testes: `tests/gallery.test.mjs`.
+
+## Timeline: visibilidade auditada
+
+`canSeePost` é a regra única: dono sempre vê; `public` para todos; `friends` só para amizade
+aceita; `private` só para o dono; bloqueio sempre esconde. O feed só consulta `public`/`friends`
+de amizades aceitas e a busca pública reaplica `canSeePost`. A autoria vem de `session.user.id`
+no servidor — o corpo da requisição nunca escolhe o autor. Testes: `tests/social-visibility.test.mjs`.
+
 ## Rodar localmente (com SQLite)
 
     npm install

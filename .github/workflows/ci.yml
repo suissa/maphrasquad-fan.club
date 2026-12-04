@@ -40,6 +40,9 @@ jobs:
       - name: Validate reaction compilations catalog
         run: npm run check:compilations
 
+      - name: Audit gallery
+        run: npm run check:gallery
+
       - name: Typecheck API
         run: npm run build:api
 

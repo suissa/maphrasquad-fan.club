@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSyn
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { reactionCompilationsPage } from './pages/reaction-compilations.mjs';
+import { applyPhotoMetadata } from './lib/gallery.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
 const OUT = join(ROOT, 'dist');
@@ -990,9 +991,16 @@ const galleryAlbums = existsSync(GALLERY_SRC_DIR)
 const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
 const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
-galleryAlbums.forEach((album) => album.photos.forEach((photo) => {
-  photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Gallery']));
-}));
+const galleryMetaPath = join(ROOT, 'data', 'gallery.json');
+const galleryMeta = existsSync(galleryMetaPath) ? JSON.parse(readFileSync(galleryMetaPath, 'utf8')) : {};
+for (let i = galleryAlbums.length - 1; i >= 0; i -= 1) {
+  const album = galleryAlbums[i];
+  album.photos = album.photos
+    .map((photo) => applyPhotoMetadata({ ...photo, albumId: album.id }, { tags: galleryTagMap, metadata: galleryMeta }))
+    .filter(Boolean)
+    .map((photo) => ({ ...photo, tags: Array.from(new Set([...(photo.tags || []), 'MAPHRA', 'Gallery'])) }));
+  if (!album.photos.length) galleryAlbums.splice(i, 1);
+}
 const blogSearchPosts = blogArticles.map((p) => ({
   type: 'Blog', title: p.title, description: p.excerpt, content: p.body,
   tags: p.tags || [], url: 'blog.html?article=' + encodeURIComponent(p.slug)
