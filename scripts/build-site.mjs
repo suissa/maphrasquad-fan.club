@@ -94,6 +94,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
     <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
+    <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -151,6 +152,8 @@ function footer() {
     <span class="footer__sep">·</span>
     <a href="blog.html">Blog</a>
     <span class="footer__sep">·</span>
+    <a href="novidades.html">Novidades / Updates</a>
+    <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
@@ -193,6 +196,8 @@ const V = {
   blogJs: hashOf('blog.js'),
   blogCss: hashOf('blog.css'),
   searchJs: hashOf('universal-search.js'),
+  officialUpdatesJs: hashOf('official-updates.js'),
+  officialUpdatesCss: hashOf('official-updates.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -995,6 +1000,24 @@ ${footer()}
 <script src="assets/app.js?v=${V.app}"></script></body></html>`;
 }
 
+function officialUpdatesPage() {
+  return head('Novidades oficiais — MAPHRA SQUAD', 'Publicações públicas dos canais oficiais da MAPHRA em um só lugar.')
+    .replace('</head>', '<link rel="stylesheet" href="assets/official-updates.css?v=' + V.officialUpdatesCss + '" /></head>') + `
+${header('updates', '', '', { search: false })}
+<main class="official-page">
+  <p class="bio__tag">MAPHRA SQUAD</p>
+  <h1 class="blog-heading">Novidades oficiais / Official updates</h1>
+  <p class="official-page__intro">Publicações públicas dos canais oficiais da MAPHRA, reunidas em um único feed. / Public posts from MAPHRA's official channels, gathered in one feed.</p>
+  <p id="official-updates-status" class="official-page__status" role="status" aria-live="polite">Carregando… / Loading…</p>
+  <button id="official-updates-retry" type="button" hidden>Tentar novamente / Try again</button>
+  <section id="official-updates-feed" class="official-feed" aria-label="Novidades oficiais / Official updates"></section>
+</main>
+${footer()}
+<script src="assets/app.js?v=${V.app}"></script>
+<script src="assets/official-updates.js?v=${V.officialUpdatesJs}"></script>
+</body></html>`;
+}
+
 /* ---------- write ---------- */
 if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
@@ -1013,6 +1036,7 @@ writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
 writeFileSync(join(OUT, 'blog.html'), blogPage());
 writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
 writeFileSync(join(OUT, 'buscar.html'), searchPage());
+writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
 writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
@@ -1021,6 +1045,8 @@ copyFileSync(join(ROOT, 'src', 'assets', 'reaction-compilations.css'), join(OUT,
 copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.js'), join(OUT, 'assets', 'official-updates.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.css'), join(OUT, 'assets', 'official-updates.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
