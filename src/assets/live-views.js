@@ -107,7 +107,8 @@
             return {
               views: j.viewCount,
               published: typeof j.published === 'number' ? j.published * 1000 : null,
-              source: 'invidious'
+              source: 'invidious',
+              precision: 'reported'
             };
           }),
           9000
