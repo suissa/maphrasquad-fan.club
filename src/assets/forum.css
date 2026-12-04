@@ -106,3 +106,37 @@
   .forum-page { width: min(100% - 28px, 1120px); margin-top: 3rem; }
 }
 @media (max-width: 420px) { .forum-filters { grid-template-columns: 1fr; } .forum-filters input { grid-column: auto; } }
+
+.forum-report-control { margin-top: .8rem; }
+.forum-report-trigger, .forum-report-cancel {
+  padding: .45rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--silver-dim);
+  background: transparent;
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.forum-report-trigger[aria-expanded="true"] { color: var(--bone); border-color: var(--silver); }
+.forum-report-form {
+  display: grid;
+  gap: .65rem;
+  max-width: 560px;
+  margin-top: .7rem;
+  padding: .9rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.forum-report-form label { display: grid; gap: .35rem; color: var(--silver); font-size: .85rem; }
+.forum-report-form select, .forum-report-form textarea {
+  width: 100%;
+  padding: .65rem .75rem;
+  color: var(--bone);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+}
+.forum-report-form__actions { display: flex; align-items: center; gap: .6rem; }
