@@ -12,6 +12,8 @@ const analysisPath = join(ROOT, 'data', 'analysis.json');
 const analysis = existsSync(analysisPath) ? JSON.parse(readFileSync(analysisPath, 'utf8')) : [];
 const compilationPath = join(ROOT, 'data', 'reaction-compilations.json');
 const compilations = existsSync(compilationPath) ? JSON.parse(readFileSync(compilationPath, 'utf8')) : [];
+const officialContentPath = join(ROOT, 'data', 'official-content.json');
+const officialContent = existsSync(officialContentPath) ? JSON.parse(readFileSync(officialContentPath, 'utf8')) : { items: [], sources: {} };
 const BLOG_DIR = join(ROOT, 'blog');
 const blogFiles = existsSync(BLOG_DIR) ? readdirSync(BLOG_DIR).filter((f) => /\.(pt-BR|pt|en)\.md$/i.test(f)).sort() : [];
 const blogArticles = blogFiles.map((file) => {
@@ -93,6 +95,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
     <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
+    <a href="novidades.html" class="${active === 'news' ? 'is-active' : ''}" data-i18n="nav.news">Novidades</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
   </nav>
   <div class="header-right">
@@ -150,6 +153,8 @@ function footer() {
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
     <span class="footer__sep">·</span>
     <a href="blog.html">Blog</a>
+    <span class="footer__sep">·</span>
+    <a href="novidades.html" data-i18n="nav.news">Novidades</a>
     <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
@@ -1096,6 +1101,54 @@ for (const album of galleryAlbums) {
     copyFileSync(join(GALLERY_SRC_DIR, album.id, filename), join(targetDir, filename));
   }
 }
+
+
+/* ---------- novidades oficiais da MAPHRA ---------- */
+const officialCards = (Array.isArray(officialContent.items) ? officialContent.items : []).map((item) => {
+  const platform = String(item.platform || 'social').toUpperCase();
+  const date = item.publishedAt ? datePt(item.publishedAt) : '';
+  return `<article class="official-card">
+    ${item.thumbnail ? `<a class="official-card__media" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(item.thumbnail)}" alt="" loading="lazy" /></a>` : ''}
+    <div class="official-card__body">
+      <p class="official-card__meta"><span>${esc(platform)}</span>${date ? ' · ' + esc(date) : ''}</p>
+      <h2>${esc(item.title)}</h2>
+      ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+      <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Ver publicação original ↗</a>
+    </div>
+  </article>`;
+}).join('');
+const officialSources = Object.entries(officialContent.sources || {}).map(([name, source]) =>
+  `<span class="source-status"><b>${esc(name)}</b>: ${esc(source.status || 'unknown')}</span>`
+).join('');
+const newsPage = head('Novidades oficiais — MAPHRA SQUAD', 'Publicações oficiais da MAPHRA centralizadas em um só lugar.', 'official-news') +
+  header('news', null, null, { search: false }) +
+  `<main class="official-news__main">
+    <p class="eyebrow">MAPHRA SQUAD · CENTRAL DE DESCOBERTA</p>
+    <h1>Novidades oficiais</h1>
+    <p class="official-news__intro">Novos conteúdos públicos publicados nos canais oficiais da MAPHRA, reunidos aqui para facilitar a descoberta. A banda não precisa operar esta comunidade.</p>
+    <div class="official-news__sources">${officialSources}</div>
+    <section class="official-news__grid">${officialCards || '<p class="official-news__empty">Nenhuma publicação sincronizada ainda. A coleta diária será ativada conforme as permissões das plataformas estiverem configuradas.</p>'}</section>
+    <p class="official-news__updated">Última sincronização: ${esc(officialContent.generatedAt ? datePt(officialContent.generatedAt) : 'ainda não executada')}</p>
+  </main>` + footer() +
+  `<style>
+  .official-news__main{max-width:1180px;margin:0 auto;padding:4rem 1.5rem 6rem;min-height:65vh}
+  .official-news__main h1{font-family:Cinzel,serif;font-size:clamp(2rem,5vw,4rem);margin:.5rem 0 1rem}
+  .official-news__intro{max-width:760px;color:var(--muted,#aaa);line-height:1.7}
+  .official-news__sources{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.5rem 0 2rem}
+  .source-status{border:1px solid var(--line,#333);padding:.35rem .65rem;font: .72rem 'JetBrains Mono',monospace;text-transform:uppercase}
+  .official-news__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem}
+  .official-card{border:1px solid var(--line,#333);background:rgba(255,255,255,.025);overflow:hidden}
+  .official-card__media{display:block;aspect-ratio:16/9;background:#111}
+  .official-card__media img{width:100%;height:100%;object-fit:cover}
+  .official-card__body{padding:1.2rem}
+  .official-card__meta,.official-news__updated{font: .72rem 'JetBrains Mono',monospace;color:var(--muted,#aaa);text-transform:uppercase;letter-spacing:.08em}
+  .official-card h2{font-size:1.15rem;line-height:1.4;margin:.5rem 0}
+  .official-card p{line-height:1.6;color:var(--muted,#aaa)}
+  .official-card a:not(.official-card__media){display:inline-block;margin-top:.6rem;color:var(--accent,#c9a66b)}
+  .official-news__empty{grid-column:1/-1;padding:2rem;border:1px dashed var(--line,#444);color:var(--muted,#aaa)}
+  .official-news__updated{margin-top:2rem}
+  </style>`;
+writeFileSync(join(OUT, 'novidades.html'), newsPage);
 
 console.log('built ->', OUT);
 console.log('pages:', data.songs.length + 7, '| reactions listed:', totals.reactions, '| covers no carousel:', covers.length, '| analyses:', analysis.length, '| suggestions:', suggestions.length);
