@@ -14,7 +14,8 @@
     "admin": "npm run build:api && node server/dist/cli.js create-admin",
     "test:2fa": "node scripts/2fa-e2e.mjs",
     "audit:db": "node scripts/audit-statements.mjs",
-    "test": "npm run build:api && node --test tests/*.test.mjs"
+    "test": "npm run build:api && node --test tests/*.test.mjs",
+    "sync:official-content": "node scripts/sync-official-content.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.0.3",
