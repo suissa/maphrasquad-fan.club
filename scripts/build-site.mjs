@@ -857,23 +857,32 @@ ${footer()}
 </html>`;
 }
 
-/* ---------- galeria de fotos (images/gallery) ---------- */
+/* ---------- photo gallery albums (images/gallery/<album-name>) ---------- */
 const GALLERY_SRC_DIR = join(ROOT, 'images', 'gallery');
-const galleryFiles = existsSync(GALLERY_SRC_DIR)
-  ? readdirSync(GALLERY_SRC_DIR)
-      .filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+const galleryAlbums = existsSync(GALLERY_SRC_DIR)
+  ? readdirSync(GALLERY_SRC_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+      .map((entry) => {
+        const albumId = entry.name;
+        const photos = readdirSync(join(GALLERY_SRC_DIR, albumId))
+          .filter((f) => /\.(webp|jpe?g|png)$/i.test(f))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+          .map((f) => ({ id: albumId + '/' + f, src: 'assets/gallery/' + encodeURIComponent(albumId) + '/' + encodeURIComponent(f) }));
+        return { id: albumId, title: albumId.replace(/[-_]+/g, ' '), photos };
+      }).filter((album) => album.photos.length > 0)
   : [];
-const galleryPhotos = galleryFiles.map((f) => ({
-  id: f,
-  src: 'assets/gallery/' + encodeURIComponent(f)
-}));
+const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 
 function galleryPage() {
   return head('Galeria — maphrasquad', 'Galeria de fotos da MAPHRA.') + `
 ${header('gallery', '', '', { search: false })}
 <main class="gal-page">
-  <div class="gal-grid" id="gal-grid"></div>
+  <div class="gal-albums" id="gal-albums"></div>
+  <div class="gal-album-view" id="gal-album-view" hidden>
+    <button class="gal-back" id="gal-back" type="button">← <span data-i18n="gallery.back">All albums</span></button>
+    <h1 class="gal-album-title" id="gal-album-title"></h1>
+    <div class="gal-grid" id="gal-grid"></div>
+  </div>
 </main>
 <div class="gal-lightbox" id="gal-lightbox" hidden role="dialog" aria-modal="true" aria-label="Galeria">
   <button type="button" class="gal-lb__close" data-gal-close aria-label="Fechar">
@@ -891,7 +900,7 @@ ${header('gallery', '', '', { search: false })}
   </button>
 </div>
 ${footer()}
-<script type="application/json" id="gallery-data">${JSON.stringify(galleryPhotos)}</script>
+<script type="application/json" id="gallery-data">${JSON.stringify({ albums: galleryAlbums })}</script>
 <script src="assets/app.js?v=${V.app}"></script>
 <script src="assets/gallery.js?v=${V.galleryJs}"></script>
 <script src="assets/track.js?v=${V.track}"></script>
@@ -984,8 +993,13 @@ for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'covers'))) {
   copyFileSync(join(ROOT, 'src', 'assets', 'covers', f), join(OUT, 'assets', 'covers', f));
 }
-for (const f of galleryFiles) {
-  copyFileSync(join(GALLERY_SRC_DIR, f), join(OUT, 'assets', 'gallery', f));
+for (const album of galleryAlbums) {
+  const targetDir = join(OUT, 'assets', 'gallery', album.id);
+  mkdirSync(targetDir, { recursive: true });
+  for (const photo of album.photos) {
+    const filename = photo.id.slice(album.id.length + 1);
+    copyFileSync(join(GALLERY_SRC_DIR, album.id, filename), join(targetDir, filename));
+  }
 }
 
 console.log('built ->', OUT);

@@ -64,6 +64,16 @@ Publicações originais e análises musicais têm valor proposto de +10 após va
 
 Vídeos de reação e reviews podem permanecer hospedados no YouTube, TikTok ou Instagram. O Fan Club armazena a URL e os metadados permitidos, sem copiar mídia protegida. Cadastrar conteúdo externo válido tem valor proposto de +8.
 
+### Creator Reaction Engagement — Reações de criadores aos covers da MAPHRA
+
+Criadores podem compartilhar suas reações aos covers da MAPHRA no Fan Club, associando cada publicação ao cover correspondente. O objetivo é reconhecer o conteúdo e a conversa que ele provoca na comunidade.
+
+O criador poderá receber MaphraGrowth points por avaliações e gostei recebidos, conforme as regras de interação já existentes (+1 proposto por avaliação válida e +1 proposto por curtida válida), além de comentários válidos recebidos dentro da plataforma. A recompensa por comentário permanece **a definir** até aprovação de um valor e de critérios de qualidade.
+
+**Visualizações, impressões, plays e alcance não geram MaphraGrowth points.** Também não pontuam curtidas, avaliações ou comentários realizados no YouTube, TikTok, Instagram ou em qualquer serviço externo. Somente eventos registrados e verificáveis dentro do MAPHRA Fan Club são elegíveis.
+
+Cada interação deve ser única por usuário, conteúdo e tipo de evento. Autointerações, spam, contas relacionadas suspeitas e atividade artificial não pontuam. Comentários devem respeitar a moderação. Toda concessão precisa registrar o autor da interação, criador beneficiado, conteúdo de origem, tipo de evento, regra/valor aplicado, data, estado e evidência interna no ledger. Alterações de avaliação e reversões devem preservar o histórico e impedir créditos duplicados.
+
 ### 4. Descoberta de reações (Reaction Discovery)
 
 O fã pode cadastrar um vídeo público de reação do YouTube, TikTok ou Instagram. O sistema normaliza o endereço por identificador do vídeo/publicação para impedir que o mesmo conteúdo seja enviado novamente com parâmetros de rastreamento diferentes. Cada URL canônica só pode existir uma vez no catálogo.

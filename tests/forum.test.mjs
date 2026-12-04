@@ -160,3 +160,26 @@ test('rejects votes for missing targets and invalid vote values', () => {
     (err) => err instanceof ForumError && err.status === 400);
   db.close();
 });
+
+test('supports explicit popularity and recent-activity ordering with stable pagination', () => {
+  const { db, store, author } = setup();
+  const older = store.createTopic({ categoryId: 'general', title: 'Discussão antiga', body: 'Tema comum para busca' }, author);
+  const newer = store.createTopic({ categoryId: 'general', title: 'Discussão recente', body: 'Tema comum para busca' }, author);
+  const popular = store.createTopic({ categoryId: 'general', title: 'Discussão popular', body: 'Tema comum para busca' }, author);
+  store.setVote('topic', popular.id, 'voter-1', 1);
+  store.setVote('topic', popular.id, 'voter-2', 1);
+  store.createReply(older.id, null, 'Resposta que atualiza atividade', author);
+  db.prepare('UPDATE forum_topics SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00.000Z', older.id);
+  const popularFeed = store.listTopics({ category: 'general', q: '  Tema   comum ', sort: 'popular', limit: 1 });
+  assert.equal(popularFeed.total, 3);
+  assert.equal(popularFeed.topics[0].id, popular.id);
+  const activeFeed = store.listTopics({ sort: 'active', limit: 3 });
+  assert.equal(activeFeed.topics[0].id, older.id);
+  const page1 = store.listTopics({ q: 'Tema comum', sort: 'newest', page: 1, limit: 2 });
+  const page2 = store.listTopics({ q: 'Tema comum', sort: 'newest', page: 2, limit: 2 });
+  assert.equal(page1.topics.length, 2);
+  assert.equal(page2.topics.length, 1);
+  assert.equal(new Set([...page1.topics, ...page2.topics].map((topic) => topic.id)).size, 3);
+  assert.notEqual(older.id, newer.id);
+  db.close();
+});
