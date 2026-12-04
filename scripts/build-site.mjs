@@ -882,7 +882,7 @@ const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 
 const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
 const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
-galleryAlbums.forEach((album) => album.photos.forEach((photo) => { photo.tags = Array.from(new Set([...(galleryTagMap[album.id] || []), 'MAPHRA', 'Galeria'])); }));
+galleryAlbums.forEach((album) => album.photos.forEach((photo) => { photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Galeria'])); }));
 const blogDir = join(ROOT, 'blog');
 const blogPosts = existsSync(blogDir) ? readdirSync(blogDir).filter((f) => f.endsWith('.md')).map((file) => {
   const raw = readFileSync(join(blogDir, file), 'utf8');
@@ -906,7 +906,7 @@ const blogSearchPosts = blogPosts.map((p) => ({
 }));
 const gallerySearchPosts = galleryPhotos.map((p) => {
   const album = galleryAlbums.find((a) => a.id === p.id.split('/')[0]);
-  const tags = p.tags || Array.from(new Set([...(galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Galeria']));
+  const tags = p.tags || Array.from(new Set([...(galleryTagMap[p.id] || galleryTagMap[album ? album.id : ''] || []), 'MAPHRA', 'Galeria']));
   return { type: 'Galeria', title: p.id.split('/').pop(), description: album ? album.title : 'Foto da galeria',
     content: p.id, tags, url: 'galeria.html?foto=' + encodeURIComponent(p.id) };
 });
