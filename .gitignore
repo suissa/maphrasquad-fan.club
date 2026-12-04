@@ -10,9 +10,13 @@ data/interactions.db
 clip/media/
 kob-clip/renders/
 kob-clip/.hyperframes/
+
+bun.lock
+=======
 bun.lock
 # scripts temporarios de probe (nao versionar)
 .probe-*.sh
 .probe-*.mjs
 .probe-*.cjs
 .probe-*.ps1
+
