@@ -266,6 +266,7 @@
   el('btn-sair').onclick = function () {
     api('api/auth/logout', { method: 'POST' }).catch(function () {}).then(function () { location.reload(); });
   };
+  el('btn-reach').onclick = loadReach;
   el('btn-filtrar').onclick = loadComments;
   el('btn-recarregar').onclick = function () { loadStats(); loadComments(); };
   api('api/auth/me').then(function (d) {
