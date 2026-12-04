@@ -37,7 +37,10 @@
   function card(post, opts) {
     opts = opts || {};
     var nick = opts.nick || '';
-    var body = post.body ? '<p class="tl-post__body">' + esc(post.body) + '</p>' : '';
+    var rawBody = post.body || '';
+    var tags = (rawBody.match(/#[A-Za-z0-9_-]+/g) || []).map(function (tag) { return tag.slice(1); });
+    var bodyHtml = esc(rawBody).replace(/#([A-Za-z0-9_-]+)/g, '<a class="tl-hashtag" href="/buscar.html?q=%23$1">#$1</a>');
+    var body = rawBody ? '<p class="tl-post__body">' + bodyHtml + '</p>' : '';
     var media = '';
     if (post.artId && nick) {
       media = '<div class="tl-post__art"><img src="/api/profiles/' + encodeURIComponent(nick) +
@@ -57,7 +60,7 @@
         '<button type="button" class="tl-btn tl-btn--ghost" data-del="' + esc(post.id) + '">Excluir</button>' +
         '</div>';
     }
-    return '<article class="tl-post" id="post-' + esc(post.id) + '" data-id="' + esc(post.id) + '">' +
+    return '<article class="tl-post" id="post-' + esc(post.id) + '" data-id="' + esc(post.id) + '" data-searchable="' + esc([rawBody, tags.join(' ')].join(' ')) + '">' +
       '<header class="tl-post__head">' +
         '<span class="tl-post__when">' + esc(when(post.createdAt)) + '</span>' +
         '<span class="tl-badge tl-badge--' + esc(post.visibility) + '">' +
