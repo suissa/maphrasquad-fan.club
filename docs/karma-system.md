@@ -128,6 +128,8 @@ O ledger é a fonte da verdade para o saldo. O perfil autenticado exibe saldo, c
 
 ### Auditoria de cada ponto
 
+A validação automatizada também cobre pull requests empilhados que dependem de outra entrega do módulo Karma.
+
 Cada crédito é um lançamento independente, com fotografia do valor da regra no momento da concessão e proveniência própria. O lançamento guarda: identificador, usuário, tipo de ação, referência da ação de origem, chave de idempotência, pontos efetivamente concedidos, valor da regra, data, estado de validação, método de confirmação, responsável pela confirmação, data da confirmação, referência da evidência e metadados/prova estruturada.
 
 A tabela `karma_audit_events` registra a concessão e suas confirmações em uma trilha append-only: atualizações e exclusões são bloqueadas por triggers SQLite. A auditoria do lançamento é gravada na mesma transação lógica da concessão. Uma duplicidade não cria um segundo lançamento nem um segundo evento de crédito.
