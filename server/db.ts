@@ -222,6 +222,7 @@ ensureColumn('profiles', 'is_private', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'country', 'TEXT');
 ensureColumn('users', 'phone', 'TEXT');
 ensureColumn('profiles', 'friends_visibility', "TEXT NOT NULL DEFAULT 'public'");
+ensureColumn('profiles', 'ranking_public', 'INTEGER NOT NULL DEFAULT 0');
 
 /** Reconstroi a tabela users quando email/senha ainda sao NOT NULL (2FA). */
 function migrateUsersFor2FA(): void {
