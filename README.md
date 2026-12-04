@@ -456,7 +456,7 @@ A troca de variante é feita por `<picture>` com media query em 720px:
 
     <picture class="brand__logo">
       <source media="(max-width: 720px)" srcset="assets/logo-mobile.png" />
-      <img src="assets/logo-desktop.png" alt="maphrasquad" />
+      <img src="assets/logo-desktop-thrash-flat.png" alt="maphrasquad" />
     </picture>
 
 ## Direcao visual (violeta noturno)

@@ -30,6 +30,22 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    develop:
+      watch:
+        - action: rebuild
+          path: ./src
+        - action: rebuild
+          path: ./scripts
+        - action: rebuild
+          path: ./server
+        - action: rebuild
+          path: ./data
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./tsconfig.json
+        - action: rebuild
+          path: ./Dockerfile
 
   # gateway 2FA do projeto packages/2FA (opcional):
   #   docker compose --profile 2fa-gateway up -d

@@ -62,7 +62,7 @@ function header(active, filterFor, filterPhKey, opts) {
   return `<header class="site-header">
   <a class="brand" href="index.html" aria-label="maphrasquad">
     <picture class="brand__logo">
-      <img src="assets/logo-mark.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" />
+      <img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" />
     </picture>
   </a>
   <nav class="nav">
@@ -174,8 +174,8 @@ const V = {
   shareJs: hashOf('share.js'),
   perfilCss: hashOf('perfil.css'),
   three: hashOf('vendor/three.module.js'),
-  logoDesktop: hashOf('logo-desktop.png'),
-  logoMark: hashOf('logo-mark.png')
+  logoDesktop: hashOf('logo-desktop-thrash-flat.png'),
+  logoMark: hashOf('logo-mark-thrash-flat.png')
 };
 
 const totals = data.totals;
@@ -200,8 +200,8 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
   <section class="hero hero--compact">
     <h1 class="hero__title fade-up">
       <picture class="hero__logo">
-        <source media="(max-width: 1200px)" srcset="assets/logo-mark.png?v=${V.logoMark}" />
-        <img src="assets/logo-desktop.png?v=${V.logoDesktop}" alt="maphrasquad" width="1952" height="806" />
+        <source media="(max-width: 1200px)" srcset="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" />
+        <img src="assets/logo-desktop-thrash-flat.png?v=${V.logoDesktop}" alt="maphrasquad" width="1952" height="806" />
       </picture>
     </h1>
     <div class="hero__rule fade-up" style="--d:.16s">${FLOURISH}</div>
@@ -685,8 +685,8 @@ writeFileSync(join(OUT, 'perfil-public.html'), perfilPublicTemplate
   .replace('assets/country-select.js', 'assets/country-select.js?v=' + V.countrySelectJs)
   .replace('assets/share.js', 'assets/share.js?v=' + V.shareJs)
   .replace('assets/perfil-public.js', 'assets/perfil-public.js?v=' + V.perfilPublicJs));
-copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop.png'), join(OUT, 'assets', 'logo-desktop.png'));
-copyFileSync(join(ROOT, 'src', 'assets', 'logo-mark.png'), join(OUT, 'assets', 'logo-mark.png'));
+copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop-thrash-flat.png'), join(OUT, 'assets', 'logo-desktop-thrash-flat.png'));
+copyFileSync(join(ROOT, 'src', 'assets', 'logo-mark-thrash-flat.png'), join(OUT, 'assets', 'logo-mark-thrash-flat.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));
 mkdirSync(join(OUT, 'assets', 'fonts'), { recursive: true });
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
