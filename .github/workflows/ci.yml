@@ -2,7 +2,7 @@ name: Forum and project CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/karma-reaction-discovery]
   push:
     branches: [main]
   workflow_dispatch:
