@@ -51,6 +51,7 @@ import {
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
 import { RankingError, createRankingStore, isRankingKind, rankingIdentity } from './rankings.js';
 import { ChallengeError, challengeIdentity, createChallengeStore, isChallengeKind } from './challenges.js';
+import { InviteError, cleanInviteCode, createInviteStore, inviteIdentity } from './invites.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
@@ -105,6 +106,7 @@ const officialIntegrations = createOfficialIntegrations(dbI);
 const favorites = createFavoriteStore(dbC);
 const rankings = createRankingStore(dbI);
 const challenges = createChallengeStore(dbI);
+const invites = createInviteStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -649,6 +651,46 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const challenge = challenges.get(challengeDetailMatch[1], who);
       if (!challenge) return sendJSON(res, 404, { error: 'desafio nao encontrado' });
       return sendJSON(res, 200, { signal: 'internal', challenge });
+    }
+
+    /* ---------- convites e indicacoes ---------- */
+    if (url.pathname === '/api/invites' && req.method === 'POST') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const invite = invites.create('u:' + session.user.id, { maxUses: Number(body.maxUses || 1), ttlDays: Number(body.ttlDays || 30) });
+        return sendJSON(res, 201, { ok: true, invite });
+      } catch (err) {
+        return sendJSON(res, err instanceof InviteError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    if (url.pathname === '/api/invites/summary' && req.method === 'GET') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      return sendJSON(res, 200, { summary: invites.summary('u:' + session.user.id) });
+    }
+
+    if (url.pathname === '/api/invites/claim' && req.method === 'POST') {
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const claim = invites.claim(String(body.code ?? ''), who);
+        return sendJSON(res, 201, { ok: true, claim });
+      } catch (err) {
+        return sendJSON(res, err instanceof InviteError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const inviteCodeMatch = url.pathname.match(/^\/api\/invites\/([A-Za-z0-9]{4,16})$/);
+    if (inviteCodeMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const invite = invites.get(cleanInviteCode(inviteCodeMatch[1]));
+      if (!invite) return sendJSON(res, 404, { error: 'convite nao encontrado' });
+      const expired = Date.parse(invite.expiresAt) < Date.now();
+      return sendJSON(res, 200, {
+        invite: { code: invite.code, status: invite.status, maxUses: invite.maxUses, uses: invite.uses, expiresAt: invite.expiresAt },
+        open: invite.status === 'active' && !expired && invite.uses < invite.maxUses
+      });
     }
 
     /* ---------- comunidade: comentarios + coracoes ---------- */
@@ -1730,6 +1772,48 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
         } catch (err) {
           return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/invites/claims' && req.method === 'GET') {
+        return sendJSON(res, 200, { claims: invites.listClaims(url.searchParams.get('status'), Number(url.searchParams.get('limit') || 50)) });
+      }
+      if (url.pathname === '/api/admin/invites/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: invites.events(Number(url.searchParams.get('limit') || 50)) });
+      }
+      const adminInviteClaimMatch = url.pathname.match(/^\/api\/admin\/invites\/claims\/([a-f0-9-]{36})$/);
+      if (adminInviteClaimMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const actor = 'u:' + session.user.id;
+          const claim = body.action === 'reject'
+            ? invites.reject(adminInviteClaimMatch[1], actor, String(body.reason ?? ''))
+            : invites.approve(adminInviteClaimMatch[1], actor);
+          if (claim.status === 'approved') {
+            const inviterUserId = claim.inviterId.startsWith('u:') ? claim.inviterId.slice(2) : null;
+            const inviteeUserId = claim.inviteeId.startsWith('u:') ? claim.inviteeId.slice(2) : null;
+            if (inviterUserId && inviteeUserId) {
+              karma.attributeReferral(inviterUserId, inviteeUserId);
+              try {
+                karma.award({
+                  userId: inviterUserId,
+                  eventType: 'referral_signup',
+                  sourceId: claim.id,
+                  eventKey: 'referral:' + claim.id,
+                  metadata: {
+                    evidenceRef: 'referral:' + claim.id,
+                    verificationMethod: 'trusted_server_event',
+                    verifiedBy: 'invite-service',
+                    evidence: { claimId: claim.id, inviterId: claim.inviterId, inviteeId: claim.inviteeId }
+                  }
+                });
+              } catch {
+                // regra desativada ou ja creditada: a indicacao continua aprovada
+              }
+            }
+          }
+          return sendJSON(res, 200, { ok: true, claim });
+        } catch (err) {
+          return sendJSON(res, err instanceof InviteError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
         }
       }
       if (url.pathname === '/api/admin/challenges' && req.method === 'POST') {

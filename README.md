@@ -281,6 +281,28 @@ Rotas:
 
 Testes: `tests/challenges.test.mjs` (janela, direitos, duplicidade, votação, apuração, moderação, auditoria).
 
+## Convites e indicações
+
+`server/invites.ts` guarda convites em `data/interactions.db`:
+
+- Código de 8 caracteres (sem `0`/`O`/`1`/`I`), **único**, com validade (padrão 30 dias) e limite de usos (1–50).
+- Uso do convite cria uma indicação `pending`; **nada de pontos** antes da aprovação.
+- **1 indicação por pessoa**, imutável; ninguém usa o próprio convite; convite revogado/expirado/esgotado não aceita uso.
+- Aprovação (admin) cria o vínculo único de referral no MaphraGrowthz e credita `referral_signup`
+  com `eventKey: referral:{claimId}` (idempotente). Rejeição guarda o motivo.
+- O resumo do convidante é **agregado** (convites, indicados aprovados, pendentes/rejeitadas) e não expõe quem entrou.
+- Todas as ações viram evento em `invite_events`.
+
+Rotas:
+
+- `POST /api/invites` (sessão) — cria convite; `GET /api/invites/{code}` — validade/uso, sem identidade.
+- `POST /api/invites/claim` — `{ code, visitorId }` (ou sessão).
+- `GET /api/invites/summary` (sessão) — agregado do convidante.
+- Admin: `GET /api/admin/invites/claims?status=`, `POST /api/admin/invites/claims/{id}`
+  (`{ action: "approve" | "reject", reason? }`), `GET /api/admin/invites/events`.
+
+Testes: `tests/invites.test.mjs` (unicidade, limites, autoindicação, atribuição única, privacidade, auditoria).
+
 ## Rodar localmente (com SQLite)
 
     npm install
