@@ -352,7 +352,7 @@ O MaphraGrowthz reconhece contribuições elegíveis. Não é um placar de popul
 
 **Auditoria obrigatória por crédito:** usuário, ação, origem, conteúdo, valor aplicado, fotografia da regra, data, método de validação, responsável, evidência e chave de idempotência.
 
-O documento técnico canônico de regras e rotas é `docs/karma-system.md`. Este documento explica a justificativa de produto; alterações técnicas detalhadas devem manter os dois documentos coerentes.
+O documento técnico canônico de regras e rotas é documentação técnica do sistema de pontuação e auditoria. Este documento explica a justificativa de produto; alterações técnicas detalhadas devem manter os dois documentos coerentes.
 
 #### Regras de pontos já documentadas
 
@@ -639,14 +639,14 @@ A banda não precisa entrar na plataforma. A comunidade não existe para obter a
 ## Referências internas
 
 - `README.md` — visão geral, estrutura, coleta, execução e operação do projeto.
-- `docs/karma-system.md` — regras, valores, estados, ledger, auditoria, rotas e critérios de ativação do MaphraGrowthz.
+- documentação técnica do sistema de pontuação e auditoria — regras, valores, estados, ledger, auditoria, rotas e critérios de ativação do MaphraGrowthz.
 - `docs/forum-api.md` — comportamento e API do fórum.
 - `docs/superpowers/specs/2026-11-27-maphra-fan-club-social-design.md` — especificação da comunidade, comentários e corações.
-- `server/karma.ts` — regras e armazenamento de MaphraGrowthz.
+- implementação do serviço de pontuação no diretório `server/` — regras e armazenamento de MaphraGrowthz.
 - `server/community.ts` — comentários, corações, avaliações e moderação.
 - `server/social.ts` — timeline, amizades, bloqueios e visibilidade.
 - `server/forum.ts` — tópicos, respostas e categorias.
 - `server/index.ts` — rotas HTTP e integração dos módulos.
 - `src/assets/` — interfaces de blog, comunidade, galeria, perfil, timeline e interações.
 - `scripts/fetch-reactions.mjs`, `scripts/fetch-youtube.mjs`, `scripts/prepare-data.mjs` — coleta e preparação do catálogo.
-- `tests/karma*.test.mjs` — testes de regras, reações e auditoria.
+- testes automatizados das regras de pontuação, reações e auditoria — testes de regras, reações e auditoria.
