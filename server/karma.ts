@@ -203,13 +203,13 @@ export function createKarmaStore(db: Database.Database) {
     try { parsed = new URL(String(raw || '').trim()); }
     catch { throw Object.assign(new Error('URL inválida'), { code: 400 }); }
     if (parsed.protocol !== 'https:') throw Object.assign(new Error('use uma URL HTTPS'), { code: 400 });
-    const host = parsed.hostname.toLowerCase().replace(/^www\\./, '');
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
     let canonical = '';
     let platform = '';
     if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
       const video = parsed.searchParams.get('v');
-      const shorts = parsed.pathname.match(/^\\/shorts\\/([A-Za-z0-9_-]{6,})/);
-      const embed = parsed.pathname.match(/^\\/embed\\/([A-Za-z0-9_-]{6,})/);
+      const shorts = parsed.pathname.match(/^\/shorts\/([A-Za-z0-9_-]{6,})/);
+      const embed = parsed.pathname.match(/^\/embed\/([A-Za-z0-9_-]{6,})/);
       const id = video || shorts?.[1] || embed?.[1];
       if (!id) throw Object.assign(new Error('URL do YouTube sem identificador de vídeo'), { code: 400 });
       canonical = 'https://www.youtube.com/watch?v=' + id;
@@ -220,14 +220,14 @@ export function createKarmaStore(db: Database.Database) {
       canonical = 'https://www.youtube.com/watch?v=' + id;
       platform = 'youtube';
     } else if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) {
-      const video = parsed.pathname.match(/\\/@[^/]+\\/video\\/(\\d+)/);
+      const video = parsed.pathname.match(/\/@[^/]+\/video\/(\d+)/);
       if (!video) throw Object.assign(new Error('URL do TikTok precisa apontar para um vídeo'), { code: 400 });
       canonical = 'https://www.tiktok.com' + parsed.pathname;
       platform = 'tiktok';
     } else if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
-      const post = parsed.pathname.match(/^\\/(?:reel|reels|p)\\/([A-Za-z0-9_-]+)/);
+      const post = parsed.pathname.match(/^\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
       if (!post) throw Object.assign(new Error('URL do Instagram precisa apontar para um Reel ou publicação'), { code: 400 });
-      canonical = 'https://www.instagram.com' + parsed.pathname.replace(/\\/$/, '');
+      canonical = 'https://www.instagram.com' + parsed.pathname.replace(/\/$/, '');
       platform = 'instagram';
     } else {
       throw Object.assign(new Error('plataforma não suportada: use YouTube, TikTok ou Instagram'), { code: 400 });
@@ -238,10 +238,10 @@ export function createKarmaStore(db: Database.Database) {
   function submitReaction(userId: string, input: { url: string; title: string; note?: string }) {
     if (!userId) throw Object.assign(new Error('autenticação necessária'), { code: 401 });
     const url = String(input.url || '').trim().slice(0, 1000);
-    const title = String(input.title || '').trim().replace(/\\s+/g, ' ').slice(0, 140);
-    const note = String(input.note || '').trim().replace(/\\s+/g, ' ').slice(0, 500);
+    const title = String(input.title || '').trim().replace(/\s+/g, ' ').slice(0, 140);
+    const note = String(input.note || '').trim().replace(/\s+/g, ' ').slice(0, 500);
     if (!title) throw Object.assign(new Error('informe um título para a reação'), { code: 400 });
-    if (!/^https:\\/\\//i.test(url)) throw Object.assign(new Error('informe uma URL HTTPS'), { code: 400 });
+    if (!/^https:\/\//i.test(url)) throw Object.assign(new Error('informe uma URL HTTPS'), { code: 400 });
     const normalized = normalizeReactionUrl(url);
     const id = randomUUID();
     try {
