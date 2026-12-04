@@ -199,13 +199,15 @@ export function listComments(scope: Scope, target: string, limit = 50): Communit
 export function commentsFor(scope: Scope, target: string, who: string, limit = 50): {
   comments: { count: number; items: CommunityComment[] };
   hearts: { count: number; mine: boolean };
+  rating: RatingSummary;
 } {
   return {
     comments: {
       count: commentCount(scope, target),
       items: listComments(scope, target, limit)
     },
-    hearts: { count: heartCount(scope, target), mine: heartMine(who, scope, target) }
+    hearts: { count: heartCount(scope, target), mine: heartMine(who, scope, target) },
+    rating: ratingSummary(scope, target, who)
   };
 }
 

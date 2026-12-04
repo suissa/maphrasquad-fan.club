@@ -38,7 +38,7 @@
     function load(){return api('/api/community?scope=blog&target='+encodeURIComponent(a.slug)+'&visitorId='+encodeURIComponent(visitor)).then(function(d){
       var c=d.comments||{},h=d.hearts||{};state.mine=!!h.mine;state.count=Number(h.count||0);
       root.querySelector('[data-comments]').innerHTML=(c.items||[]).length?c.items.map(function(x){return '<article class="blog-comment"><b>'+esc(x.author)+'</b><time>'+esc(new Date(x.created_at).toLocaleString())+'</time><p>'+esc(x.body)+'</p></article>';}).join(''):'<p class="blog-empty">'+t('first')+'</p>';
-      return api('/api/gallery?targets='+encodeURIComponent(a.slug)+'&visitorId='+encodeURIComponent(visitor)).then(function(g){var r=g.ratings&&g.ratings[a.slug];if(r){state.rating=Number(r.mine||0);state.avg=Number(r.avg||0);state.ratingCount=Number(r.count||0);}paint();});
+      var r=d.rating;if(r){state.rating=Number(r.mine||0);state.avg=Number(r.avg||0);state.ratingCount=Number(r.count||0);}paint();
     }).catch(function(){paint();});}
     like.addEventListener('click',function(){api('/api/hearts',{method:'POST',body:JSON.stringify({scope:'blog',target:a.slug,visitorId:visitor,on:!state.mine})}).then(function(d){state.mine=!!d.hearts.mine;state.count=Number(d.hearts.count||0);paint();}).catch(function(e){alert(e.message);});});
     ratingButtons.forEach(function(b){b.addEventListener('click',function(){api('/api/ratings',{method:'POST',body:JSON.stringify({scope:'blog',target:a.slug,visitorId:visitor,rating:Number(b.dataset.rating)})}).then(function(d){var r=d.rating;state.rating=Number(r.mine||0);state.avg=Number(r.avg||0);state.ratingCount=Number(r.count||0);paint();}).catch(function(e){alert(e.message);});});});
