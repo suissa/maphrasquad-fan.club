@@ -221,37 +221,44 @@ export function createKarmaStore(db: Database.Database) {
   function award(input: {
     userId: string; eventType: string; sourceId?: string | null;
     eventKey: string; metadata?: Record<string, unknown>;
-  }): { awarded: boolean; points: number; ledgerId?: string } {
-    if (!input.userId || !input.eventKey) throw Object.assign(new Error('usuário e chave do evento são obrigatórios'), { code: 400 });
-    const rule = db.prepare('SELECT * FROM karma_rules WHERE event_type = ?').get(input.eventType) as KarmaRule | undefined;
-    if (!rule || !rule.enabled || rule.points === null) {
-      throw Object.assign(new Error('regra sem pontuação ativa'), { code: 409 });
-    }
-    const proof = input.metadata || {};
-    const evidenceRef = typeof proof.evidenceRef === 'string' ? proof.evidenceRef : (input.sourceId || input.eventKey);
-    const verificationMethod = typeof proof.verificationMethod === 'string'
-      ? proof.verificationMethod : (rule.validation_mode === 'admin' || rule.validation_mode === 'review' ? 'admin_review' : 'trusted_server_event');
-    const verifiedBy = typeof proof.verifiedBy === 'string' ? proof.verifiedBy : 'system';
-    const verifiedAt = now();
-    const ledgerId = randomUUID();
-    const result = db.prepare(`
-      INSERT OR IGNORE INTO karma_ledger
-        (id,user_id,event_type,source_id,points,event_key,metadata_json,created_at,
-         rule_points,verification_status,verification_method,verified_by,verified_at,evidence_ref,proof_json)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    `).run(ledgerId,input.userId,input.eventType,input.sourceId || null,rule.points,input.eventKey,
-      JSON.stringify(proof).slice(0,4000),verifiedAt,rule.points,'verified',verificationMethod,
-      verifiedBy,verifiedAt,evidenceRef,JSON.stringify(proof).slice(0,4000));
-    if (result.changes === 1) {
-      appendAudit({
-        userId: input.userId, ledgerId, action: 'points_awarded', eventType: input.eventType,
-        points: rule.points, actorId: verifiedBy, sourceId: input.sourceId || null,
-        evidenceRef, verificationStatus: 'verified', verificationMethod,
-        details: { eventKey: input.eventKey, rulePoints: rule.points, description: rule.description, proof }
-      });
-      return { awarded: true, points: rule.points };
-    }
-    return { awarded: false, points: 0 };
+  }): { awarded: boolean; points: number } {
+    const tx = db.transaction(() => {
+      if (!input.userId || !input.eventKey) throw Object.assign(new Error('usuário e chave do evento são obrigatórios'), { code: 400 });
+      const rule = db.prepare('SELECT * FROM karma_rules WHERE event_type = ?').get(input.eventType) as KarmaRule | undefined;
+      if (!rule || !rule.enabled || rule.points === null) {
+        throw Object.assign(new Error('regra sem pontuação ativa'), { code: 409 });
+      }
+      const proof = input.metadata || {};
+      const evidence = proof.evidence;
+      const evidenceRef = typeof proof.evidenceRef === 'string' ? proof.evidenceRef : input.sourceId;
+      if (!evidenceRef || !evidence || typeof evidence !== 'object' || Array.isArray(evidence)) {
+        throw Object.assign(new Error('crédito exige referência e prova estruturada da ação'), { code: 422 });
+      }
+      const verificationMethod = typeof proof.verificationMethod === 'string'
+        ? proof.verificationMethod : (rule.validation_mode === 'admin' || rule.validation_mode === 'review' ? 'admin_review' : 'trusted_server_event');
+      const verifiedBy = typeof proof.verifiedBy === 'string' ? proof.verifiedBy : 'system';
+      const verifiedAt = now();
+      const ledgerId = randomUUID();
+      const proofJson = JSON.stringify(proof).slice(0, 4000);
+      const result = db.prepare(`
+        INSERT OR IGNORE INTO karma_ledger
+          (id,user_id,event_type,source_id,points,event_key,metadata_json,created_at,
+           rule_points,verification_status,verification_method,verified_by,verified_at,evidence_ref,proof_json)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      `).run(ledgerId,input.userId,input.eventType,input.sourceId || null,rule.points,input.eventKey,
+        proofJson,verifiedAt,rule.points,'verified',verificationMethod,verifiedBy,verifiedAt,evidenceRef,proofJson);
+      if (result.changes === 1) {
+        appendAudit({
+          userId: input.userId, ledgerId, action: 'points_awarded', eventType: input.eventType,
+          points: rule.points, actorId: verifiedBy, sourceId: input.sourceId || null,
+          evidenceRef, verificationStatus: 'verified', verificationMethod,
+          details: { eventKey: input.eventKey, rulePoints: rule.points, description: rule.description, proof }
+        });
+        return { awarded: true, points: rule.points };
+      }
+      return { awarded: false, points: 0 };
+    });
+    return tx();
   }
 
   function listHistory(userId: string, limit = 25, offset = 0) {
