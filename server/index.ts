@@ -1147,7 +1147,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             Number(url.searchParams.get('limit') || 50))
         });
       }
-      const claimMatch = url.pathname.match(/^\\/api\\/admin\\/karma\\/claims\\/([a-f0-9-]{36})$/);
+      const claimMatch = url.pathname.match(/^\/api\/admin\/karma\/claims\/([a-f0-9-]{36})$/);
       if (claimMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 8 * 1024);
