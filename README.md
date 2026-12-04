@@ -231,6 +231,28 @@ O projeto utiliza **Node.js 24**. A instalação, os scripts de build e os teste
 
     npm run collect && npm run build
 
+### Compilações de reactions (regra estrita)
+
+A página `reaction-compilations.html` só lista vídeos cujo **título** siga exatamente
+`MAPHRA's "{música} ({banda} Vocal Cover)"` (aceita apóstrofo curvo e não diferencia
+maiúsculas). A regra vive em `scripts/lib/compilations.mjs` e é usada tanto pelo
+coletor quanto pelo gerador do site, então página e catálogo não divergem.
+
+    npm run compilations         # coleta título, canal e data de cada candidato e regrava data/reaction-compilations.json
+    npm run check:compilations   # valida o catálogo versionado (sem rede, sem escrita)
+
+- Candidatos ficam em `data/compilation-candidates.json` (id ou URL do YouTube).
+- O coletor usa o oEmbed do YouTube para título/canal e a página do vídeo para a data;
+  se a coleta falhar, mantém o registro anterior do catálogo.
+- Regras de inclusão/exclusão: id de 11 caracteres, título no padrão acima, canal
+  diferente dos oficiais da MAPHRA (`MAPHRA`, `Maphra - Topic`, `Maphra Music`).
+- O catálogo sai **deduplicado por id**, ordenado por data (mais recente primeiro) e
+  com `url` canônica (`youtube.com/watch?v=…`), `embed`, `thumbnail` e `publishedAt`.
+- Testes: `node --test tests/reaction-compilations.test.mjs` (ou `npm test`), cobrindo
+  o padrão, URL canônica, dedupe, ordenação, exclusão de canal oficial e adulteração.
+- Nada de mídia é copiado: o site apenas embute o player do YouTube, e o crédito ao
+  criador fica visível na página.
+
 ## "Minha favorita"
 
 Cada página de vídeo tem o botão **Minha favorita**, que mostra o total de cliques.

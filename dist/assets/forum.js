@@ -96,6 +96,28 @@
     });
   }
 
+  function reportControl(targetType, item) {
+    var wrap = el('div', 'forum-report');
+    var report = button(t('Denunciar', 'Report'), 'forum-report__button', function () {
+      var reason = window.prompt(t('Motivo: spam, harassment, hate, sexual, violence, misinformation ou other', 'Reason: spam, harassment, hate, sexual, violence, misinformation or other'), 'other');
+      if (!reason) return;
+      reason = reason.trim().toLowerCase();
+      var details = window.prompt(t('Detalhes adicionais (opcional)', 'Additional details (optional)'), '') || '';
+      report.disabled = true;
+      request('/api/forum/reports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetType: targetType, targetId: item.id, reason: reason, details: details })
+      }).then(function () {
+        message(t('Denúncia enviada para análise da moderação.', 'Report sent to moderators.'));
+      }).catch(function (error) {
+        message(error.status === 401 ? t('Entre na sua conta para denunciar.', 'Sign in to report content.') : error.message, true);
+      }).finally(function () { report.disabled = false; });
+    });
+    report.setAttribute('aria-label', t('Denunciar conteúdo', 'Report content'));
+    wrap.appendChild(report);
+    return wrap;
+  }
+
   function renderTopics(result) {
     listEl.replaceChildren();
     pages = Math.max(1, Number(result.pages || 1));
@@ -118,6 +140,7 @@
       stats.appendChild(el('span', '', t('Respostas: ', 'Replies: ') + topic.replyCount));
       stats.appendChild(el('span', '', t('Votos: ', 'Votes: ') + topic.voteCount));
       stats.appendChild(voteControls('topic', topic));
+      stats.appendChild(reportControl('topic', topic));
       card.appendChild(stats);
       listEl.appendChild(card);
     });
@@ -130,7 +153,7 @@
       var meta = el('p', 'forum-reply__meta', authorName(reply.author) + ' · ' + date(reply.createdAt));
       card.appendChild(meta);
       card.appendChild(el('p', 'forum-reply__body', reply.body));
-      if (reply.status !== 'deleted') card.appendChild(voteControls('reply', reply));
+      if (reply.status !== 'deleted') { card.appendChild(voteControls('reply', reply)); card.appendChild(reportControl('reply', reply)); }
       container.appendChild(card);
       if (reply.replies && reply.replies.length) {
         var nested = el('div', 'forum-replies__nested');
@@ -172,6 +195,7 @@
       detailEl.appendChild(el('p', 'forum-topic-card__meta', authorName(topic.author) + ' · ' + date(topic.createdAt)));
       detailEl.appendChild(el('p', 'forum-detail__body', topic.body));
       detailEl.appendChild(voteControls('topic', topic));
+      detailEl.appendChild(reportControl('topic', topic));
       detailEl.appendChild(el('h2', 'forum-section-title', t('Respostas', 'Replies') + ' (' + topic.replyCount + ')'));
       var replyList = el('div', 'forum-replies');
       renderReplies(replies, replyList);

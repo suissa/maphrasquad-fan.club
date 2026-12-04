@@ -1,8 +1,11 @@
-const MATCH = /MAPHRA's\s+"([^"]+\s+\([^)]+ Vocal Cover\))"/i;
+import { parseCompilationTitle } from '../lib/compilations.mjs';
+
 const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
 export function reactionCompilationsPage({ head, header, footer, videos }) {
-  const items = videos.filter((v) => MATCH.test(v.title));
+  const items = videos
+    .map((v) => { const parsed = parseCompilationTitle(v.title); return parsed ? { ...v, ...parsed } : null; })
+    .filter(Boolean);
   const cards = items.map((v, i) => {
     const label = 'MAPHRA\'s "' + v.song + ' (' + v.band + ' Vocal Cover)"';
     const embed = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?rel=0';
