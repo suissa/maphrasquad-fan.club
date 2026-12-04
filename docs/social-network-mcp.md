@@ -4,6 +4,29 @@
 
 The Social Network MCP exposes official MAPHRA content and account analytics to MCP-compatible clients. It is deliberately separated from MaphraGrowthz: external views, followers and engagement are measurement signals and never award community points.
 
+## Provider API references
+
+The official provider payloads and endpoint shapes used by the content collectors are documented by the platforms themselves:
+
+| Platform | Provider endpoint used by the collector | Official API documentation |
+| --- | --- | --- |
+| YouTube | `GET channels.list` and `GET playlistItems.list` | [YouTube Data API v3 - channels.list](https://developers.google.com/youtube/data/reference/rest/v3/channels/list) · [playlistItems.list](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems/list) |
+| Instagram | `GET /{ig-user-id}/media` | [Meta Graph API - IG User Media](https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/media/) |
+| TikTok | `POST /v2/video/list/` | [TikTok Display API - List Videos v2](https://developers.tiktok.com/docs/en/tiktok-api-v2-video-list) · [Get Started](https://developers.tiktok.com/docs/en/display-api-get-started) |
+
+The exact fields requested and the provider-to-internal mapping are maintained in `server/integrations.ts` and documented in [official-integrations.md](./official-integrations.md). These provider APIs are distinct from the normalized Social Network API consumed by the MCP client.
+
+## Normalized Social Network API
+
+The HTTP routes in `server/social-api-client.ts` are our internal contract, not routes offered by YouTube, Meta or TikTok:
+
+| Method | Internal route | Purpose |
+| --- | --- | --- |
+| GET | `/v1/content?platform={platform}&limit={limit}` | Lists normalized content for one supported platform |
+| GET | `/v1/analytics?platform={platform}&accountId={id}&since={date}&until={date}` | Returns the normalized account analytics envelope |
+
+The contract is defined in `server/social-contract.ts`; the local mock implementation is `server/social-mock.ts`. The analytics route is currently an internal contract. It should not be interpreted as evidence that the provider adapters already call a native analytics endpoint for each platform.
+
 ## Components
 
 - `server/social-contract.ts`: versioned TypeScript contract shared by the API client, mock and MCP tools.
