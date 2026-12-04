@@ -175,11 +175,11 @@
         try {
           var destination = new URL(link.href, location.href);
           if (destination.origin !== location.origin) {
-            var host = destination.hostname.toLowerCase().replace(/^www\\./, '');
+            var host = destination.hostname.toLowerCase().replace(/^www\./, '');
             var safeTarget = destination.origin + destination.pathname;
             track('outbound_click', safeTarget, {
               destinationHost: host,
-              platform: /youtube|youtu\\.be/.test(host) ? 'youtube' :
+              platform: /youtube|youtu\.be/.test(host) ? 'youtube' :
                 /instagram/.test(host) ? 'instagram' :
                 /tiktok/.test(host) ? 'tiktok' : 'other',
               sourcePath: location.pathname,
