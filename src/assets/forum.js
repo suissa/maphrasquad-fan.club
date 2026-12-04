@@ -135,6 +135,7 @@
     filtersEl.hidden = true;
     createForm.hidden = true;
     detailEl.hidden = false;
+    document.getElementById('forum-pagination').hidden = true;
     detailEl.replaceChildren();
     message(t('Carregando discussão…', 'Loading discussion…'));
     Promise.all([
@@ -149,6 +150,7 @@
         history.pushState({}, '', 'forum.html');
         currentTopic = null;
         detailEl.hidden = true;
+        document.getElementById('forum-pagination').hidden = false;
         listEl.hidden = false;
         filtersEl.hidden = false;
         createForm.hidden = false;
@@ -204,6 +206,8 @@
   function loadTopics() {
     currentTopic = null;
     detailEl.hidden = true;
+    document.getElementById('forum-pagination').hidden = false;
+    document.getElementById('forum-retry').hidden = true;
     listEl.hidden = false;
     filtersEl.hidden = false;
     createForm.hidden = false;
@@ -228,6 +232,7 @@
     }).catch(function () {
       listEl.replaceChildren();
       listEl.appendChild(el('p', 'forum-empty', t('O fórum está temporariamente indisponível.', 'The forum is temporarily unavailable.')));
+      document.getElementById('forum-retry').hidden = false;
       message(t('Falha ao carregar o fórum. Tente novamente.', 'Could not load the forum. Try again.'), true);
     });
   }
