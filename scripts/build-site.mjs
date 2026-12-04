@@ -963,7 +963,7 @@ function blogPage() {
 <link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
 ${header('', '', '', { search: true })}
 <main class="blog-page"><p class="bio__tag">MAPHRA SQUAD · JOURNAL</p><h1 class="blog-heading">Blog</h1><div id="blog-list"></div></main>
-<script type="application/json" id="blog-data">${JSON.stringify(blogPosts).replace(/</g, '\\\\u003c')}</script>
+<script type="application/json" id="blog-data">${JSON.stringify(blogPosts).replace(/</g, '\\u003c')}</script>
 ${footer()}
 <script src="assets/app.js?v=${V.app}"></script><script src="assets/blog.js?v=${V.blogJs}"></script>
 <script src="assets/track.js?v=${V.track}"></script></body></html>`;
@@ -987,7 +987,7 @@ writeFileSync(join(OUT, 'index.html'), indexHtml);
 writeFileSync(join(OUT, 'galeria.html'), galleryPage());
 writeFileSync(join(OUT, 'blog.html'), blogPage());
 writeFileSync(join(OUT, 'buscar.html'), searchPage());
-writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\\\u003c'));
+writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 writeFileSync(join(OUT, 'biografia.html'), bioPage());
 writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
