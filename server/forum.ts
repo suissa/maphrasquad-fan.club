@@ -126,17 +126,6 @@ export function createForumStore(db: Sqlite) {
     );
     CREATE INDEX IF NOT EXISTS idx_forum_moderation_target
       ON forum_moderation_events(target_type, target_id, created_at DESC);
-    CREATE TABLE IF NOT EXISTS forum_rate_limits (
-      id TEXT PRIMARY KEY,
-      action TEXT NOT NULL,
-      who TEXT NOT NULL,
-      ip TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_forum_rate_identity
-      ON forum_rate_limits(action, who, created_at);
-    CREATE INDEX IF NOT EXISTS idx_forum_rate_ip
-      ON forum_rate_limits(action, ip, created_at);
     CREATE TRIGGER IF NOT EXISTS forum_moderation_events_no_update
       BEFORE UPDATE ON forum_moderation_events BEGIN
         SELECT RAISE(ABORT, 'forum moderation history is append-only');
@@ -343,29 +332,6 @@ export function createForumStore(db: Sqlite) {
     return setVoteTx(targetType, targetId, userId, value);
   }
 
-  function consumeRateLimit(actionValue: unknown, whoValue: unknown, ipValue: unknown): void {
-    const action = actionValue === 'topic' || actionValue === 'reply' || actionValue === 'report' ? actionValue : null;
-    if (!action) throw new ForumError(400, 'acao de rate limit invalida');
-    const prefix = 'MAPHRA_FORUM_' + action.toUpperCase();
-    const windowMs = Math.max(1000, Math.min(86400000, Number(process.env[prefix + '_RATE_WINDOW_MS']) || (action === 'topic' ? 300000 : action === 'reply' ? 60000 : 3600000)));
-    const max = Math.max(1, Math.min(100, Number(process.env[prefix + '_RATE_MAX']) || (action === 'topic' ? 3 : action === 'reply' ? 5 : 5)));
-    const dailyMax = Math.max(1, Math.min(200, Number(process.env.MAPHRA_FORUM_DAILY_ACTION_MAX) || 20));
-    const who = String(whoValue || 'anonymous').slice(0, 120);
-    const ip = String(ipValue || 'unknown').slice(0, 120);
-    const now = Date.now();
-    const windowStart = new Date(now - windowMs).toISOString();
-    const dayStart = new Date(now - 86400000).toISOString();
-    const inWindow = db.prepare('SELECT COUNT(*) AS n FROM forum_rate_limits WHERE action=? AND (who=? OR ip=?) AND created_at>=?')
-      .get(action, who, ip, windowStart) as { n: number };
-    if (inWindow.n >= max) throw new ForumError(429, 'limite temporario atingido; tente novamente mais tarde');
-    const inDay = db.prepare('SELECT COUNT(*) AS n FROM forum_rate_limits WHERE action=? AND (who=? OR ip=?) AND created_at>=?')
-      .get(action, who, ip, dayStart) as { n: number };
-    if (inDay.n >= dailyMax) throw new ForumError(429, 'limite diario atingido para esta acao');
-    db.prepare('INSERT INTO forum_rate_limits (id, action, who, ip, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(randomUUID(), action, who, ip, nowISO());
-    db.prepare('DELETE FROM forum_rate_limits WHERE created_at < ?').run(new Date(now - 3 * 86400000).toISOString());
-  }
-
   function reportContent(targetTypeValue: unknown, targetIdValue: unknown, reporterId: string, reasonValue: unknown, detailsValue: unknown) {
     const targetType = targetTypeValue === 'topic' || targetTypeValue === 'reply' ? targetTypeValue : null;
     const targetId = String(targetIdValue ?? '').trim().slice(0, 80);
@@ -481,7 +447,7 @@ export function createForumStore(db: Sqlite) {
     `).all(limit);
   }
 
-  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote, consumeRateLimit, reportContent, listReports, moderateReport, moderationHistory };
+  return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote, reportContent, listReports, moderateReport, moderationHistory };
 }
 export const forumDB = new Database(join(DATA_DIR, 'forum.db'));
 export const forum = createForumStore(forumDB);
