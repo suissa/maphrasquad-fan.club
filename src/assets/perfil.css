@@ -486,3 +486,8 @@
 .reaction-entry p { color:var(--silver-dim); font-size:13px; margin:10px 0; }
 .reaction-entry__stats { display:flex; flex-wrap:wrap; gap:8px 14px; color:var(--silver-dim); font-size:11px; }
 @media(max-width:600px) { .karma-summary { grid-template-columns:1fr; } }
+
+.reaction-stars { display:flex; gap:5px; margin-top:12px; }
+.reaction-star { border:1px solid var(--line); border-radius:8px; background:rgba(20,20,20,.9); color:var(--bone); font-size:20px; min-width:38px; min-height:38px; cursor:pointer; }
+.reaction-star:hover,.reaction-star:focus-visible { border-color:var(--amethyst-bright); color:#fff; }
+.reaction-star:disabled { opacity:.45; cursor:wait; }
