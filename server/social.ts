@@ -292,6 +292,31 @@ export function listFeed(viewerId: string, limit = 100): TimelinePost[] {
   return rows.map(toPost).filter((p) => canSeePost(p, p.userId, viewerId));
 }
 
+/** Busca publica de posts; respeita a visibilidade e nunca retorna posts de amigos/privados. */
+export function searchPublicPosts(query: string, limit = 40): Array<{
+  id: string; title: string; body: string; nick: string; createdAt: string; tags: string[];
+}> {
+  const q = String(query || '').trim().toLowerCase().replace(/^#/, '');
+  if (q.length < 2) return [];
+  const rows = dbI.prepare(`
+    SELECT p.id, p.body, p.created_at, COALESCE(pr.nick, '') AS nick
+    FROM timeline_posts p
+    LEFT JOIN profiles pr ON pr.user_id = p.user_id
+    WHERE p.visibility = 'public' AND lower(p.body) LIKE ?
+    ORDER BY p.created_at DESC LIMIT ?
+  `).all('%' + q + '%', Math.min(Math.max(limit, 1), 100)) as Array<{
+    id: string; body: string; created_at: string; nick: string;
+  }>;
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.nick ? 'Post de @' + row.nick : 'Post da comunidade',
+    body: row.body || '',
+    nick: row.nick,
+    createdAt: row.created_at,
+    tags: Array.from(new Set(((row.body || '').match(/#[A-Za-z0-9_-]+/g) || []).map((tag) => tag.slice(1))))
+  }));
+}
+
 /** Timeline de um perfil (publica ou do proprio dono). */
 export function listTimelineOf(ownerId: string, viewerId: string | null, limit = 100): TimelinePost[] {
   const rows = stmtPostOwn.all(ownerId, limit) as PostRow[];
