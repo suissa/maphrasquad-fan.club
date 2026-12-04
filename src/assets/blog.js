@@ -22,13 +22,17 @@
     var host = document.getElementById('blog-list'); if (!host) return;
     var node = document.getElementById('blog-data'); if (!node) return;
     var all = []; try { all = JSON.parse(node.textContent || '[]'); } catch(e) {}
+    var state=read();
+    function renderPosts() {
     var lang = document.documentElement.lang === 'en' ? 'en' : 'pt';
     var posts = all.filter(function(p){return p.lang === lang;});
-    var state=read();
     host.innerHTML = posts.map(function(p){
       var saved=state[p.slug]||{likes:0,liked:false,rating:0,comments:[]};
       return '<article class="blog-card" id="'+esc(p.slug)+'" data-searchable="'+esc([p.title,p.excerpt,(p.tags||[]).join(' '),p.body].join(' '))+'"><p class="blog-card__meta">'+esc(p.date)+'</p><h2>'+esc(p.title)+'</h2><p>'+esc(p.excerpt)+'</p><div class="blog-card__body">'+markdown(p.body)+'</div><p class="blog-tags">'+(p.tags||[]).map(function(t){return '<a href="buscar.html?q='+encodeURIComponent('#'+t)+'">#'+esc(t)+'</a>';}).join(' ')+'</p><div class="blog-actions"><button type="button" data-blog-like="'+esc(p.slug)+'" class="'+(saved.liked?'is-active':'')+'">♥ <span>'+Number(saved.likes||0)+'</span></button><button type="button" data-blog-rate="'+esc(p.slug)+'">★ '+(saved.rating?esc(saved.rating)+'/5':'Avaliar')+'</button><button type="button" data-blog-share="'+esc(p.slug)+'">Compartilhar</button></div><div class="blog-comments" data-blog-comments="'+esc(p.slug)+'"><label>Comentários <textarea placeholder="Escreva um comentário"></textarea></label><button type="button" data-blog-comment="'+esc(p.slug)+'">Comentar</button><div class="blog-comment-list">'+(saved.comments||[]).map(function(c){return '<p class="blog-comment">'+esc(c)+'</p>';}).join('')+'</div></div></article>';
     }).join('') || '<p class="empty">Nenhum artigo disponível neste idioma.</p>';
+    }
+    renderPosts();
+    document.addEventListener('langchange', renderPosts);
     host.addEventListener('click', function(e) {
       var b=e.target.closest('button'); if(!b) return;
       var slug=b.getAttribute('data-blog-like')||b.getAttribute('data-blog-rate')||b.getAttribute('data-blog-share')||b.getAttribute('data-blog-comment');
