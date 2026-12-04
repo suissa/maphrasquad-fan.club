@@ -64,6 +64,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <picture class="brand__logo">
       <img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" />
     </picture>
+    <span class="brand__wordmark" aria-hidden="true">maphrasquad</span>
   </a>
   <nav class="nav">
     <a href="index.html" class="${active === 'gallery' ? 'is-active' : ''}" data-i18n="nav.gallery">Galeria</a>
@@ -81,6 +82,10 @@ function header(active, filterFor, filterPhKey, opts) {
     <div class="font-picker">
       <button type="button" class="font-picker__btn" data-font-toggle aria-expanded="false" aria-haspopup="true" data-i18n="font.label">Tipo</button>
       <div class="font-picker__menu" data-font-menu hidden>
+        <button type="button" data-font="Brush King" style="font-family:'Brush King'">Brush King</button>
+        <button type="button" data-font="Black Bones" style="font-family:'Black Bones'">Black Bones</button>
+        <button type="button" data-font="Road Rage" style="font-family:'Road Rage'">Road Rage</button>
+        <button type="button" data-font="House Of Hands" style="font-family:'House Of Hands'">House Of Hands</button>
         <button type="button" data-font="Blackletter" style="font-family:'Blackletter'">Blackletter</button>
         <button type="button" data-font="Blackletter SH" style="font-family:'Blackletter SH'">Blackletter SH</button>
         <button type="button" data-font="Buffied" style="font-family:'Buffied'">Buffied</button>
@@ -95,8 +100,9 @@ function header(active, filterFor, filterPhKey, opts) {
     </div>
     <div class="theme-toggle" role="group" data-i18n-aria="theme.aria" aria-label="Alternar tema">
       <span class="theme-toggle__label" data-i18n="theme.label">Tema</span>
-      <button type="button" data-theme-btn="gothic" data-i18n="theme.gothic">Gótico</button>
-      <button type="button" data-theme-btn="cyber" data-i18n="theme.cyber">Cyberpunk</button>
+      <button type="button" data-theme-btn="thrash" data-i18n="theme.thrash">Thrash</button>
+      <button type="button" data-theme-btn="goth" data-i18n="theme.goth">Gótico</button>
+      <button type="button" data-theme-btn="cyberpunk" data-i18n="theme.cyberpunk">Cyberpunk</button>
     </div>
     <div class="lang-toggle" role="group" data-i18n-aria="nav.langAria" aria-label="Alternar idioma">
       <button type="button" data-lang="pt">PT</button>
@@ -129,14 +135,14 @@ function footer() {
 
 function head(title, desc, bodyClass, htmlClass) {
   return `<!DOCTYPE html>
-<html lang="pt" class="${htmlClass || ''}" data-theme="gothic">
+<html lang="pt" class="${htmlClass || ''}" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber')t='cyberpunk';if(t!=='thrash'&&t!=='goth'&&t!=='cyberpunk'){t='thrash';localStorage.setItem('maphra-theme',t);}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}" />
-<meta name="theme-color" content="#050505" />
+<meta name="theme-color" content="#000000" />
 <link rel="icon" href="${FAVICON}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -203,6 +209,7 @@ ${header('gallery', 'carousel', 'nav.searchPh')}
         <source media="(max-width: 1200px)" srcset="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" />
         <img src="assets/logo-desktop-thrash-flat.png?v=${V.logoDesktop}" alt="maphrasquad" width="1952" height="806" />
       </picture>
+      <span class="hero__wordmark" data-i18n-html="hero.title">maphra<em>squad</em>-br</span>
     </h1>
     <div class="hero__rule fade-up" style="--d:.16s">${FLOURISH}</div>
     <div class="hero__stats fade-up" style="--d:.18s">

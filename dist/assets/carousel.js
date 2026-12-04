@@ -434,11 +434,12 @@ async function boot(COVERS) {
 
   /* ---------- tema: cor de contorno e brasas ---------- */
   var EMBER_PALETTE = {
-    gothic: { rim: 0xffffff, embers: [0xffffff, 0xd8d8d8] },
-    cyber: { rim: 0x22f0ff, embers: [0xff2d95, 0x22f0ff] }
+    thrash: { rim: 0xe6e6ea, embers: [0xc8c8d0, 0x7c7c86] },
+    goth: { rim: 0xffffff, embers: [0xffffff, 0xd8d8d8] },
+    cyberpunk: { rim: 0x22f0ff, embers: [0xff2d95, 0x22f0ff] }
   };
   function applyTheme(theme) {
-    var p = EMBER_PALETTE[theme] || EMBER_PALETTE.gothic;
+    var p = EMBER_PALETTE[theme] || EMBER_PALETTE.thrash;
     RIM_TINT.set(p.rim);
     for (var i = 0; i < EMBERS; i++) {
       var c = new THREE.Color(p.embers[i % p.embers.length]);
@@ -449,7 +450,7 @@ async function boot(COVERS) {
   document.addEventListener('themechange', function (e) {
     applyTheme(e.detail && e.detail.theme);
   });
-  applyTheme(document.documentElement.getAttribute('data-theme') || 'gothic');
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'thrash');
 
   // primeira renderizacao: centraliza no 0 e mostra a UI
   renderUI();

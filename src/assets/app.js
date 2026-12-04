@@ -22,8 +22,9 @@
       'nav.account': 'Conta',
       'theme.label': 'Tema',
       'font.label': 'Tipo',
-      'theme.gothic': 'Gótico',
-      'theme.cyber': 'Cyberpunk',
+      'theme.thrash': 'Thrash',
+      'theme.goth': 'Gótico',
+      'theme.cyberpunk': 'Cyberpunk',
       'theme.aria': 'Alternar tema',
       'hero.title': 'maphra<em>squad</em>-br',
       'hero.sub': 'As reações mais acessadas do YouTube — {n} vídeos dos covers vocais da MAPHRA.',
@@ -130,8 +131,9 @@
       'nav.account': 'Account',
       'theme.label': 'Theme',
       'font.label': 'Font',
-      'theme.gothic': 'Gothic',
-      'theme.cyber': 'Cyberpunk',
+      'theme.thrash': 'Thrash',
+      'theme.goth': 'Gothic',
+      'theme.cyberpunk': 'Cyberpunk',
       'theme.aria': 'Switch theme',
       'hero.title': 'maphra<em>squad</em>-br',
       'hero.sub': 'The most accessed reactions on YouTube — {n} videos from MAPHRA’s vocal covers.',
@@ -390,18 +392,22 @@
       .catch(function () { /* sem API (hospedagem estatica): segue com o localStorage */ });
   }
 
-  /* ---------- tema (gótico | cyberpunk gótico) ---------- */
-  var THEMES = ['gothic', 'cyber'];
+  /* ---------- tema (thrash | gotico | cyberpunk) ---------- */
+  var THEMES = ['thrash', 'goth', 'cyberpunk'];
+  function normalizeTheme(theme) {
+    if (theme === 'cyber') return 'cyberpunk';
+    return THEMES.indexOf(theme) !== -1 ? theme : 'thrash';
+  }
   function currentTheme() {
-    return document.documentElement.getAttribute('data-theme') || 'gothic';
+    return normalizeTheme(document.documentElement.getAttribute('data-theme'));
   }
   function setTheme(theme, opts) {
     var persist = !(opts && opts.persist === false);
-    if (THEMES.indexOf(theme) === -1) theme = 'gothic';
+    theme = normalizeTheme(theme);
     document.documentElement.setAttribute('data-theme', theme);
     if (persist) { try { localStorage.setItem('maphra-theme', theme); } catch (e) {} }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'cyber' ? '#0a0518' : '#050505');
+    if (meta) meta.setAttribute('content', theme === 'cyberpunk' ? '#0a0518' : (theme === 'goth' ? '#060606' : '#000000'));
     document.querySelectorAll('.theme-toggle button').forEach(function (b) {
       var on = b.getAttribute('data-theme-btn') === theme;
       b.classList.toggle('is-active', on);
@@ -413,13 +419,14 @@
   function initTheme() {
     var saved = null;
     try { saved = localStorage.getItem('maphra-theme'); } catch (e) {}
-    setTheme(saved === 'cyber' ? 'cyber' : 'gothic');
+    setTheme(saved ? normalizeTheme(saved) : 'thrash');
     document.querySelectorAll('.theme-toggle button').forEach(function (b) {
       b.addEventListener('click', function () {
         var want = b.getAttribute('data-theme-btn');
-        // no celular o controle mostra so o tema atual: o clique alterna
+        // no celular o controle mostra so o tema atual: o clique alterna entre os 3
         if (window.matchMedia && window.matchMedia('(max-width: 560px)').matches) {
-          want = currentTheme() === 'cyber' ? 'gothic' : 'cyber';
+          var idx = THEMES.indexOf(currentTheme());
+          want = THEMES[(idx + 1) % THEMES.length];
         }
         setTheme(want);
       });
@@ -435,10 +442,18 @@
     var options = Array.prototype.slice.call(picker.querySelectorAll('[data-font]'));
     if (!btn || !menu || !options.length) return;
 
+    function defaultFontForTheme() {
+      return currentTheme() === 'goth' ? 'Blackletter' : 'Brush King';
+    }
     function applyFont(family) {
-      document.documentElement.style.setProperty('--font-title', '"' + family + '"');
+      if (family) {
+        document.documentElement.style.setProperty('--font-title', '"' + family + '"');
+      } else {
+        document.documentElement.style.removeProperty('--font-title');
+      }
+      var activeFamily = family || defaultFontForTheme();
       options.forEach(function (b) {
-        b.classList.toggle('is-active', b.getAttribute('data-font') === family);
+        b.classList.toggle('is-active', b.getAttribute('data-font') === activeFamily);
       });
     }
     function openMenu(open) {
@@ -448,7 +463,13 @@
     }
     var saved = null;
     try { saved = localStorage.getItem('maphra-title-font'); } catch (e) {}
-    applyFont(saved || 'Blackletter');
+    applyFont(saved || null);
+
+    document.addEventListener('themechange', function () {
+      var cur = null;
+      try { cur = localStorage.getItem('maphra-title-font'); } catch (e) {}
+      if (!cur) applyFont(null);
+    });
 
     btn.addEventListener('click', function () { openMenu(menu.hidden); });
     options.forEach(function (b) {

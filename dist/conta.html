@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="gothic">
+<html lang="pt-BR" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
-<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
-<meta name="theme-color" content="#0a0616" />
+<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber')t='cyberpunk';if(t!=='thrash'&&t!=='goth'&&t!=='cyberpunk'){t='thrash';localStorage.setItem('maphra-theme',t);}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="theme-color" content="#000000" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Entrar — maphrasquad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -57,8 +57,9 @@
     <div class="field">
       <label for="sel-theme">Tema</label>
       <select id="sel-theme">
-        <option value="gothic">Gótico (violeta)</option>
-        <option value="cyber">Cyberpunk gótico</option>
+        <option value="thrash">Thrash (padrão)</option>
+        <option value="goth">Gótico</option>
+        <option value="cyberpunk">Cyberpunk</option>
       </select>
     </div>
     <div class="field">
@@ -83,6 +84,6 @@
 <div class="toast" id="toast"></div>
 <script src="assets/country-select.js?v=7bc2f4a1"></script>
 <script src="assets/alias.js?v=aaeedee2"></script>
-<script src="assets/conta.js?v=abc77294"></script>
+<script src="assets/conta.js?v=98ffb21f"></script>
 </body>
 </html>

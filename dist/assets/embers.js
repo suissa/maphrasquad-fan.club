@@ -20,20 +20,25 @@
   var lights = [];   // bokeh fairy lights
   var pools = [];    // pocos de luz de vela
 
-  /* paletas por tema: o gótico segue igual, o cyberpunk usa magenta/ciano */
+  /* paletas por tema: thrash (poeira/cinzas), gotico (monocromatico), cyberpunk (magenta/ciano) */
   var PALETTES = {
-    gothic: {
+    thrash: {
+      v: ['205, 205, 212', '150, 150, 160', '230, 230, 235'],
+      t: ['120, 120, 130', '165, 165, 175'],
+      pool: ['42, 42, 48', '24, 24, 28', '14, 14, 18']
+    },
+    goth: {
       v: ['255, 255, 255', '232, 232, 232', '255, 255, 255'],
       t: ['210, 210, 210', '170, 170, 170'],
       pool: ['255, 255, 255', '72, 72, 72', '24, 24, 24']
     },
-    cyber: {
+    cyberpunk: {
       v: ['255, 79, 216', '255, 45, 149', '34, 240, 255'],
       t: ['0, 229, 255', '120, 240, 255'],
       pool: ['255, 45, 149', '122, 32, 255', '0, 229, 255']
     }
   };
-  var PAL = PALETTES[document.documentElement.getAttribute('data-theme')] || PALETTES.gothic;
+  var PAL = PALETTES[document.documentElement.getAttribute('data-theme')] || PALETTES.thrash;
 
   function resize() {
     W = window.innerWidth;

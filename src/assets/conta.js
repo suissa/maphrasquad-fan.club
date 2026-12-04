@@ -260,9 +260,10 @@
       if (!d || !d.user) return;
       state.user = d.user;
       var p = d.prefs || {};
-      if (p.theme) document.documentElement.setAttribute('data-theme', p.theme);
+      var normTheme = p.theme === 'cyber' ? 'cyberpunk' : (p.theme === 'goth' || p.theme === 'cyberpunk' || p.theme === 'thrash' ? p.theme : 'thrash');
+      if (normTheme) document.documentElement.setAttribute('data-theme', normTheme);
       if (p.lang) document.documentElement.setAttribute('lang', p.lang);
-      $('sel-theme').value = p.theme || document.documentElement.getAttribute('data-theme') || 'gothic';
+      $('sel-theme').value = normTheme || document.documentElement.getAttribute('data-theme') || 'thrash';
       $('sel-lang').value = p.lang || String(document.documentElement.lang || 'pt').slice(0, 2);
     }).catch(function () {});
   }

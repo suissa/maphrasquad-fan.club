@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="pt" class="no-scroll" data-theme="gothic">
+<html lang="pt" class="no-scroll" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber'){document.documentElement.setAttribute('data-theme','cyber');}}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('maphra-theme');if(t==='cyber')t='cyberpunk';if(t!=='thrash'&&t!=='goth'&&t!=='cyberpunk'){t='thrash';localStorage.setItem('maphra-theme',t);}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <title>maphrasquad</title>
 <meta name="description" content="Fã-clube da MAPHRA: os covers vocais e as reações mais acessadas do YouTube." />
-<meta name="theme-color" content="#050505" />
+<meta name="theme-color" content="#000000" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif'%3EM%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&family=UnifrakturMaguntia&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/styles.css?v=2a870a7b" />
+<link rel="stylesheet" href="assets/styles.css?v=430cfafc" />
 </head>
 <body class="page-fixed">
 <header class="site-header">
@@ -19,6 +19,7 @@
     <picture class="brand__logo">
       <img src="assets/logo-mark-thrash-flat.png?v=686ee24a" alt="maphrasquad" width="1919" height="488" />
     </picture>
+    <span class="brand__wordmark" aria-hidden="true">maphrasquad</span>
   </a>
   <nav class="nav">
     <a href="index.html" class="is-active" data-i18n="nav.gallery">Galeria</a>
@@ -36,6 +37,10 @@
     <div class="font-picker">
       <button type="button" class="font-picker__btn" data-font-toggle aria-expanded="false" aria-haspopup="true" data-i18n="font.label">Tipo</button>
       <div class="font-picker__menu" data-font-menu hidden>
+        <button type="button" data-font="Brush King" style="font-family:'Brush King'">Brush King</button>
+        <button type="button" data-font="Black Bones" style="font-family:'Black Bones'">Black Bones</button>
+        <button type="button" data-font="Road Rage" style="font-family:'Road Rage'">Road Rage</button>
+        <button type="button" data-font="House Of Hands" style="font-family:'House Of Hands'">House Of Hands</button>
         <button type="button" data-font="Blackletter" style="font-family:'Blackletter'">Blackletter</button>
         <button type="button" data-font="Blackletter SH" style="font-family:'Blackletter SH'">Blackletter SH</button>
         <button type="button" data-font="Buffied" style="font-family:'Buffied'">Buffied</button>
@@ -50,8 +55,9 @@
     </div>
     <div class="theme-toggle" role="group" data-i18n-aria="theme.aria" aria-label="Alternar tema">
       <span class="theme-toggle__label" data-i18n="theme.label">Tema</span>
-      <button type="button" data-theme-btn="gothic" data-i18n="theme.gothic">Gótico</button>
-      <button type="button" data-theme-btn="cyber" data-i18n="theme.cyber">Cyberpunk</button>
+      <button type="button" data-theme-btn="thrash" data-i18n="theme.thrash">Thrash</button>
+      <button type="button" data-theme-btn="goth" data-i18n="theme.goth">Gótico</button>
+      <button type="button" data-theme-btn="cyberpunk" data-i18n="theme.cyberpunk">Cyberpunk</button>
     </div>
     <div class="lang-toggle" role="group" data-i18n-aria="nav.langAria" aria-label="Alternar idioma">
       <button type="button" data-lang="pt">PT</button>
@@ -66,6 +72,7 @@
         <source media="(max-width: 1200px)" srcset="assets/logo-mark-thrash-flat.png?v=686ee24a" />
         <img src="assets/logo-desktop-thrash-flat.png?v=75f0736e" alt="maphrasquad" width="1952" height="806" />
       </picture>
+      <span class="hero__wordmark" data-i18n-html="hero.title">maphra<em>squad</em>-br</span>
     </h1>
     <div class="hero__rule fade-up" style="--d:.16s"><svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 12h16M42 12h16"/><path d="M30 3l4 9-4 9-4-9z"/><path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3"/></svg></div>
     <div class="hero__stats fade-up" style="--d:.18s">
@@ -116,12 +123,12 @@
   <p data-i18n="footer.disclaimer">Site de fã não oficial.</p>
   <p data-i18n="footer.collected" data-i18n-vars='{"date":"2026-12-02"}'>Dados coletados do YouTube em 2026-12-02</p>
 </footer>
-<script src="assets/app.js?v=77a3bab5"></script>
+<script src="assets/app.js?v=964339b6"></script>
 <script src="assets/live-views.js?v=a1c029eb"></script>
 <script src="assets/track.js?v=83acab34"></script>
-<script src="assets/embers.js?v=a47a92e2"></script>
+<script src="assets/embers.js?v=89234551"></script>
 <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.js?v=4d8e72af"}}</script>
 <script type="application/json" id="covers-data">[{"id":"ILR4LQiLDE4","key":"take-me-back-to-eden","title":"Sleep Token - Take Me Back To Eden","artist":"Sleep Token","song":"Take Me Back To Eden","views":1823233,"reactions":112,"url":"take-me-back-to-eden.html","texture":"assets/covers/ILR4LQiLDE4.jpg"},{"id":"sZALWV6Af_A","key":"kill-or-be-killed","title":"Jutes - Kill or be Killed","artist":"Jutes","song":"Kill or be Killed","views":8810314,"reactions":240,"url":"kill-or-be-killed.html","texture":"assets/covers/sZALWV6Af_A.jpg"},{"id":"uGSxkRifGPc","key":"unethical","title":"Faouzia - Unethical","artist":"Faouzia","song":"Unethical","views":12922319,"reactions":249,"url":"unethical.html","texture":"assets/covers/uGSxkRifGPc.jpg"},{"id":"M1IZdScIFew","key":"silence","title":"The Plot In You - Silence","artist":"The Plot In You","song":"Silence","views":9494561,"reactions":228,"url":"silence.html","texture":"assets/covers/M1IZdScIFew.jpg"},{"id":"r6L-GUOAhGo","key":"doomed","title":"Bring Me The Horizon - Doomed","artist":"Bring Me The Horizon","song":"Doomed","views":41136269,"reactions":360,"url":"doomed.html","texture":"assets/covers/r6L-GUOAhGo.jpg"},{"id":"LUiL0qsNg9w","key":"circle-with-me","title":"Spiritbox - Circle With Me","artist":"Spiritbox","song":"Circle With Me","views":14161266,"reactions":202,"url":"circle-with-me.html","texture":"assets/covers/LUiL0qsNg9w.jpg"},{"id":"j9kwNByV-ww","key":"emptiness-machine","title":"Linkin Park - The Emptiness Machine","artist":"Linkin Park","song":"The Emptiness Machine","views":8465436,"reactions":146,"url":"emptiness-machine.html","texture":"assets/covers/j9kwNByV-ww.jpg"},{"id":"34I06lVcDkc","key":"impose","title":"BAD OMENS - Impose","artist":"Bad Omens","song":"Impose","views":5378671,"reactions":88,"url":"impose.html","texture":"assets/covers/34I06lVcDkc.jpg"},{"id":"MhHvH1h7hzI","key":"end-of-you","title":"POPPY, AMY LEE, COURTNEY LAPLANTE - End of You","artist":"POPPY, Amy Lee, Courtney LaPlante","song":"End of You","views":4477492,"reactions":79,"url":"end-of-you.html","texture":"assets/covers/MhHvH1h7hzI.jpg"}]</script>
-<script type="module" src="assets/carousel.js?v=35238ae0"></script>
+<script type="module" src="assets/carousel.js?v=74ed894d"></script>
 </body>
 </html>
