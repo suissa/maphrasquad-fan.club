@@ -67,14 +67,17 @@
         (x.verification_method || 'Registro legado');
       var evidence = x.evidence_ref || x.source_id || x.event_key || 'Sem referência externa';
       var verified = x.verified_at ? new Date(x.verified_at).toLocaleString('pt-BR') : 'Confirmação não registrada';
-      var detail = proof.reviewNote || proof.reason || proof.description || '';
+      var detail = proof.reviewNote || (proof.evidence && (proof.evidence.reviewNote || proof.evidence.reason)) || proof.reason || proof.description || '';
+      var evidenceDetails = proof.evidence ? JSON.stringify(proof.evidence) : '';
       return '<article class="karma-entry karma-entry--audit"><div class="karma-entry__main"><strong>' +
         esc(karmaLabels[x.event_type] || x.description || x.event_type) +
         '</strong><small>Ação: ' + esc(x.event_type) + ' · ' + esc(new Date(x.created_at).toLocaleString('pt-BR')) +
         '</small><small>Confirmação: ' + esc(proofLabel) + ' · ' + esc(verified) +
         (x.verified_by ? ' · responsável: ' + esc(x.verified_by) : '') + '</small><small>Evidência: ' +
-        esc(evidence) + (x.claim_id ? ' · solicitação: ' + esc(x.claim_id) : '') +
-        (detail ? ' · ' + esc(detail) : '') + '</small></div><strong class="' +
+        esc(evidence) + ' · valor da regra: ' + esc(x.rule_points == null ? 'não registrado' : x.rule_points) +
+        (x.claim_id ? ' · solicitação: ' + esc(x.claim_id) : '') +
+        (detail ? ' · ' + esc(detail) : '') +
+        (evidenceDetails ? ' · prova: ' + esc(evidenceDetails) : '') + '</small></div><strong class="'
         (points < 0 ? 'karma-points--negative' : 'karma-points--positive') + '">' +
         (points > 0 ? '+' : '') + esc(points) + '</strong></article>';
     }).join('');
