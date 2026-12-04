@@ -1206,6 +1206,18 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { rules: karma.rules() });
     }
 
+    if (url.pathname === '/api/karma/history') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const limit = Number(url.searchParams.get('limit') || 25);
+      const offset = Number(url.searchParams.get('offset') || 0);
+      return sendJSON(res, 200, {
+        entries: karma.listHistory(session.user.id, limit, offset),
+        limit: Math.max(1, Math.min(100, Math.floor(limit) || 25)),
+        offset: Math.max(0, Math.floor(offset) || 0)
+      });
+    }
+
     if (url.pathname === '/api/karma/me') {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
