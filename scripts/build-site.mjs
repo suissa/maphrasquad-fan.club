@@ -1027,7 +1027,7 @@ ${header('forum', '', '', { search: false })}
   </section>
   <section id="forum-topics" class="forum-topics" aria-label="Discussões"></section>
   <section id="forum-detail" hidden></section>
-  <nav class="forum-pagination" aria-label="Paginação do fórum / Forum pagination">
+  <nav id="forum-pagination" class="forum-pagination" aria-label="Paginação do fórum / Forum pagination">
     <button id="forum-prev" type="button" disabled>Anterior / Previous</button>
     <span id="forum-page-label">Página 1 / 1</span>
     <button id="forum-next" type="button" disabled>Próxima / Next</button>
