@@ -249,7 +249,7 @@ export function createKarmaStore(db: Database.Database) {
         evidenceRef, verificationStatus: 'verified', verificationMethod,
         details: { eventKey: input.eventKey, rulePoints: rule.points, description: rule.description, proof }
       });
-      return { awarded: true, points: rule.points, ledgerId };
+      return { awarded: true, points: rule.points };
     }
     return { awarded: false, points: 0 };
   }
