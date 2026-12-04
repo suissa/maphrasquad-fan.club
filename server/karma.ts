@@ -24,6 +24,10 @@ export interface KarmaClaimInput {
 }
 
 const DEFAULT_RULES: KarmaRule[] = [
+  { event_type: 'blog_comment', points: 1, enabled: 1, validation_mode: 'server', description: 'Comment on a blog article' },
+  { event_type: 'blog_like', points: 1, enabled: 1, validation_mode: 'server', description: 'Like a blog article' },
+  { event_type: 'blog_rating', points: 1, enabled: 1, validation_mode: 'server', description: 'Rate a blog article' },
+  { event_type: 'blog_share', points: 5, enabled: 1, validation_mode: 'review', description: 'Share an article with a public post proof' },
   { event_type: 'valid_play', points: 10, enabled: 1, validation_mode: 'server', description: 'Reprodução válida de música (áudio ou vídeo)' },
   { event_type: 'song_like', points: 2, enabled: 1, validation_mode: 'server', description: 'Curtir uma música' },
   { event_type: 'song_favorite', points: 3, enabled: 1, validation_mode: 'server', description: 'Adicionar música aos favoritos' },

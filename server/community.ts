@@ -14,7 +14,7 @@ import Database from 'better-sqlite3';
 import { DATA_DIR, nowISO } from './db.js';
 import type { CommunityComment, CommunityCounts, RatingSummary } from './types.js';
 
-export type Scope = 'song' | 'reaction' | 'gallery';
+export type Scope = 'song' | 'reaction' | 'gallery' | 'blog';
 
 export const dbC = new Database(join(DATA_DIR, 'community.db'));
 dbC.pragma('journal_mode = WAL');
@@ -85,7 +85,7 @@ export function cleanText(v: unknown, max: number): string {
 }
 
 export function validScope(v: unknown): Scope | null {
-  return v === 'song' || v === 'reaction' || v === 'gallery' ? v : null;
+  return v === 'song' || v === 'reaction' || v === 'gallery' || v === 'blog' ? v : null;
 }
 
 export function validTarget(v: unknown): string {
@@ -199,13 +199,15 @@ export function listComments(scope: Scope, target: string, limit = 50): Communit
 export function commentsFor(scope: Scope, target: string, who: string, limit = 50): {
   comments: { count: number; items: CommunityComment[] };
   hearts: { count: number; mine: boolean };
+  rating: RatingSummary;
 } {
   return {
     comments: {
       count: commentCount(scope, target),
       items: listComments(scope, target, limit)
     },
-    hearts: { count: heartCount(scope, target), mine: heartMine(who, scope, target) }
+    hearts: { count: heartCount(scope, target), mine: heartMine(who, scope, target) },
+    rating: ratingSummary(scope, target, who)
   };
 }
 

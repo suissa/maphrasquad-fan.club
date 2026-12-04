@@ -44,6 +44,19 @@ Os valores abaixo são os valores já propostos durante a definição do produto
 
 **Importante:** +1 por curtida/avaliação recebida é uma proposta anterior. A implementação deve garantir que cada usuário só conte uma vez por publicação e que limites contra abuso possam ser aplicados antes da ativação em produção.
 
+## Blog and Editorial Engagement — Participação editorial
+
+Os artigos são arquivos Markdown em `blog/`, com um arquivo por idioma e o mesmo `slug` no frontmatter. O site gera o catálogo automaticamente e exibe somente o idioma selecionado. Comentários, gostei e avaliações são registrados como eventos internos associados ao slug do artigo.
+
+| Ação no blog | MaphraGrowth | Regra de validação |
+|---|---:|---|
+| Comentar um artigo | +1 | Comentário aceito pelo servidor, com limite antispam e crédito único por comentário |
+| Curtir um artigo | +1 | Primeira curtida do usuário naquele artigo; idempotência por usuário/artigo |
+| Avaliar um artigo | +1 | Primeira avaliação do usuário naquele artigo; alterações posteriores não repetem a recompensa |
+| Compartilhar um artigo | +5 | Comprovante HTTPS de publicação externa; pendente até revisão administrativa |
+
+O compartilhamento não é validado pelo clique no botão. O fã informa a URL pública da publicação; o sistema registra uma solicitação pendente e credita MaphraGrowth somente após aprovação. Uma URL repetida pelo mesmo usuário para o mesmo artigo não cria uma segunda recompensa.
+
 ## Como cada ação funciona
 
 ### 1. Consumo musical
