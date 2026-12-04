@@ -434,8 +434,8 @@ export function createKarmaStore(db: Database.Database) {
         .run(reactionId, userId, rating, now());
       const positive = (db.prepare('SELECT COUNT(*) AS n FROM karma_reaction_ratings WHERE reaction_id = ? AND rating >= 4')
         .get(reactionId) as { n: number }).n;
-      if (positive >= 5) award({ userId: reaction.user_id, eventType: 'reaction_positive_5', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':positive-5' });
-      if (positive >= 10) award({ userId: reaction.user_id, eventType: 'reaction_positive_10', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':positive-10' });
+      if (positive >= 5) award({ userId: reaction.user_id, eventType: 'reaction_positive_5', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':positive-5', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'community_rating_threshold', evidence: { positiveRatings: positive, threshold: 5 } } });
+      if (positive >= 10) award({ userId: reaction.user_id, eventType: 'reaction_positive_10', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':positive-10', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'community_rating_threshold', evidence: { positiveRatings: positive, threshold: 10 } } });
       return {
         rating,
         ratingCount: (db.prepare('SELECT COUNT(*) AS n FROM karma_reaction_ratings WHERE reaction_id = ?').get(reactionId) as { n: number }).n,
@@ -453,24 +453,24 @@ export function createKarmaStore(db: Database.Database) {
       if (reaction.status !== 'pending') throw Object.assign(new Error('reação já foi analisada'), { code: 409 });
       db.prepare(`UPDATE karma_reactions SET status=?, reviewed_at=?, reviewed_by=?, review_note=? WHERE id=?`)
         .run(approve ? 'approved' : 'rejected', now(), reviewerId, String(note).slice(0, 500), reactionId);
-      if (approve) award({ userId: reaction.user_id, eventType: 'reaction_discovery_approved', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':approved' });
+      if (approve) award({ userId: reaction.user_id, eventType: 'reaction_discovery_approved', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':approved', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'admin_review', verifiedBy: reviewerId, evidence: { reactionId, url: (reaction as { url?: string }).url || null, reviewNote: String(note).slice(0,500) } } });
       if (approve && featured) {
         db.prepare('UPDATE karma_reactions SET featured_at=? WHERE id=?').run(now(), reactionId);
-        award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured' });
+        award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'admin_featured', verifiedBy: reviewerId, evidence: { reactionId, reviewNote: String(note).slice(0,500) } } });
       }
       return db.prepare('SELECT id, status, reviewed_at, review_note, featured_at FROM karma_reactions WHERE id=?').get(reactionId);
     });
     return tx();
   }
 
-  function featureReaction(reactionId: string) {
+  function featureReaction(reactionId: string, reviewerId = 'system') {
     const tx = db.transaction(() => {
       const reaction = db.prepare("SELECT id, user_id, status, featured_at FROM karma_reactions WHERE id=?").get(reactionId) as
         { id: string; user_id: string; status: string; featured_at: string | null } | undefined;
       if (!reaction || reaction.status !== 'approved') throw Object.assign(new Error('reação aprovada não encontrada'), { code: 404 });
       if (reaction.featured_at) return { featured: false };
       db.prepare('UPDATE karma_reactions SET featured_at=? WHERE id=?').run(now(), reactionId);
-      award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured' });
+      award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured', metadata: { evidenceRef: 'reaction:' + reactionId, verificationMethod: 'admin_featured', verifiedBy: reviewerId, evidence: { reactionId } } });
       return { featured: true };
     });
     return tx();
