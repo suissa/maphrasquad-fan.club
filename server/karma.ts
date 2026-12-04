@@ -33,6 +33,10 @@ const DEFAULT_RULES: KarmaRule[] = [
   { event_type: 'post_create', points: 10, enabled: 1, validation_mode: 'review', description: 'Publicação original aprovada' },
   { event_type: 'music_review', points: 10, enabled: 1, validation_mode: 'review', description: 'Review ou análise musical aprovada' },
   { event_type: 'external_content_share', points: 8, enabled: 1, validation_mode: 'review', description: 'Cadastrar conteúdo externo válido' },
+  { event_type: 'reaction_discovery_approved', points: 10, enabled: 1, validation_mode: 'admin', description: 'Descobrir e cadastrar vídeo de reação inédito aprovado' },
+  { event_type: 'reaction_positive_5', points: 5, enabled: 1, validation_mode: 'server', description: 'Reação inédita alcançar cinco avaliações positivas' },
+  { event_type: 'reaction_positive_10', points: 10, enabled: 1, validation_mode: 'server', description: 'Reação inédita alcançar dez avaliações positivas' },
+  { event_type: 'reaction_featured', points: 20, enabled: 1, validation_mode: 'admin', description: 'Reação selecionada como destaque da comunidade' },
   { event_type: 'external_comment_verified', points: null, enabled: 0, validation_mode: 'external', description: 'Comentário externo com #MaphraSquad validado' },
   { event_type: 'received_like', points: 1, enabled: 1, validation_mode: 'server', description: 'Receber curtida válida' },
   { event_type: 'received_rating', points: 1, enabled: 1, validation_mode: 'server', description: 'Receber avaliação válida' },
@@ -88,6 +92,31 @@ export function createKarmaStore(db: Database.Database) {
       created_at TEXT NOT NULL,
       CHECK (referred_user_id <> referrer_user_id)
     );
+    CREATE TABLE IF NOT EXISTS karma_reactions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      url TEXT NOT NULL,
+      canonical_url TEXT NOT NULL UNIQUE,
+      platform TEXT NOT NULL,
+      title TEXT NOT NULL,
+      note TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      reviewed_at TEXT,
+      reviewed_by TEXT,
+      review_note TEXT,
+      featured_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_karma_reactions_status ON karma_reactions(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_karma_reactions_user ON karma_reactions(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS karma_reaction_ratings (
+      reaction_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (reaction_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_karma_reaction_ratings_positive ON karma_reaction_ratings(reaction_id, rating);
   `);
 
   const now = () => new Date().toISOString();
@@ -169,6 +198,148 @@ export function createKarmaStore(db: Database.Database) {
     return tx();
   }
 
+  function normalizeReactionUrl(raw: string) {
+    let parsed: URL;
+    try { parsed = new URL(String(raw || '').trim()); }
+    catch { throw Object.assign(new Error('URL inválida'), { code: 400 }); }
+    if (parsed.protocol !== 'https:') throw Object.assign(new Error('use uma URL HTTPS'), { code: 400 });
+    const host = parsed.hostname.toLowerCase().replace(/^www\\./, '');
+    let canonical = '';
+    let platform = '';
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      const video = parsed.searchParams.get('v');
+      const shorts = parsed.pathname.match(/^\\/shorts\\/([A-Za-z0-9_-]{6,})/);
+      const embed = parsed.pathname.match(/^\\/embed\\/([A-Za-z0-9_-]{6,})/);
+      const id = video || shorts?.[1] || embed?.[1];
+      if (!id) throw Object.assign(new Error('URL do YouTube sem identificador de vídeo'), { code: 400 });
+      canonical = 'https://www.youtube.com/watch?v=' + id;
+      platform = 'youtube';
+    } else if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0];
+      if (!id || !/^[A-Za-z0-9_-]{6,}$/.test(id)) throw Object.assign(new Error('URL do YouTube inválida'), { code: 400 });
+      canonical = 'https://www.youtube.com/watch?v=' + id;
+      platform = 'youtube';
+    } else if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) {
+      const video = parsed.pathname.match(/\\/@[^/]+\\/video\\/(\\d+)/);
+      if (!video) throw Object.assign(new Error('URL do TikTok precisa apontar para um vídeo'), { code: 400 });
+      canonical = 'https://www.tiktok.com' + parsed.pathname;
+      platform = 'tiktok';
+    } else if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
+      const post = parsed.pathname.match(/^\\/(?:reel|reels|p)\\/([A-Za-z0-9_-]+)/);
+      if (!post) throw Object.assign(new Error('URL do Instagram precisa apontar para um Reel ou publicação'), { code: 400 });
+      canonical = 'https://www.instagram.com' + parsed.pathname.replace(/\\/$/, '');
+      platform = 'instagram';
+    } else {
+      throw Object.assign(new Error('plataforma não suportada: use YouTube, TikTok ou Instagram'), { code: 400 });
+    }
+    return { canonical, platform };
+  }
+
+  function submitReaction(userId: string, input: { url: string; title: string; note?: string }) {
+    if (!userId) throw Object.assign(new Error('autenticação necessária'), { code: 401 });
+    const url = String(input.url || '').trim().slice(0, 1000);
+    const title = String(input.title || '').trim().replace(/\\s+/g, ' ').slice(0, 140);
+    const note = String(input.note || '').trim().replace(/\\s+/g, ' ').slice(0, 500);
+    if (!title) throw Object.assign(new Error('informe um título para a reação'), { code: 400 });
+    if (!/^https:\\/\\//i.test(url)) throw Object.assign(new Error('informe uma URL HTTPS'), { code: 400 });
+    const normalized = normalizeReactionUrl(url);
+    const id = randomUUID();
+    try {
+      db.prepare(`INSERT INTO karma_reactions
+        (id, user_id, url, canonical_url, platform, title, note, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`)
+        .run(id, userId, url, normalized.canonical, normalized.platform, title, note || null, now());
+    } catch (error) {
+      const duplicate = db.prepare('SELECT id, status FROM karma_reactions WHERE canonical_url = ?')
+        .get(normalized.canonical) as { id: string; status: string } | undefined;
+      if (duplicate) throw Object.assign(new Error('este vídeo já foi enviado à comunidade'), { code: 409 });
+      throw error;
+    }
+    return db.prepare('SELECT id, url, platform, title, note, status, created_at FROM karma_reactions WHERE id = ?').get(id);
+  }
+
+  function listReactions(options: { userId?: string; status?: string; limit?: number } = {}) {
+    const limit = Math.max(1, Math.min(100, Number(options.limit || 30)));
+    if (options.userId) {
+      return db.prepare(`SELECT r.*,
+        (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_count,
+        (SELECT COALESCE(AVG(rating),0) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_avg,
+        (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id AND x.rating >= 4) AS positive_count
+        FROM karma_reactions r WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT ?`)
+        .all(options.userId, limit);
+    }
+    if (options.status) {
+      return db.prepare(`SELECT r.*,
+        (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_count,
+        (SELECT COALESCE(AVG(rating),0) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_avg,
+        (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id AND x.rating >= 4) AS positive_count
+        FROM karma_reactions r WHERE r.status = ? ORDER BY r.created_at DESC LIMIT ?`)
+        .all(options.status, limit);
+    }
+    return db.prepare(`SELECT r.id, r.user_id, r.url, r.platform, r.title, r.note, r.created_at,
+      (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_count,
+      (SELECT COALESCE(AVG(rating),0) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id) AS rating_avg,
+      (SELECT COUNT(*) FROM karma_reaction_ratings x WHERE x.reaction_id=r.id AND x.rating >= 4) AS positive_count
+      FROM karma_reactions r WHERE r.status = 'approved' ORDER BY positive_count DESC, r.created_at DESC LIMIT ?`)
+      .all(limit);
+  }
+
+  function rateReaction(reactionId: string, userId: string, rating: number) {
+    if (!userId) throw Object.assign(new Error('autenticação necessária'), { code: 401 });
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw Object.assign(new Error('avaliação deve ser de 1 a 5'), { code: 400 });
+    const tx = db.transaction(() => {
+      const reaction = db.prepare('SELECT user_id, status FROM karma_reactions WHERE id = ?').get(reactionId) as
+        { user_id: string; status: string } | undefined;
+      if (!reaction || reaction.status !== 'approved') throw Object.assign(new Error('reação não encontrada'), { code: 404 });
+      if (reaction.user_id === userId) throw Object.assign(new Error('você não pode avaliar sua própria reação'), { code: 403 });
+      db.prepare(`INSERT INTO karma_reaction_ratings (reaction_id, user_id, rating, created_at)
+        VALUES (?, ?, ?, ?) ON CONFLICT(reaction_id, user_id)
+        DO UPDATE SET rating=excluded.rating, created_at=excluded.created_at`)
+        .run(reactionId, userId, rating, now());
+      const positive = (db.prepare('SELECT COUNT(*) AS n FROM karma_reaction_ratings WHERE reaction_id = ? AND rating >= 4')
+        .get(reactionId) as { n: number }).n;
+      if (positive >= 5) award({ userId: reaction.user_id, eventType: 'reaction_positive_5', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':positive-5' });
+      if (positive >= 10) award({ userId: reaction.user_id, eventType: 'reaction_positive_10', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':positive-10' });
+      return {
+        rating,
+        ratingCount: (db.prepare('SELECT COUNT(*) AS n FROM karma_reaction_ratings WHERE reaction_id = ?').get(reactionId) as { n: number }).n,
+        positiveCount: positive
+      };
+    });
+    return tx();
+  }
+
+  function reviewReaction(reactionId: string, reviewerId: string, approve: boolean, note = '', featured = false) {
+    const tx = db.transaction(() => {
+      const reaction = db.prepare('SELECT * FROM karma_reactions WHERE id = ?').get(reactionId) as
+        { id: string; user_id: string; status: string } | undefined;
+      if (!reaction) throw Object.assign(new Error('reação não encontrada'), { code: 404 });
+      if (reaction.status !== 'pending') throw Object.assign(new Error('reação já foi analisada'), { code: 409 });
+      db.prepare(`UPDATE karma_reactions SET status=?, reviewed_at=?, reviewed_by=?, review_note=? WHERE id=?`)
+        .run(approve ? 'approved' : 'rejected', now(), reviewerId, String(note).slice(0, 500), reactionId);
+      if (approve) award({ userId: reaction.user_id, eventType: 'reaction_discovery_approved', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':approved' });
+      if (approve && featured) {
+        db.prepare('UPDATE karma_reactions SET featured_at=? WHERE id=?').run(now(), reactionId);
+        award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured' });
+      }
+      return db.prepare('SELECT id, status, reviewed_at, review_note, featured_at FROM karma_reactions WHERE id=?').get(reactionId);
+    });
+    return tx();
+  }
+
+  function featureReaction(reactionId: string) {
+    const tx = db.transaction(() => {
+      const reaction = db.prepare("SELECT id, user_id, status, featured_at FROM karma_reactions WHERE id=?").get(reactionId) as
+        { id: string; user_id: string; status: string; featured_at: string | null } | undefined;
+      if (!reaction || reaction.status !== 'approved') throw Object.assign(new Error('reação aprovada não encontrada'), { code: 404 });
+      if (reaction.featured_at) return { featured: false };
+      db.prepare('UPDATE karma_reactions SET featured_at=? WHERE id=?').run(now(), reactionId);
+      award({ userId: reaction.user_id, eventType: 'reaction_featured', sourceId: reactionId, eventKey: 'reaction:' + reactionId + ':featured' });
+      return { featured: true };
+    });
+    return tx();
+  }
+
   function userSummary(userId: string) {
     const total = db.prepare('SELECT COALESCE(SUM(points), 0) AS total FROM karma_ledger WHERE user_id = ?')
       .get(userId) as { total: number };
@@ -207,5 +378,5 @@ export function createKarmaStore(db: Database.Database) {
     }
   }
 
-  return { rules, submitClaim, award, reviewClaim, userSummary, listClaims, attributeReferral };
+  return { rules, submitClaim, award, reviewClaim, userSummary, listClaims, attributeReferral, submitReaction, listReactions, rateReaction, reviewReaction, featureReaction };
 }
