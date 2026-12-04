@@ -956,7 +956,7 @@ main.index {
   flex: 0 0 auto;
   padding: clamp(8px, 1.6vh, 22px) clamp(16px, 4vw, 46px) 0;
 }
-.hero--compact .hero__logo img { width: clamp(300px, 80vw, 600px);  }
+.hero--compact .hero__logo img { width: clamp(300px, 60vw, 400px);  }
 .hero--compact .hero__rule { margin: 10px auto 8px; }
 .hero--compact .hero__rule svg { width: 26px; height: 14px; }
 .hero--compact .hero__sub {

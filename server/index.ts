@@ -658,6 +658,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           ok: true,
           created: gwCreated,
           needsAlias: gwCreated || !gwNick,
+          country: state.country || undefined,
           user: gwPub ? Object.assign(gwPub, { nick: gwNick }) : null
         }, { 'Set-Cookie': sessionCookie(gwSession.token, 30 * 86400, secure) });
       }
@@ -719,6 +720,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         ok: true,
         created: created,
         needsAlias: created || !nick,
+        country: link.country || undefined,
         user: pub ? Object.assign(pub, { nick }) : null
       }, { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
     }

@@ -13,14 +13,17 @@ services:
       PORT: "8338"
       SITE_JSON: /app/site.json
       TWOFA_MODE: "${TWOFA_MODE:-native}"
-      GATEWAY_URL: "${GATEWAY_URL:-http://gateway:3001}"
+      # dentro do compose o gateway responde pelo nome do servico
+      GATEWAY_URL: "http://gateway:3001"
       # WhatsApp do login 2FA: a URL vista de dentro do container
-      # (http://host.docker.internal:24000 = instancia no host)
-      EVOLUTION_GO_URL: "${EVOLUTION_GO_DOCKER_URL:-http://host.docker.internal:24000}"
+      # (http://host.docker.internal:4000 = instancia no host)
+      EVOLUTION_GO_URL: "${EVOLUTION_GO_DOCKER_URL:-http://host.docker.internal:4000}"
       EVOLUTION_GO_API_KEY: "${EVOLUTION_GO_API_KEY:-}"
       EVOLUTION_GO_TIMEOUT_MS: "${EVOLUTION_GO_TIMEOUT_MS:-10000}"
     volumes:
       - maphra-data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8338/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -52,7 +55,7 @@ services:
       MAGIC_LINK_RP_NAME: maphrasquad
       ORIGIN: "${PUBLIC_URL:-http://localhost:8338}"
       PUBLIC_BASE_URL: "${PUBLIC_URL:-http://localhost:8338}"
-      EVOLUTION_GO_URL: "${EVOLUTION_GO_DOCKER_URL:-http://host.docker.internal:24000}"
+      EVOLUTION_GO_URL: "${EVOLUTION_GO_DOCKER_URL:-http://host.docker.internal:4000}"
       EVOLUTION_GO_API_KEY: "${EVOLUTION_GO_API_KEY:-}"
       EVOLUTION_GO_TIMEOUT_MS: "${EVOLUTION_GO_TIMEOUT_MS:-10000}"
     volumes:

@@ -32,6 +32,64 @@ function normalizePhone(phone) {
   return digits;
 }
 
+// evolution-go entrega eventos no formato
+//   { event: "Message", data: { Info: {...}, Message: {...} }, instanceToken, ... }
+// enquanto o gateway historicamente recebe { phone|number, text }. As funcoes abaixo
+// traduzem o payload do evolution-go sem quebrar o formato simples.
+function extractMessageText(message) {
+  if (!message || typeof message !== 'object') return '';
+
+  const conversation = message.conversation ?? message.Conversation;
+  if (typeof conversation === 'string') return conversation;
+
+  const extended = message.extendedTextMessage || message.ExtendedTextMessage;
+  if (extended && typeof extended === 'object') {
+    const text = extended.text ?? extended.Text;
+    if (typeof text === 'string') return text;
+  }
+
+  const buttons = message.buttonsResponseMessage || message.ButtonsResponseMessage;
+  if (buttons && typeof buttons === 'object') {
+    const text = buttons.selectedDisplayText ?? buttons.SelectedDisplayText;
+    if (typeof text === 'string') return text;
+  }
+
+  const list = message.listResponseMessage || message.ListResponseMessage;
+  if (list && typeof list === 'object') {
+    const text = list.title ?? list.Title;
+    if (typeof text === 'string') return text;
+  }
+
+  return '';
+}
+
+function jidToPhone(value) {
+  const match = String(value || '').match(/^(\d{8,15})(?::\d+)?@/);
+  if (match) return match[1];
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 15 ? digits : '';
+}
+
+// Retorna { phone, text, fromMe } quando o body vem do evolution-go; senao null.
+function normalizeEvolutionGoWebhook(body = {}) {
+  const data = body && (body.data || body.Data);
+  if (!data || typeof data !== 'object') return null;
+
+  const info = data.Info || data.info;
+  if (!info || typeof info !== 'object') return null;
+
+  const event = String(body.event || body.Event || '').toLowerCase();
+  if (event && event !== 'message') return null;
+
+  const fromMe = info.IsFromMe === true || info.FromMe === true || info.fromMe === true;
+  const jids = [info.Sender, info.Chat, info.SenderAlt, info.sender, info.chat, info.senderAlt];
+  const whatsappJid = jids.find((jid) => String(jid || '').includes('@s.whatsapp.net'));
+  const phone = jidToPhone(whatsappJid || jids.find(Boolean));
+  const text = extractMessageText(data.Message || data.message);
+
+  return { phone, text, fromMe };
+}
+
 function base64url(input) {
   return useLinearMaterial(
     input,
@@ -718,8 +776,8 @@ function createMagicLinkRouter(options = {}) {
           credential: {
             id: credential.id,
             publicKey: typeof credential.publicKey === 'string'
-              ? credential.publicKey
-              : Buffer.from(credential.publicKey).toString('base64url'),
+              ? new Uint8Array(Buffer.from(credential.publicKey, 'base64url'))
+              : credential.publicKey,
             counter: credential.counter,
             transports: credential.transports,
           },
@@ -808,8 +866,15 @@ function createMagicLinkRouter(options = {}) {
 
   router.post('/whatsapp/webhook', async (req, res) => {
     try {
-      const phone = normalizePhone(req.body.phone || req.body.number);
-      const text = String(req.body.text || '').trim();
+      const body = req.body || {};
+      const evolution = normalizeEvolutionGoWebhook(body);
+
+      if (evolution && evolution.fromMe) {
+        return res.json({ received: true, ignored: 'fromMe' });
+      }
+
+      const phone = normalizePhone(evolution ? evolution.phone : (body.phone || body.number));
+      const text = String(evolution ? evolution.text : (body.text || '')).trim();
       const user = await getOrCreateUser(phone);
 
       if (user.awaitingName && text) {

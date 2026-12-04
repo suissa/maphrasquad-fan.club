@@ -211,6 +211,7 @@
       return api('api/2fa/passkey/verify', { method: 'POST', body: { token: state.token, credential: payload } });
     }).then(function (res) {
       state.user = res.user;
+      if (res.country) state.country = res.country;
       if (res.needsAlias) askAlias(res);
       else showLogged(res, res.user && res.user.nick);
     });
