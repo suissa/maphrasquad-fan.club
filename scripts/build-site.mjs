@@ -96,6 +96,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
     <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
+    <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -203,6 +204,8 @@ const V = {
   officialUpdatesCss: hashOf('official-updates.css'),
   forumJs: hashOf('forum.js'),
   forumCss: hashOf('forum.css'),
+  rankingsJs: hashOf('rankings.js'),
+  rankingsCss: hashOf('rankings.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -662,6 +665,48 @@ function compilationsPage() {
     .replace('<link rel="stylesheet" href="assets/reaction-compilations.css" />', '');
 }
 
+/* ---------- rankings da comunidade: analise tecnica, remix e mashup ---------- */
+function rankingsPage() {
+  const songOptions = [...data.songs]
+    .sort((a, b) => String(a.title).localeCompare(String(b.title)))
+    .map((s) => `<option value="${esc(s.key)}">${esc(s.title)}</option>`)
+    .join('');
+  return head('Rankings — maphrasquad', 'Rankings independentes de analises tecnicas, remixes e mashups da comunidade MAPHRA, avaliados de 1 a 5 estrelas.')
+    .replace('</head>', '<link rel="stylesheet" href="assets/rankings.css?v=' + V.rankingsCss + '" /></head>')
+    + header('rankings', null, null, { search: false }) + `
+<main class="rankings">
+  <section class="rankings-hero">
+    <h1 data-i18n="rankings.title">Rankings da comunidade</h1>
+    <p data-i18n="rankings.lead">Três rankings independentes — análise técnica, remix e mashup — avaliados de 1 a 5 estrelas por quem assiste. Posição e estrelas não somam pontos nem visualizações do YouTube.</p>
+  </section>
+  <div class="rankings-tabs" role="tablist" data-rankings-tabs>
+    <button type="button" role="tab" data-kind="technical_analysis" class="is-active" data-i18n="rankings.tabAnalysis">Análises técnicas</button>
+    <button type="button" role="tab" data-kind="remix" data-i18n="rankings.tabRemix">Remixes</button>
+    <button type="button" role="tab" data-kind="mashup" data-i18n="rankings.tabMashup">Mashups</button>
+  </div>
+  <div class="rankings-filter">
+    <select data-rankings-song aria-label="Filtrar por música" id="rankings-song">
+      <option value="" data-i18n="rankings.allSongs">Todas as músicas</option>
+      ${songOptions}
+    </select>
+  </div>
+  <p class="rankings-status" data-rankings-status role="status" aria-live="polite"></p>
+  <section class="rankings-list" data-rankings-list aria-live="polite"></section>
+  <form class="rankings-form" data-rankings-form>
+    <h2 data-i18n="rankings.submitTitle">Indicar um conteúdo</h2>
+    <input name="title" maxlength="140" required placeholder="Título" aria-label="Título" data-i18n-placeholder="rankings.fieldTitle" />
+    <input name="author" maxlength="60" required placeholder="Autoria / canal" aria-label="Autoria" data-i18n-placeholder="rankings.fieldAuthor" />
+    <input name="url" type="url" maxlength="300" required placeholder="https://…" aria-label="Link" />
+    <select name="songKey" aria-label="Música">
+      <option value="" data-i18n="rankings.noSong">Sem música específica</option>
+      ${songOptions}
+    </select>
+    <button type="submit" data-i18n="rankings.submit">Enviar para o ranking</button>
+  </form>
+</main>` + footer()
+    + '<script src="assets/app.js"></script><script src="assets/rankings.js"></script><script src="assets/track.js"></script><script src="assets/embers.js"></script></body></html>';
+}
+
 /* ---------- redirect legado: analises-tecnicas.html -> analise-vocal.html ---------- */
 function technicalAnalysisRedirect() {
   return `<!DOCTYPE html>
@@ -1105,6 +1150,7 @@ writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
 writeFileSync(join(OUT, 'buscar.html'), searchPage());
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
 writeFileSync(join(OUT, 'forum.html'), forumPage());
+writeFileSync(join(OUT, 'rankings.html'), rankingsPage());
 writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
@@ -1117,6 +1163,8 @@ copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.js'), join(OUT, 'asse
 copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.css'), join(OUT, 'assets', 'official-updates.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'forum.js'), join(OUT, 'assets', 'forum.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'forum.css'), join(OUT, 'assets', 'forum.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'rankings.js'), join(OUT, 'assets', 'rankings.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'rankings.css'), join(OUT, 'assets', 'rankings.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
