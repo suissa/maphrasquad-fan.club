@@ -83,3 +83,80 @@ test('keeps hidden topics out of public reads', () => {
   assert.equal(store.listTopics({ includeHidden: true }).total, 1);
   db.close();
 });
+
+
+test('creates nested replies with a five-level maximum and server-side counts', () => {
+  const { db, store, author } = setup();
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão com respostas', body: 'Texto inicial' }, author);
+  const root = store.createReply(topic.id, null, 'Resposta raiz', author);
+  let parent = root;
+  for (let depth = 1; depth < 5; depth += 1) {
+    parent = store.createReply(topic.id, parent.id, 'Resposta nível ' + (depth + 1), author);
+  }
+  assert.equal(parent.depth, 4);
+  assert.throws(() => store.createReply(topic.id, parent.id, 'Nível excedente', author),
+    (err) => err instanceof ForumError && err.status === 400);
+  const tree = store.getReplies(topic.id);
+  assert.equal(tree.length, 1);
+  let node = tree[0];
+  for (let depth = 0; depth < 5; depth += 1) {
+    assert.equal(node.depth, depth);
+    if (depth < 4) { assert.equal(node.replies.length, 1); node = node.replies[0]; }
+  }
+  assert.equal(store.getTopic(topic.id).replyCount, 5);
+  db.close();
+});
+
+test('reply edits and deletion enforce author/admin permissions', () => {
+  const { db, store, author } = setup();
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão de permissões', body: 'Texto' }, author);
+  const reply = store.createReply(topic.id, null, 'Resposta original', author);
+  assert.throws(() => store.updateReply(reply.id, 'user-b', false, 'Alteração indevida'),
+    (err) => err instanceof ForumError && err.status === 403);
+  store.updateReply(reply.id, 'user-b', true, 'Resposta moderada');
+  assert.equal(store.getReplies(topic.id)[0].body, 'Resposta moderada');
+  assert.throws(() => store.deleteReply(reply.id, 'user-b', false),
+    (err) => err instanceof ForumError && err.status === 403);
+  assert.equal(store.deleteReply(reply.id, author.id, false), true);
+  assert.equal(store.getReplies(topic.id)[0].body, '[resposta removida]');
+  assert.equal(store.getTopic(topic.id).replyCount, 0);
+  db.close();
+});
+
+test('votes are unique per user and target, changeable and removable', () => {
+  const { db, store, author } = setup();
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão sobre votos', body: 'Texto' }, author);
+  const reply = store.createReply(topic.id, null, 'Resposta votável', author);
+  assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 1), { voteCount: 1, score: 1, myVote: 1 });
+  assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 1), { voteCount: 1, score: 1, myVote: 1 });
+  store.setVote('topic', topic.id, 'user-a', 1);
+  assert.deepEqual(store.setVote('topic', topic.id, 'user-a', -1), { voteCount: 1, score: -1, myVote: -1 });
+  assert.deepEqual(store.setVote('topic', topic.id, 'user-a', 0), { voteCount: 0, score: 0, myVote: 0 });
+  assert.deepEqual(store.setVote('reply', reply.id, 'user-a', 1), { voteCount: 1, score: 1, myVote: 1 });
+  assert.equal(store.getTopic(topic.id, false, 'user-a').myVote, 0);
+  assert.equal(store.getReplies(topic.id, { viewerId: 'user-a' })[0].myVote, 1);
+  db.close();
+});
+
+test('vote transactions preserve aggregate scores under many updates', () => {
+  const { db, store, author } = setup();
+  const topic = store.createTopic({ categoryId: 'general', title: 'Discussão concorrente', body: 'Texto' }, author);
+  for (let i = 0; i < 40; i += 1) store.setVote('topic', topic.id, 'voter-' + i, i % 2 ? -1 : 1);
+  assert.equal(store.getTopic(topic.id).voteCount, 40);
+  assert.equal(store.getTopic(topic.id).score, 0);
+  for (let i = 0; i < 40; i += 1) store.setVote('topic', topic.id, 'voter-' + i, 1);
+  assert.equal(store.getTopic(topic.id).voteCount, 40);
+  assert.equal(store.getTopic(topic.id).score, 40);
+  assert.equal(store.setVote('topic', topic.id, 'voter-0', 0).voteCount, 39);
+  assert.equal(store.getTopic(topic.id).score, 39);
+  db.close();
+});
+
+test('rejects votes for missing targets and invalid vote values', () => {
+  const { db, store } = setup();
+  assert.throws(() => store.setVote('topic', 'missing', 'user-a', 1),
+    (err) => err instanceof ForumError && err.status === 404);
+  assert.throws(() => store.setVote('other', 'missing', 'user-a', 1),
+    (err) => err instanceof ForumError && err.status === 400);
+  db.close();
+});
