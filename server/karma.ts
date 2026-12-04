@@ -1,5 +1,6 @@
 /**
  * MaphraGrowthz contribution ledger and moderation workflow for MAPHRA Fan Club.
+ * Legacy table/type/API identifiers keep the `karma_*` naming until a separate migration.
  * All public submissions are claims; only trusted server events or an admin review
  * can create ledger entries.
  */
