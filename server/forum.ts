@@ -365,7 +365,7 @@ export function createForumStore(db: Sqlite) {
     const note = cleanBody(noteValue).slice(0,500);
     if (!targetType || !targetId || !action) throw new ForumError(400, 'acao de moderacao invalida');
     const table = targetType === 'topic' ? 'forum_topics' : 'forum_replies';
-    const row = db.prepare(`SELECT id, topic_id, status FROM ${table} WHERE id=?`).get(targetId) as { id:string; topic_id?:string; status:string } | undefined;
+    const row = db.prepare(`SELECT id, ${targetType === 'reply' ? 'topic_id' : 'NULL AS topic_id'}, status FROM ${table} WHERE id=?`).get(targetId) as { id:string; topic_id?:string | null; status:string } | undefined;
     if (!row) throw new ForumError(404, 'conteudo nao encontrado');
     if (action === 'hide' && row.status === 'published') db.prepare(`UPDATE ${table} SET status='hidden',updated_at=? WHERE id=?`).run(nowISO(),targetId);
     else if (action === 'restore' && row.status === 'hidden') db.prepare(`UPDATE ${table} SET status='published',updated_at=? WHERE id=?`).run(nowISO(),targetId);
