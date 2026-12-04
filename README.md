@@ -253,6 +253,29 @@ coletor quanto pelo gerador do site, então página e catálogo não divergem.
 - Nada de mídia é copiado: o site apenas embute o player do YouTube, e o crédito ao
   criador fica visível na página.
 
+### Catálogo canônico (músicas e covers)
+
+O catálogo é descrito por três arquivos que precisam concordar entre si:
+`data/site.json` (fonte do site, com a lista filtrada de reactions), `data/videos.json`
+(proveniência coletada do YouTube: id, canal, `channelId`, data, views) e
+`data/reactions-by-song.json` (lista bruta coletada, antes do filtro).
+
+    npm run check:catalog      # audita os três arquivos + páginas e capas em dist/
+
+Regras verificadas (`scripts/lib/catalog.mjs`):
+
+- `id` com 11 caracteres, único, e `url` canônica (`youtube.com/watch?v=…`).
+- `key` em slug minúsculo e única — é o nome da página (`{key}.html`), então mudá-la quebra links.
+- `publish` em ISO com fuso, idêntico em `site.json` e `videos.json`; `views` também precisa bater.
+- Canal do cover é sempre `MAPHRA`; `channelId` ausente vira aviso de proveniência incompleta.
+- `totalReactions` = tamanho da lista filtrada em `site.json`; `totals.*` = soma das músicas.
+- Nenhuma reaction pode ser o próprio cover nem se repetir entre músicas.
+- `reactions-by-song.json` só pode ter keys do catálogo e `song.originalId` igual ao id da música.
+
+Os testes (`tests/catalog.test.mjs`, rodam no `npm test`) provam cada regra adulterando
+uma cópia dos dados reais. O comando sai com código 1 quando o catálogo está inconsistente,
+então serve para CI e para antes de publicar.
+
 ## "Minha favorita"
 
 Cada página de vídeo tem o botão **Minha favorita**, que mostra o total de cliques.

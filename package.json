@@ -10,6 +10,7 @@
     "collect": "node scripts/fetch-youtube.mjs && node scripts/fetch-reactions.mjs && node scripts/prepare-data.mjs && node scripts/check-thumbs.mjs",
     "compilations": "node scripts/fetch-compilations.mjs",
     "check:compilations": "node scripts/fetch-compilations.mjs --check",
+    "check:catalog": "node scripts/check-catalog.mjs --dist",
     "start": "npm run build:api && node server/dist/index.js",
     "stats": "npm run build:api && node server/dist/cli.js stats",
     "cli": "npm run build:api && node server/dist/cli.js",
