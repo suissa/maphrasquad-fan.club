@@ -1546,6 +1546,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/admin/forum/reports' && req.method === 'GET') {
         return sendJSON(res, 200, { reports: forum.listReports({ status: url.searchParams.get('status'), limit: Number(url.searchParams.get('limit') || 50) }) });
       }
+      if (url.pathname === '/api/admin/forum/reports/resolve' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          return sendJSON(res, 200, forum.resolveReport(body.reportId, body.action, session.user.id));
+        } catch (err) {
+          return sendJSON(res, err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
       if (url.pathname === '/api/admin/forum/moderate' && req.method === 'POST') {
         try {
           const body = await readBody(req, 8 * 1024);
