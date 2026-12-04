@@ -1166,6 +1166,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const slug = cleanText(body.slug, 100);
         const publicUrl = cleanText(body.publicUrl, 2048);
         if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return sendJSON(res, 400, { error: 'artigo invalido' });
+        if (!existsSync(join(ROOT, 'blog', slug + '.pt-BR.md')) && !existsSync(join(ROOT, 'blog', slug + '.en.md'))) return sendJSON(res, 404, { error: 'artigo nao encontrado' });
         let parsed: URL;
         try { parsed = new URL(publicUrl); } catch { return sendJSON(res, 400, { error: 'informe a URL publica da publicacao' }); }
         if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || parsed.hostname === String(req.headers.host || '').split(':')[0]) {

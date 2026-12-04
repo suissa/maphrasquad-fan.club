@@ -44,6 +44,19 @@ Os valores abaixo são os valores já propostos durante a definição do produto
 
 **Importante:** +1 por curtida/avaliação recebida é uma proposta anterior. A implementação deve garantir que cada usuário só conte uma vez por publicação e que limites contra abuso possam ser aplicados antes da ativação em produção.
 
+## Blog e participação editorial
+
+Os artigos são arquivos Markdown em `blog/`, com um arquivo por idioma e o mesmo `slug` no frontmatter. O site gera o catálogo a partir de todos os `.md` da pasta e mostra somente a tradução correspondente ao idioma selecionado. Comentários, curtidas e avaliações usam o mesmo mecanismo comunitário e ficam associados ao slug do artigo.
+
+| Ação no blog | Karma | Regra de validação |
+|---|---:|---|
+| Comentar um artigo | +1 | Comentário aceito pelo servidor; limite antispam; uma recompensa por comentário |
+| Curtir um artigo | +1 | Primeira curtida do usuário naquele artigo; idempotência por usuário/artigo |
+| Avaliar um artigo | +1 | Primeira avaliação do usuário naquele artigo; alterações posteriores não repetem a recompensa |
+| Compartilhar um artigo | +5 | Comprovante HTTPS de publicação em perfil/rede externa; fica pendente até revisão administrativa |
+
+O compartilhamento não é validado apenas pelo clique no botão. O fã informa a URL pública da publicação externa; o sistema registra uma solicitação pendente e só credita o Karma após a aprovação no painel de moderação. Uma URL repetida pelo mesmo usuário para o mesmo artigo não cria uma segunda recompensa.
+
 ## Como cada ação funciona
 
 ### 1. Consumo musical
