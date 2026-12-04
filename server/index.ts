@@ -58,6 +58,7 @@ import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
+import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
@@ -959,7 +960,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const signatures = new Map<string, string[]>();
       rankingRows.forEach((row) => { const list = signatures.get(row.user_id) || []; list.push(row.cover_id); signatures.set(row.user_id, list); });
       const targetSignature = topThree.length === 3 ? topThree.join('|') : '';
-      const matchingFans = targetSignature ? Array.from(signatures.values()).filter((list) => list.length === 3 && list.join('|') === targetSignature).length : 0;
+      const matchingFans = targetSignature ? countMatchingTopThree(topThree, rankingRows, prof.user_id) : 0;
       const arts = stmtArtList.all(prof.user_id) as Array<{ id: string; filename: string | null; mime: string | null; size: number; created_at: string }>;
       const moments = stmtMomentList.all(prof.user_id);
       return sendJSON(res, 200, {
@@ -1120,13 +1121,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/profile/ranking') {
         if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
         const body = await readBody(req);
-        const order = Array.isArray(body.order) ? (body.order as unknown[]).map((v) => String(v)) : [];
-        const known = new Set(getSiteSongs().map((s) => s.id));
-        const clean = order.filter((id) => known.has(id));
-        const unique = new Set(clean);
-        if (clean.length !== known.size || unique.size !== known.size || unique.size !== order.length) {
-          return sendJSON(res, 400, { error: 'ordene todos os covers antes de concluir o perfil' });
-        }
+        const knownIds = getSiteSongs().map((s) => s.id);
+        const clean = normalizeCompleteRanking(body.order, knownIds);
+        if (!clean) return sendJSON(res, 400, { error: 'ordene todos os covers antes de concluir o perfil' });
         const rankingPublic = body.rankingPublic === true ? 1 : 0;
         const tx = dbI.transaction(() => {
           stmtRankClear.run(userId);
