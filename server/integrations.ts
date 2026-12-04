@@ -32,6 +32,26 @@ function cleanText(value: unknown, max = 4000): string {
   return String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);
 }
 
+function normalizeThumbnailUrl(platform: Platform, value: unknown): string | null {
+  try {
+    const url = new URL(String(value ?? ''));
+    if (url.protocol !== 'https:') return null;
+    const host = url.hostname.toLowerCase();
+    const allowed = platform === 'youtube'
+      ? ['i.ytimg.com', 'yt3.ggpht.com']
+      : platform === 'instagram'
+        ? ['cdninstagram.com', 'fbcdn.net', 'facebook.com']
+        : ['tiktokcdn.com', 'tiktok.com'];
+    if (!allowed.some((domain) => host === domain || host.endsWith('.' + domain))) return null;
+    url.username = '';
+    url.password = '';
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeOfficialUrl(platform: Platform, value: unknown): string | null {
   try {
     const url = new URL(String(value ?? ''));
@@ -91,7 +111,7 @@ function mapYouTube(items: any[]): ExternalItem[] {
       description: cleanText(snippet.description),
       publishedAt: parseDate(snippet.publishedAt),
       permalink,
-      thumbnailUrl: thumbnail ? normalizeOfficialUrl('youtube', thumbnail) : null,
+      thumbnailUrl: thumbnail ? normalizeThumbnailUrl('youtube', thumbnail) : null,
       sourceAccount: cleanText(snippet.channelTitle || 'MAPHRA', 200)
     }];
   });
@@ -109,7 +129,7 @@ function mapInstagram(items: any[]): ExternalItem[] {
       description: cleanText(item.caption),
       publishedAt: parseDate(item.timestamp),
       permalink,
-      thumbnailUrl: media ? normalizeOfficialUrl('instagram', media) : null,
+      thumbnailUrl: media ? normalizeThumbnailUrl('instagram', media) : null,
       sourceAccount: 'MAPHRA'
     }];
   });
@@ -126,7 +146,7 @@ function mapTikTok(items: any[]): ExternalItem[] {
       description: cleanText(item.video_description || item.title),
       publishedAt: parseDate(item.create_time),
       permalink,
-      thumbnailUrl: item.cover_image_url ? normalizeOfficialUrl('tiktok', item.cover_image_url) : null,
+      thumbnailUrl: item.cover_image_url ? normalizeThumbnailUrl('tiktok', item.cover_image_url) : null,
       sourceAccount: 'MAPHRA'
     }];
   });
