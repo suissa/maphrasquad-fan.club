@@ -9,6 +9,17 @@ const sugPath = join(ROOT, 'data', 'suggestions.json');
 const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
 const analysisPath = join(ROOT, 'data', 'analysis.json');
 const analysis = existsSync(analysisPath) ? JSON.parse(readFileSync(analysisPath, 'utf8')) : [];
+const BLOG_DIR = join(ROOT, 'blog');
+const blogFiles = existsSync(BLOG_DIR) ? readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md')).sort() : [];
+const blogArticles = blogFiles.map((file) => {
+  const raw = readFileSync(join(BLOG_DIR, file), 'utf8');
+  const match = raw.match(/^---\\s*\\r?\\n([\\s\\S]*?)\\r?\\n---\\s*\\r?\\n([\\s\\S]*)$/);
+  if (!match) throw new Error('Frontmatter invalido em blog/' + file);
+  const meta = {};
+  for (const line of match[1].split(/\\r?\\n/)) { const pos = line.indexOf(':'); if (pos > 0) meta[line.slice(0, pos).trim()] = line.slice(pos + 1).trim(); }
+  if (!meta.slug || !['pt-BR', 'en'].includes(meta.language) || !meta.title) throw new Error('Metadados incompletos em blog/' + file);
+  return { slug: meta.slug, language: meta.language, title: meta.title, date: meta.date || '', excerpt: meta.excerpt || '', body: match[2].trim(), file };
+});
 
 /* ---------- formatting ---------- */
 const MONTHS_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -77,6 +88,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
+    <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -168,6 +180,8 @@ const hashOf = (rel) => {
 };
 const V = {
   css: hashOf('styles.css'),
+  blogJs: hashOf('blog.js'),
+  blogCss: hashOf('blog.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -900,6 +914,14 @@ ${footer()}
 </html>`;
 }
 
+function blogPage() {
+  return readFileSync(join(ROOT, 'src', 'assets', 'blog.html'), 'utf8')
+    .replace('assets/styles.css', 'assets/styles.css?v=' + V.css)
+    .replace('assets/blog.css', 'assets/blog.css?v=' + V.blogCss)
+    .replace('assets/app.js', 'assets/app.js?v=' + V.app)
+    .replace('assets/blog.js', 'assets/blog.js?v=' + V.blogJs);
+}
+
 /* ---------- write ---------- */
 if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
@@ -914,9 +936,13 @@ writeFileSync(join(OUT, 'visao.html'), visionPage());
 writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
 writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
 writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
+writeFileSync(join(OUT, 'blog.html'), blogPage());
+writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
 copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'styles.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));
