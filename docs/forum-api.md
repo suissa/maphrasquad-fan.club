@@ -49,6 +49,6 @@ Limites: título de 5–120 caracteres; corpo de 1–12.000 caracteres; payload 
 
 - `PUT /api/forum/votes`: exige sessão. Corpo: `{ "targetType": "topic", "targetId": "UUID", "value": 1 }`.
 - `targetType` aceita `topic` ou `reply`; `value` aceita `1` (positivo), `-1` (negativo) ou `0` (remover).
-- Cada usuário possui no máximo um voto por alvo. Enviar novamente o mesmo voto alterna para sem voto; enviar o valor oposto troca o voto.
+- Cada usuário possui no máximo um voto por alvo. Repetir o mesmo voto é idempotente; enviar o valor oposto troca o voto e enviar `0` remove o voto.
 - `voteCount` é a quantidade de votos ativos; `score` é a soma dos votos positivos e negativos. `myVote` informa o voto da sessão atual (`-1`, `0` ou `1`). Os agregados são atualizados dentro de transações SQLite; o cliente não envia contadores nem score.
 - Visitantes leem respostas e contagens; criação, edição, exclusão e votação exigem sessão.
