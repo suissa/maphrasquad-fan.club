@@ -1151,9 +1151,71 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'not found' });
     }
 
+    /* ---------- descoberta de reações ---------- */
+    if (url.pathname === '/api/karma/reactions') {
+      if (req.method === 'GET') {
+        if (url.searchParams.get('mine') === '1') {
+          if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+          return sendJSON(res, 200, { reactions: karma.listReactions({ userId: session.user.id }) });
+        }
+        return sendJSON(res, 200, { reactions: karma.listReactions({ limit: Number(url.searchParams.get('limit') || 30) }) });
+      }
+      if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const reaction = karma.submitReaction(session.user.id, {
+            url: String(body.url || ''), title: String(body.title || ''), note: String(body.note || '')
+          });
+          return sendJSON(res, 201, { ok: true, reaction });
+        } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+    const reactionRatingMatch = url.pathname.match(/^\/api\/karma\/reactions\/([a-f0-9-]{36})\/rating$/);
+    if (reactionRatingMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      try {
+        const body = await readBody(req, 2 * 1024);
+        return sendJSON(res, 200, { ok: true, result: karma.rateReaction(reactionRatingMatch[1], session.user.id, Number(body.rating)) });
+      } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+    }
+    if (url.pathname.startsWith('/api/admin/karma/reactions')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (url.pathname === '/api/admin/karma/reactions' && req.method === 'GET') {
+        const status = url.searchParams.get('status') || 'pending';
+        return sendJSON(res, 200, { reactions: karma.listReactions({ status, limit: Number(url.searchParams.get('limit') || 50) }) });
+      }
+      const reactionAdminMatch = url.pathname.match(/^\/api\/admin\/karma\/reactions\/([a-f0-9-]{36})$/);
+      if (reactionAdminMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const result = body.featured === true
+            ? karma.featureReaction(reactionAdminMatch[1], session.user.id)
+            : karma.reviewReaction(reactionAdminMatch[1], session.user.id, body.approve === true, String(body.note || ''));
+          return sendJSON(res, 200, { ok: true, result });
+        } catch (err) { return sendJSON(res, errCode(err), { error: errMsg(err) }); }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
     /* ---------- Karma: saldo, solicitacoes e moderacao ---------- */
     if (url.pathname === '/api/karma/rules' && req.method === 'GET') {
       return sendJSON(res, 200, { rules: karma.rules() });
+    }
+
+    if (url.pathname === '/api/karma/history') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const limit = Number(url.searchParams.get('limit') || 25);
+      const offset = Number(url.searchParams.get('offset') || 0);
+      return sendJSON(res, 200, {
+        entries: karma.listHistory(session.user.id, limit, offset),
+        limit: Math.max(1, Math.min(100, Math.floor(limit) || 25)),
+        offset: Math.max(0, Math.floor(offset) || 0)
+      });
     }
 
     if (url.pathname === '/api/karma/me') {

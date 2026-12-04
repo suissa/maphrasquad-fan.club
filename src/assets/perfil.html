@@ -39,6 +39,8 @@
 
   <nav class="ptabs" id="ptabs">
     <button type="button" class="ptab is-on" data-tab="perfil">Perfil</button>
+    <button type="button" class="ptab" data-tab="karma">Karma</button>
+    <button type="button" class="ptab" data-tab="reacoes">Reações</button>
     <button type="button" class="ptab" data-tab="ranking">Ranking</button>
     <button type="button" class="ptab" data-tab="artes">Artes</button>
     <button type="button" class="ptab" data-tab="momentos">Momentos</button>
@@ -71,6 +73,33 @@
         <p class="pmuted" id="p-role">—</p>
         <a class="pmini" href="conta.html">Trocar conta / sair</a>
       </div>
+    </section>
+
+    <!-- KARMA -->
+    <section class="psec" id="tab-karma">
+      <div class="karma-summary">
+        <div class="karma-total"><span class="karma-total__label">Karma acumulado</span><strong id="karma-total">0</strong><span class="karma-total__unit">pontos</span></div>
+        <div class="karma-pending" id="karma-pending">Carregando atividades pendentes…</div>
+      </div>
+      <div class="pcard"><h2 class="karma-heading">Contribuições por categoria</h2><div id="karma-categories" class="karma-categories"></div></div>
+      <div class="pcard"><h2 class="karma-heading">Histórico recente</h2><div id="karma-history" class="karma-history"></div><button class="btn karma-history-more" type="button" id="karma-history-more" hidden>Carregar mais lançamentos</button></div>
+    </section>
+
+    <!-- DESCOBERTA DE REAÇÕES -->
+    <section class="psec" id="tab-reacoes">
+      <p class="phint">Encontre vídeos de pessoas reagindo genuinamente às músicas da MAPHRA. Reações inéditas e aprovadas pela equipe geram Karma.</p>
+      <form class="pcard" id="reaction-form">
+        <label class="plabel" for="reaction-url">Link do vídeo (YouTube, TikTok ou Instagram)</label>
+        <input class="pinput" id="reaction-url" type="url" maxlength="1000" required placeholder="https://…" />
+        <label class="plabel" for="reaction-title">Título</label>
+        <input class="pinput" id="reaction-title" type="text" maxlength="140" required placeholder="Quem está reagindo e a qual música?" />
+        <label class="plabel" for="reaction-note">Por que essa reação merece ser descoberta? (opcional)</label>
+        <textarea class="pinput ptextarea" id="reaction-note" maxlength="500" rows="3"></textarea>
+        <button class="btn" id="reaction-submit" type="submit">Enviar reação para avaliação</button>
+        <p class="pmuted" id="reaction-form-state" role="status"></p>
+      </form>
+      <div class="pcard"><h2 class="karma-heading">Minhas descobertas</h2><div id="reaction-list" class="reaction-list"></div></div>
+      <div class="pcard"><h2 class="karma-heading">Reações descobertas pela comunidade</h2><p class="pmuted">Avalie de 1 a 5 estrelas. Avaliações de 4 ou 5 contam como positivas para os marcos de Karma.</p><div id="community-reactions" class="reaction-list"></div></div>
     </section>
 
     <!-- RANKING -->
