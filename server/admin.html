@@ -44,7 +44,7 @@
   .cmt__author{color:var(--amethyst-bright);font-weight:600;font-size:13.5px}
   .cmt__scope{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--teal)}
   .cmt__body{font-family:var(--font-serif);font-size:15.5px;color:var(--silver);margin:6px 0 10px;white-space:pre-wrap;word-break:break-word}
-  .hidden{display:none}
+  .reach-list{display:grid;gap:7px}\n  .reach-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:12px;overflow-wrap:anywhere}\n  .reach-row b{color:var(--amethyst-bright);white-space:nowrap}\n  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}\n  .hidden{display:none}
   a{color:var(--amethyst-bright)}
 </style>
 </head>
@@ -76,6 +76,30 @@
 
     <h2>Movimento do site</h2>
     <div class="stats" id="stats-site"></div>
+
+    <h2>Descoberta e alcance observado</h2>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <select id="reach-days" aria-label="Periodo das metricas">
+          <option value="7">7 dias</option>
+          <option value="30" selected>30 dias</option>
+          <option value="90">90 dias</option>
+        </select>
+        <button id="btn-reach">Atualizar métricas</button>
+      </div>
+      <div class="stats" id="stats-reach"></div>
+      <div class="row" style="align-items:flex-start;margin-top:16px">
+        <div style="flex:1;min-width:240px">
+          <h3>Destinos externos mais acessados</h3>
+          <div id="reach-outbound" class="reach-list"></div>
+        </div>
+        <div style="flex:1;min-width:240px">
+          <h3>Origens identificadas</h3>
+          <div id="reach-sources" class="reach-list"></div>
+        </div>
+      </div>
+      <p class="sub" id="reach-methodology" style="margin:14px 0 0"></p>
+    </div>
 
     <h2>Comentarios</h2>
     <div class="card">
@@ -149,6 +173,35 @@
       box.appendChild(card('eventos 7d', s.last7d));
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
   }
+  function fillReachList(id, rows) {
+    var box = el(id); box.innerHTML = '';
+    (rows || []).slice(0, 8).forEach(function (item) {
+      var row = document.createElement('div'); row.className = 'reach-row';
+      var label = document.createElement('span'); label.textContent = item.key;
+      var count = document.createElement('b'); count.textContent = String(item.count);
+      row.appendChild(label); row.appendChild(count); box.appendChild(row);
+    });
+    if (!box.children.length) {
+      var empty = document.createElement('p'); empty.className = 'sub';
+      empty.textContent = 'Sem dados neste período.'; box.appendChild(empty);
+    }
+  }
+  function loadReach() {
+    var days = Number(el('reach-days').value || 30);
+    api('api/admin/reach?days=' + encodeURIComponent(days)).then(function (d) {
+      var box = el('stats-reach'); box.innerHTML = '';
+      box.appendChild(card('visitantes únicos (1ª parte)', d.totals.uniqueVisitors));
+      box.appendChild(card('visualizações de página', d.totals.pageViews));
+      box.appendChild(card('cliques externos', d.totals.outboundClicks));
+      box.appendChild(card('eventos observados', d.totals.events));
+      fillReachList('reach-outbound', d.outbound);
+      fillReachList('reach-sources', d.sources);
+      el('reach-methodology').textContent =
+        'Cliques externos não comprovam carregamento ou conversão. Visitantes únicos são identificadores first-party, não alcance total das redes. UTM/referrer indica associação, não causalidade.';
+    }).catch(function (e) {
+      el('reach-methodology').textContent = 'Não foi possível carregar as métricas: ' + e.message;
+    });
+  }
   function loadComments() {
     var scope = el('f-scope').value;
     var target = el('f-target').value.trim();
@@ -198,7 +251,7 @@
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
     el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
-    loadStats(); loadComments();
+    loadStats(); loadReach(); loadComments();
   }
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
