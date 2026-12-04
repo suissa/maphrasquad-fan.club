@@ -1172,7 +1172,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
-    const reactionRatingMatch = url.pathname.match(/^\\/api\\/karma\\/reactions\\/([a-f0-9-]{36})\\/rating$/);
+    const reactionRatingMatch = url.pathname.match(/^\/api\/karma\/reactions\/([a-f0-9-]{36})\/rating$/);
     if (reactionRatingMatch) {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
@@ -1188,7 +1188,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const status = url.searchParams.get('status') || 'pending';
         return sendJSON(res, 200, { reactions: karma.listReactions({ status, limit: Number(url.searchParams.get('limit') || 50) }) });
       }
-      const reactionAdminMatch = url.pathname.match(/^\\/api\\/admin\\/karma\\/reactions\\/([a-f0-9-]{36})$/);
+      const reactionAdminMatch = url.pathname.match(/^\/api\/admin\/karma\/reactions\/([a-f0-9-]{36})$/);
       if (reactionAdminMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
