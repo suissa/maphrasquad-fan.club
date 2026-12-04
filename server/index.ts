@@ -34,7 +34,7 @@ import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   PUBLIC, ROOT, countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, readPrefs,
-  readState, savePrefs, RESERVED_NICKS, countryExists, ensureNick, getCountries, isValidNick, getSiteSongs,
+  readState, savePrefs, RESERVED_NICKS, countryExists, ensureNick, getCountries, isValidNick,
   stmtArtDel, stmtArtGet, stmtArtGetAny,
   stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
   stmtChallengeGet, stmtChallengeInsert, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
