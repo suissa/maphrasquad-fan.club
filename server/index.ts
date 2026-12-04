@@ -56,6 +56,7 @@ import {
 } from './social.js';
 import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
+import { createOfficialIntegrations } from './integrations.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -95,6 +96,8 @@ loadEnvFile();
 
 const PORT = Number(process.env.PORT || 8338);
 const karma = createKarmaStore(dbI);
+const officialIntegrations = createOfficialIntegrations(dbI);
+officialIntegrations.scheduleDaily();
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -352,6 +355,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 200, vote(id));
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/official-updates') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { items: officialIntegrations.feed(Number(url.searchParams.get('limit') || 30)) });
     }
 
     /* ---------- forum publico ---------- */
@@ -1505,6 +1513,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
       if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
 
+      if (url.pathname === '/api/admin/integrations' && req.method === 'GET') {
+        return sendJSON(res, 200, { integrations: officialIntegrations.status() });
+      }
+      if (url.pathname === '/api/admin/integrations/sync' && req.method === 'POST') {
+        return sendJSON(res, 200, await officialIntegrations.syncAll());
+      }
       if (url.pathname === '/api/admin/stats') {
         const days = url.searchParams.get('days');
         return sendJSON(res, 200, stats(days && Number(days) > 0 ? Number(days) : null));
