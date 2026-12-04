@@ -112,7 +112,7 @@
       }).join('') : '<p class="pmuted">Você ainda não possui pontos registrados.</p>';
       return loadKarmaHistory(true);
     }).catch(function (err) {
-      $('karma-pending').textContent = err.message || 'Não foi possível carregar o Karma.';
+      $('karma-pending').textContent = err.message || 'Não foi possível carregar o MaphraGrowthz.';
     });
   }
   function loadCommunityReactions() {

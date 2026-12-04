@@ -1,8 +1,10 @@
-# Sistema de Karma — MAPHRA Fan Club
+# Sistema de MaphraGrowthz — MAPHRA Fan Club
+
+> Terminologia pública oficial: **MaphraGrowthz** e **pontos MaphraGrowthz**. O nome deste arquivo, as tabelas `karma_*`, os identificadores internos e as rotas `/api/karma/*` são legado técnico temporário e não devem aparecer como nome do produto na interface.
 
 ## Objetivo
 
-O Karma reconhece contribuições que ajudam a construir uma comunidade ativa em torno da MAPHRA. Ele não é uma contagem de popularidade nem substitui métricas como reproduções, visualizações, salvamentos e comentários. É um histórico auditável de participação.
+O MaphraGrowthz reconhece contribuições que ajudam a construir uma comunidade ativa em torno da MAPHRA. Ele não é uma contagem de popularidade nem substitui métricas como reproduções, visualizações, salvamentos e comentários. É um histórico auditável de participação.
 
 O propósito de longo prazo é preparar um ambiente propício para os próximos trabalhos autorais da MAPHRA: quando uma música nova for lançada, a comunidade já terá pessoas conectadas, playlists para descobri-la, conteúdo para contextualizá-la, conversas para interpretá-la e canais de divulgação para fazê-la chegar a novos ouvintes.
 
@@ -11,10 +13,10 @@ O propósito de longo prazo é preparar um ambiente propício para os próximos 
 1. Uma ação só gera pontos uma vez por evento elegível.
 2. A pontuação é calculada no servidor; o navegador não pode enviar um total de pontos.
 3. Ações externas ou sujeitas a avaliação entram como solicitação pendente até validação.
-4. O histórico de atividades é separado do saldo de Karma. Alterar regras futuras não apaga reproduções ou interações históricas.
+4. O histórico de atividades é separado do saldo de MaphraGrowthz. Alterar regras futuras não apaga reproduções ou interações históricas.
 5. Cada regra possui tipo de validação, status e origem rastreável.
 6. O sistema evita autorreferência, duplicidade, avaliações combinadas, spam e automação.
-7. O Karma deve incentivar contribuição real, não competição vazia ou volume artificial.
+7. O MaphraGrowthz deve incentivar contribuição real, não competição vazia ou volume artificial.
 
 ## Tabela de pontuação
 
@@ -40,7 +42,7 @@ Os valores abaixo são os valores já propostos durante a definição do produto
 | Desafios | Receber destaque | A definir | Atribuição oficial |
 | Comunidade | Participação relevante em discussão | A definir | Moderação/qualidade |
 | Indicações | Cadastro válido por convite | +100 | Atribuição única no cadastro |
-| Indicações | Percentual do Karma elegível do convidado direto | 5% proposto | Regra de referral, um nível |
+| Indicações | Percentual do MaphraGrowthz elegível do convidado direto | 5% proposto | Regra de referral, um nível |
 
 **Importante:** +1 por curtida/avaliação recebida é uma proposta anterior. A implementação deve garantir que cada usuário só conte uma vez por publicação e que limites contra abuso possam ser aplicados antes da ativação em produção.
 
@@ -48,14 +50,14 @@ Os valores abaixo são os valores já propostos durante a definição do produto
 
 Os artigos são arquivos Markdown em `blog/`, com um arquivo por idioma e o mesmo `slug` no frontmatter. O site gera o catálogo automaticamente e exibe somente o idioma selecionado. Comentários, gostei e avaliações são registrados como eventos internos associados ao slug do artigo.
 
-| Ação no blog | MaphraGrowth | Regra de validação |
+| Ação no blog | MaphraGrowthz | Regra de validação |
 |---|---:|---|
 | Comentar um artigo | +1 | Comentário aceito pelo servidor, com limite antispam e crédito único por comentário |
 | Curtir um artigo | +1 | Primeira curtida do usuário naquele artigo; idempotência por usuário/artigo |
 | Avaliar um artigo | +1 | Primeira avaliação do usuário naquele artigo; alterações posteriores não repetem a recompensa |
 | Compartilhar um artigo | +5 | Comprovante HTTPS de publicação externa; pendente até revisão administrativa |
 
-O compartilhamento não é validado pelo clique no botão. O fã informa a URL pública da publicação; o sistema registra uma solicitação pendente e credita MaphraGrowth somente após aprovação. Uma URL repetida pelo mesmo usuário para o mesmo artigo não cria uma segunda recompensa.
+O compartilhamento não é validado pelo clique no botão. O fã informa a URL pública da publicação; o sistema registra uma solicitação pendente e credita MaphraGrowthz somente após aprovação. Uma URL repetida pelo mesmo usuário para o mesmo artigo não cria uma segunda recompensa.
 
 ## Como cada ação funciona
 
@@ -81,9 +83,9 @@ Vídeos de reação e reviews podem permanecer hospedados no YouTube, TikTok ou 
 
 Criadores podem compartilhar suas reações aos covers da MAPHRA no Fan Club, associando cada publicação ao cover correspondente. O objetivo é reconhecer o conteúdo e a conversa que ele provoca na comunidade.
 
-O criador poderá receber MaphraGrowth points por avaliações e gostei recebidos, conforme as regras de interação já existentes (+1 proposto por avaliação válida e +1 proposto por curtida válida), além de comentários válidos recebidos dentro da plataforma. A recompensa por comentário permanece **a definir** até aprovação de um valor e de critérios de qualidade.
+O criador poderá receber MaphraGrowthz points por avaliações e gostei recebidos, conforme as regras de interação já existentes (+1 proposto por avaliação válida e +1 proposto por curtida válida), além de comentários válidos recebidos dentro da plataforma. A recompensa por comentário permanece **a definir** até aprovação de um valor e de critérios de qualidade.
 
-**Visualizações, impressões, plays e alcance não geram MaphraGrowth points.** Também não pontuam curtidas, avaliações ou comentários realizados no YouTube, TikTok, Instagram ou em qualquer serviço externo. Somente eventos registrados e verificáveis dentro do MAPHRA Fan Club são elegíveis.
+**Visualizações, impressões, plays e alcance não geram MaphraGrowthz points.** Também não pontuam curtidas, avaliações ou comentários realizados no YouTube, TikTok, Instagram ou em qualquer serviço externo. Somente eventos registrados e verificáveis dentro do MAPHRA Fan Club são elegíveis.
 
 Cada interação deve ser única por usuário, conteúdo e tipo de evento. Autointerações, spam, contas relacionadas suspeitas e atividade artificial não pontuam. Comentários devem respeitar a moderação. Toda concessão precisa registrar o autor da interação, criador beneficiado, conteúdo de origem, tipo de evento, regra/valor aplicado, data, estado e evidência interna no ledger. Alterações de avaliação e reversões devem preservar o histórico e impedir créditos duplicados.
 
@@ -91,7 +93,7 @@ Cada interação deve ser única por usuário, conteúdo e tipo de evento. Autoi
 
 O fã pode cadastrar um vídeo público de reação do YouTube, TikTok ou Instagram. O sistema normaliza o endereço por identificador do vídeo/publicação para impedir que o mesmo conteúdo seja enviado novamente com parâmetros de rastreamento diferentes. Cada URL canônica só pode existir uma vez no catálogo.
 
-A submissão fica pendente até a equipe confirmar que o vídeo é público, realmente mostra uma reação facial à música da MAPHRA, é relevante e ainda não está no acervo. A aprovação credita +10 Karma ao descobridor. O autor do vídeo não pode avaliar a própria descoberta; cada membro possui uma avaliação ativa por vídeo, de 1 a 5 estrelas. Avaliações 4 ou 5 contam como positivas: ao alcançar 5 avaliadores positivos, o descobridor recebe +5; ao alcançar 10, recebe mais +10. Cada marco é creditado uma única vez, mesmo se avaliações forem alteradas depois.
+A submissão fica pendente até a equipe confirmar que o vídeo é público, realmente mostra uma reação facial à música da MAPHRA, é relevante e ainda não está no acervo. A aprovação credita +10 MaphraGrowthz ao descobridor. O autor do vídeo não pode avaliar a própria descoberta; cada membro possui uma avaliação ativa por vídeo, de 1 a 5 estrelas. Avaliações 4 ou 5 contam como positivas: ao alcançar 5 avaliadores positivos, o descobridor recebe +5; ao alcançar 10, recebe mais +10. Cada marco é creditado uma única vez, mesmo se avaliações forem alteradas depois.
 
 A equipe pode marcar uma reação aprovada como destaque, concedendo +20 uma única vez. O sistema guarda apenas URL e metadados textuais; não baixa nem replica mídia protegida. A pontuação depende da avaliação humana e não é concedida apenas pelo envio.
 
@@ -115,11 +117,11 @@ O desafio é específico: o fã tenta reproduzir um trecho vocal interpretado pe
 
 O participante escolhe a música e cria uma imagem com IA que traduza a emoção, narrativa e atmosfera transmitidas pela interpretação. A música correta fica armazenada como resposta secreta; não aparece para quem avalia ou tenta adivinhar. A imagem não deve conter título, nome da banda ou pistas textuais que entreguem a resposta.
 
-Outros fãs enviam palpites. Acertar deve gerar Karma quando o valor for aprovado. Cada usuário deve ter um palpite pontuável por imagem (ou uma regra explícita de tentativas), para evitar tentativa e erro ilimitados. A imagem pode ser avaliada em fidelidade emocional e qualidade artística. Publicação válida tem valor proposto de +10; demais bônus ainda serão definidos.
+Outros fãs enviam palpites. Acertar deve gerar MaphraGrowthz quando o valor for aprovado. Cada usuário deve ter um palpite pontuável por imagem (ou uma regra explícita de tentativas), para evitar tentativa e erro ilimitados. A imagem pode ser avaliada em fidelidade emocional e qualidade artística. Publicação válida tem valor proposto de +10; demais bônus ainda serão definidos.
 
 ### 9. Indicações
 
-Cada conta terá um código/link exclusivo. O cadastro atribui o convidado a um único indicador e a atribuição não pode ser trocada depois. O valor proposto é +100 por cadastro válido. Também foi proposta uma participação de 5% do Karma elegível gerado pelo convidado direto. Esse percentual ainda precisa ser confirmado antes de ativação.
+Cada conta terá um código/link exclusivo. O cadastro atribui o convidado a um único indicador e a atribuição não pode ser trocada depois. O valor proposto é +100 por cadastro válido. Também foi proposta uma participação de 5% do MaphraGrowthz elegível gerado pelo convidado direto. Esse percentual ainda precisa ser confirmado antes de ativação.
 
 A indicação é de um nível: A pode receber sobre B; B pode receber sobre C; A não recebe sobre C. Autorreferência, duplicidade e contas suspeitas não pontuam.
 
@@ -151,7 +153,7 @@ O ledger é a fonte da verdade para o saldo. O perfil autenticado exibe saldo, c
 
 ### Auditoria de cada ponto
 
-A validação automatizada também cobre pull requests empilhados que dependem de outra entrega do módulo Karma.
+A validação automatizada também cobre pull requests empilhados que dependem de outra entrega do módulo MaphraGrowthz.
 
 Cada crédito é um lançamento independente, com fotografia do valor da regra no momento da concessão e proveniência própria. O lançamento guarda: identificador, usuário, tipo de ação, referência da ação de origem, chave de idempotência, pontos efetivamente concedidos, valor da regra, data, estado de validação, método de confirmação, responsável pela confirmação, data da confirmação, referência da evidência e metadados/prova estruturada.
 
