@@ -98,5 +98,12 @@ test('reversal is a compensating ledger entry and never edits the original credi
   assert.equal(history.find((row) => row.id === original.id).points, 8);
   assert.equal(history.find((row) => row.id === reversal.ledgerId).points, -8);
   assert.equal(karma.userSummary('fan-c').total, 0);
+  const reversalAudit = db.prepare('SELECT * FROM karma_audit_events WHERE ledger_id=?').get(reversal.ledgerId);
+  assert.equal(reversalAudit.action, 'points_reversed');
+  assert.equal(reversalAudit.points, -8);
+  assert.equal(reversalAudit.actor_id, 'admin-9');
+  assert.equal(reversalAudit.evidence_ref, original.id);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM karma_audit_events WHERE action='points_reversed'").get().n, 1);
+  assert.throws(() => karma.reverseAward(reversal.ledgerId, 'admin-9', 'Não reverter reversão'), /somente créditos positivos originais/);
   db.close();
 });
