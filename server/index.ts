@@ -697,6 +697,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
 
     /* ---------- MAPHRA LIKE: interacao oficial verificada ---------- */
+    if (url.pathname === '/api/official-likes' && req.method === 'GET') {
+      const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
+      if (!who) return sendJSON(res, 200, { likes: [] });
+      return sendJSON(res, 200, { signal: 'internal', likes: officialLikes.listByUser(who) });
+    }
+
     if (url.pathname === '/api/official-likes' && req.method === 'POST') {
       try {
         const body = await readBody(req, 8 * 1024);
@@ -1900,7 +1906,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             songKey: body.songKey ? String(body.songKey) : null,
             opensAt: body.opensAt ? String(body.opensAt) : null,
             closesAt: body.closesAt ? String(body.closesAt) : null,
-            createdBy: session.user.id
+            createdBy: 'u:' + session.user.id
           });
           return sendJSON(res, 201, { ok: true, challenge });
         } catch (err) {

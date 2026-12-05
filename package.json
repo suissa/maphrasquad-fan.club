@@ -19,6 +19,7 @@
     "audit:db": "node scripts/audit-statements.mjs",
     "test": "npm run build:api && node --test tests/*.test.mjs",
     "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/forum.playwright.mjs && node tests/rankings.playwright.mjs",
+    "test:live": "node tests/live-e2e.playwright.mjs",
     "mcp:social": "npm run build:api && node server/dist/social-mcp.js",
     "mock:social": "npm run build:api && node server/dist/social-mock.js",
     "test:social-mcp": "npm run build:api && node --test tests/social-mcp.test.mjs",
