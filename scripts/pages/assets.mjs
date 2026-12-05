@@ -34,6 +34,13 @@ copyFileSync(join(ROOT, 'src', 'assets', 'eua-flag.png'), join(OUT, 'assets', 'e
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-desktop-thrash-flat.png'), join(OUT, 'assets', 'logo-desktop-thrash-flat.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'logo-mark-thrash-flat.png'), join(OUT, 'assets', 'logo-mark-thrash-flat.png'));
 copyFileSync(join(ROOT, 'src', 'assets', 'vendor', 'three.module.js'), join(OUT, 'assets', 'vendor', 'three.module.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'rankings.js'), join(OUT, 'assets', 'rankings.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'rankings.css'), join(OUT, 'assets', 'rankings.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'hub.css'), join(OUT, 'assets', 'hub.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'challenges.js'), join(OUT, 'assets', 'challenges.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'invites.js'), join(OUT, 'assets', 'invites.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'maphra-like.js'), join(OUT, 'assets', 'maphra-like.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'maphra-sonic-temple.jpg'), join(OUT, 'assets', 'maphra-sonic-temple.jpg'));
 mkdirSync(join(OUT, 'assets', 'fonts'), { recursive: true });
 for (const f of readdirSync(join(ROOT, 'src', 'assets', 'fonts'))) {
   copyFileSync(join(ROOT, 'src', 'assets', 'fonts', f), join(OUT, 'assets', 'fonts', f));

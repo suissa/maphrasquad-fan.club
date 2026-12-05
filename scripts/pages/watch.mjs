@@ -46,7 +46,7 @@ ${header('reactions', 'watch-collections', 'nav.searchPhRx')}
           </div>
         </div>
 
-        <button class="fav" id="fav-btn" type="button" data-video="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
+        <button class="fav" id="fav-btn" type="button" data-cover-id="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
           <span class="fav__star" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.9 7.4.5-5.7 4.8 1.9 7.3L12 17.6 5.8 21.5l1.9-7.3L2 9.4l7.4-.5z"/></svg>
           </span>

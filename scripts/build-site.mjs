@@ -8,7 +8,7 @@ import { officialLikesPage } from './pages/maphra-like.mjs';
 import { applyPhotoMetadata } from './lib/gallery.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
-const OUT = join(ROOT, 'dist');
+const OUT = process.env.MAPHRA_OUT ? process.env.MAPHRA_OUT : join(ROOT, 'dist');
 const data = JSON.parse(readFileSync(join(ROOT, 'data', 'site.json'), 'utf8'));
 const sugPath = join(ROOT, 'data', 'suggestions.json');
 const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
@@ -798,7 +798,7 @@ function bioPage() {
 
   const coverSumIds = chronoSongs.map((s) => s.id).join(',');
 
-  return head('Biografia — maphrasquad', 'Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com ${totals.songs} covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1.') + `
+  return head('Biografia — maphrasquad', 'Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com ' + totals.songs + ' covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1.') + `
 ${header('bio', '', '', { search: false })}
 <main class="bio">
   <section class="bio__hero">
