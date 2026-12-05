@@ -15,7 +15,7 @@
   var btn = document.getElementById('fav-btn');
   if (!btn) return;
 
-  var videoId = btn.getAttribute('data-video');
+  var videoId = btn.getAttribute('data-cover-id');
   var countEl = btn.querySelector('.fav__count');
   var stateEl = btn.querySelector('.fav__state');
   var state = { favoriteId: null, votes: {} };

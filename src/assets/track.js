@@ -194,7 +194,7 @@
         track('open_youtube', m ? m[1] : null, { path: location.pathname });
       }
       var fav = t.closest('#fav-btn');
-      if (fav) track('favorite', fav.getAttribute('data-video'), { path: location.pathname });
+      if (fav) track('favorite', fav.getAttribute('data-cover-id'), { path: location.pathname });
     }, true);
 
     // tema
