@@ -764,10 +764,9 @@ catalogo de covers.
     cp .env.example .env
     docker compose --profile tunnel up -d
 
-**Migrando do servico systemd:** `maphra-server.service` tambem ocupa a porta 8338.
-Para o Docker assumir:
-
-    sudo systemctl disable --now maphra-server.service
+**Servico systemd:** removido. A API roda so no container `maphra`, que publica a porta 8338.
+O unit antigo esta guardado em `~/maphra-backups/20261205-pre-docker/` e `scripts/maphra-server.service`
+ja nao e mais instalavel: religar ele disputa a porta com o Docker.
 
 **Migrar os dados atuais (do servidor local) para o volume do Docker:**
 
