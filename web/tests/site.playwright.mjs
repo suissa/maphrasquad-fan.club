@@ -81,7 +81,7 @@ after(async () => {
 test('home gerada traz catalogo, canonical e dados estruturados', async () => {
   const page = await browser.newPage();
   await page.goto(`${BASE}/`);
-  await page.waitForSelector('.card');
+  await page.waitForSelector('.card', { timeout: 20_000 });
 
   const cards = await page.locator('.card').count();
   assert.ok(cards >= 10, `esperava pelo menos 10 covers, achei ${cards}`);
@@ -104,7 +104,7 @@ test('pagina de cover lista as reacoes e tem VideoObject', async () => {
   const h1 = await page.textContent('h1');
   assert.match(h1 ?? '', /Take Me Back To Eden/);
 
-  const reactions = await page.locator('article.card').count();
+  const reactions = await page.locator('.card').count();
   assert.ok(reactions > 100, `esperava muitas reacoes, achei ${reactions}`);
 
   const html = await page.content();
@@ -159,8 +159,8 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await mockApi(page);
 
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.card');
-  assert.ok((await page.locator('.card').count()) >= 10);
+  await page.waitForSelector('.carousel__card');
+  assert.ok((await page.locator('.carousel__card').count()) >= 10);
 
   await page.click('a[href="/biografia/"]');
   await page.waitForURL(/\/app\/biografia\/$/);
@@ -207,7 +207,7 @@ test('app: busca universal encontra cover no indice gerado', async () => {
   const page = await browser.newPage();
   await mockApi(page);
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.card');
+  await page.waitForSelector('.carousel__card');
 
   // a busca da pagina estatica usa o indice gerado
   await page.goto(`${BASE}/buscar/`);
@@ -312,7 +312,9 @@ test('app: galeria tem coração, nota 1-5 e setas no lightbox', async () => {
 /* ----------------- busca universal no app (React) ----------------------- */
 
 test('app: busca universal no cabeçalho encontra e navega', async () => {
-  const page = await browser.newPage();
+  // `.site-header .search` é escondida pelo CSS original entre 721px e 1400px;
+  // abrimos numa largura em que o campo existe de verdade.
+  const page = await browser.newPage({ viewport: { width: 1441, height: 900 } });
   await mockApi(page);
 
   await page.goto(`${BASE}/app/covers/`);

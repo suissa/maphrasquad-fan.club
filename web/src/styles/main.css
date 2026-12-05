@@ -1,57 +1,27 @@
-/* ==========================================================================
-   Tokens — o gotico e a base (`:root`) e e monocromatico, igual ao site atual.
-   Cores novas entram por canal (--a1..--a7, --t1, --t2), nunca como literal.
-   ========================================================================== */
-
+/*
+ * Tokens do app.
+ *
+ * NÃO redefinir `--a*`, `--t*`, `--bg`, `--fg`, `--font-*`: esses vêm de
+ * `site.css` (o CSS original do site, com os 15 @font-face e os temas
+ * html[data-theme]). Redefinir aqui anulava o design real — era o que fazia o
+ * app parecer outro site.
+ *
+ * Só ficam apelidos para o que o app usa e o original não nomeia.
+ */
 :root {
-  --a1: #ffffff;
-  --a2: #e6e6e6;
-  --a3: #bfbfbf;
-  --a4: #8c8c8c;
-  --a5: #555555;
-  --a6: #2b2b2b;
-  --a7: #0b0b0b;
-  --t1: #f5f5f5;
-  --t2: #b3b3b3;
+  --app-radius: 10px;
+  --app-gap: 16px;
 
-  --bg: #050505;
-  --fg: var(--t1);
-  --muted: var(--t2);
-  --line: var(--a6);
-  --radius: 10px;
-  --gap: 16px;
-
-  --font-title: 'Blackletter', Georgia, serif;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  color-scheme: dark;
-}
-
-html[data-theme='cyber'] {
-  --a1: #00e5ff;
-  --a2: #7af6ff;
-  --a3: #ff2fd0;
-  --a4: #a425ff;
-  --a5: #5a1d8a;
-  --a6: #241040;
-  --a7: #05000f;
-  --t1: #e9e6ff;
-  --t2: #a89bd0;
-  --bg: #05000f;
+  /* Apelidos: o CSS original nomeia as cores como --ink/--bone; o app foi
+     escrito com --bg/--fg. Mapeamos em vez de redefinir. */
+  --bg: var(--ink);
+  --fg: var(--bone);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-body);
-  line-height: 1.55;
 }
 
 a {

@@ -9,9 +9,15 @@
  *  - `.html` de redirect sai com `X-Robots-Tag: noindex`;
  *  - assets com hash saem com cache longo e immutable.
  *
+ * Proxy: requisições para `/api/*` são encaminhadas à API (padrão
+ * `http://127.0.0.1:8118`, o container `maphra-watch`). Sem isso o app React
+ * servido por este arquivo não conversa com a API — curtir, favoritar e login
+ * ficavam presos no localStorage. Ajuste com `MAPHRA_API_ORIGIN`.
+ *
  * Uso: `npm run serve` (porta 4173) ou `PORT=8080 npm run serve`.
  */
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +26,47 @@ const HERE = fileURLToPath(import.meta.url);
 const ROOT = resolve(HERE, '../../dist');
 const PORT = Number(process.env['PORT'] ?? 4173);
 const HOST = process.env['HOST'] ?? '127.0.0.1';
+
+/** Origem da API para o proxy de `/api/*`. */
+const API_ORIGIN = process.env['MAPHRA_API_ORIGIN'] ?? 'http://127.0.0.1:8118';
+
+/** Encaminha a requisição para a API, preservando método, corpo e cabeçalhos. */
+function proxyApi(req, res) {
+  const alvo = new URL(API_ORIGIN);
+  const enviar = alvo.protocol === 'https:' ? httpsRequest : httpRequest;
+  const cabecalhos = {
+    ...req.headers,
+    host: alvo.host,
+  };
+  // `content-length` do cliente pode não casar com o corpo reenviado por pipe;
+  // removemos para o Node recalcular (evita 405/corpo truncado na API).
+  delete cabecalhos['transfer-encoding'];
+  delete cabecalhos['connection'];
+
+  const upstream = enviar(
+    {
+      protocol: alvo.protocol,
+      hostname: alvo.hostname,
+      port: alvo.port,
+      method: req.method,
+      path: req.url,
+      headers: cabecalhos,
+    },
+    (resposta) => {
+      res.writeHead(resposta.statusCode ?? 502, resposta.headers);
+      resposta.pipe(res);
+    },
+  );
+
+  upstream.on('error', () => {
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+    }
+    res.end(JSON.stringify({ error: 'API indisponível em ' + API_ORIGIN }));
+  });
+
+  req.pipe(upstream);
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -73,8 +120,14 @@ function handler(req, res) {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
   let pathname = decodeURIComponent(url.pathname);
 
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
+  // `/api/*` aceita POST (curtir, favoritar, login); o resto é só leitura.
+  const ehApi = pathname === '/api' || pathname.startsWith('/api/');
+  if (!ehApi && req.method !== 'GET' && req.method !== 'HEAD') {
     send(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
+    return;
+  }
+  if (ehApi) {
+    proxyApi(req, res);
     return;
   }
 
@@ -123,6 +176,7 @@ function handler(req, res) {
   }
 
   // 4) app React: /app/<rota> e rota do cliente, sempre serve o shell do app
+
   if (pathname === '/app' || pathname.startsWith('/app/')) {
     const shell = join(ROOT, 'app', 'index.html');
     if (existsSync(shell)) {

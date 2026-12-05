@@ -19,6 +19,11 @@ import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
+import { useReveal } from './features/reveal.js';
+// Design do site original: variáveis de tema, 15 @font-face e o layout das
+// telas. Vem PRIMEIRO; os dois seguintes só acrescentam o que o React precisa
+// (galeria, coração, busca, sessão).
+import './styles/site.css';
 import './styles/main.css';
 import './styles/pages.css';
 
@@ -73,19 +78,28 @@ function Nav(): ReactElement {
     { href: '/timeline/', label: 'Posts' },
     { href: '/mcp/', label: 'MCP' },
   ];
+  // Mesma estrutura de `site-header` do HTML gerado: brand + nav + header-right.
+  // Assim tipografia, hover e `is-active` vêm de styles/site.css.
   return (
     <header className="site-header">
       <a className="brand" href="/">
-        maphrasquad
+        <span className="brand__wordmark">maphrasquad</span>
       </a>
-      <UniversalSearch />
-      <nav aria-label="Principal">
+      <nav className="nav" aria-label="Principal">
         {links.map((link) => (
-          <a key={link.href} href={link.href} className={path === link.href ? 'is-active' : undefined}>
+          <a
+            key={link.href}
+            href={link.href}
+            className={path === link.href ? 'is-active' : undefined}
+            aria-current={path === link.href ? 'page' : undefined}
+          >
             {link.label}
           </a>
         ))}
       </nav>
+      <div className="header-right">
+        <UniversalSearch />
+      </div>
     </header>
   );
 }
@@ -184,16 +198,63 @@ function Routes(): ReactElement {
   return <NotFound path={path} />;
 }
 
-function App(): ReactElement {
+/**
+ * Classes de `body`/`main` por rota.
+ *
+ * O CSS original posiciona as telas por essas classes: a home do carrossel exige
+ * `body.page-fixed` + `html.no-scroll` (tela cheia, sem rolagem, rodapé oculto)
+ * e `<main class="index">`. Sem isso o conteúdo ficava fora do fluxo e a página
+ * aparecia vazia, mesmo com o CSS certo carregado.
+ */
+function classesDaRota(path: string): { body: string; main: string } {
+  if (path === '/' || path === '/covers/') return { body: 'page-fixed', main: 'index' };
+  return { body: '', main: '' };
+}
+
+function Casca(): ReactElement {
+  const { path } = useRouter();
+  const classes = classesDaRota(path);
+  // animação de entrada do CSS original (.reveal / .fade-up)
+  useReveal();
+
+  useEffect(() => {
+    const body = document.body;
+    body.className = classes.body;
+    document.documentElement.classList.toggle('no-scroll', classes.body === 'page-fixed');
+    return () => {
+      body.className = '';
+      document.documentElement.classList.remove('no-scroll');
+    };
+  }, [classes.body]);
+
   return (
-    <RouterProvider>
+    <>
       <Nav />
-      <main>
+      <main className={classes.main === '' ? undefined : classes.main}>
         <Routes />
       </main>
       <footer className="site-footer">
-        <p>© {new Date().getFullYear()} maphrasquad — arquivo não oficial de fãs.</p>
+        <svg className="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
+          <path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z" />
+          <path d="M14 27V13l6 8 6-8v14" />
+        </svg>
+        <nav className="footer__nav">
+          <a href="/galeria/">Galeria</a>
+          <span className="footer__sep">·</span>
+          <a href="/biografia/">Biografia</a>
+          <span className="footer__sep">·</span>
+          <a href="/covers/">Covers</a>
+        </nav>
+        <p className="footer__legal">© {new Date().getFullYear()} maphrasquad — arquivo não oficial de fãs.</p>
       </footer>
+    </>
+  );
+}
+
+function App(): ReactElement {
+  return (
+    <RouterProvider>
+      <Casca />
     </RouterProvider>
   );
 }

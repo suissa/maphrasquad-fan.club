@@ -291,6 +291,32 @@ blockquote {
   line-height: 1.45;
 }
 
+/* -------------------------- base do shell (app) -------------------------- */
+/*
+ * O CSS original estiliza `main.index` (flex column, flex:1) e depende de
+ * `body.page-fixed` com 100dvh. O React monta tudo dentro de `<div id="root">`,
+ * que o CSS original não conhece — sendo um bloco no meio de um flex column,
+ * ele cortava a altura e o carrossel ficava com 0px. `#root` precisa se
+ * comportar como se não existisse: ocupar o espaço e repassar o flex.
+ */
+#root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+main {
+  min-height: 0;
+}
+
+main.index {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* ---------------------- coração de curtida (componente) ------------------ */
 /*
  * O `ElementalHeartLike` desenha o coração num canvas maior que o botão
