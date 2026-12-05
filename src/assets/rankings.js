@@ -151,8 +151,11 @@
       method: 'POST',
       body: { stars: value, visitorId: visitorId() }
     }).then(function () {
-      message(t('Avaliação registrada.', 'Rating saved.'));
-      load();
+      // a mensagem vem DEPOIS do reload: load() limpa o status ao terminar,
+      // entao avisar antes fazia o aviso sumir no mesmo instante
+      return load().then(function () {
+        message(t('Avaliação registrada.', 'Rating saved.'));
+      });
     }).catch(function (error) {
       message(error.message, true);
     });
@@ -168,8 +171,9 @@
     };
     request('api/rankings/' + state.kind, { method: 'POST', body: data }).then(function () {
       form.reset();
-      message(t('Enviado para o ranking.', 'Submitted to the ranking.'));
-      load();
+      return load().then(function () {
+        message(t('Enviado para o ranking.', 'Submitted to the ranking.'));
+      });
     }).catch(function (error) {
       message(error.message, true);
     });
