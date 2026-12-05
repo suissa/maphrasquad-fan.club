@@ -68,9 +68,17 @@ export function label(state: FavoriteState, coverId: string): string {
   return `${clicks} ${t('fav.off')}`;
 }
 
-/** Sincroniza com a API; devolve o estado que deve valer (local em caso de falha). */
+/**
+ * Sincroniza com a API; devolve o estado que deve valer (local em caso de falha).
+ *
+ * `state` é o estado **já otimista** (pós-toggle). Por isso `on` vem de
+ * `state.favoriteId === coverId` — isto é, "ficou marcado". Comparar ao
+ * contrário (`state.favoriteId !== coverId`) invertia a intenção logo depois do
+ * toggle: marcar enviava `on:false` e desmarcar enviava `on:true`.
+ */
 export async function syncFavorite(coverId: string, state: FavoriteState): Promise<Result<FavoriteState>> {
-  const result = await api.setFavorite({ coverId, visitorId: visitorId(), on: state.favoriteId !== coverId });
+  const ligado = state.favoriteId === coverId;
+  const result = await api.setFavorite({ coverId, visitorId: visitorId(), on: ligado });
   if (!result.ok) return { ok: false, error: result.error };
   const remote = result.value;
   if (isFavoriteState(remote)) {
