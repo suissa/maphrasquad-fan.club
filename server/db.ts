@@ -30,7 +30,8 @@ export const DATA_DIR = join(ROOT, 'data');
 mkdirSync(DATA_DIR, { recursive: true });
 
 /* ==================== votos de favorita ==================== */
-export const db = new Database(join(DATA_DIR, 'favorites.db'));
+// timeout: varios processos (testes em paralelo) podem abrir/criar o mesmo arquivo
+export const db = new Database(join(DATA_DIR, 'favorites.db'), { timeout: 5000 });
 db.pragma('journal_mode = WAL');
 db.exec(`
   CREATE TABLE IF NOT EXISTS votes (
@@ -87,7 +88,7 @@ export function vote(videoId: string): FavoriteState {
 }
 
 /* ==================== interacoes, usuarios, sessoes ==================== */
-export const dbI = new Database(join(DATA_DIR, 'interactions.db'));
+export const dbI = new Database(join(DATA_DIR, 'interactions.db'), { timeout: 5000 });
 dbI.pragma('journal_mode = WAL');
 dbI.exec(`
   CREATE TABLE IF NOT EXISTS visitors (
