@@ -252,7 +252,13 @@
     var link = $('me-perfil');
     var target = nick || u.nick;
     if (link) link.setAttribute('href', target ? '/' + target : 'index.html');
-    loadPrefs();
+    api('api/profile').then(function (profile) {
+      if (!profile.ranking || profile.ranking.length !== (profile.songs || []).length) {
+        location.replace('/perfil.html?complete=ranking');
+        return;
+      }
+      loadPrefs();
+    }).catch(function () { loadPrefs(); });
   }
 
   function loadPrefs() {
