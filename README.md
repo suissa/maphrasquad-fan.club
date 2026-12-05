@@ -221,6 +221,132 @@ A especificação funcional, os valores, os estados, as rotas e os critérios t�
 
 O projeto utiliza **Node.js 24**. A instalação, os scripts de build e os testes devem ser executados nesse runtime para manter o ambiente local alinhado ao CI.
 
+## Rankings da comunidade (análise técnica, remix, mashup)
+
+Três rankings **independentes** em `data/interactions.db` (`server/rankings.ts`), sem misturar
+resultados e sem gerar MaphraGrowthz: posição, média e estrelas são só leitura.
+
+| Categoria (`kind`) | O que entra |
+| --- | --- |
+| `technical_analysis` | análise técnica de performance, cover ou produção |
+| `remix` | versão remixada de uma música |
+| `mashup` | combinação de duas ou mais músicas/partes |
+
+Regras verificadas no servidor:
+
+- 1 avaliação (1–5 estrelas) por identidade e conteúdo, **editável** (upsert), sem duplicar contagem.
+- Autor não avalia o próprio envio (`403`).
+- Ordem determinística: média desc → nº de avaliações desc → envio mais antigo → `id`.
+- Média com menos de 3 avaliações vem com `hasConsensus: false` (não é consenso).
+- Conteúdo oculto sai do ranking e não aceita novas avaliações; restaurar volta ao Top.
+- Envio: título 3–140, autoria obrigatória, URL **https** válida, no máximo 5 envios por hora por identidade.
+- Mesmo link na mesma categoria não entra duas vezes (`409`). `songKey` precisa existir no catálogo.
+
+Rotas:
+
+- `GET /api/rankings/{kind}?limit=10&song={key}&visitorId=…` — Top 10 (com filtro opcional por música).
+- `POST /api/rankings/{kind}` — `{ title, author, url, songKey?, visitorId }` (ou sessão).
+- `POST /api/rankings/content/{id}/rating` — `{ stars, visitorId }`.
+- `GET /api/songs/{key}/rankings` — as três categorias daquela música.
+- `POST /api/admin/rankings/moderate` — `{ id, action: "hide" | "restore" }` (admin).
+
+Toda resposta carrega `signal: "internal"`: ranking é engajamento interno e nunca se soma a
+views/plays do YouTube. Testes: `tests/rankings.test.mjs` (ordenação, empates, média, consenso,
+autoavaliação, duplicidade, moderação, limite por hora e validações).
+
+## Desafios da comunidade (Visual Challenge e Vocal Challenge)
+
+`server/challenges.ts` guarda os desafios em `data/interactions.db` com dois tipos explícitos:
+`visual` (criação visual) e `vocal` (interpretação vocal).
+
+Ciclo: `draft → open → judging → closed`.
+
+- Inscrição só com status `open` **e** dentro da janela `opens_at`/`closes_at`.
+- **Uma inscrição por identidade** e desafio; exige confirmação de direitos de uso e link **https**.
+- Voto de 1 a 5, único por identidade/inscrição e editável; ninguém vota na própria inscrição.
+- Votação vale em `open` e `judging`; só inscrições `approved` entram na apuração.
+- Encerrar (`closed`) congela o vencedor: média desc → nº de votos desc → id.
+- Toda ação relevante (criação, mudança de status, inscrição, moderação, encerramento)
+vira evento auditável em `challenge_events`, com ator e nota.
+
+Rotas:
+
+- `GET /api/challenges?status=` — lista; `GET /api/challenges/{id}?visitorId=` — detalhe com inscrições.
+- `POST /api/challenges/{id}/entries` — `{ title, url, rights: true, visitorId }` (ou sessão).
+- `POST /api/challenges/entries/{id}/vote` — `{ stars, visitorId }`.
+- `GET /api/challenges/{id}/events` — auditoria (admin).
+- Admin: `POST /api/admin/challenges` (criar), `POST /api/admin/challenges/{id}/status`
+  (`open`/`judging`/`closed`), `POST /api/admin/challenges/entries/{id}/moderate`
+  (`approve`/`reject`/`hide`/`restore`).
+
+Testes: `tests/challenges.test.mjs` (janela, direitos, duplicidade, votação, apuração, moderação, auditoria).
+
+## Convites e indicações
+
+`server/invites.ts` guarda convites em `data/interactions.db`:
+
+- Código de 8 caracteres (sem `0`/`O`/`1`/`I`), **único**, com validade (padrão 30 dias) e limite de usos (1–50).
+- Uso do convite cria uma indicação `pending`; **nada de pontos** antes da aprovação.
+- **1 indicação por pessoa**, imutável; ninguém usa o próprio convite; convite revogado/expirado/esgotado não aceita uso.
+- Aprovação (admin) cria o vínculo único de referral no MaphraGrowthz e credita `referral_signup`
+  com `eventKey: referral:{claimId}` (idempotente). Rejeição guarda o motivo.
+- O resumo do convidante é **agregado** (convites, indicados aprovados, pendentes/rejeitadas) e não expõe quem entrou.
+- Todas as ações viram evento em `invite_events`.
+
+Rotas:
+
+- `POST /api/invites` (sessão) — cria convite; `GET /api/invites/{code}` — validade/uso, sem identidade.
+- `POST /api/invites/claim` — `{ code, visitorId }` (ou sessão).
+- `GET /api/invites/summary` (sessão) — agregado do convidante.
+- Admin: `GET /api/admin/invites/claims?status=`, `POST /api/admin/invites/claims/{id}`
+  (`{ action: "approve" | "reject", reason? }`), `GET /api/admin/invites/events`.
+
+Testes: `tests/invites.test.mjs` (unicidade, limites, autoindicação, atribuição única, privacidade, auditoria).
+
+## MAPHRA LIKE — interação oficial verificada
+
+`server/official-likes.ts` registra o caso excepcional em que uma conta **oficial** da MAPHRA
+interagiu com uma contribuição da comunidade (like/coração/comentário).
+
+- Plataformas aceitas: `instagram`, `x`, `youtube`, `tiktok` — e a prova precisa ser um link
+  **https no host daquela plataforma** (`instagram.com`, `x.com`/`twitter.com`, `youtube.com`, `tiktok.com`).
+- **Idempotência**: uma interação por `(plataforma, tipo de alvo, alvo)` — reenviar dá `409`.
+- Todo registro nasce `pending` e **só admin** aprova/rejeita (revisão humana obrigatória).
+- Recompensa é **configurável por revisão**, entre 0 e 1000, e o padrão é **0**: os +1.000 pontos
+  são proposta, não regra ativa. Sem recompensa configurada, o reconhecimento não gera pontos.
+- Com recompensa > 0, a aprovação credita `official_like` com `eventKey: official-like:{id}`
+  (idempotente) e evidência da prova.
+- Trilha completa em `official_like_events`.
+
+Rotas: `POST /api/official-likes` (`{ account, targetType, targetId, proofUrl, visitorId }`),
+admin `GET /api/admin/official-likes?status=`, `POST /api/admin/official-likes/{id}`
+(`{ action: "approve" | "reject", rewardPoints?, note? }`) e `GET /api/admin/official-likes/events`.
+
+Testes: `tests/official-likes.test.mjs` (prova por plataforma, idempotência, revisão, recompensa, auditoria).
+
+## Galeria: autoria, direitos e tags
+
+A galeria vem de `images/gallery/<album>/<arquivo>` (o build copia para `dist/assets/gallery/`).
+Dois arquivos opcionais completam o acervo:
+
+- `data/gallery-tags.json` — tags por álbum ou por foto (`album/arquivo`). Tag: 2–24 caracteres
+  `[A-Za-z0-9_]`, sem repetição (ignorando caixa), no máximo 12 por alvo. `MAPHRA` e `Gallery` entram sempre.
+- `data/gallery.json` — `author`, `license`, `description`, `source` e `hidden` por álbum ou foto.
+  Licenças aceitas: `own-work`, `permission`, `cc0`, `cc-by`, `cc-by-sa`, `cc-by-nd`, `unknown`.
+  `unknown` **não** comprova direito: aparece como aviso. `hidden: true` tira do site sem apagar o arquivo.
+
+    npm run check:gallery   # valida pastas, tags, metadados e os arquivos publicados em dist/
+
+O build aplica os metadados (herança do álbum para a foto), remove fotos ocultas e leva autoria,
+licença e descrição para o JSON da galeria e para a busca universal. Testes: `tests/gallery.test.mjs`.
+
+## Timeline: visibilidade auditada
+
+`canSeePost` é a regra única: dono sempre vê; `public` para todos; `friends` só para amizade
+aceita; `private` só para o dono; bloqueio sempre esconde. O feed só consulta `public`/`friends`
+de amizades aceitas e a busca pública reaplica `canSeePost`. A autoria vem de `session.user.id`
+no servidor — o corpo da requisição nunca escolhe o autor. Testes: `tests/social-visibility.test.mjs`.
+
 ## Rodar localmente (com SQLite)
 
     npm install
@@ -230,6 +356,51 @@ O projeto utiliza **Node.js 24**. A instalação, os scripts de build e os teste
 ## Atualizar os dados
 
     npm run collect && npm run build
+
+### Compilações de reactions (regra estrita)
+
+A página `reaction-compilations.html` só lista vídeos cujo **título** siga exatamente
+`MAPHRA's "{música} ({banda} Vocal Cover)"` (aceita apóstrofo curvo e não diferencia
+maiúsculas). A regra vive em `scripts/lib/compilations.mjs` e é usada tanto pelo
+coletor quanto pelo gerador do site, então página e catálogo não divergem.
+
+    npm run compilations         # coleta título, canal e data de cada candidato e regrava data/reaction-compilations.json
+    npm run check:compilations   # valida o catálogo versionado (sem rede, sem escrita)
+
+- Candidatos ficam em `data/compilation-candidates.json` (id ou URL do YouTube).
+- O coletor usa o oEmbed do YouTube para título/canal e a página do vídeo para a data;
+  se a coleta falhar, mantém o registro anterior do catálogo.
+- Regras de inclusão/exclusão: id de 11 caracteres, título no padrão acima, canal
+  diferente dos oficiais da MAPHRA (`MAPHRA`, `Maphra - Topic`, `Maphra Music`).
+- O catálogo sai **deduplicado por id**, ordenado por data (mais recente primeiro) e
+  com `url` canônica (`youtube.com/watch?v=…`), `embed`, `thumbnail` e `publishedAt`.
+- Testes: `node --test tests/reaction-compilations.test.mjs` (ou `npm test`), cobrindo
+  o padrão, URL canônica, dedupe, ordenação, exclusão de canal oficial e adulteração.
+- Nada de mídia é copiado: o site apenas embute o player do YouTube, e o crédito ao
+  criador fica visível na página.
+
+### Catálogo canônico (músicas e covers)
+
+O catálogo é descrito por três arquivos que precisam concordar entre si:
+`data/site.json` (fonte do site, com a lista filtrada de reactions), `data/videos.json`
+(proveniência coletada do YouTube: id, canal, `channelId`, data, views) e
+`data/reactions-by-song.json` (lista bruta coletada, antes do filtro).
+
+    npm run check:catalog      # audita os três arquivos + páginas e capas em dist/
+
+Regras verificadas (`scripts/lib/catalog.mjs`):
+
+- `id` com 11 caracteres, único, e `url` canônica (`youtube.com/watch?v=…`).
+- `key` em slug minúsculo e única — é o nome da página (`{key}.html`), então mudá-la quebra links.
+- `publish` em ISO com fuso, idêntico em `site.json` e `videos.json`; `views` também precisa bater.
+- Canal do cover é sempre `MAPHRA`; `channelId` ausente vira aviso de proveniência incompleta.
+- `totalReactions` = tamanho da lista filtrada em `site.json`; `totals.*` = soma das músicas.
+- Nenhuma reaction pode ser o próprio cover nem se repetir entre músicas.
+- `reactions-by-song.json` só pode ter keys do catálogo e `song.originalId` igual ao id da música.
+
+Os testes (`tests/catalog.test.mjs`, rodam no `npm test`) provam cada regra adulterando
+uma cópia dos dados reais. O comando sai com código 1 quando o catálogo está inconsistente,
+então serve para CI e para antes de publicar.
 
 ## "Minha favorita"
 
@@ -272,6 +443,35 @@ Para ver os dados:
 > verdade no SQLite é preciso servir o `dist/` pelo `npm start` (Node) e apontar
 > um domínio para ele. Hoje o domínio **cognitiveai.digital** (túnel Cloudflare)
 > aponta para a porta 8338, então é lá que a API, o login e o SQLite funcionam.
+
+### Sinais internos: comentários, corações, avaliações e favoritos
+
+Sinais de engajamento ficam em `data/community.db` (`server/community.ts`, `server/favorites.ts`)
+e **nunca** são somados ao alcance externo do YouTube (views, plays, inscritos vêm só da coleta).
+Cada resposta carrega `signal: "internal"` quando é um sinal interno.
+
+| Sinal | Escopos | Unicidade | Autoria | Moderação |
+| --- | --- | --- | --- | --- |
+| Comentário | `song`, `reaction`, `gallery`, `blog` | livre | conta ou apelido | filtro + `/admin` (soft delete) |
+| Coração | `song`, `reaction`, `gallery`, `blog` | 1 por identidade/alvo | conta ou visitante (`v:`) | — |
+| Avaliação 1–5 | `song`, `reaction` | 1 por identidade/alvo, editável | conta ou visitante | — |
+| Favorito | `song`, `reaction` | 1 por identidade/alvo | conta (`u:`) ou visitante (`v:`) | — |
+
+Rotas:
+
+- `GET /api/community?scope=…&target=…&visitorId=…` — comentários, corações, avaliações e (em song/reaction) `favorites: { count, mine, signal }`.
+- `GET /api/community?scope=…&targets=a,b,c` — contadores em lote (`counts` + `favorites`).
+- `POST /api/comments` — comentário (limite de 3/5 min e 20/dia por identidade **e** por IP).
+- `POST /api/hearts` — coração (`on` explícito ou alterna).
+- `POST /api/community/favorites` — `{ scope, target, on?, visitorId }`; alterna por padrão.
+- `GET /api/community/favorites?visitorId=…` — lista pessoal, mais recente primeiro.
+
+Favorito é uma lista pessoal (“salvar para depois”), distinto de coração e da votação
+global **“Minha favorita”** (`/api/favorites`, por vídeo). Favorito exige identidade:
+sem conta, o `visitorId` do `localStorage` é a identidade; sem nenhum dos dois, a API
+responde 401 em vez de gravar um registro sem dono.
+
+Testes: `tests/favorites.test.mjs` (unicidade, escopos, lote, lista, validação).
 
 ## API (TypeScript) e login
 
@@ -681,4 +881,4 @@ O painel administrativo agrega eventos first-party, page views, cliques externos
 
 ## Fórum da comunidade
 
-O fórum público está disponível em `forum.html`, com categorias, busca, ordenação, paginação, páginas de discussão, respostas encadeadas e votos autenticados. A interface consome a API `/api/forum/*`; criar discussões, responder e votar exige sessão iniciada em `conta.html`.
+O fórum público está disponível em `forum.html`, com categorias, busca, ordenação, paginação, páginas de discussão, respostas encadeadas e votos autenticados. A interface consome a API `/api/forum/*`; criar discussões, responder e votar exige sessão iniciada em `conta.html`. Denúncias de discussões e respostas são encaminhadas à fila privada do painel `/admin`, com ações de ocultar, restaurar e remover logicamente e trilha de auditoria. Rate limits separados para publicações, respostas e denúncias são configuráveis por variáveis `FORUM_*_RATE_*`; conteúdo é validado no servidor e renderizado como texto, sem interpretação de HTML. A operação, rotas, limites, testes e recuperação estão em [docs/forum-api.md](docs/forum-api.md).

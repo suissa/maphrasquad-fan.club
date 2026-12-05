@@ -1,0 +1,11 @@
+{
+  "rule": "MAPHRA's \"{musica} ({banda} Vocal Cover)\"",
+  "notes": "Ids (ou URLs) de videos a validar como compilacao de reactions. Rode scripts/fetch-compilations.mjs para coletar titulo, canal e data e regravar data/reaction-compilations.json.",
+  "ids": [
+    "_83gmya1rYw",
+    "hU897jKyi4Q",
+    "Jmj49XcFR9E",
+    "dg1B9kRd2lc",
+    "f1_9k1PL4D0"
+  ]
+}

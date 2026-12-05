@@ -1,34 +1,23 @@
 {
+  "ILR4LQiLDE4": {
+    "id": "ILR4LQiLDE4",
+    "title": "Sleep Token - Take Me Back To Eden",
+    "channel": "MAPHRA",
+    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
+    "views": 2257522,
+    "lengthSeconds": 497,
+    "publish": "2026-11-29T20:11:08-08:00",
+    "thumb": null,
+    "status": 200
+  },
   "sZALWV6Af_A": {
     "id": "sZALWV6Af_A",
     "title": "Jutes - Kill or be Killed",
     "channel": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 8810314,
+    "views": 8883842,
     "lengthSeconds": 202,
     "publish": "2026-08-22T18:58:12-07:00",
-    "thumb": null,
-    "status": 200
-  },
-  "r6L-GUOAhGo": {
-    "id": "r6L-GUOAhGo",
-    "title": "Bring Me The Horizon - Doomed",
-    "channel": "MAPHRA",
-    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 41136269,
-    "lengthSeconds": 266,
-    "publish": "2026-01-31T14:37:06-08:00",
-    "thumb": null,
-    "status": 200
-  },
-  "j9kwNByV-ww": {
-    "id": "j9kwNByV-ww",
-    "title": "Linkin Park - The Emptiness Machine",
-    "channel": "MAPHRA",
-    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 8465436,
-    "lengthSeconds": 191,
-    "publish": "2025-12-04T20:25:25-08:00",
     "thumb": null,
     "status": 200
   },
@@ -37,20 +26,9 @@
     "title": "Faouzia - Unethical",
     "channel": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 12922319,
+    "views": 13016150,
     "lengthSeconds": 218,
     "publish": "2026-06-04T19:44:55-07:00",
-    "thumb": null,
-    "status": 200
-  },
-  "LUiL0qsNg9w": {
-    "id": "LUiL0qsNg9w",
-    "title": "Spiritbox - Circle With Me",
-    "channel": "MAPHRA",
-    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 14161266,
-    "lengthSeconds": 234,
-    "publish": "2025-12-05T21:42:01-08:00",
     "thumb": null,
     "status": 200
   },
@@ -59,20 +37,42 @@
     "title": "The Plot In You - Silence",
     "channel": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 9494561,
+    "views": 9541753,
     "lengthSeconds": 191,
     "publish": "2026-04-09T15:34:00-07:00",
     "thumb": null,
     "status": 200
   },
-  "MhHvH1h7hzI": {
-    "id": "MhHvH1h7hzI",
-    "title": "POPPY, AMY LEE, COURTNEY LAPLANTE - End of You",
+  "r6L-GUOAhGo": {
+    "id": "r6L-GUOAhGo",
+    "title": "Bring Me The Horizon - Doomed",
     "channel": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 4477492,
-    "lengthSeconds": 193,
-    "publish": "2025-09-06T00:16:52-07:00",
+    "views": 41307328,
+    "lengthSeconds": 266,
+    "publish": "2026-01-31T14:37:06-08:00",
+    "thumb": null,
+    "status": 200
+  },
+  "LUiL0qsNg9w": {
+    "id": "LUiL0qsNg9w",
+    "title": "Spiritbox - Circle With Me",
+    "channel": "MAPHRA",
+    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
+    "views": 14207587,
+    "lengthSeconds": 234,
+    "publish": "2025-12-05T21:42:01-08:00",
+    "thumb": null,
+    "status": 200
+  },
+  "j9kwNByV-ww": {
+    "id": "j9kwNByV-ww",
+    "title": "Linkin Park - The Emptiness Machine",
+    "channel": "MAPHRA",
+    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
+    "views": 8498867,
+    "lengthSeconds": 191,
+    "publish": "2025-12-04T20:25:25-08:00",
     "thumb": null,
     "status": 200
   },
@@ -81,20 +81,31 @@
     "title": "BAD OMENS - Impose",
     "channel": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 5378671,
+    "views": 5402949,
     "lengthSeconds": 252,
     "publish": "2025-09-13T00:46:41-07:00",
     "thumb": null,
     "status": 200
   },
-  "ILR4LQiLDE4": {
-    "id": "ILR4LQiLDE4",
-    "title": "Sleep Token - Take Me Back To Eden",
+  "MhHvH1h7hzI": {
+    "id": "MhHvH1h7hzI",
+    "title": "POPPY, AMY LEE, COURTNEY LAPLANTE - End of You",
     "channel": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
-    "views": 1823233,
-    "lengthSeconds": 497,
-    "publish": "2026-11-29T20:11:08-08:00",
+    "views": 4495623,
+    "lengthSeconds": 193,
+    "publish": "2025-09-06T00:16:52-07:00",
+    "thumb": null,
+    "status": 200
+  },
+  "R9Tdxd04sYg": {
+    "id": "R9Tdxd04sYg",
+    "title": "BAD OMENS - Specter",
+    "channel": "MAPHRA",
+    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
+    "views": 7913220,
+    "lengthSeconds": 216,
+    "publish": "2025-08-09T18:24:38-07:00",
     "thumb": null,
     "status": 200
   }

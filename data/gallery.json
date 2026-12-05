@@ -1,0 +1,18 @@
+{
+  "notes": "Metadados da galeria. Preencha author e license por album (ou por foto, usando o id 'album/arquivo'). license: own-work | permission | cc0 | cc-by | cc-by-sa | cc-by-nd | unknown. hidden:true tira do site sem apagar o arquivo.",
+  "albums": {
+    "test-album-one": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": "Album de teste da galeria — direitos de uso ainda nao confirmados.",
+      "hidden": false
+    },
+    "test-album-two": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": "Album de teste da galeria — direitos de uso ainda nao confirmados.",
+      "hidden": false
+    }
+  },
+  "photos": {}
+}

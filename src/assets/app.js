@@ -6,7 +6,20 @@
     pt: {
       'lang.name': 'Português',
       'nav.gallery': 'Galeria',
+      'nav.bio': 'Biografia',
       'nav.forum': 'Fórum',
+      'nav.rankings': 'Rankings',
+      'rankings.title': 'Rankings da comunidade',
+      'rankings.lead': 'Três rankings independentes — análise técnica, remix e mashup — avaliados de 1 a 5 estrelas por quem assiste. Posição e estrelas não somam pontos nem visualizações do YouTube.',
+      'rankings.tabAnalysis': 'Análises técnicas',
+      'rankings.tabRemix': 'Remixes',
+      'rankings.tabMashup': 'Mashups',
+      'rankings.allSongs': 'Todas as músicas',
+      'rankings.noSong': 'Sem música específica',
+      'rankings.submitTitle': 'Indicar um conteúdo',
+      'rankings.fieldTitle': 'Título',
+      'rankings.fieldAuthor': 'Autoria / canal',
+      'rankings.submit': 'Enviar para o ranking',
       'forum.title': 'Fórum',
       'forum.intro': 'Um espaço para conversar sobre músicas, reações, novidades e a comunidade.',
       'forum.loading': 'Carregando discussões…',
@@ -68,6 +81,10 @@
       'watch.duration': 'Duração',
       'watch.blurb': 'Cover vocal de <b>{song}</b> ({artist}), publicado no canal MAPHRA. Abaixo estão <b>as reações mais acessadas do YouTube</b> para este cover — do mais visto para o menos visto. Cada item é embutido e toca direto na página.',
       'watch.openYt': 'Abrir no YouTube',
+      'watch.analysisTitle': 'Análises vocais',
+      'watch.analysisSub': 'Professores de canto e vocal coaches analisando este cover',
+      'watch.analysisAll': 'Todas as análises',
+      'watch.jumpAnalyses': 'Ver análises vocais',
       'count.label': 'Reações',
       'count.sub': 'Encontradas no YouTube · do mais visto para o menos visto',
       'rx.sort': 'Mais vistos primeiro',
@@ -138,12 +155,82 @@
       'time.month': 'há {n} mês',
       'time.months': 'há {n} meses',
       'time.year': 'há {n} ano',
-      'time.years': 'há {n} anos'
+      'time.years': 'há {n} anos',
+      'bio.eyebrow': 'Biografia · Wikipédia & Marcos Históricos',
+      'bio.lead': 'A trajetória sem precedentes da vocalista que redefiniu o impacto de covers na era digital — da estreia silenciosa em 2025 ao topo da Billboard e aos maiores festivais do rock mundial.',
+      'bio.milestone.title': 'Um patamar nunca visto anteriormente',
+      'bio.milestone.p1': 'Com apenas <b>{n} covers</b> publicados, <b>{views} visualizações</b> somadas nessas faixas (o canal no YouTube já passa de <b>111 milhões de views totais</b>) e <b>{rx} vídeos de reação</b> catalogados em nossa base, os números de MAPHRA levantam uma pergunta inevitável: algum outro artista já havia alcançado esse conjunto de marcas apenas com covers?',
+      'bio.milestone.p2': 'Na história da indústria musical, bandas já consagradas chegaram às paradas com regravações isoladas — como <em>The Sound of Silence</em> (Disturbed) ou <em>Zombie</em> (Bad Wolves) — e criadores veteranos do YouTube acumularam grandes audiências após dezenas ou centenas de envios ao longo de muitos anos. Contudo, <b>nenhum artista independente com discografia exclusivamente baseada em apenas {n} covers</b> e zero álbuns autorais havia combinado a soma de visualizações de todos os seus covers, mais de {rx} reações registradas, semanas consecutivas no <b>#1 da Billboard Hot Hard Rock Songs</b> e estreia ao vivo em grandes festivais dividindo o palco com nomes como Bring Me the Horizon e Ice Nine Kills. Diante de todos esses indicadores reunidos, <b>ela chegou a um patamar nunca visto anteriormente</b>.',
+      'bio.wiki.badge': 'Enciclopédia',
+      'bio.wiki.title': 'Conteúdo da Wikipédia (en.wikipedia.org/wiki/Maphra)',
+      'bio.wiki.sourceBtn': 'Ver artigo original ↗',
+      'bio.wiki.intro': '<b>Maphra</b> (estilizada como <b>MAPHRA</b>) é uma cantora de música metal e pop. Contralto, ela é capaz de transicionar rapidamente entre vocais limpos e agressivos (<em>harsh vocals</em>). É mais conhecida por sua versão cover de <em>&ldquo;Doomed&rdquo;</em>, do Bring Me the Horizon.<sup><a href="#ref-1">[1]</a></sup><sup><a href="#ref-2">[2]</a></sup> É representada pela <b>United Talent Agency</b>.<sup><a href="#ref-3">[3]</a></sup> Seu nome completo e seu histórico não foram revelados ao público.<sup><a href="#ref-4">[4]</a></sup>',
+      'bio.wiki.histTitle': 'História',
+      'bio.wiki.hist1': 'A primeira música publicada por Maphra foi um cover de <em>&ldquo;Lovely&rdquo;</em>, de Billie Eilish e Khalid, lançado em fevereiro de 2025.<sup><a href="#ref-5">[5]</a></sup>',
+      'bio.wiki.hist2': 'Maphra teve sua grande projeção com um vídeo no YouTube no qual interpretou a música <em>&ldquo;Doomed&rdquo;</em>, do Bring Me the Horizon.<sup><a href="#ref-6">[6]</a></sup> Sua versão alcançou mais de 38 milhões de visualizações no YouTube<sup><a href="#ref-7">[7]</a></sup> e atraiu a atenção de YouTubers como <b>The Charismatic Voice</b><sup><a href="#ref-8">[8]</a></sup> e <b>Anthony Vincent</b>.<sup><a href="#ref-9">[9]</a></sup> A faixa figurou em <b>primeiro ou segundo lugar na parada Billboard Hot Hard Rock Songs por nove semanas consecutivas</b>, algo incomum para um cover de rock.<sup><a href="#ref-2">[2]</a></sup><sup><a href="#ref-6">[6]</a></sup><sup><a href="#ref-10">[10]</a></sup> Sua interpretação de <em>&ldquo;Circle with Me&rdquo;</em>, do Spiritbox, também entrou nas paradas.<sup><a href="#ref-11">[11]</a></sup>',
+      'bio.wiki.hist3': 'Após Maphra publicar um cover de <em>&ldquo;Silence&rdquo;</em>, do The Plot in You, o vocalista da banda, <b>Landon Tewers</b>, elogiou suas habilidades vocais, comentando que nem mesmo ele conseguia alcançar as notas agudas tão bem quanto Maphra.<sup><a href="#ref-1">[1]</a></sup>',
+      'bio.wiki.hist4': 'Sua estreia ao vivo aconteceu em maio de 2026 no festival <b>Welcome to Rockville</b>, onde se apresentou com o <b>Ice Nine Kills</b>, substituindo as partes de Mckenna Grace na estreia ao vivo de sua canção <em>&ldquo;Twisting The Knife&rdquo;</em>.<sup><a href="#ref-12">[12]</a></sup> Uma semana depois, Maphra apresentou <em>&ldquo;Doomed&rdquo;</em> com o <b>Bring Me the Horizon</b> no <b>Sonic Temple</b>.<sup><a href="#ref-10">[10]</a></sup>',
+      'bio.wiki.hist5': 'Até novembro de 2026, seu canal no YouTube já ultrapassava <b>111.000.000 de visualizações no total</b>.<sup><a href="#ref-13">[13]</a></sup> Até maio de 2026, sua versão cover de <em>&ldquo;Doomed&rdquo;</em> havia sido reproduzida mais de <b>19 milhões de vezes no Spotify</b>.<sup><a href="#ref-10">[10]</a></sup>',
+      'bio.wiki.discTitle': 'Discografia — Singles (Wikipédia)',
+      'bio.wiki.discCap': 'Lista de singles, com posições selecionadas nas paradas, ano de lançamento e nome do álbum',
+      'bio.wiki.colTitle': 'Título',
+      'bio.wiki.colYear': 'Ano',
+      'bio.wiki.colPeak': 'US Hard Rock (Billboard)<sup><a href="#ref-14">[14]</a></sup>',
+      'bio.wiki.colAlbum': 'Álbum',
+      'bio.wiki.nonAlbum': 'Singles sem álbum (Non-album singles)',
+      'bio.wiki.extTitle': 'Links externos',
+      'bio.wiki.extIg': 'Maphra no Instagram (@maphramusic)',
+      'bio.wiki.extYt': 'Canal da Maphra no YouTube (@MaphraMusic)',
+      'bio.info.sub': 'Artista Musical · Metal & Pop',
+      'bio.info.cap': 'Maphra se apresentando com Bring Me The Horizon no Sonic Temple 2026.',
+      'bio.info.kGenres': 'Gêneros',
+      'bio.info.vGenres': 'Metal · pop',
+      'bio.info.kVoice': 'Registro vocal',
+      'bio.info.vVoice': 'Contralto (clean & harsh vocals)',
+      'bio.info.kInstr': 'Instrumento',
+      'bio.info.vInstr': 'Vocais',
+      'bio.info.kYears': 'Anos em atividade',
+      'bio.info.vYears': '2025–presente',
+      'bio.info.kAgency': 'Representação',
+      'bio.info.kIdentity': 'Identidade',
+      'bio.info.vIdentity': 'Nome civil e origem mantidos em sigilo',
+      'bio.covers.badge': 'Catálogo Completo',
+      'bio.covers.title': 'Todos os Covers — Lançamento e Visualizações',
+      'bio.covers.sub': 'Dados oficiais coletados pelo sistema (os mesmos exibidos nas páginas de reações e de cada cover), em ordem cronológica de lançamento.',
+      'bio.covers.colCover': 'Cover',
+      'bio.covers.colDate': 'Data de lançamento',
+      'bio.covers.colViews': 'Visualizações',
+      'bio.covers.colRx': 'Reações',
+      'bio.covers.totalLabel': 'Total nos {n} covers',
+      'bio.covers.period': 'Ago 2025 — Nov 2026',
+      'bio.jutes.badge': 'Penúltimo Cover',
+      'bio.jutes.title': 'Jutes - Kill or be Killed (MAPHRA Vocal Cover)',
+      'bio.jutes.p1': 'O penúltimo cover lançado pela artista — <a href="kill-or-be-killed.html"><b>Jutes - Kill or be Killed (MAPHRA Vocal Cover)</b></a> — alcançou cerca de <b>8,8 milhões de visualizações</b>, superando em mais de cinco vezes o <a href="https://www.youtube.com/watch?v=Pov20hzD6v4" target="_blank" rel="noopener noreferrer"><b>vídeo original oficial de Jutes</b></a>, lançado há aproximadamente 1 ano e que soma cerca de <b>1,7 milhão de visualizações</b>.',
+      'bio.jutes.p2': 'O impacto foi tão grande que o próprio <b>Jutes comentou em uma rede social da MAPHRA afirmando que agora aquela música era dela</b> — um reconhecimento raro vindo diretamente do autor da faixa original.',
+      'bio.last.badge': 'Último Cover & Horizonte 2027',
+      'bio.last.title': 'Take Me Back To Eden — O Fim do Capítulo 1',
+      'bio.last.p1': 'Em seu último lançamento até aqui, o cover de <a href="https://www.youtube.com/watch?v=ILR4LQiLDE4" target="_blank" rel="noopener noreferrer"><b>Sleep Token - Take Me Back To Eden (MAPHRA Vocal Cover)</b></a> (<a href="take-me-back-to-eden.html">ver página do cover e reações</a>), uma mensagem exibida ao final do vídeo anuncia o <b>encerramento do Capítulo 1</b>.',
+      'bio.last.p2': 'Tudo indica que esse desfecho do Capítulo 1 deve decretar o fim do ciclo exclusivo de lançamentos de covers e abrir caminho para que, em <b>2027</b>, sejam finalmente atendidas as preces da maioria dos criadores de conteúdo que reagiram aos seus vídeos e desejaram ouvir <b>algo autoral dela</b>.',
+      'bio.closingQuote': 'Estamos testemunhando a jornada e ascenção de uma futura estrela da música',
+      'bio.refs.title': 'Referências citadas na Wikipédia'
     },
     en: {
       'lang.name': 'English',
       'nav.gallery': 'Gallery',
+      'nav.bio': 'Biography',
       'nav.forum': 'Forum',
+      'nav.rankings': 'Rankings',
+      'rankings.title': 'Community rankings',
+      'rankings.lead': 'Three independent rankings — technical analysis, remix and mashup — rated 1 to 5 stars by the people watching. Position and stars never add points or YouTube views.',
+      'rankings.tabAnalysis': 'Technical analyses',
+      'rankings.tabRemix': 'Remixes',
+      'rankings.tabMashup': 'Mashups',
+      'rankings.allSongs': 'All songs',
+      'rankings.noSong': 'No specific song',
+      'rankings.submitTitle': 'Submit content',
+      'rankings.fieldTitle': 'Title',
+      'rankings.fieldAuthor': 'Author / channel',
+      'rankings.submit': 'Submit to the ranking',
       'forum.title': 'Forum',
       'forum.intro': 'A place to discuss songs, reactions, updates and the community.',
       'forum.loading': 'Loading discussions…',
@@ -205,6 +292,10 @@
       'watch.duration': 'Duration',
       'watch.blurb': 'Vocal cover of <b>{song}</b> ({artist}), published on the MAPHRA channel. Below are <b>the most accessed reactions on YouTube</b> for this cover — most viewed first. Each item is embedded and plays right on the page.',
       'watch.openYt': 'Open on YouTube',
+      'watch.analysisTitle': 'Vocal analyses',
+      'watch.analysisSub': 'Voice teachers and vocal coaches breaking down this cover',
+      'watch.analysisAll': 'All analyses',
+      'watch.jumpAnalyses': 'View vocal analyses',
       'count.label': 'Reactions',
       'count.sub': 'Found on YouTube · most viewed first',
       'rx.sort': 'Most viewed first',
@@ -275,7 +366,64 @@
       'time.month': '{n} month ago',
       'time.months': '{n} months ago',
       'time.year': '{n} year ago',
-      'time.years': '{n} years ago'
+      'time.years': '{n} years ago',
+      'bio.eyebrow': 'Biography · Wikipedia & Historic Milestones',
+      'bio.lead': 'The unprecedented trajectory of the vocalist who redefined cover impact in the digital era — from a quiet 2025 debut to the top of Billboard and major rock festival stages.',
+      'bio.milestone.title': 'A level never seen before',
+      'bio.milestone.p1': 'With just <b>{n} published covers</b>, <b>{views} cumulative views</b> across those tracks (the YouTube channel now passes <b>111 million total views</b>), and <b>{rx} cataloged reaction videos</b> in our archive, MAPHRA’s numbers raise an unavoidable question: has any artist ever achieved all of this strictly with covers?',
+      'bio.milestone.p2': 'Throughout music history, established bands have charted with isolated cover singles — such as <em>The Sound of Silence</em> (Disturbed) or <em>Zombie</em> (Bad Wolves) — and veteran YouTubers have built large audiences across dozens or hundreds of uploads over many years. However, <b>no independent artist with a catalog built strictly on just {n} covers</b> and zero original albums had combined the summed views of her covers, over {rx} documented reactions, consecutive weeks at <b>No. 1 on Billboard Hot Hard Rock Songs</b>, and major festival stage debuts alongside Bring Me the Horizon and Ice Nine Kills. Put together, <b>she reached a level never seen before</b>.',
+      'bio.wiki.badge': 'Encyclopedia',
+      'bio.wiki.title': 'Wikipedia Article Content (en.wikipedia.org/wiki/Maphra)',
+      'bio.wiki.sourceBtn': 'Read on Wikipedia ↗',
+      'bio.wiki.intro': '<b>Maphra</b> (stylized as <b>MAPHRA</b>) is a singer of metal and pop music. A contralto, she is capable of rapid transition between clean and harsh vocals. She is best known for her cover version of <em>&ldquo;Doomed&rdquo;</em> by Bring Me the Horizon.<sup><a href="#ref-1">[1]</a></sup><sup><a href="#ref-2">[2]</a></sup> She is represented by <b>United Talent Agency</b>.<sup><a href="#ref-3">[3]</a></sup> Her full name and background have not been revealed to the public.<sup><a href="#ref-4">[4]</a></sup>',
+      'bio.wiki.histTitle': 'History',
+      'bio.wiki.hist1': 'Maphra’s first published music was a cover of <em>&ldquo;Lovely&rdquo;</em> by Billie Eilish and Khalid, released in February 2025.<sup><a href="#ref-5">[5]</a></sup>',
+      'bio.wiki.hist2': 'Maphra had her breakthrough with a YouTube video where she performed the song <em>&ldquo;Doomed&rdquo;</em> by Bring Me the Horizon.<sup><a href="#ref-6">[6]</a></sup> Her version achieved over 38 million views on YouTube<sup><a href="#ref-7">[7]</a></sup> and attracted attention from YouTubers such as <b>The Charismatic Voice</b><sup><a href="#ref-8">[8]</a></sup> and <b>Anthony Vincent</b>.<sup><a href="#ref-9">[9]</a></sup> It ranked first or second on the <b>Billboard Hot Hard Rock Songs chart for nine consecutive weeks</b>, which is unusual for a cover of a rock song.<sup><a href="#ref-2">[2]</a></sup><sup><a href="#ref-6">[6]</a></sup><sup><a href="#ref-10">[10]</a></sup> Her interpretation of <em>&ldquo;Circle with Me&rdquo;</em> by Spiritbox also charted.<sup><a href="#ref-11">[11]</a></sup>',
+      'bio.wiki.hist3': 'After Maphra published a cover of <em>&ldquo;Silence&rdquo;</em> by The Plot in You, the band’s lead singer <b>Landon Tewers</b> praised her singing skills, commenting that even he could not reach the high notes as well as Maphra.<sup><a href="#ref-1">[1]</a></sup>',
+      'bio.wiki.hist4': 'Her live debut followed in May 2026 at <b>Welcome to Rockville</b>, where she performed with <b>Ice Nine Kills</b>, filling in Mckenna Grace’s sections for the live debut of their song <em>&ldquo;Twisting The Knife&rdquo;</em>.<sup><a href="#ref-12">[12]</a></sup> A week later, Maphra performed <em>&ldquo;Doomed&rdquo;</em> with <b>Bring Me the Horizon</b> at <b>Sonic Temple</b>.<sup><a href="#ref-10">[10]</a></sup>',
+      'bio.wiki.hist5': 'As of November 2026 her YouTube hit over <b>111,000,000 views in total</b>.<sup><a href="#ref-13">[13]</a></sup> As of May 2026, her cover version of <em>&ldquo;Doomed&rdquo;</em> was streamed more than <b>19 million times on Spotify</b>.<sup><a href="#ref-10">[10]</a></sup>',
+      'bio.wiki.discTitle': 'Discography — Singles (Wikipedia)',
+      'bio.wiki.discCap': 'List of singles, with selected chart positions, showing year released and album name',
+      'bio.wiki.colTitle': 'Title',
+      'bio.wiki.colYear': 'Year',
+      'bio.wiki.colPeak': 'US Hard Rock (Billboard)<sup><a href="#ref-14">[14]</a></sup>',
+      'bio.wiki.colAlbum': 'Album',
+      'bio.wiki.nonAlbum': 'Non-album singles',
+      'bio.wiki.extTitle': 'External links',
+      'bio.wiki.extIg': 'Maphra on Instagram (@maphramusic)',
+      'bio.wiki.extYt': 'Maphra’s channel on YouTube (@MaphraMusic)',
+      'bio.info.sub': 'Musical Artist · Metal & Pop',
+      'bio.info.cap': 'Maphra performing with Bring Me The Horizon at Sonic Temple 2026.',
+      'bio.info.kGenres': 'Genres',
+      'bio.info.vGenres': 'Metal · pop',
+      'bio.info.kVoice': 'Vocal range',
+      'bio.info.vVoice': 'Contralto (clean & harsh vocals)',
+      'bio.info.kInstr': 'Instrument',
+      'bio.info.vInstr': 'Vocals',
+      'bio.info.kYears': 'Years active',
+      'bio.info.vYears': '2025–present',
+      'bio.info.kAgency': 'Agency',
+      'bio.info.kIdentity': 'Identity',
+      'bio.info.vIdentity': 'Full name and background kept private',
+      'bio.covers.badge': 'Complete Catalog',
+      'bio.covers.title': 'All Covers — Release Date & Views',
+      'bio.covers.sub': 'Official system data (matching each cover and reaction page), ordered chronologically by release date.',
+      'bio.covers.colCover': 'Cover',
+      'bio.covers.colDate': 'Release date',
+      'bio.covers.colViews': 'Views',
+      'bio.covers.colRx': 'Reactions',
+      'bio.covers.totalLabel': 'Total across {n} covers',
+      'bio.covers.period': 'Aug 2025 — Nov 2026',
+      'bio.jutes.badge': 'Penultimate Cover',
+      'bio.jutes.title': 'Jutes - Kill or be Killed (MAPHRA Vocal Cover)',
+      'bio.jutes.p1': 'Her penultimate cover release — <a href="kill-or-be-killed.html"><b>Jutes - Kill or be Killed (MAPHRA Vocal Cover)</b></a> — reached around <b>8.8 million views</b>, more than five times the <a href="https://www.youtube.com/watch?v=Pov20hzD6v4" target="_blank" rel="noopener noreferrer"><b>official original Jutes video</b></a>, released roughly 1 year ago with about <b>1.7 million views</b>.',
+      'bio.jutes.p2': 'The impact was so massive that <b>Jutes himself commented on one of MAPHRA’s social media posts saying that the song was hers now</b> — a rare endorsement directly from the original artist.',
+      'bio.last.badge': 'Latest Cover & Horizon 2027',
+      'bio.last.title': 'Take Me Back To Eden — The End of Chapter 1',
+      'bio.last.p1': 'In her latest release, covering <a href="https://www.youtube.com/watch?v=ILR4LQiLDE4" target="_blank" rel="noopener noreferrer"><b>Sleep Token - Take Me Back To Eden (MAPHRA Vocal Cover)</b></a> (<a href="take-me-back-to-eden.html">view cover &amp; reactions page</a>), an end-card message announces the <b>end of Chapter 1</b>.',
+      'bio.last.p2': 'This Chapter 1 finale likely decrees the end of cover-only releases and sets the stage for <b>2027</b>, answering the prayers of the vast majority of content creators who reacted to her videos and wished to hear <b>her original music</b>.',
+      'bio.closingQuote': 'Estamos testemunhando a jornada e ascenção de uma futura estrela da música',
+      'bio.refs.title': 'Wikipedia References'
     }
   };
 
@@ -362,6 +510,22 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
 
+  /* data-i18n-num="n=10;views=115524841;rx=1770" -> { n: '10', views: '115.524.841', ... } */
+  function parseNums(raw) {
+    if (!raw) return null;
+    var locale = currentLang() === 'en' ? 'en-US' : 'pt-BR';
+    var out = {};
+    raw.split(';').forEach(function (pair) {
+      var i = pair.indexOf('=');
+      if (i < 1) return;
+      var k = pair.slice(0, i).trim();
+      var v = Number(pair.slice(i + 1));
+      if (!k || isNaN(v)) return;
+      out[k] = v.toLocaleString(locale);
+    });
+    return out;
+  }
+
   /* ---------- i18n application ---------- */
   function applyI18n() {
     var lang = currentLang();
@@ -370,6 +534,11 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');
       var vars = parseVars(el.getAttribute('data-i18n-vars'));
+      var nums = parseNums(el.getAttribute('data-i18n-num'));
+      if (nums) {
+        vars = vars || {};
+        Object.keys(nums).forEach(function (k) { vars[k] = nums[k]; });
+      }
       var val = t(key, vars);
       if (el.getAttribute('data-i18n-html') === '1') {
         el.innerHTML = val;

@@ -46,8 +46,13 @@ import {
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
-  ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings
+  ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
+import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
+import { RankingError, createRankingStore, isRankingKind, rankingIdentity } from './rankings.js';
+import { ChallengeError, challengeIdentity, createChallengeStore, isChallengeKind } from './challenges.js';
+import { InviteError, cleanInviteCode, createInviteStore, inviteIdentity } from './invites.js';
+import { OfficialLikeError, createOfficialLikeStore, officialIdentity } from './official-likes.js';
 import {
   blockUser, blockedBetween, canSeePost, createPost, deletePost, friendsVisibilityOf, getPost,
   listBlocked, listFeed, listFriends, listOwnPosts, listRequests, listSentRequests,
@@ -58,6 +63,7 @@ import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
+import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
@@ -99,6 +105,11 @@ loadEnvFile();
 const PORT = Number(process.env.PORT || 8338);
 const karma = createKarmaStore(dbI);
 const officialIntegrations = createOfficialIntegrations(dbI);
+const favorites = createFavoriteStore(dbC);
+const rankings = createRankingStore(dbI);
+const challenges = createChallengeStore(dbI);
+const invites = createInviteStore(dbI);
+const officialLikes = createOfficialLikeStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -395,6 +406,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        const rate = forum.consumeRateLimit(session.user.id, req.socket.remoteAddress || 'unknown', 'topic');
+        if (!rate.ok) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJSON(res, 429, { error: 'limite de criação de discussões atingido', retryAfter: rate.retryAfter }); }
         try {
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
@@ -427,6 +440,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (req.method === 'POST') {
         if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+        const rate = forum.consumeRateLimit(session.user.id, req.socket.remoteAddress || 'unknown', 'reply');
+        if (!rate.ok) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJSON(res, 429, { error: 'limite de respostas atingido', retryAfter: rate.retryAfter }); }
         try {
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
@@ -435,6 +450,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         } catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/forum/reports') {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const rate = forum.consumeRateLimit(session.user.id, req.socket.remoteAddress || 'unknown', 'report');
+      if (!rate.ok) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJSON(res, 429, { error: 'limite de denúncias atingido', retryAfter: rate.retryAfter }); }
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const report = forum.createReport(body.targetType, body.targetId, session.user.id, body.reason, body.details);
+        return sendJSON(res, 201, { ok: true, report });
+      } catch (err) {
+        const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err));
+        return sendJSON(res, status, { error: errMsg(err) });
+      }
     }
 
     const forumReplyMatch = url.pathname.match(/^\/api\/forum\/replies\/([a-f0-9-]{36})$/);
@@ -506,6 +536,184 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { song: { key: song.key, title: song.title, artist: song.artist }, rankings: reactionCreatorRankings(song.reactions || []) });
     }
 
+    /* ---------- rankings da comunidade: analise tecnica, remix, mashup ---------- */
+    const rankingTopMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup)$/);
+    if (rankingTopMatch) {
+      const kind = rankingTopMatch[1];
+      if (!isRankingKind(kind)) return sendJSON(res, 400, { error: 'categoria invalida' });
+      if (req.method === 'GET') {
+        const songParam = String(url.searchParams.get('song') || '').trim();
+        if (songParam && !getSiteSongs().some((item) => item.key === songParam)) {
+          return sendJSON(res, 404, { error: 'musica nao encontrada' });
+        }
+        const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+        try {
+          return sendJSON(res, 200, {
+            kind,
+            signal: 'internal',
+            top: rankings.top(kind, { songKey: songParam || null, limit: Number(url.searchParams.get('limit') || 10), who })
+          });
+        } catch (err) {
+          return sendJSON(res, err instanceof RankingError ? err.status : errCode(err), { error: errMsg(err) });
+        }
+      }
+      if (req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const who = rankingIdentity(identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null));
+          const songKey = body.songKey ? String(body.songKey) : null;
+          if (songKey && !getSiteSongs().some((item) => item.key === songKey)) {
+            return sendJSON(res, 400, { error: 'musica invalida' });
+          }
+          const entry = rankings.submit({
+            kind,
+            title: String(body.title ?? ''),
+            author: String(body.author ?? ''),
+            url: String(body.url ?? ''),
+            songKey,
+            actorId: who
+          });
+          return sendJSON(res, 201, { ok: true, entry });
+        } catch (err) {
+          return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const rankingRateMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/rating$/);
+    if (rankingRateMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const entry = rankings.rate(rankingRateMatch[1], who, body.stars);
+        return sendJSON(res, 200, { ok: true, entry });
+      } catch (err) {
+        return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const rankingSongMatch = url.pathname.match(/^\/api\/songs\/([a-z0-9-]{1,60})\/rankings$/);
+    if (rankingSongMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const key = rankingSongMatch[1];
+      if (!getSiteSongs().some((item) => item.key === key)) return sendJSON(res, 404, { error: 'musica nao encontrada' });
+      const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+      return sendJSON(res, 200, { song: key, signal: 'internal', rankings: rankings.listBySong(key, who) });
+    }
+
+    /* ---------- desafios da comunidade: visual e vocal ---------- */
+    if (url.pathname === '/api/challenges') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      return sendJSON(res, 200, { signal: 'internal', challenges: challenges.list(url.searchParams.get('status')) });
+    }
+
+    const challengeVoteMatch = url.pathname.match(/^\/api\/challenges\/entries\/([a-f0-9-]{36})\/vote$/);
+    if (challengeVoteMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const entry = challenges.vote(challengeVoteMatch[1], who, body.stars);
+        return sendJSON(res, 200, { ok: true, entry });
+      } catch (err) {
+        return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const challengeEntrySubmitMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})\/entries$/);
+    if (challengeEntrySubmitMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const entry = challenges.submitEntry(challengeEntrySubmitMatch[1], {
+          who,
+          title: String(body.title ?? ''),
+          url: String(body.url ?? ''),
+          rights: body.rights
+        });
+        return sendJSON(res, 201, { ok: true, entry });
+      } catch (err) {
+        return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const challengeEventsMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})\/events$/);
+    if (challengeEventsMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session || session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      return sendJSON(res, 200, { events: challenges.events(challengeEventsMatch[1], Number(url.searchParams.get('limit') || 50)) });
+    }
+
+    const challengeDetailMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})$/);
+    if (challengeDetailMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
+      const challenge = challenges.get(challengeDetailMatch[1], who);
+      if (!challenge) return sendJSON(res, 404, { error: 'desafio nao encontrado' });
+      return sendJSON(res, 200, { signal: 'internal', challenge });
+    }
+
+    /* ---------- convites e indicacoes ---------- */
+    if (url.pathname === '/api/invites' && req.method === 'POST') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const invite = invites.create('u:' + session.user.id, { maxUses: Number(body.maxUses || 1), ttlDays: Number(body.ttlDays || 30) });
+        return sendJSON(res, 201, { ok: true, invite });
+      } catch (err) {
+        return sendJSON(res, err instanceof InviteError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    if (url.pathname === '/api/invites/summary' && req.method === 'GET') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      return sendJSON(res, 200, { summary: invites.summary('u:' + session.user.id) });
+    }
+
+    if (url.pathname === '/api/invites/claim' && req.method === 'POST') {
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const claim = invites.claim(String(body.code ?? ''), who);
+        return sendJSON(res, 201, { ok: true, claim });
+      } catch (err) {
+        return sendJSON(res, err instanceof InviteError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
+    const inviteCodeMatch = url.pathname.match(/^\/api\/invites\/([A-Za-z0-9]{4,16})$/);
+    if (inviteCodeMatch) {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const invite = invites.get(cleanInviteCode(inviteCodeMatch[1]));
+      if (!invite) return sendJSON(res, 404, { error: 'convite nao encontrado' });
+      const expired = Date.parse(invite.expiresAt) < Date.now();
+      return sendJSON(res, 200, {
+        invite: { code: invite.code, status: invite.status, maxUses: invite.maxUses, uses: invite.uses, expiresAt: invite.expiresAt },
+        open: invite.status === 'active' && !expired && invite.uses < invite.maxUses
+      });
+    }
+
+    /* ---------- MAPHRA LIKE: interacao oficial verificada ---------- */
+    if (url.pathname === '/api/official-likes' && req.method === 'POST') {
+      try {
+        const body = await readBody(req, 8 * 1024);
+        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const like = officialLikes.submit({
+          account: body.account,
+          targetType: body.targetType,
+          targetId: body.targetId,
+          proofUrl: body.proofUrl,
+          submittedBy: who
+        });
+        return sendJSON(res, 201, { ok: true, like });
+      } catch (err) {
+        return sendJSON(res, err instanceof OfficialLikeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+      }
+    }
+
     /* ---------- comunidade: comentarios + coracoes ---------- */
     if (url.pathname === '/api/community') {
       if (req.method === 'GET') {
@@ -514,12 +722,44 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
         const target = validTarget(url.searchParams.get('target'));
         if (target) {
-          return sendJSON(res, 200, { scope, target, ...commentsFor(scope, target, who) });
+          const payload: Record<string, unknown> = { scope, target, ...commentsFor(scope, target, who) };
+          if (isFavoriteScope(scope)) payload.favorites = favorites.state(who, scope, target);
+          return sendJSON(res, 200, payload);
         }
         const targets = String(url.searchParams.get('targets') || '')
           .split(',').map((t) => cleanText(t, 120)).filter(Boolean).slice(0, 400);
-        if (targets.length) return sendJSON(res, 200, { scope, counts: countsFor(scope, targets, who) });
+        if (targets.length) {
+          const payload: Record<string, unknown> = { scope, counts: countsFor(scope, targets, who) };
+          if (isFavoriteScope(scope)) payload.favorites = favorites.countsFor(scope, targets);
+          return sendJSON(res, 200, payload);
+        }
         return sendJSON(res, 400, { error: 'target obrigatorio' });
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- favoritos por identidade (musica/reaction) ---------- */
+    if (url.pathname === '/api/community/favorites') {
+      const visitorId = req.method === 'GET'
+        ? url.searchParams.get('visitorId')
+        : null;
+      const whoParam = req.method === 'GET'
+        ? identityOf(visitorId, session ? session.user.id : null)
+        : '';
+      if (req.method === 'GET') {
+        if (!whoParam) return sendJSON(res, 401, { error: 'identidade obrigatoria' });
+        return sendJSON(res, 200, { signal: 'internal', items: favorites.listFor(whoParam, Number(url.searchParams.get('limit') || 100)) });
+      }
+      if (req.method === 'POST') {
+        const body = await readBody(req, 4 * 1024);
+        const scope = body.scope;
+        if (!isFavoriteScope(scope)) return sendJSON(res, 400, { error: 'scope invalido' });
+        const target = cleanFavoriteTarget(body.target);
+        if (!target) return sendJSON(res, 400, { error: 'target obrigatorio' });
+        const who = cleanFavoriteIdentity(identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null));
+        if (!who) return sendJSON(res, 401, { error: 'identidade obrigatoria' });
+        const on = typeof body.on === 'boolean' ? body.on : undefined;
+        return sendJSON(res, 200, { ok: true, favorites: favorites.toggle(who, scope, target, on) });
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
@@ -945,12 +1185,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (publicProfileMatch) {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
       const nick = publicProfileMatch[1];
-      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number } | undefined;
+      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number; ranking_public?: number } | undefined;
       if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
       const isOwner = !!session && session.user.id === prof.user_id;
       if (prof.is_private && !isOwner) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
       const ownerUser = findUserById(prof.user_id);
-      const ranking = (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id);
+      const ranking = (isOwner || prof.ranking_public)
+        ? (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id)
+        : [];
+      const rankingPublic = !!prof.ranking_public;
+      const topThree = ranking.slice(0, 3);
+      const rankingRows = dbI.prepare('SELECT user_id, cover_id, position FROM profile_covers WHERE position <= 3 ORDER BY user_id, position').all() as Array<{ user_id: string; cover_id: string; position: number }>;
+      const signatures = new Map<string, string[]>();
+      rankingRows.forEach((row) => { const list = signatures.get(row.user_id) || []; list.push(row.cover_id); signatures.set(row.user_id, list); });
+      const targetSignature = topThree.length === 3 ? topThree.join('|') : '';
+      const matchingFans = targetSignature ? countMatchingTopThree(topThree, rankingRows, prof.user_id) : 0;
       const arts = stmtArtList.all(prof.user_id) as Array<{ id: string; filename: string | null; mime: string | null; size: number; created_at: string }>;
       const moments = stmtMomentList.all(prof.user_id);
       return sendJSON(res, 200, {
@@ -960,9 +1209,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           bio: prof.bio || '',
           country: ownerUser?.country || null,
           isPrivate: !!prof.is_private,
-          owner: isOwner
+          owner: isOwner,
+          rankingPublic: rankingPublic
         },
         ranking: ranking,
+        matchingFans: isOwner || rankingPublic ? matchingFans : null,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
@@ -1022,6 +1273,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
               nick: nick,
               country: me?.country || null,
               isPrivate: !!p?.is_private,
+              rankingPublic: !!(p as { ranking_public?: number } | undefined)?.ranking_public,
               email: session.user.email
             },
             ranking,
@@ -1108,15 +1360,17 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/profile/ranking') {
         if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
         const body = await readBody(req);
-        const order = Array.isArray(body.order) ? (body.order as unknown[]).map((v) => String(v)) : [];
-        const known = new Set(getSiteSongs().map((s) => s.id));
-        const clean = order.filter((id) => known.has(id)).slice(0, 100);
+        const knownIds = getSiteSongs().map((s) => s.id);
+        const clean = normalizeCompleteRanking(body.order, knownIds);
+        if (!clean) return sendJSON(res, 400, { error: 'ordene todos os covers antes de concluir o perfil' });
+        const rankingPublic = body.rankingPublic === true ? 1 : 0;
         const tx = dbI.transaction(() => {
           stmtRankClear.run(userId);
           clean.forEach((id, i) => stmtRankSet.run(userId, id, i + 1));
+          dbI.prepare("UPDATE profiles SET ranking_public = ?, updated_at = ? WHERE user_id = ?").run(rankingPublic, nowISO(), userId);
         });
         tx();
-        return sendJSON(res, 200, { ok: true, ranking: clean });
+        return sendJSON(res, 200, { ok: true, ranking: clean, rankingPublic: !!rankingPublic, rankingComplete: true });
       }
 
       if (url.pathname === '/api/profile/arts') {
@@ -1524,6 +1778,155 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
       if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
 
+      if (url.pathname === '/api/admin/forum/reports' && req.method === 'GET') {
+        return sendJSON(res, 200, { reports: forum.listReports({ status: url.searchParams.get('status'), limit: Number(url.searchParams.get('limit') || 50) }) });
+      }
+      if (url.pathname === '/api/admin/forum/reports/resolve' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          return sendJSON(res, 200, forum.resolveReport(body.reportId, body.action, session.user.id));
+        } catch (err) {
+          return sendJSON(res, err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/forum/moderate' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 8 * 1024);
+          const result = forum.moderateContent(body.targetType, body.targetId, body.action, session.user.id, body.note);
+          return sendJSON(res, 200, result);
+        } catch (err) {
+          return sendJSON(res, err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/forum/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: forum.listModerationEvents(url.searchParams.get('limit') || 50) });
+      }
+      if (url.pathname === '/api/admin/rankings/moderate' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
+        } catch (err) {
+          return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/official-likes' && req.method === 'GET') {
+        return sendJSON(res, 200, { likes: officialLikes.list(url.searchParams.get('status'), Number(url.searchParams.get('limit') || 50)) });
+      }
+      if (url.pathname === '/api/admin/official-likes/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: officialLikes.events(Number(url.searchParams.get('limit') || 50)) });
+      }
+      const adminOfficialLikeMatch = url.pathname.match(/^\/api\/admin\/official-likes\/([a-f0-9-]{36})$/);
+      if (adminOfficialLikeMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const like = officialLikes.review(adminOfficialLikeMatch[1], body.action, 'u:' + session.user.id, {
+            rewardPoints: body.rewardPoints,
+            note: body.note
+          });
+          if (like.status === 'approved' && like.rewardPoints > 0 && like.submittedBy.startsWith('u:')) {
+            try {
+              karma.award({
+                userId: like.submittedBy.slice(2),
+                eventType: 'official_like',
+                sourceId: like.id,
+                eventKey: 'official-like:' + like.id,
+                metadata: {
+                  evidenceRef: 'official-like:' + like.id,
+                  verificationMethod: 'verified_official_interaction',
+                  verifiedBy: 'u:' + session.user.id,
+                  evidence: { likeId: like.id, account: like.account, targetType: like.targetType, targetId: like.targetId, proofUrl: like.proofUrl }
+                }
+              });
+            } catch {
+              // regra desativada: o reconhecimento continua valido sem pontos
+            }
+          }
+          return sendJSON(res, 200, { ok: true, like });
+        } catch (err) {
+          return sendJSON(res, err instanceof OfficialLikeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/invites/claims' && req.method === 'GET') {
+        return sendJSON(res, 200, { claims: invites.listClaims(url.searchParams.get('status'), Number(url.searchParams.get('limit') || 50)) });
+      }
+      if (url.pathname === '/api/admin/invites/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: invites.events(Number(url.searchParams.get('limit') || 50)) });
+      }
+      const adminInviteClaimMatch = url.pathname.match(/^\/api\/admin\/invites\/claims\/([a-f0-9-]{36})$/);
+      if (adminInviteClaimMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const actor = 'u:' + session.user.id;
+          const claim = body.action === 'reject'
+            ? invites.reject(adminInviteClaimMatch[1], actor, String(body.reason ?? ''))
+            : invites.approve(adminInviteClaimMatch[1], actor);
+          if (claim.status === 'approved') {
+            const inviterUserId = claim.inviterId.startsWith('u:') ? claim.inviterId.slice(2) : null;
+            const inviteeUserId = claim.inviteeId.startsWith('u:') ? claim.inviteeId.slice(2) : null;
+            if (inviterUserId && inviteeUserId) {
+              karma.attributeReferral(inviterUserId, inviteeUserId);
+              try {
+                karma.award({
+                  userId: inviterUserId,
+                  eventType: 'referral_signup',
+                  sourceId: claim.id,
+                  eventKey: 'referral:' + claim.id,
+                  metadata: {
+                    evidenceRef: 'referral:' + claim.id,
+                    verificationMethod: 'trusted_server_event',
+                    verifiedBy: 'invite-service',
+                    evidence: { claimId: claim.id, inviterId: claim.inviterId, inviteeId: claim.inviteeId }
+                  }
+                });
+              } catch {
+                // regra desativada ou ja creditada: a indicacao continua aprovada
+              }
+            }
+          }
+          return sendJSON(res, 200, { ok: true, claim });
+        } catch (err) {
+          return sendJSON(res, err instanceof InviteError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      if (url.pathname === '/api/admin/challenges' && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 16 * 1024);
+          if (!isChallengeKind(body.kind)) return sendJSON(res, 400, { error: 'tipo de desafio invalido' });
+          const challenge = challenges.create({
+            kind: body.kind,
+            title: String(body.title ?? ''),
+            brief: String(body.brief ?? ''),
+            rules: String(body.rules ?? ''),
+            songKey: body.songKey ? String(body.songKey) : null,
+            opensAt: body.opensAt ? String(body.opensAt) : null,
+            closesAt: body.closesAt ? String(body.closesAt) : null,
+            createdBy: session.user.id
+          });
+          return sendJSON(res, 201, { ok: true, challenge });
+        } catch (err) {
+          return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      const adminChallengeStatusMatch = url.pathname.match(/^\/api\/admin\/challenges\/([a-f0-9-]{36})\/status$/);
+      if (adminChallengeStatusMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const challenge = challenges.setStatus(adminChallengeStatusMatch[1], body.status, 'u:' + session.user.id, String(body.note ?? ''));
+          return sendJSON(res, 200, { ok: true, challenge });
+        } catch (err) {
+          return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
+      const adminChallengeEntryMatch = url.pathname.match(/^\/api\/admin\/challenges\/entries\/([a-f0-9-]{36})\/moderate$/);
+      if (adminChallengeEntryMatch && req.method === 'POST') {
+        try {
+          const body = await readBody(req, 4 * 1024);
+          const entry = challenges.moderateEntry(adminChallengeEntryMatch[1], body.action, 'u:' + session.user.id, String(body.note ?? ''));
+          return sendJSON(res, 200, { ok: true, entry });
+        } catch (err) {
+          return sendJSON(res, err instanceof ChallengeError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        }
+      }
       if (url.pathname === '/api/admin/reaction-views' && req.method === 'GET') {
         return sendJSON(res, 200, reactionMetrics.status());
       }

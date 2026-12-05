@@ -35,6 +35,10 @@ test('public forum renders topics, opens a discussion and handles empty search r
   });
 
   const page = await browser.newPage();
+  await page.route('**/api/forum/reports', (route) => route.fulfill({
+    status: 201, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, report: { id: 'report-1', status: 'pending' } })
+  }));
   await page.route('**/api/forum/categories', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -103,6 +107,10 @@ test('public forum renders topics, opens a discussion and handles empty search r
   await page.getByRole('link', { name: 'Doomed reactions' }).click();
   await page.getByRole('heading', { name: 'Doomed reactions' }).waitFor();
   await page.getByText('Essa versão ficou excelente.').waitFor();
+  await page.evaluate(() => { window.prompt = (label) => label.toLowerCase().includes('motivo') || label.toLowerCase().includes('reason') ? 'spam' : 'Teste automatizado'; });
+  await page.getByRole('button', { name: 'Denunciar conteúdo' }).first().click();
+  await page.getByText('Denúncia enviada para análise da moderação.').waitFor();
+
 
   await page.getByRole('button', { name: /Voltar ao fórum/ }).click();
   await page.locator('#forum-query').fill('not-found');

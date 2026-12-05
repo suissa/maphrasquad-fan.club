@@ -149,7 +149,13 @@
         });
       }
       $('pub-bio').textContent = p.bio || '';
-      renderRank(d.ranking || []);
+      if (p.rankingPublic || p.owner) {
+        renderRank(d.ranking || []);
+        var match = $('pub-rank-match');
+        if (match && d.matchingFans != null) match.textContent = d.matchingFans + ' fã(s) com o mesmo top 3';
+      } else {
+        $('pub-rank').innerHTML = '<div class="empty">Este fã prefere manter seu ranking privado.</div>';
+      }
       renderArts(d.arts || []);
       renderMoments(d.moments || []);
       api('/api/profiles/' + encodeURIComponent(nick) + '/timeline').then(function (t) {

@@ -18,6 +18,7 @@
   var DICT = {
     pt: {
       heart: 'corações', heartOne: 'coração', heartMine: 'meu coração', comments: 'Comentários',
+      favorite: 'favoritos', favoriteOne: 'favorito', favoriteMine: 'salvo por você', save: 'Salvar',
       placeholder: 'Deixe seu recado para a galera…', nickname: 'Seu apelido',
       send: 'Enviar', sending: 'Enviando…', empty: 'Nenhum recado ainda. Seja o primeiro!',
       needNick: 'Escolhe um apelido para publicar.', rate: 'Devagar, fã! Você já mandou muitos recados.',
@@ -28,6 +29,7 @@
     },
     en: {
       heart: 'hearts', heartOne: 'heart', heartMine: 'your heart', comments: 'comments',
+      favorite: 'favorites', favoriteOne: 'favorite', favoriteMine: 'saved by you', save: 'Save',
       placeholder: 'Leave your message for the squad...', nickname: 'Your nickname',
       send: 'Send', sending: 'Sending...', empty: 'No messages yet. Be the first!',
       needNick: 'Pick a nickname to post.', rate: 'Slow down, fan! You have posted a lot already.',
@@ -132,6 +134,23 @@
     return Number(count || 0) === 1 ? tr('heartOne') : tr('heart');
   }
 
+  function starSvg() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M12 3.4l2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.9-5.4 2.9 1-6L3.2 9.8l6.1-.9z');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function favoriteLabel(mine, count) {
+    if (mine) return tr('favoriteMine');
+    return Number(count || 0) === 1 ? tr('favoriteOne') : tr('favorite');
+  }
+
   /* ---------- painel de comentarios ---------- */
   function commentNode(c) {
     var box = el('article', 'community__comment');
@@ -227,6 +246,25 @@
     heart.appendChild(hLabel);
     head.appendChild(heart);
 
+    var favorite = null;
+    if (scope === 'song' || scope === 'reaction') {
+      favorite = el('button', 'heart heart--favorite');
+      favorite.type = 'button';
+      favorite.setAttribute('data-favorite', '');
+      favorite.setAttribute('data-scope', scope);
+      favorite.setAttribute('data-target', target);
+      favorite.setAttribute('aria-label', tr('save'));
+      favorite.appendChild(el('span', 'heart__icon'));
+      favorite.firstChild.appendChild(starSvg());
+      var fCount = el('span', 'heart__count', '0');
+      fCount.setAttribute('data-favorite-count', '');
+      favorite.appendChild(fCount);
+      var fLabel = el('span', 'heart__label', tr('favorite'));
+      fLabel.setAttribute('data-favorite-label', '');
+      favorite.appendChild(fLabel);
+      head.appendChild(favorite);
+    }
+
     var title = el('h3', 'community__title', tr('comments'));
     var count = el('span', 'community__count', '0');
     title.appendChild(count);
@@ -248,6 +286,13 @@
           hCount.textContent = String(d.hearts.count || 0);
           heart.classList.toggle('is-mine', Boolean(d.hearts.mine));
           hLabel.textContent = heartLabel(d.hearts.mine, d.hearts.count);
+        }
+        if (favorite && d.favorites) {
+          var fCountEl = favorite.querySelector('[data-favorite-count]');
+          var fLabelEl = favorite.querySelector('[data-favorite-label]');
+          if (fCountEl) fCountEl.textContent = String(d.favorites.count || 0);
+          favorite.classList.toggle('is-mine', Boolean(d.favorites.mine));
+          if (fLabelEl) fLabelEl.textContent = favoriteLabel(d.favorites.mine, d.favorites.count);
         }
         if (d.comments) {
           count.textContent = String(d.comments.count || 0);
@@ -376,6 +421,34 @@
     });
   }
 
+  function wireFavorite(btn) {
+    if (btn.getAttribute('data-wired')) return;
+    btn.setAttribute('data-wired', '1');
+    btn.addEventListener('click', function () {
+      var scope = btn.getAttribute('data-scope') || 'song';
+      var target = btn.getAttribute('data-target');
+      var countEl = btn.querySelector('[data-favorite-count]');
+      var label = btn.querySelector('[data-favorite-label]');
+      var mine = btn.classList.contains('is-mine');
+      btn.classList.toggle('is-mine', !mine);
+      if (countEl) countEl.textContent = String(Math.max(0, Number(countEl.textContent || 0) + (mine ? -1 : 1)));
+      if (label) label.textContent = favoriteLabel(!mine, countEl ? Number(countEl.textContent || 0) : 0);
+      api('api/community/favorites', {
+        method: 'POST',
+        body: { scope: scope, target: target, visitorId: VID, on: !mine }
+      }).then(function (d) {
+        if (!d.favorites) return;
+        if (countEl) countEl.textContent = String(d.favorites.count || 0);
+        btn.classList.toggle('is-mine', Boolean(d.favorites.mine));
+        if (label) label.textContent = favoriteLabel(d.favorites.mine, d.favorites.count);
+      }).catch(function () {
+        btn.classList.toggle('is-mine', mine);
+        if (countEl) countEl.textContent = String(Math.max(0, Number(countEl.textContent || 0) + (mine ? 1 : -1)));
+        if (label) label.textContent = favoriteLabel(mine, countEl ? Number(countEl.textContent || 0) : 0);
+      });
+    });
+  }
+
   function openReactionPanel(btn) {
     var scope = btn.getAttribute('data-scope') || 'reaction';
     var target = btn.getAttribute('data-target');
@@ -421,6 +494,10 @@
 
     document.querySelectorAll('[data-heart][data-target]').forEach(function (b) {
       wireHeart(b);
+    });
+
+    document.querySelectorAll('[data-favorite][data-target]').forEach(function (b) {
+      wireFavorite(b);
     });
 
     document.querySelectorAll('[data-comments-toggle]').forEach(function (b) {

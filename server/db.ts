@@ -200,9 +200,19 @@ dbI.exec(`
 
 /** Colunas novas em tabelas ja existentes (migracao leve, sem perder dado). */
 function ensureColumn(table: string, column: string, type: string): void {
-  const cols = dbI.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
-  if (!cols.some((c) => c.name === column)) {
+  const hasColumn = (): boolean => {
+    const cols = dbI.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    return cols.some((c) => c.name === column);
+  };
+
+  if (hasColumn()) return;
+
+  try {
     dbI.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  } catch (error) {
+    // Test workers and multiple app instances can run this migration concurrently.
+    // Ignore only the race where another process added this exact column first.
+    if (!hasColumn()) throw error;
   }
 }
 ensureColumn('events', 'user_id', 'TEXT');
@@ -212,6 +222,7 @@ ensureColumn('profiles', 'is_private', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'country', 'TEXT');
 ensureColumn('users', 'phone', 'TEXT');
 ensureColumn('profiles', 'friends_visibility', "TEXT NOT NULL DEFAULT 'public'");
+ensureColumn('profiles', 'ranking_public', 'INTEGER NOT NULL DEFAULT 0');
 
 /** Reconstroi a tabela users quando email/senha ainda sao NOT NULL (2FA). */
 function migrateUsersFor2FA(): void {
