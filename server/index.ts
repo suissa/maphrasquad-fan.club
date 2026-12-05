@@ -58,6 +58,7 @@ import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
+import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
@@ -945,12 +946,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (publicProfileMatch) {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
       const nick = publicProfileMatch[1];
-      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number } | undefined;
+      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number; ranking_public?: number } | undefined;
       if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
       const isOwner = !!session && session.user.id === prof.user_id;
       if (prof.is_private && !isOwner) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
       const ownerUser = findUserById(prof.user_id);
-      const ranking = (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id);
+      const ranking = (isOwner || prof.ranking_public)
+        ? (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id)
+        : [];
+      const rankingPublic = !!prof.ranking_public;
+      const topThree = ranking.slice(0, 3);
+      const rankingRows = dbI.prepare('SELECT user_id, cover_id, position FROM profile_covers WHERE position <= 3 ORDER BY user_id, position').all() as Array<{ user_id: string; cover_id: string; position: number }>;
+      const signatures = new Map<string, string[]>();
+      rankingRows.forEach((row) => { const list = signatures.get(row.user_id) || []; list.push(row.cover_id); signatures.set(row.user_id, list); });
+      const targetSignature = topThree.length === 3 ? topThree.join('|') : '';
+      const matchingFans = targetSignature ? countMatchingTopThree(topThree, rankingRows, prof.user_id) : 0;
       const arts = stmtArtList.all(prof.user_id) as Array<{ id: string; filename: string | null; mime: string | null; size: number; created_at: string }>;
       const moments = stmtMomentList.all(prof.user_id);
       return sendJSON(res, 200, {
@@ -960,9 +970,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           bio: prof.bio || '',
           country: ownerUser?.country || null,
           isPrivate: !!prof.is_private,
-          owner: isOwner
+          owner: isOwner,
+          rankingPublic: rankingPublic
         },
         ranking: ranking,
+        matchingFans: isOwner || rankingPublic ? matchingFans : null,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
@@ -1022,6 +1034,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
               nick: nick,
               country: me?.country || null,
               isPrivate: !!p?.is_private,
+              rankingPublic: !!(p as { ranking_public?: number } | undefined)?.ranking_public,
               email: session.user.email
             },
             ranking,
@@ -1108,15 +1121,17 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/profile/ranking') {
         if (req.method !== 'PUT') return sendJSON(res, 405, { error: 'method not allowed' });
         const body = await readBody(req);
-        const order = Array.isArray(body.order) ? (body.order as unknown[]).map((v) => String(v)) : [];
-        const known = new Set(getSiteSongs().map((s) => s.id));
-        const clean = order.filter((id) => known.has(id)).slice(0, 100);
+        const knownIds = getSiteSongs().map((s) => s.id);
+        const clean = normalizeCompleteRanking(body.order, knownIds);
+        if (!clean) return sendJSON(res, 400, { error: 'ordene todos os covers antes de concluir o perfil' });
+        const rankingPublic = body.rankingPublic === true ? 1 : 0;
         const tx = dbI.transaction(() => {
           stmtRankClear.run(userId);
           clean.forEach((id, i) => stmtRankSet.run(userId, id, i + 1));
+          dbI.prepare("UPDATE profiles SET ranking_public = ?, updated_at = ? WHERE user_id = ?").run(rankingPublic, nowISO(), userId);
         });
         tx();
-        return sendJSON(res, 200, { ok: true, ranking: clean });
+        return sendJSON(res, 200, { ok: true, ranking: clean, rankingPublic: !!rankingPublic, rankingComplete: true });
       }
 
       if (url.pathname === '/api/profile/arts') {
