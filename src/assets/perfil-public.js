@@ -68,8 +68,8 @@
     var host = $('pub-favorite');
     if (!host) return;
     if (!favorite) { host.innerHTML = '<div class="empty">Ainda não escolheu a favorita.</div>'; return; }
-    host.innerHTML = '<a class="moment" href="' + esc(favorite.url) + '">' +
-      '<span class="rank__thumb"><img src="' + esc(coverUrl(favorite.id)) + '" alt="" loading="lazy" /></span>' +
+    host.innerHTML = '<a class="moment" href="' + esc(favorite.page) + '">' +
+      '<span class="rank__thumb"><img src="' + esc(favorite.image) + '" alt="" loading="lazy" /></span>' +
       '<div class="moment__main"><div class="moment__label">' + esc(favorite.title) + '</div>' +
       '<div class="moment__song">' + esc(favorite.song) + ' — ' + esc(favorite.artist) +
       ' · ' + esc(favorite.votes) + ' cliques</div></div></a>';

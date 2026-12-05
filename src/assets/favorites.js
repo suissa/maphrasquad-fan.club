@@ -89,7 +89,7 @@
   btn.addEventListener('click', function () {
     btn.classList.add('is-loading');
     var unmark = state.favoriteId === videoId;
-    api('POST', { videoId: videoId, visitorId: visitorId(), on: !unmark })
+    api('POST', { coverId: videoId, visitorId: visitorId(), on: !unmark })
       .then(function (data) {
         state = data && data.votes ? data : blank();
       })

@@ -67,6 +67,7 @@ import { getReachMetrics } from './reach.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
+import { asCoverId, coverView, findCover } from './covers.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -148,20 +149,12 @@ function sendJSON(res: ServerResponse, code: number, payload: unknown, headers?:
 /** Cover favorito de uma conta, resolvido para o front (null quando nao escolheu). */
 function favoriteCoverOf(userId: string): FavoriteCover | null {
   const who = favoriteIdentityOfUser(userId);
-  const pickId = readFavoritePick(who);
-  if (!pickId) return null;
-  const song = getSiteSongs().find((item) => item.key === pickId || item.id === pickId);
-  if (!song) return null;
+  const coverId = asCoverId(readFavoritePick(who));
+  if (!coverId) return null;
+  const cover = findCover(coverId);
+  if (!cover) return null;
   const votes = readState(who).votes;
-  return {
-    id: song.id,
-    key: song.key,
-    title: song.title,
-    artist: song.artist,
-    song: song.song,
-    url: '/' + song.key + '.html',
-    votes: votes[song.key] || votes[song.id] || 0
-  };
+  return { ...coverView(cover), votes: votes[coverId] || 0 };
 }
 
 const requestBodies = new WeakMap<IncomingMessage, unknown>();
@@ -422,15 +415,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       if (req.method === 'POST') {
         const body = await readBody(req);
-        const id = String(body.videoId || '').trim();
-        if (!id) return sendJSON(res, 400, { error: 'videoId obrigatorio' });
         const who = favoriteIdentity(cleanText(body.visitorId, 64) || null);
         if (!who) return sendJSON(res, 400, { error: 'identidade obrigatoria: envie visitorId ou entre na sua conta' });
-        // o front manda a chave do cover (data-video); aceita tambem o id do YouTube
-        const song = getSiteSongs().find((item) => item.key === id || item.id === id);
-        if (!song) return sendJSON(res, 400, { error: 'cover desconhecido' });
+        if (!body.coverId) return sendJSON(res, 400, { error: 'coverId obrigatorio' });
+        // identificador do cover e o id do catalogo; id de YouTube nao e aceito
+        const coverId = asCoverId(body.coverId);
+        if (!coverId) return sendJSON(res, 400, { error: 'cover desconhecido: use o id do cover (ex. take-me-back-to-eden)' });
         const on = body.on === true ? true : body.on === false ? false : undefined;
-        return sendJSON(res, 200, setFavorite(who, song.key, on));
+        return sendJSON(res, 200, setFavorite(who, coverId, on));
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }

@@ -523,6 +523,8 @@ export interface SiteSongRow {
   title: string;
   artist: string;
   song: string;
+  /** Link do video no YouTube — campo do registro, nao identificador do cover. */
+  url?: string;
   reactions?: Array<{ id: string; channel: string; channelId?: string | null; avatar?: string | null }>;
 }
 let siteSongs: SiteSongRow[] = [];

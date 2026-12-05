@@ -77,7 +77,7 @@ export interface InteractionHistoryStore {
 
 /** Campos de corpo que podem ser gravados: identificadores curtos, nunca conteudo livre. */
 const SAFE_KEYS = [
-  'videoId', 'target', 'scope', 'songKey', 'kind', 'visibility', 'stars', 'rating',
+  'coverId', 'target', 'scope', 'songKey', 'kind', 'visibility', 'stars', 'rating',
   'on', 'action', 'status', 'alias', 'code', 'account', 'targetType', 'maxUses', 'ttlDays'
 ] as const;
 
