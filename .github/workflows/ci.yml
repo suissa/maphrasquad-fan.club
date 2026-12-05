@@ -101,30 +101,11 @@ jobs:
           node scripts/init-dbs.mjs
           node server/dist/cli.js create-admin --email admin@local.test --senha AdminLocal123 --alias admin --pais BR
 
-      - name: Start API and front
-        run: |
-          PORT=8118 node server/dist/index.js > /tmp/api.log 2>&1 &
-          ( cd web && npx vite --port 5199 --strictPort > /tmp/vite.log 2>&1 & )
-          for tentativa in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:8118/api/health > /dev/null && curl -sf http://127.0.0.1:5199/app/covers/ > /dev/null; then
-              echo "API (:8118) e front (:5199) prontos"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "API ou front não subiu em 120s"
-          tail -20 /tmp/api.log /tmp/vite.log
-          exit 1
-
-      - name: Browser and API tests (front)
-        working-directory: web
+      # Sobe API (:8118) e Vite (:5199), espera os dois e roda `npm test` numa
+      # unica sessao de shell: processo em background nao sobrevive entre steps
+      # e, se algo nao subir, os logs dos dois servidores saem no proprio step.
+      - name: Front tests (API + Vite + npm test)
+        run: bash scripts/ci-front.sh
         env:
-          MAPHRA_APP: http://127.0.0.1:5199
-          MAPHRA_API: http://127.0.0.1:8118
           ADMIN_EMAIL: admin@local.test
           ADMIN_SENHA: AdminLocal123
-        run: npm test
-
-      - name: Logs do ambiente (em falha)
-        if: failure()
-        run: tail -50 /tmp/api.log /tmp/vite.log
