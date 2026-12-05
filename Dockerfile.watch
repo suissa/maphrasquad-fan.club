@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1
+#
+# Ambiente de desenvolvimento em modo watch (servico `maphra-watch`, porta 8118).
+# Nao substitui o Dockerfile de producao (servico `maphra`, porta 8338).
+#
+# Base: node:24-alpine, a menor imagem oficial com Node 24. O better-sqlite3 e
+# nativo e nao tem prebuild para musl, entao ele e compilado num estagio separado
+# (com toolchain) e o resultado vai limpo para a imagem final.
+
+# ---------- 1. dependencias (compila modulos nativos para musl) ----------
+FROM node:24-alpine AS deps
+WORKDIR /app
+
+RUN apk add --no-cache python3 make g++
+
+# os navegadores do playwright nao entram na imagem (e2e roda no host)
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+# ---------- 2. runtime de desenvolvimento ----------
+FROM node:24-alpine AS dev
+WORKDIR /app
+
+ENV NODE_ENV=development \
+    PORT=8118 \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json tsconfig.json ./
+COPY server ./server
+COPY scripts ./scripts
+COPY src ./src
+
+COPY data ./data
+
+# sementes do catalogo: /app/data e um volume em tempo de execucao
+COPY data/site.json data/countries.json /seed/
+
+RUN ./node_modules/.bin/tsc -p tsconfig.json && node scripts/build-site.mjs
+
+EXPOSE 8118
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8118/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["sh", "scripts/watch-dev.sh"]
