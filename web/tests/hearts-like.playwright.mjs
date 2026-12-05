@@ -15,6 +15,14 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const APP = process.env['MAPHRA_APP'] ?? 'http://127.0.0.1:5199';
+/**
+ * Base da API. As chamadas dentro da página NÃO podem ser relativas: o app pode
+ * ser servido por um host estático (`scripts/serve.mjs`, que não tem proxy para
+ * `/api`) e aí `fetch('/api/favorites')` responde "Not found"/"Method not
+ * allowed" em HTML — e o `.json()` estoura. Com o dev server do Vite o proxy
+ * cobre, por isso a variável, com o mesmo padrão dos outros testes.
+ */
+const API = process.env['MAPHRA_API'] ?? 'http://127.0.0.1:8118';
 
 let browser;
 
@@ -29,6 +37,19 @@ async function appUp() {
 
 before(async () => {
   browser = await chromium.launch();
+  /**
+   * Exigir o ambiente em vez de pular em silêncio: um teste pulado parece verde
+   * e esconde justamente o que ele cobre. `TOUR_ALLOW_SKIP=1` é a saída para
+   * rodar a suíte num CI sem app no ar.
+   */
+  if (process.env['MAPHRA_REQUIRE_APP'] === '0') return;
+  const pronto = await appUp();
+  if (!pronto) {
+    throw new Error(
+      `app nao respondeu em ${APP}/app/covers/ — suba com \`npm run dev\` (ou defina MAPHRA_APP). ` +
+        'Para rodar sem o app, use MAPHRA_REQUIRE_APP=0.',
+    );
+  }
 });
 
 after(async () => {
@@ -81,11 +102,11 @@ test('cover: curtir grava na API e continua curtido ao reabrir', async (t) => {
   await heart.click();
   await page.waitForFunction(() => document.querySelector('.heart-like--cover button')?.getAttribute('aria-pressed') === 'true', { timeout: 15_000 });
 
-  const remote = await page.evaluate(async () => {
+  const remote = await page.evaluate(async (api) => {
     const visitor = encodeURIComponent(localStorage.getItem('maphra-visitor') ?? '');
-    const response = await fetch(`/api/community?scope=song&target=silence&visitorId=${visitor}`);
+    const response = await fetch(`${api}/api/community?scope=song&target=silence&visitorId=${visitor}`);
     return response.json();
-  });
+  }, API);
   assert.equal(remote.hearts.mine, true, 'a curtida precisa persistir na API');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -105,12 +126,17 @@ test('favorita: só uma por vez — favoritar outra troca o voto', async (t) => 
   const { context, page, visitor } = await newPage();
   await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
+  // o carrossel monta os 10 cards; garante que os botões estão interativos
+  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
   await page.waitForTimeout(1200);
 
   const ativos = () => page.locator('[data-fav-key][aria-pressed="true"]');
   const click = (key) => page.locator(`[data-fav-key="${key}"]`).click();
   const estado = (id) =>
-    page.evaluate(async (v) => (await (await fetch(`/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()), id);
+    page.evaluate(
+      async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
+      [API, id],
+    );
 
   await click('doomed');
   await page.waitForFunction(() => {
@@ -140,23 +166,28 @@ test('favorita: cada visitante tem a sua (não vaza entre pessoas)', async (t) =
   const { context, page } = await newPage();
   await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
+  // o carrossel monta os 10 cards; garante que os botões estão interativos
+  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
 
   const a = `e2e-fav-a-${Date.now()}`;
   const b = `e2e-fav-b-${Date.now()}`;
 
   // Identidade é a CHAVE do cover (`coverId`), nunca o id do YouTube.
   const votar = (quem, coverId) =>
-    page.evaluate(async ([v, id]) => {
-      const response = await fetch('/api/favorites', {
+    page.evaluate(async ([api, v, id]) => {
+      const response = await fetch(`${api}/api/favorites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ coverId: id, visitorId: v, on: true }),
       });
       return response.json();
-    }, [quem, coverId]);
+    }, [API, quem, coverId]);
 
   const ler = (quem) =>
-    page.evaluate(async (v) => (await (await fetch(`/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()), quem);
+    page.evaluate(
+      async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
+      [API, quem],
+    );
 
   await votar(a, 'doomed');
   await votar(b, 'silence');
@@ -178,16 +209,24 @@ test('favorita: clicar na favorita atual desmarca', async (t) => {
   const { context, page, visitor } = await newPage();
   await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
+  // o carrossel monta os 10 cards; garante que os botões estão interativos
+  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
   await page.waitForTimeout(1200);
 
   await page.locator('[data-fav-key="doomed"]').click();
   await page.waitForFunction(() => document.querySelector('[data-fav-key="doomed"]')?.getAttribute('aria-pressed') === 'true', { timeout: 10_000 });
 
-  const antes = await page.evaluate(async (v) => (await (await fetch(`/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()), visitor);
+  const antes = await page.evaluate(
+    async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
+    [API, visitor],
+  );
   await page.locator('[data-fav-key="doomed"]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-fav-key][aria-pressed="true"]').length === 0, { timeout: 10_000 });
 
-  const depois = await page.evaluate(async (v) => (await (await fetch(`/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()), visitor);
+  const depois = await page.evaluate(
+    async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
+    [API, visitor],
+  );
   assert.equal(depois.favoriteId, null, 'desmarcar precisa zerar a favorita da pessoa');
   assert.ok((depois.votes['doomed'] ?? 0) < (antes.votes['doomed'] ?? 0), 'o voto do cover precisa cair em 1');
 
@@ -225,19 +264,18 @@ test('perfil: mostra a favorita que a API entrega e respeita perfil privado', as
     return;
   }
   const { context, page } = await newPage();
-  // precisa estar na origem do app para `fetch` relativo funcionar
   await page.goto(`${APP}/app/perfil/`, { waitUntil: 'domcontentloaded' });
 
   // Descobre um perfil que realmente tem favorita (o dado é do banco).
-  const alvo = await page.evaluate(async () => {
+  const alvo = await page.evaluate(async (api) => {
     for (const nick of ['kaitomori', 'lunavox', 'mirahex']) {
-      const res = await fetch(`/api/profiles/${nick}`);
+      const res = await fetch(`${api}/api/profiles/${nick}`);
       if (!res.ok) continue;
       const json = await res.json();
       if (json.favorite) return { nick, key: json.favorite.id, page: json.favorite.page, image: json.favorite.image };
     }
     return null;
-  });
+  }, API);
 
   if (alvo === null) {
     t.skip('nenhum perfil de demonstração tem favorita');
@@ -277,10 +315,12 @@ test('favorita: id de vídeo do YouTube não é identidade de cover', async (t) 
   const { context, page } = await newPage();
   await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
+  // o carrossel monta os 10 cards; garante que os botões estão interativos
+  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
 
-  const resultado = await page.evaluate(async () => {
+  const resultado = await page.evaluate(async (api) => {
     const enviar = async (corpo) => {
-      const response = await fetch('/api/favorites', {
+      const response = await fetch(`${api}/api/favorites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(corpo),
@@ -294,7 +334,7 @@ test('favorita: id de vídeo do YouTube não é identidade de cover', async (t) 
     const certo = await enviar({ coverId: 'unethical', visitorId, on: true });
     await enviar({ coverId: 'unethical', visitorId, on: false });
     return { videoId, campoAntigo, certo };
-  });
+  }, API);
 
   assert.equal(resultado.videoId.status, 400, 'id de vídeo precisa ser recusado como cover');
   assert.equal(resultado.campoAntigo.status, 400, 'o campo antigo `videoId` não existe mais');
