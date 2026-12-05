@@ -100,6 +100,7 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
     <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
+    <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
     <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
     <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}">Desafios</a>
     <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}">Convites</a>
@@ -1176,6 +1177,8 @@ writeFileSync(join(OUT, 'rankings.html'), rankingsPage());
 writeFileSync(join(OUT, 'desafios.html'), challengesPage({ head, header, footer, hubCss: V.hubCss }));
 writeFileSync(join(OUT, 'convites.html'), invitesPage({ head, header, footer, hubCss: V.hubCss }));
 writeFileSync(join(OUT, 'maphra-like.html'), officialLikesPage({ head, header, footer, hubCss: V.hubCss }));
+mkdirSync(join(OUT, 'MaphraGrowthz'), { recursive: true });
+copyFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), join(OUT, 'MaphraGrowthz', 'Index.html'));
 writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
