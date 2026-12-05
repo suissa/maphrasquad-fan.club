@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+*.local
+.dev-server.log
+
+# gravacoes do tour (binarios)
+docs/tour/*.mp4
+docs/tour/*.webm
+docs/tour/raw/

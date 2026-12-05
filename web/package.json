@@ -1,0 +1,38 @@
+{
+  "name": "maphra-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Front do maphrasquad recriado em Vite + TypeScript (strict). Nao substitui src/assets nem dist/.",
+  "scripts": {
+    "dev": "vite",
+    "content": "node scripts/extract-content.mjs",
+    "generate": "node scripts/seo/generate.mjs",
+    "assets": "node scripts/copy-assets.mjs",
+    "app": "tsc --noEmit && vite build",
+    "build": "npm run content && npm run app && npm run generate && npm run assets && node scripts/seo/google-verify.mjs",
+    "typecheck": "tsc --noEmit",
+    "serve": "node scripts/serve.mjs",
+    "preview": "node scripts/serve.mjs",
+    "test": "node --test tests/*.playwright.mjs",
+    "test:e2e": "npm run build && node --test tests/site.playwright.mjs",
+    "mcp": "node scripts/mcp-http.mjs",
+    "mock": "node ../server/dist/social-mock.js",
+    "api": "PORT=8118 node ../server/dist/index.js"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  }
+}

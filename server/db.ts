@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
+import type BetterSqlite3 from 'better-sqlite3';
 import type {
   AdminUserRow, CountRow, EventRow, FavoriteState, NamedCountRow, Prefs, UserRow
 } from './types.js';
@@ -29,65 +30,149 @@ export const DATA_DIR = join(ROOT, 'data');
 
 mkdirSync(DATA_DIR, { recursive: true });
 
-/* ==================== votos de favorita ==================== */
-export const db = new Database(join(DATA_DIR, 'favorites.db'));
-db.pragma('journal_mode = WAL');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS votes (
-    video_id TEXT PRIMARY KEY,
-    clicks   INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE IF NOT EXISTS state (
-    key   TEXT PRIMARY KEY,
-    value TEXT
-  );
-`);
+/* ==================== favorita (uma por identidade) ==================== */
+/**
+ * Identidade da favorita: 'u:<userId>' (conta) ou 'v:<visitorId>' (visitante).
+ * Tipo nominal para nao passar string solta onde se espera identidade.
+ */
+declare const favoriteIdentityTag: unique symbol;
+export type FavoriteIdentity = string & { readonly [favoriteIdentityTag]: 'FavoriteIdentity' };
 
-const stmtAll = db.prepare('SELECT video_id, clicks FROM votes');
-const stmtGet = db.prepare('SELECT clicks FROM votes WHERE video_id = ?');
-const stmtUp = db.prepare(`
-  INSERT INTO votes (video_id, clicks) VALUES (?, 1)
-  ON CONFLICT(video_id) DO UPDATE SET clicks = clicks + 1
-`);
-const stmtSet = db.prepare(`
-  INSERT INTO votes (video_id, clicks) VALUES (?, ?)
-  ON CONFLICT(video_id) DO UPDATE SET clicks = excluded.clicks
-`);
-const stmtDel = db.prepare('DELETE FROM votes WHERE video_id = ?');
-const stmtStateGet = db.prepare('SELECT value FROM state WHERE key = ?');
-const stmtStateSet = db.prepare(`
-  INSERT INTO state (key, value) VALUES ('favorite_id', ?)
-  ON CONFLICT(key) DO UPDATE SET value = excluded.value
-`);
+const IDENTITY_PATTERN = /^(?:u|v):[A-Za-z0-9_-]{4,120}$/;
 
-export function readState(): FavoriteState {
-  const favoriteId = (stmtStateGet.get('favorite_id') as { value?: string } | undefined)?.value || null;
-  const votes: Record<string, number> = {};
-  for (const row of stmtAll.all() as Array<{ video_id: string; clicks: number }>) {
-    votes[row.video_id] = row.clicks;
-  }
-  return { favoriteId, votes };
+export function asFavoriteIdentity(raw: unknown): FavoriteIdentity | null {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  return IDENTITY_PATTERN.test(value) ? (value as FavoriteIdentity) : null;
 }
 
-/** Vota num video: soma 1 no novo e tira 1 do favorito anterior (sem ficar negativo). */
-export function vote(videoId: string): FavoriteState {
-  const tx = db.transaction((id: string) => {
-    const current = (stmtStateGet.get('favorite_id') as { value?: string } | undefined)?.value || null;
-    if (current && current !== id) {
-      const prev = (stmtGet.get(current) as { clicks: number } | undefined)?.clicks || 0;
-      const next = Math.max(0, prev - 1);
-      if (next === 0) stmtDel.run(current);
-      else stmtSet.run(current, next);
+/** Identidade de uma conta: e ela que guarda a favorita do perfil. */
+export function favoriteIdentityOfUser(userId: string): FavoriteIdentity | null {
+  return asFavoriteIdentity('u:' + userId);
+}
+
+export interface FavoritePicker {
+  readFavoritePick(who: FavoriteIdentity | null): string | null;
+  readState(who: FavoriteIdentity | null): FavoriteState;
+  setFavorite(who: FavoriteIdentity, videoId: string, on?: boolean): FavoriteState;
+}
+
+/**
+ * Store da favorita: uma escolha por identidade (tabela `picks`) + contagem
+ * agregada do site (tabela `votes`). Recebe o banco para poder ser testado
+ * em `:memory:`.
+ */
+export function createFavoritePicker(database: BetterSqlite3.Database): FavoritePicker {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS votes (
+      video_id TEXT PRIMARY KEY,
+      clicks   INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS picks (
+      who        TEXT PRIMARY KEY,
+      video_id   TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+
+  const stmtAll = database.prepare('SELECT video_id, clicks FROM votes');
+  const stmtGet = database.prepare('SELECT clicks FROM votes WHERE video_id = ?');
+  const stmtUp = database.prepare(`
+    INSERT INTO votes (video_id, clicks) VALUES (?, 1)
+    ON CONFLICT(video_id) DO UPDATE SET clicks = clicks + 1
+  `);
+  const stmtSet = database.prepare(`
+    INSERT INTO votes (video_id, clicks) VALUES (?, ?)
+    ON CONFLICT(video_id) DO UPDATE SET clicks = excluded.clicks
+  `);
+  const stmtDel = database.prepare('DELETE FROM votes WHERE video_id = ?');
+  const stmtPickGet = database.prepare('SELECT video_id FROM picks WHERE who = ?');
+  const stmtPickSet = database.prepare(`
+    INSERT INTO picks (who, video_id, updated_at) VALUES (?, ?, ?)
+    ON CONFLICT(who) DO UPDATE SET video_id = excluded.video_id, updated_at = excluded.updated_at
+  `);
+  const stmtPickDel = database.prepare('DELETE FROM picks WHERE who = ?');
+
+  function voteCounts(): Record<string, number> {
+    const votes: Record<string, number> = {};
+    for (const row of stmtAll.all() as Array<{ video_id: string; clicks: number }>) {
+      votes[row.video_id] = row.clicks;
     }
-    stmtUp.run(id);
-    stmtStateSet.run(id);
-  });
-  tx(videoId);
-  return readState();
+    return votes;
+  }
+
+  function readFavoritePick(who: FavoriteIdentity | null): string | null {
+    if (!who) return null;
+    const row = stmtPickGet.get(who) as { video_id: string } | undefined;
+    return row ? row.video_id : null;
+  }
+
+  function readState(who: FavoriteIdentity | null): FavoriteState {
+    return { favoriteId: readFavoritePick(who), votes: voteCounts() };
+  }
+
+  function decrement(videoId: string): void {
+    const prev = (stmtGet.get(videoId) as { clicks: number } | undefined)?.clicks ?? 0;
+    const next = Math.max(0, prev - 1);
+    if (next === 0) stmtDel.run(videoId);
+    else stmtSet.run(videoId, next);
+  }
+
+  /**
+   * Define (ou troca) a favorita de uma identidade. Regra: uma por identidade.
+   * - on === false: remove a favorita atual;
+   * - on === true: marca o cover, tirando o voto do anterior;
+   * - on ausente: alterna (mesmo cover desmarca, outro cover troca).
+   * A contagem em `votes` e do site inteiro e acompanha cada movimento.
+   */
+  function setFavorite(who: FavoriteIdentity, videoId: string, on?: boolean): FavoriteState {
+    const tx = database.transaction((id: string, mode: 'on' | 'off' | 'toggle') => {
+      const current = readFavoritePick(who);
+
+      if (mode === 'on') {
+        if (current === id) return; // ja e a favorita: marcar de novo nao soma voto
+      } else if (mode === 'off') {
+        if (current === id) {
+          decrement(id);
+          stmtPickDel.run(who);
+        }
+        return;
+      } else if (current === id) {
+        decrement(id); // toggle: clicar na favorita atual desmarca
+        stmtPickDel.run(who);
+        return;
+      }
+
+      if (current) decrement(current);
+      stmtUp.run(id);
+      stmtPickSet.run(who, id, nowISO());
+    });
+    tx(videoId, on === true ? 'on' : on === false ? 'off' : 'toggle');
+    return readState(who);
+  }
+
+  return { readFavoritePick, readState, setFavorite };
+}
+
+// timeout: varios processos (testes em paralelo) podem abrir/criar o mesmo arquivo
+export const db = new Database(join(DATA_DIR, 'favorites.db'), { timeout: 5000 });
+db.pragma('journal_mode = WAL');
+
+const favoritePicker = createFavoritePicker(db);
+
+export function readFavoritePick(who: FavoriteIdentity | null): string | null {
+  return favoritePicker.readFavoritePick(who);
+}
+
+export function readState(who: FavoriteIdentity | null = null): FavoriteState {
+  return favoritePicker.readState(who);
+}
+
+export function setFavorite(who: FavoriteIdentity, videoId: string, on?: boolean): FavoriteState {
+  return favoritePicker.setFavorite(who, videoId, on);
 }
 
 /* ==================== interacoes, usuarios, sessoes ==================== */
-export const dbI = new Database(join(DATA_DIR, 'interactions.db'));
+export const dbI = new Database(join(DATA_DIR, 'interactions.db'), { timeout: 5000 });
 dbI.pragma('journal_mode = WAL');
 dbI.exec(`
   CREATE TABLE IF NOT EXISTS visitors (
@@ -438,6 +523,8 @@ export interface SiteSongRow {
   title: string;
   artist: string;
   song: string;
+  /** Link do video no YouTube — campo do registro, nao identificador do cover. */
+  url?: string;
   reactions?: Array<{ id: string; channel: string; channelId?: string | null; avatar?: string | null }>;
 }
 let siteSongs: SiteSongRow[] = [];

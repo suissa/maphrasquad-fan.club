@@ -33,7 +33,7 @@ There is **no linter and no unit-test suite**. Verification is `npm run build:ap
 - Run scripts in **WSL Ubuntu**, as user `suissa` (never `sudo` — root-owned `dist/`/`data/` breaks the next build with EACCES).
 - **Node 24 required.** `better-sqlite3` is native; ABI mismatch → `ERR_DLOPEN_FAILED` at startup. Fix: `nvm use 24 && npm rebuild better-sqlite3 --build-from-source`.
 - `server/index.ts` auto-loads the root `.env` without overriding existing env vars (systemd/docker take precedence).
-- systemd unit `scripts/maphra-server.service` (API) and `cloudflared-meu-site.service` (tunnel → :8338) share the port with Docker. Docker requires `sudo systemctl disable --now maphra-server.service` first.
+- The API now runs only in Docker (container `maphra`, port 8338). The old systemd unit was removed on 2025-12-05; only `cloudflared-meu-site.service` remains (tunnel → :8338). Live SQLite lives in the `maphra_maphra-data` volume, not in the repo's `data/*.db`.
 
 ## Data pipeline
 

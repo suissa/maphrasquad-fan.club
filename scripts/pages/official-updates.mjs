@@ -20,6 +20,6 @@ ${footer()}
 }
 
 /* ---------- write ---------- */
-if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
+// o diretorio de saida e limpo uma unica vez por prepareOutput() em generate-site.mjs
 writePage('novidades.html', officialUpdatesPage());
 }

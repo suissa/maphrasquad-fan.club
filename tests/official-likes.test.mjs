@@ -114,3 +114,17 @@ test('auditoria registra envio, aprovacao e rejeicao', () => {
     assert.ok(actions.includes(expected), expected);
   }
 });
+
+test('listByUser devolve apenas os envios da propria identidade', () => {
+  const { store } = setup();
+  const mine = store.submit(input({ targetId: 'post-mine' }));
+  store.submit(input({ targetId: 'post-other', submittedBy: 'u:bruno' }));
+
+  const list = store.listByUser('u:ana');
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, mine.id);
+  assert.equal(list[0].status, 'pending');
+
+  assert.deepEqual(store.listByUser('sem-identidade'), []);
+  assert.deepEqual(store.listByUser(''), []);
+});

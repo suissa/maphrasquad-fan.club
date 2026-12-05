@@ -148,6 +148,22 @@ export interface FavoriteState {
   votes: Record<string, number>;
 }
 
+/** Cover favorito de uma identidade, ja resolvido para o front. */
+export interface FavoriteCover {
+  /** Id do cover no catalogo (nunca o id do YouTube). */
+  id: string;
+  title: string;
+  artist: string;
+  song: string;
+  /** Pagina do cover no site. */
+  page: string;
+  /** Link do video no YouTube. */
+  youtubeUrl: string;
+  /** Imagem do cover pronta para o front. */
+  image: string;
+  votes: number;
+}
+
 /* ---------- comunidade (comentários + corações) ---------- */
 
 export type CommunityScope = 'song' | 'reaction' | 'gallery' | 'blog';

@@ -417,6 +417,14 @@ html[data-theme="goth"] .brand__wordmark { display: inline-block; }
 .nav a:hover { color: var(--bone); background: rgba(var(--a3), .16); }
 .nav a:hover::after { transform: scaleX(1); }
 
+/* 12 itens no menu: aperta o padding entre 721px e 1400px e esconde o campo
+   de busca do cabecalho, que de outra forma sai da viewport (a busca segue em
+   /buscar.html e volta acima de 1400px) */
+@media (min-width: 721px) and (max-width: 1400px) {
+  .nav a { padding: 8px 6px; }
+  .site-header .search { display: none; }
+}
+
 .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
 
 .search {

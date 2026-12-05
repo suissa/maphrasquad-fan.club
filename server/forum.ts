@@ -403,5 +403,5 @@ export function createForumStore(db: Sqlite) {
 
   return { listCategories, listTopics, getTopic, createTopic, updateTopic, deleteTopic, createReply, getReplies, updateReply, deleteReply, setVote, consumeRateLimit, createReport, listReports, moderateContent, resolveReport, listModerationEvents };
 }
-export const forumDB = new Database(join(DATA_DIR, 'forum.db'));
+export const forumDB = new Database(join(DATA_DIR, 'forum.db'), { timeout: 5000 });
 export const forum = createForumStore(forumDB);

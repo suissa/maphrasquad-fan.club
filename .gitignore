@@ -8,6 +8,8 @@ dist/
 data/community.db
 data/interactions.db
 data/forum.db
+data/favorites.db
+data/seed-interactions.db
 .env
 clip/media/
 kob-clip/renders/

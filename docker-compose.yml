@@ -41,13 +41,47 @@ services:
         - action: rebuild
           path: ./server
         - action: rebuild
-          path: ./data
-        - action: rebuild
           path: ./package.json
         - action: rebuild
           path: ./tsconfig.json
         - action: rebuild
           path: ./Dockerfile
+
+  # Ambiente de desenvolvimento em modo watch: fonte montado, recompila e
+  # reinicia sozinho. Porta propria (8118) e banco proprio (volume), para rodar
+  # junto com o `maphra` de producao (8338) e com o servidor local sem conflito.
+  #   docker compose up -d --build maphra-watch
+  maphra-watch:
+    build:
+      context: .
+      dockerfile: Dockerfile.watch
+    image: maphrasquad-watch:latest
+    container_name: maphra-watch
+    restart: unless-stopped
+    # roda como o dono do repo (uid 1000): evita arquivos root em dist/ e data/
+    user: "1000:1000"
+    ports:
+      - "${MAPHRA_WATCH_PORT:-8118}:8118"
+    environment:
+      NODE_ENV: development
+      PORT: "8118"
+      WATCH_INTERVAL: "${WATCH_INTERVAL:-2}"
+      TWOFA_MODE: "${TWOFA_MODE:-native}"
+      GATEWAY_URL: "http://gateway:3001"
+      EVOLUTION_GO_URL: "${EVOLUTION_GO_DOCKER_URL:-http://host.docker.internal:4000}"
+      EVOLUTION_GO_API_KEY: "${EVOLUTION_GO_API_KEY:-}"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - maphra-watch-data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8118/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
 
   # gateway 2FA do projeto packages/2FA (opcional):
   #   docker compose --profile 2fa-gateway up -d
@@ -88,5 +122,10 @@ services:
       start_period: 15s
 
 volumes:
+  # nomes fixos: um rename do projeto no compose nao pode criar um banco vazio
   maphra-data:
+    name: maphra_maphra-data
+  maphra-watch-data:
+    name: maphra_maphra-watch-data
   maphra-gateway-data:
+    name: maphra_maphra-gateway-data

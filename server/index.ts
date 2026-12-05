@@ -41,7 +41,8 @@ import {
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
   stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
-  stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor, vote
+  stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor,
+  asFavoriteIdentity, favoriteIdentityOfUser, readFavoritePick, setFavorite
 } from './db.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
@@ -65,13 +66,15 @@ import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
+import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
+import { asCoverId, coverView, findCover } from './covers.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
   purgeExpiredSessions, registerAttempt, sessionCookie, setActive, setRole, tooManyAttempts,
   touchLogin, validEmail, validPassword, verifyPassword
 } from './auth.js';
-import type { EventInput, Prefs, Stats, UserRow } from './types.js';
+import type { EventInput, FavoriteCover, Prefs, Stats, UserRow } from './types.js';
 
 /* ---------- .env local (sem dependencia externa) ---------- */
 
@@ -113,6 +116,7 @@ const officialLikes = createOfficialLikeStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
+const interactionHistory = createInteractionHistory(dbI);
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -142,6 +146,19 @@ function sendJSON(res: ServerResponse, code: number, payload: unknown, headers?:
   res.end(body);
 }
 
+/** Cover favorito de uma conta, resolvido para o front (null quando nao escolheu). */
+function favoriteCoverOf(userId: string): FavoriteCover | null {
+  const who = favoriteIdentityOfUser(userId);
+  const coverId = asCoverId(readFavoritePick(who));
+  if (!coverId) return null;
+  const cover = findCover(coverId);
+  if (!cover) return null;
+  const votes = readState(who).votes;
+  return { ...coverView(cover), votes: votes[coverId] || 0 };
+}
+
+const requestBodies = new WeakMap<IncomingMessage, unknown>();
+
 async function readBody(req: IncomingMessage, limit = 1e6): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -151,10 +168,16 @@ async function readBody(req: IncomingMessage, limit = 1e6): Promise<Record<strin
     if (size > limit) throw new Error('payload too large');
     chunks.push(buf);
   }
-  if (!chunks.length) return {};
+  if (!chunks.length) {
+    requestBodies.set(req, {});
+    return {};
+  }
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+    const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+    requestBodies.set(req, parsed);
+    return parsed;
   } catch {
+    requestBodies.set(req, {});
     return {};
   }
 }
@@ -349,6 +372,27 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
   const cookies = parseCookies(req);
   const session = getSession(cookies[COOKIE]);
 
+  // historico imutavel: toda interacao que muda estado entra no log encadeado
+  res.on('finish', () => {
+    const method = String(req.method || '').toUpperCase();
+    if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') return;
+    if (!url.pathname.startsWith('/api/')) return;
+    const who = asHistoryIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+    if (!who) return;
+    try {
+      interactionHistory.append({
+        who,
+        method,
+        path: url.pathname,
+        status: res.statusCode,
+        body: requestBodies.get(req)
+      });
+    } catch (err) {
+      // o log nunca pode derrubar a requisicao do usuario
+      console.error('[interaction-history] falhou:', err instanceof Error ? err.message : err);
+    }
+  });
+
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
@@ -362,12 +406,23 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
   try {
     /* ---------- favoritos ---------- */
     if (url.pathname === '/api/favorites') {
-      if (req.method === 'GET') return sendJSON(res, 200, readState());
+      // favorita e uma por identidade: conta (u:) ou visitante (v:)
+      const favoriteIdentity = (visitorId: string | null) =>
+        asFavoriteIdentity(identityOf(visitorId, session ? session.user.id : null));
+
+      if (req.method === 'GET') {
+        return sendJSON(res, 200, readState(favoriteIdentity(cleanText(url.searchParams.get('visitorId'), 64) || null)));
+      }
       if (req.method === 'POST') {
         const body = await readBody(req);
-        const id = String(body.videoId || '').trim();
-        if (!id) return sendJSON(res, 400, { error: 'videoId obrigatorio' });
-        return sendJSON(res, 200, vote(id));
+        const who = favoriteIdentity(cleanText(body.visitorId, 64) || null);
+        if (!who) return sendJSON(res, 400, { error: 'identidade obrigatoria: envie visitorId ou entre na sua conta' });
+        if (!body.coverId) return sendJSON(res, 400, { error: 'coverId obrigatorio' });
+        // identificador do cover e o id do catalogo; id de YouTube nao e aceito
+        const coverId = asCoverId(body.coverId);
+        if (!coverId) return sendJSON(res, 400, { error: 'cover desconhecido: use o id do cover (ex. take-me-back-to-eden)' });
+        const on = body.on === true ? true : body.on === false ? false : undefined;
+        return sendJSON(res, 200, setFavorite(who, coverId, on));
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
@@ -697,6 +752,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
 
     /* ---------- MAPHRA LIKE: interacao oficial verificada ---------- */
+    if (url.pathname === '/api/official-likes' && req.method === 'GET') {
+      const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
+      if (!who) return sendJSON(res, 200, { likes: [] });
+      return sendJSON(res, 200, { signal: 'internal', likes: officialLikes.listByUser(who) });
+    }
+
     if (url.pathname === '/api/official-likes' && req.method === 'POST') {
       try {
         const body = await readBody(req, 8 * 1024);
@@ -1214,6 +1275,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         },
         ranking: ranking,
         matchingFans: isOwner || rankingPublic ? matchingFans : null,
+        favorite: isOwner || !prof.is_private ? favoriteCoverOf(prof.user_id) : null,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
@@ -1279,6 +1341,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             ranking,
             arts,
             moments,
+            favorite: favoriteCoverOf(userId),
             songs: getSiteSongs()
           });
         }
@@ -1900,7 +1963,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             songKey: body.songKey ? String(body.songKey) : null,
             opensAt: body.opensAt ? String(body.opensAt) : null,
             closesAt: body.closesAt ? String(body.closesAt) : null,
-            createdBy: session.user.id
+            createdBy: 'u:' + session.user.id
           });
           return sendJSON(res, 201, { ok: true, challenge });
         } catch (err) {
@@ -2027,6 +2090,38 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         res.end('Painel admin indisponivel');
         return;
       }
+    }
+
+    /* ---------- historico imutavel de interacoes ---------- */
+    if (url.pathname === '/api/history' || url.pathname === '/api/history/verify') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const who = asHistoryIdentity('u:' + session.user.id);
+      if (!who) return sendJSON(res, 400, { error: 'identidade invalida' });
+      if (url.pathname === '/api/history/verify') {
+        return sendJSON(res, 200, { who, total: interactionHistory.count(who), chain: interactionHistory.verify() });
+      }
+      const limit = Number(url.searchParams.get('limit') || 50);
+      const offset = Number(url.searchParams.get('offset') || 0);
+      return sendJSON(res, 200, {
+        who,
+        total: interactionHistory.count(who),
+        limit,
+        offset,
+        entries: interactionHistory.list(who, limit, offset)
+      });
+    }
+
+    if (url.pathname === '/api/admin/history') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      const who = asHistoryIdentity(url.searchParams.get('who'));
+      if (!who) return sendJSON(res, 400, { error: 'informe who=u:<userId> ou v:<visitorId>' });
+      return sendJSON(res, 200, {
+        who,
+        total: interactionHistory.count(who),
+        entries: interactionHistory.list(who, Number(url.searchParams.get('limit') || 50), Number(url.searchParams.get('offset') || 0)),
+        chain: interactionHistory.verify()
+      });
     }
 
     /* ---------- health ---------- */

@@ -2,9 +2,12 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSyn
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { reactionCompilationsPage } from './reaction-compilations.mjs';
+import { applyPhotoMetadata } from '../lib/gallery.mjs';
 export { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync, join, dirname, createHash, reactionCompilationsPage };
 export const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
-export const OUT = join(ROOT, 'dist');
+// MAPHRA_OUT permite gerar em outro diretorio (usado pelo verify modular,
+// para nunca sobrescrever o dist/ de verdade).
+export const OUT = process.env.MAPHRA_OUT ? process.env.MAPHRA_OUT : join(ROOT, 'dist');
 export const data = JSON.parse(readFileSync(join(ROOT, 'data', 'site.json'), 'utf8'));
 export const sugPath = join(ROOT, 'data', 'suggestions.json');
 export const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
@@ -97,6 +100,10 @@ export function header(active, filterFor, filterPhKey, opts) {
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
     <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
     <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
+    <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
+    <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}">Desafios</a>
+    <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}">Convites</a>
+    <a href="maphra-like.html" class="${active === 'maphra-like' ? 'is-active' : ''}">MAPHRA LIKE</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -158,6 +165,12 @@ export function footer() {
     <span class="footer__sep">·</span>
     <a href="forum.html" data-i18n="nav.forum">Fórum</a>
     <span class="footer__sep">·</span>
+    <a href="desafios.html">Desafios</a>
+    <span class="footer__sep">·</span>
+    <a href="convites.html">Convites</a>
+    <span class="footer__sep">·</span>
+    <a href="maphra-like.html">MAPHRA LIKE</a>
+    <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
@@ -166,7 +179,7 @@ export function footer() {
 </footer>`;
 }
 
-export function head(title, desc, bodyClass, htmlClass) {
+export function head(title, desc, bodyClass, htmlClass, extraHead) {
   return `<!DOCTYPE html>
 <html lang="pt" class="${htmlClass || ''}" data-theme="thrash">
 <head>
@@ -183,6 +196,7 @@ export function head(title, desc, bodyClass, htmlClass) {
 <link rel="stylesheet" href="assets/styles.css?v=${V.css}" />
 <link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
 <script defer src="assets/universal-search.js?v=${V.searchJs}"></script>
+${extraHead || ''}
 </head>
 <body class="${bodyClass || ''}">`;
 }
@@ -204,6 +218,10 @@ export const V = {
   officialUpdatesCss: hashOf('official-updates.css'),
   forumJs: hashOf('forum.js'),
   forumCss: hashOf('forum.css'),
+  rankingsJs: hashOf('rankings.js'),
+  rankingsCss: hashOf('rankings.css'),
+  hubCss: hashOf('hub.css'),
+  wikiPhoto: hashOf('maphra-sonic-temple.jpg'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -365,12 +383,23 @@ export const galleryAlbums = existsSync(GALLERY_SRC_DIR)
         return { id: albumId, title: albumId.replace(/[-_]+/g, ' '), photos };
       }).filter((album) => album.photos.length > 0)
   : [];
-export const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 export const galleryTagMapPath = join(ROOT, 'data', 'gallery-tags.json');
 export const galleryTagMap = existsSync(galleryTagMapPath) ? JSON.parse(readFileSync(galleryTagMapPath, 'utf8')) : {};
-galleryAlbums.forEach((album) => album.photos.forEach((photo) => {
-  photo.tags = Array.from(new Set([...(galleryTagMap[photo.id] || galleryTagMap[album.id] || []), 'MAPHRA', 'Gallery']));
-}));
+export const galleryMetaPath = join(ROOT, 'data', 'gallery.json');
+export const galleryMeta = existsSync(galleryMetaPath) ? JSON.parse(readFileSync(galleryMetaPath, 'utf8')) : {};
+
+// mesma regra do gerador legado: albumId no registro da foto, metadados de
+// direitos (author/license/hidden) e tags normalizadas
+for (let i = galleryAlbums.length - 1; i >= 0; i -= 1) {
+  const album = galleryAlbums[i];
+  album.photos = album.photos
+    .map((photo) => applyPhotoMetadata({ ...photo, albumId: album.id }, { tags: galleryTagMap, metadata: galleryMeta }))
+    .filter(Boolean)
+    .map((photo) => ({ ...photo, tags: Array.from(new Set([...(photo.tags || []), 'MAPHRA', 'Gallery'])) }));
+  if (!album.photos.length) galleryAlbums.splice(i, 1);
+}
+
+export const galleryPhotos = galleryAlbums.flatMap((album) => album.photos);
 export const blogSearchPosts = blogArticles.map((p) => ({
   type: 'Blog', title: p.title, description: p.excerpt, content: p.body,
   tags: p.tags || [], url: 'blog.html?article=' + encodeURIComponent(p.slug)
