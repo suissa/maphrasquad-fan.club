@@ -148,6 +148,17 @@ export interface FavoriteState {
   votes: Record<string, number>;
 }
 
+/** Cover favorito de uma identidade, ja resolvido para o front. */
+export interface FavoriteCover {
+  id: string;
+  key: string;
+  title: string;
+  artist: string;
+  song: string;
+  url: string;
+  votes: number;
+}
+
 /* ---------- comunidade (comentários + corações) ---------- */
 
 export type CommunityScope = 'song' | 'reaction' | 'gallery' | 'blog';

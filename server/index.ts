@@ -41,7 +41,8 @@ import {
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
   stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
-  stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor, vote
+  stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor,
+  asFavoriteIdentity, favoriteIdentityOfUser, readFavoritePick, setFavorite
 } from './db.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
@@ -71,7 +72,7 @@ import {
   purgeExpiredSessions, registerAttempt, sessionCookie, setActive, setRole, tooManyAttempts,
   touchLogin, validEmail, validPassword, verifyPassword
 } from './auth.js';
-import type { EventInput, Prefs, Stats, UserRow } from './types.js';
+import type { EventInput, FavoriteCover, Prefs, Stats, UserRow } from './types.js';
 
 /* ---------- .env local (sem dependencia externa) ---------- */
 
@@ -140,6 +141,25 @@ function sendJSON(res: ServerResponse, code: number, payload: unknown, headers?:
     ...(headers || {})
   });
   res.end(body);
+}
+
+/** Cover favorito de uma conta, resolvido para o front (null quando nao escolheu). */
+function favoriteCoverOf(userId: string): FavoriteCover | null {
+  const who = favoriteIdentityOfUser(userId);
+  const pickId = readFavoritePick(who);
+  if (!pickId) return null;
+  const song = getSiteSongs().find((item) => item.key === pickId || item.id === pickId);
+  if (!song) return null;
+  const votes = readState(who).votes;
+  return {
+    id: song.id,
+    key: song.key,
+    title: song.title,
+    artist: song.artist,
+    song: song.song,
+    url: '/' + song.key + '.html',
+    votes: votes[song.key] || votes[song.id] || 0
+  };
 }
 
 async function readBody(req: IncomingMessage, limit = 1e6): Promise<Record<string, unknown>> {
@@ -362,12 +382,24 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
   try {
     /* ---------- favoritos ---------- */
     if (url.pathname === '/api/favorites') {
-      if (req.method === 'GET') return sendJSON(res, 200, readState());
+      // favorita e uma por identidade: conta (u:) ou visitante (v:)
+      const favoriteIdentity = (visitorId: string | null) =>
+        asFavoriteIdentity(identityOf(visitorId, session ? session.user.id : null));
+
+      if (req.method === 'GET') {
+        return sendJSON(res, 200, readState(favoriteIdentity(cleanText(url.searchParams.get('visitorId'), 64) || null)));
+      }
       if (req.method === 'POST') {
         const body = await readBody(req);
         const id = String(body.videoId || '').trim();
         if (!id) return sendJSON(res, 400, { error: 'videoId obrigatorio' });
-        return sendJSON(res, 200, vote(id));
+        const who = favoriteIdentity(cleanText(body.visitorId, 64) || null);
+        if (!who) return sendJSON(res, 400, { error: 'identidade obrigatoria: envie visitorId ou entre na sua conta' });
+        // o front manda a chave do cover (data-video); aceita tambem o id do YouTube
+        const song = getSiteSongs().find((item) => item.key === id || item.id === id);
+        if (!song) return sendJSON(res, 400, { error: 'cover desconhecido' });
+        const on = body.on === true ? true : body.on === false ? false : undefined;
+        return sendJSON(res, 200, setFavorite(who, song.key, on));
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
@@ -1220,6 +1252,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         },
         ranking: ranking,
         matchingFans: isOwner || rankingPublic ? matchingFans : null,
+        favorite: isOwner || !prof.is_private ? favoriteCoverOf(prof.user_id) : null,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
@@ -1285,6 +1318,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             ranking,
             arts,
             moments,
+            favorite: favoriteCoverOf(userId),
             songs: getSiteSongs()
           });
         }

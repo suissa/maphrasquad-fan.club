@@ -4,12 +4,14 @@
  * Fonte da verdade: API SQLite (/api/favorites) quando o servidor Node esta no ar.
  * Espelho local: localStorage (sempre escrito, e a fonte quando a API nao responde,
  * tipo em hospedagem estatica). Mesma semantica nos dois caminhos:
- *   - clicar soma 1 voto no video
- *   - clicar em outro video tira 1 voto do favorito anterior (nunca fica negativo)
+ *   - cada pessoa tem UMA favorita (conta ou visitante, via visitorId)
+ *   - clicar no cover favorito desmarca
+ *   - clicar em outro cover troca (tira 1 do anterior, nunca fica negativo)
  */
 (function () {
   'use strict';
   var KEY = 'maphra-favorites';
+  var VISITOR_KEY = 'maphra-visitor';
   var btn = document.getElementById('fav-btn');
   if (!btn) return;
 
@@ -17,6 +19,17 @@
   var countEl = btn.querySelector('.fav__count');
   var stateEl = btn.querySelector('.fav__state');
   var state = { favoriteId: null, votes: {} };
+
+  /** Identidade do visitante (a mesma chave que o track.js usa). */
+  function visitorId() {
+    try {
+      var existing = localStorage.getItem(VISITOR_KEY);
+      if (existing) return existing;
+      var fresh = 'v-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(VISITOR_KEY, fresh);
+      return fresh;
+    } catch (e) { return ''; }
+  }
 
   function blank() { return { favoriteId: null, votes: {} }; }
 
@@ -34,7 +47,9 @@
   function api(method, body) {
     var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
     if (body) opts.body = JSON.stringify(body);
-    return fetch('api/favorites', opts).then(function (res) {
+    var url = 'api/favorites';
+    if (method === 'GET') url += '?visitorId=' + encodeURIComponent(visitorId());
+    return fetch(url, opts).then(function (res) {
       if (!res.ok) throw new Error('api ' + res.status);
       return res.json();
     });
@@ -73,20 +88,28 @@
 
   btn.addEventListener('click', function () {
     btn.classList.add('is-loading');
-    api('POST', { videoId: videoId })
+    var unmark = state.favoriteId === videoId;
+    api('POST', { videoId: videoId, visitorId: visitorId(), on: !unmark })
       .then(function (data) {
         state = data && data.votes ? data : blank();
       })
       .catch(function () {
         state = readLocal();
         var current = state.favoriteId;
-        if (current && current !== videoId) {
-          var left = Math.max(0, (state.votes[current] || 0) - 1);
-          if (left === 0) delete state.votes[current];
-          else state.votes[current] = left;
+        if (unmark) {
+          var left = Math.max(0, (state.votes[videoId] || 0) - 1);
+          if (left === 0) delete state.votes[videoId];
+          else state.votes[videoId] = left;
+          state.favoriteId = null;
+        } else {
+          if (current && current !== videoId) {
+            var before = Math.max(0, (state.votes[current] || 0) - 1);
+            if (before === 0) delete state.votes[current];
+            else state.votes[current] = before;
+          }
+          state.votes[videoId] = (state.votes[videoId] || 0) + 1;
+          state.favoriteId = videoId;
         }
-        state.votes[videoId] = (state.votes[videoId] || 0) + 1;
-        state.favoriteId = videoId;
       })
       .then(function () {
         writeLocal(state);

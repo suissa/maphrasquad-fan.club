@@ -82,6 +82,14 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 - Compartilhamento: X e Facebook usam o intent oficial; Instagram e TikTok copiam a legenda (não aceitam link de web) — o botão avisa o usuário.
 - CLI: `npm run cli -- create-admin --email X --senha Y --alias a --pais BR`, `npm run cli -- admins`, `npm run cli -- only-admin --email X`.
 
+## Favorita (uma por pessoa)
+
+- Cada identidade escolhe **um** cover: conta (`u:<userId>`) ou visitante (`v:<visitorId>`, mesma chave `maphra-visitor` do `track.js`). Tabela `picks` em `data/favorites.db`, `PRIMARY KEY (who)`; `votes` guarda só a contagem agregada do site.
+- `POST /api/favorites {videoId, visitorId?, on?}`: `on:true` marca (idempotente), `on:false` desmarca, sem `on` alterna. `videoId` aceita a chave do cover (`data-video`) ou o id do YouTube; o store grava sempre a chave. Sem identidade devolve 400.
+- `GET /api/favorites?visitorId=` devolve `{favoriteId, votes}` daquela identidade; sem identidade, `favoriteId: null` e a contagem do site.
+- O perfil entrega a favorita: campo `favorite` (`{id,key,title,artist,song,url,votes}` ou `null`) em `GET /api/profile` e `GET /api/profiles/:nick`; a página `/{nick}` renderiza em `#pub-favorite`.
+- Store testável: `createFavoritePicker(db)` em `server/db.ts` (testes em `tests/favorite-per-user.test.mjs`).
+
 ## PR & commit
 
 - Branch a partir de `main`; nunca commite direto nela.
