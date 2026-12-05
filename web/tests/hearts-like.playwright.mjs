@@ -315,8 +315,9 @@ test('main.ts: #fav-btn do HTML antigo sincroniza com o servidor (coverId)', asy
   await page.route(`${APP}/__fav-btn__`, (route) =>
     route.fulfill({
       contentType: 'text/html',
+      // `data-cover-id` é o nome atual (scripts/build-site.mjs, commit 69cb4c4)
       body: `<!doctype html><html><body>
-        <button id="fav-btn" data-video="unethical" aria-pressed="false">
+        <button id="fav-btn" data-cover-id="unethical" aria-pressed="false">
           <span class="fav__count">0</span><span class="fav__state"></span>
         </button>
         <script type="module" src="/src/main.ts"></script>
@@ -352,9 +353,53 @@ test('main.ts: #fav-btn do HTML antigo sincroniza com o servidor (coverId)', asy
   assert.equal(await page.getAttribute('#fav-btn', 'aria-pressed'), 'false');
   assert.equal(await remoto(), null, 'desmarcar precisa remover no servidor');
 
-  // `data-video` carrega a chave do cover; o POST usa `coverId` com o sinal certo.
+  // `data-cover-id` carrega a chave do cover; o POST usa `coverId` com o sinal certo.
   assert.deepEqual(posts.map((body) => body['on']), [true, false]);
   assert.ok(posts.every((body) => body['coverId'] === 'unethical'), 'precisa enviar coverId, nunca videoId');
+
+  await context.close();
+});
+
+test('#fav-btn: lê data-cover-id do HTML gerado (e aceita data-video em cache)', async (t) => {
+  if (!(await appUp())) {
+    t.skip(`app nao esta em ${APP}`);
+    return;
+  }
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+
+  const montar = (attr) => async (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><body>
+        <button id="fav-btn" ${attr}="unethical" aria-pressed="false">
+          <span class="fav__count">0</span><span class="fav__state"></span>
+        </button>
+        <script type="module" src="/src/main.ts"></script>
+      </body></html>`,
+    });
+
+  for (const [atributo, rota] of [['data-cover-id', '/__fav-btn-novo__'], ['data-video', '/__fav-btn-antigo__']]) {
+    await page.route(`${APP}${rota}`, montar(atributo));
+    await page.goto(`${APP}${rota}`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('maphra-visitor', `e2e-attr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(2200);
+
+    await page.click('#fav-btn');
+    await page.waitForTimeout(1800);
+    const remoto = await page.evaluate(async () => {
+      const visitante = encodeURIComponent(localStorage.getItem('maphra-visitor') ?? '');
+      return (await (await fetch(`/api/favorites?visitorId=${visitante}`)).json()).favoriteId;
+    });
+    assert.equal(remoto, 'unethical', `o mount precisa funcionar com ${atributo}`);
+
+    await page.click('#fav-btn');
+    await page.waitForTimeout(1500);
+  }
 
   await context.close();
 });
