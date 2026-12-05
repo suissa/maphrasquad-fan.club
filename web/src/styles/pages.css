@@ -487,6 +487,7 @@ blockquote {
 .session {
   display: grid;
   gap: 10px;
+  justify-self: start;
   margin: 0 0 18px;
   padding: 14px 16px;
   border: 1px solid var(--line, #2a2a35);

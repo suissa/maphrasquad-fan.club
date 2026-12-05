@@ -302,3 +302,59 @@ test('favorita: id de vídeo do YouTube não é identidade de cover', async (t) 
 
   await context.close();
 });
+
+test('main.ts: #fav-btn do HTML antigo sincroniza com o servidor (coverId)', async (t) => {
+  if (!(await appUp())) {
+    t.skip(`app nao esta em ${APP}`);
+    return;
+  }
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+
+  // Reproduz a página do HTML antigo: só o botão, montado pelo `main.ts`.
+  await page.route(`${APP}/__fav-btn__`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><body>
+        <button id="fav-btn" data-video="unethical" aria-pressed="false">
+          <span class="fav__count">0</span><span class="fav__state"></span>
+        </button>
+        <script type="module" src="/src/main.ts"></script>
+      </body></html>`,
+    }),
+  );
+
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/favorites') && request.method() === 'POST') {
+      posts.push(JSON.parse(request.postData() ?? '{}'));
+    }
+  });
+
+  await page.goto(`${APP}/__fav-btn__`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('maphra-visitor', `e2e-favbtn-${Date.now()}`);
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
+
+  const remoto = () =>
+    page.evaluate(async () => (await (await fetch(`/api/favorites?visitorId=${encodeURIComponent(localStorage.getItem('maphra-visitor') ?? '')}`)).json()).favoriteId);
+
+  await page.click('#fav-btn');
+  await page.waitForTimeout(2000);
+  assert.equal(await page.getAttribute('#fav-btn', 'aria-pressed'), 'true');
+  assert.equal(await remoto(), 'unethical', 'a favorita precisa chegar ao servidor, não ficar só no localStorage');
+
+  await page.click('#fav-btn');
+  await page.waitForTimeout(2000);
+  assert.equal(await page.getAttribute('#fav-btn', 'aria-pressed'), 'false');
+  assert.equal(await remoto(), null, 'desmarcar precisa remover no servidor');
+
+  // `data-video` carrega a chave do cover; o POST usa `coverId` com o sinal certo.
+  assert.deepEqual(posts.map((body) => body['on']), [true, false]);
+  assert.ok(posts.every((body) => body['coverId'] === 'unethical'), 'precisa enviar coverId, nunca videoId');
+
+  await context.close();
+});
