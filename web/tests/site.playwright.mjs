@@ -1,0 +1,263 @@
+/**
+ * Testes Playwright do site novo (`web/`): do conteudo gerado as interacoes.
+ *
+ * Padrao do repo (tests/*.playwright.mjs): `node:test` + servidor proprio.
+ * Aqui o servidor e o mesmo de producao (`web/scripts/serve.mjs`), subido numa
+ * porta livre, e as chamadas de API sao interceptadas com `page.route` para o
+ * teste nao depender de SQLite nem de rede.
+ *
+ * Rodar: `cd web && node tests/site.playwright.mjs`
+ * Requer `npm run build` antes (o teste le `web/dist`).
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const WEB_ROOT = resolve(HERE, '..');
+const DIST = join(WEB_ROOT, 'dist');
+const PORT = 4799;
+const BASE = `http://127.0.0.1:${PORT}`;
+/** API Node/SQLite real (server/dist/index.js). Testes de API batem direto nela. */
+const API_BASE = process.env['MAPHRA_API'] ?? 'http://127.0.0.1:8118';
+
+let server;
+let browser;
+
+/* ------------------------------ infraestrutura --------------------------- */
+
+async function startServer() {
+  assert.ok(existsSync(join(DIST, 'index.html')), 'rode `npm run build` em web/ antes dos testes');
+  server = spawn(process.execPath, [join(WEB_ROOT, 'scripts', 'serve.mjs')], {
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1' },
+    stdio: 'ignore',
+  });
+
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const response = await fetch(`${BASE}/`);
+      if (response.ok) return;
+    } catch {
+      /* servidor ainda subindo */
+    }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 200));
+  }
+  throw new Error('servidor nao respondeu em ' + BASE);
+}
+
+/** Mock deterministico da comunidade: sempre 2 coracoes e nota 4. */
+async function mockApi(page) {
+  await page.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url());
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+    if (url.pathname === '/api/hearts') return json({ hearts: { count: 2, mine: true } });
+    if (url.pathname === '/api/ratings') return json({ rating: { avg: 4.5, count: 2, mine: 4 } });
+    if (url.pathname === '/api/gallery') return json({ hearts: {}, ratings: {} });
+    if (url.pathname === '/api/community') return json({ hearts: { count: 0, mine: false }, ratings: { avg: 0, count: 0, mine: 0 }, comments: [] });
+    if (url.pathname === '/api/search/posts') return json({ posts: [] });
+    if (url.pathname === '/api/auth/me') return json({ user: null });
+    if (url.pathname === '/api/favorites') return json({ state: { favoriteId: null, votes: {} } });
+    return json({ error: 'nao mockado: ' + url.pathname }, 404);
+  });
+}
+
+before(async () => {
+  await startServer();
+  browser = await chromium.launch({ headless: true });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.kill('SIGTERM');
+});
+
+/* -------------------------------- HTML gerado ---------------------------- */
+
+test('home gerada traz catalogo, canonical e dados estruturados', async () => {
+  const page = await browser.newPage();
+  await page.goto(`${BASE}/`);
+  await page.waitForSelector('.card');
+
+  const cards = await page.locator('.card').count();
+  assert.ok(cards >= 10, `esperava pelo menos 10 covers, achei ${cards}`);
+
+  const canonical = await page.getAttribute('link[rel=canonical]', 'href');
+  assert.ok(canonical?.endsWith('/'), 'canonical deve terminar em /');
+
+  const ld = await page.locator('script[type="application/ld+json"]').count();
+  assert.ok(ld >= 2, 'home deve ter JSON-LD (WebSite + ItemList)');
+
+  const h1 = await page.textContent('h1');
+  assert.match(h1 ?? '', /MAPHRA/);
+  await page.close();
+});
+
+test('pagina de cover lista as reacoes e tem VideoObject', async () => {
+  const page = await browser.newPage();
+  await page.goto(`${BASE}/covers/take-me-back-to-eden/`);
+
+  const h1 = await page.textContent('h1');
+  assert.match(h1 ?? '', /Take Me Back To Eden/);
+
+  const reactions = await page.locator('article.card').count();
+  assert.ok(reactions > 100, `esperava muitas reacoes, achei ${reactions}`);
+
+  const html = await page.content();
+  assert.match(html, /"@type":\["VideoObject","MusicRecording"\]/);
+  assert.match(html, /<iframe[^>]+youtube/);
+  await page.close();
+});
+
+test('rota sem barra e .html redirecionam para a rota canonica', async () => {
+  const page = await browser.newPage();
+
+  await page.goto(`${BASE}/covers/doomed`);
+  assert.equal(new URL(page.url()).pathname, '/covers/doomed/');
+
+  await page.goto(`${BASE}/covers/doomed.html`);
+  assert.equal(new URL(page.url()).pathname, '/covers/doomed/');
+  await page.close();
+});
+
+test('rota inexistente responde 404 de verdade', async () => {
+  const page = await browser.newPage();
+  const response = await page.goto(`${BASE}/nao-existe-esta-rota/`);
+  assert.equal(response?.status(), 404);
+  assert.match((await page.textContent('h1')) ?? '', /404/);
+  await page.close();
+});
+
+/* ------------------------- arquivos de descoberta ------------------------ */
+
+test('sitemap, robots e llms.txt descrevem o site', async () => {
+  const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  assert.match(sitemap, /<urlset/);
+  const urls = sitemap.match(/<loc>/g) ?? [];
+  assert.ok(urls.length > 1000, `sitemap pequeno demais: ${urls.length}`);
+
+  const robots = await (await fetch(`${BASE}/robots.txt`)).text();
+  assert.match(robots, /Sitemap:/);
+  assert.match(robots, /GPTBot/);
+
+  const llms = await (await fetch(`${BASE}/llms.txt`)).text();
+  assert.match(llms, /^# maphrasquad/);
+  assert.match(llms, /## Covers/);
+
+  const index = JSON.parse(readFileSync(join(DIST, 'data', 'index.json'), 'utf8'));
+  assert.ok(index.count > 1000);
+});
+
+/* ------------------------------ app React -------------------------------- */
+
+test('app: capas, biografia e manifesto carregam do content.json', async () => {
+  const page = await browser.newPage();
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/`);
+  await page.waitForSelector('.card');
+  assert.ok((await page.locator('.card').count()) >= 10);
+
+  await page.click('a[href="/biografia/"]');
+  await page.waitForURL(/\/app\/biografia\/$/);
+  assert.match((await page.textContent('h1')) ?? '', /MAPHRA/);
+  assert.ok((await page.locator('#referencias li').count()) > 0, 'biografia deve listar referencias');
+
+  await page.click('a[href="/visao/"]');
+  await page.waitForURL(/\/app\/visao\/$/);
+  assert.match((await page.textContent('h1')) ?? '', /visão/i);
+  await page.close();
+});
+
+test('app: galeria lista fotos, filtra por album e abre o lightbox', async () => {
+  const page = await browser.newPage();
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/galeria/`);
+  await page.waitForSelector('.photo');
+
+  const total = await page.locator('.photo').count();
+  assert.ok(total > 10, `esperava fotos, achei ${total}`);
+
+  // filtro por album
+  const albumButton = page.locator('.album-tabs button').nth(1);
+  const albumName = (await albumButton.textContent())?.trim() ?? '';
+  await albumButton.click();
+  await page.waitForTimeout(300);
+  const filtered = await page.locator('.photo').count();
+  assert.ok(filtered > 0 && filtered <= total, 'filtro deve reduzir a lista');
+  assert.match((await page.textContent('h2')) ?? '', new RegExp(albumName.slice(0, 8)));
+
+  // lightbox
+  await page.locator('.photo').first().click();
+  await page.waitForSelector('.lightbox');
+  const imageSrc = await page.getAttribute('.lightbox img', 'src');
+  assert.ok(imageSrc?.includes('/images/gallery/'), 'lightbox deve mostrar a foto real');
+
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.lightbox', { state: 'detached' });
+  await page.close();
+});
+
+test('app: busca universal encontra cover no indice gerado', async () => {
+  const page = await browser.newPage();
+  await mockApi(page);
+  await page.goto(`${BASE}/app/`);
+  await page.waitForSelector('.card');
+
+  // a busca da pagina estatica usa o indice gerado
+  await page.goto(`${BASE}/buscar/`);
+  const links = await page.locator('main ul li a').count();
+  assert.ok(links >= 10, 'indice A-Z deve listar os covers');
+  await page.close();
+});
+
+/* ------------------- interacoes contra a API real ----------------------- */
+
+test('API: coracao e nota persistem (servidor real)', async (t) => {
+  const health = await fetch(`${API_BASE}/api/health`).catch(() => null);
+  if (health === null || !health.ok) {
+    t.skip(`API real nao esta em ${API_BASE} — suba com \`npm start\` na raiz do repo`);
+    return;
+  }
+
+  const visitor = 'playwright-' + Date.now();
+
+  const heart = await fetch(`${API_BASE}/api/hearts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scope: 'gallery', target: 'e2e-photo', on: true, visitorId: visitor }),
+  });
+  assert.equal(heart.status, 200);
+  const heartBody = await heart.json();
+  assert.equal(heartBody.hearts.mine, true);
+
+  const rating = await fetch(`${API_BASE}/api/ratings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scope: 'gallery', target: 'e2e-photo', rating: 5, visitorId: visitor }),
+  });
+  const ratingBody = await rating.json();
+  assert.equal(ratingBody.rating.mine, 5);
+});
+
+/* --------------------- dados do repo no dev server ----------------------- */
+
+test('dev: /data/* vem JSON do repositorio e /app/* serve o shell', async () => {
+  // Regressao: com o `root` do Vite em web/, /data/site.json caia no fallback do
+  // SPA e voltava app.html — a UI renderizava "0 covers catalogados".
+  const site = await fetch(`${BASE}/data/site.json`);
+  assert.equal(site.status, 200);
+  assert.match(site.headers.get('content-type') ?? '', /application\/json/);
+  const raw = await site.text();
+  assert.ok(!raw.trimStart().startsWith('<!doctype html>'), 'voltou HTML no lugar do JSON');
+  const catalog = JSON.parse(raw);
+  assert.ok(Array.isArray(catalog.songs) && catalog.songs.length >= 10, 'catalogo vazio');
+
+  const analysis = await fetch(`${BASE}/data/analysis.json`);
+  assert.match(analysis.headers.get('content-type') ?? '', /application\/json/);
+});

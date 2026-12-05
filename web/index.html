@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>maphrasquad — dev</title>
+    <meta name="robots" content="noindex" />
+    <style>
+      body { margin: 0; background: #050505; color: #f5f5f5; font: 15px/1.6 system-ui, sans-serif; padding: 32px; }
+      h1 { font-family: Georgia, serif; font-size: 1.6rem; }
+      a { color: #e6e6e6; }
+      code { background: #141414; padding: 2px 6px; border-radius: 4px; }
+      ul { padding-left: 18px; }
+      p { color: #bfbfbf; max-width: 70ch; }
+    </style>
+  </head>
+  <body>
+    <h1>maphrasquad — ambiente de desenvolvimento</h1>
+    <p>
+      O site publicado é <strong>estático</strong>: as páginas reais (uma por cover, por
+      reação, por análise) são geradas por <code>npm run generate</code> e saem com todo o
+      conteúdo no HTML. Este ponto de entrada existe apenas para o Vite dev server e para
+      não ser confundido com o site gerado.
+    </p>
+    <ul>
+      <li><code>npm run dev</code> — este painel (hot reload da app interativa)</li>
+      <li><code>npm run generate</code> — gera as páginas estáticas em <code>web/dist</code></li>
+      <li><code>npm run build</code> — generate + typecheck + assets</li>
+      <li><code>npm run preview</code> — serve o <code>web/dist</code> gerado</li>
+    </ul>
+    <p>
+      Para ver o site gerado localmente: <code>npm run build &amp;&amp; npm run preview</code> e
+      abra <a href="http://localhost:4173/">localhost:4173</a>.
+    </p>
+  </body>
+</html>

@@ -1,0 +1,577 @@
+/* Estilos das telas React (conteudo vindo da ponte content.json). */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 14px clamp(12px, 4vw, 40px);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  z-index: 20;
+}
+
+.site-header .brand {
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.site-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.site-header nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-header nav a.is-active,
+.site-header nav a:hover {
+  color: var(--a1);
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(18px, 4vw, 44px) clamp(12px, 4vw, 24px) 56px;
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  margin: 0 0 0.4em;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 0.4em;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 1.05rem;
+  margin: 0 0 1.4em;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.8em;
+}
+
+.stats li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.stats b {
+  color: var(--a1);
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 0 0 14px;
+  background: var(--a7);
+  display: grid;
+  gap: 8px;
+}
+
+.card h2,
+.card h3 {
+  margin: 0;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.grid img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--a6);
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.empty {
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+blockquote {
+  border-left: 2px solid var(--a4);
+  margin: 16px 0;
+  padding-left: 14px;
+  color: var(--muted);
+}
+
+/* ------------------------------- galeria --------------------------------- */
+
+.album-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.album-tabs button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.album-tabs button[aria-pressed='true'] {
+  border-color: var(--a1);
+  color: var(--a1);
+}
+
+.photo {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--a6);
+  cursor: zoom-in;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 24px;
+  cursor: zoom-out;
+}
+
+.lightbox img {
+  max-width: 94vw;
+  max-height: 88vh;
+  object-fit: contain;
+}
+
+.lightbox__close {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 20px clamp(12px, 4vw, 40px);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* ---------------------------------- MCP ---------------------------------- */
+
+.mcp {
+  display: grid;
+  gap: 14px;
+}
+
+.mcp__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mcp__tools button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.mcp__tools button[aria-pressed='true'] {
+  border-color: var(--a1);
+  color: var(--a1);
+}
+
+.mcp__field {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.mcp__field input,
+.mcp__field select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--a6);
+  color: var(--fg);
+  font: inherit;
+}
+
+.mcp__run {
+  margin-top: 6px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--a1);
+  background: transparent;
+  color: var(--a1);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mcp__result {
+  max-height: 340px;
+  overflow: auto;
+  background: #000;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* ---------------------- coração de curtida (componente) ------------------ */
+/*
+ * O `ElementalHeartLike` desenha o coração num canvas maior que o botão
+ * (stage 2.4x) para as partículas não serem cortadas. Por isso o wrapper não
+ * pode ter `overflow: hidden` nem tamanho fixo.
+ */
+
+.heart-like {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.heart-like__count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  color: var(--fog, #9ca3af);
+  min-width: 1ch;
+}
+
+.heart-like__error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  font-size: 0.68rem;
+  color: #f59e0b;
+  white-space: nowrap;
+}
+
+.heart-like--cover .heart-like__count {
+  font-size: 1rem;
+}
+
+/* ------------------------- favorita (cover e lista) ---------------------- */
+
+.fav-react__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #2a2a35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.fav-react__btn--small {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+
+.fav-react__btn:hover {
+  border-color: var(--a1, #e11d48);
+}
+
+.fav-react__btn.is-active {
+  border-color: var(--a1, #e11d48);
+  background: color-mix(in srgb, var(--a1, #e11d48) 14%, transparent);
+}
+
+.fav-react__count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.fav-react__hint {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
+
+.fav-react__error {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  color: #f59e0b;
+}
+
+.card.is-favorite {
+  outline: 1px solid color-mix(in srgb, var(--a1, #e11d48) 55%, transparent);
+}
+
+.card__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.cover-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------ posts ------------------------------------ */
+
+.post {
+  border: 1px solid var(--line, #2a2a35);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.post__head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+
+.post__body {
+  margin: 10px 0;
+  line-height: 1.55;
+}
+
+.post__media img {
+  max-width: 100%;
+  border-radius: 10px;
+  height: auto;
+}
+
+.post__foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.post__share {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #2a2a35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.reaction-list {
+  list-style: none;
+  padding: 0;
+}
+
+.reaction-list__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line, #22222b);
+  flex-wrap: wrap;
+}
+
+.reaction-list__play {
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #2a2a35);
+  background: transparent;
+  color: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.reaction-list__play[aria-pressed='true'] {
+  border-color: var(--a1, #e11d48);
+  color: var(--a1, #e11d48);
+}
+
+.reaction-list__item.is-active a {
+  font-weight: 600;
+}
+
+.timeline__aviso {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #2a2a35);
+  font-size: 0.82rem;
+}
+
+/* ------------------------------- sessão ---------------------------------- */
+
+.session {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #2a2a35);
+  border-radius: 12px;
+  max-width: 620px;
+}
+
+.session label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.session input,
+.session textarea,
+.session select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #2a2a35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.session button {
+  justify-self: start;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--a1, #e11d48);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.session button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.session__erro {
+  color: #f59e0b;
+  font-size: 0.78rem;
+}
+
+.session__aviso {
+  font-size: 0.8rem;
+}
+
+.session__user {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* --------------------------- favorita do perfil --------------------------- */
+
+.profile-favorite {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #2a2a35);
+  border-radius: 12px;
+}
+
+.profile-favorite h2 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.profile-favorite__row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+}
+
+.profile-favorite__row img {
+  border-radius: 8px;
+  height: auto;
+}
+
+.profile-favorite__row p {
+  margin: 0;
+}
+
+.post__author {
+  font-weight: 600;
+  margin-right: 8px;
+}
