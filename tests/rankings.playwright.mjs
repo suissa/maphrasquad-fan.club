@@ -49,6 +49,9 @@ test('rankings page switches categories, renders scores and rates content', asyn
 
   const page = await browser.newPage();
   const rated = [];
+  const served = [];
+  page.on('console', (msg) => { if (msg.type() === 'error') console.error('DIAG console:', msg.text()); });
+  page.on('pageerror', (err) => console.error('DIAG pageerror:', err.message));
   await page.route('**/api/rankings/**', async (route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'POST') {
@@ -56,6 +59,7 @@ test('rankings page switches categories, renders scores and rates content', asyn
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, entry: entries.remix[0] }) });
     }
     const kind = url.pathname.split('/').pop();
+    served.push(url.pathname + ':' + (url.searchParams.get('limit') || '-'));
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kind, signal: 'internal', top: entries[kind] || [] }) });
   });
 
@@ -67,7 +71,20 @@ test('rankings page switches categories, renders scores and rates content', asyn
   assert.match(await page.locator('.rankings-card__score').first().textContent(), /4[.,]8/);
 
   await page.locator('[data-rankings-tabs] [data-kind="remix"]').click();
-  await page.waitForFunction(() => document.querySelector('.rankings-card__title')?.textContent === 'Remix sinfonico');
+  try {
+    await page.waitForFunction(() => document.querySelector('.rankings-card__title')?.textContent === 'Remix sinfonico');
+  } catch (error) {
+    const dom = await page.evaluate(() => ({
+      titles: Array.from(document.querySelectorAll('.rankings-card__title')).map((n) => n.textContent),
+      activeTab: document.querySelector('[data-rankings-tabs] .is-active')?.getAttribute('data-kind') ?? null,
+      status: document.querySelector('[data-rankings-status]')?.textContent ?? null,
+      empty: document.querySelector('.rankings-empty')?.textContent ?? null,
+      scripts: Array.from(document.scripts).map((s) => (s.getAttribute('src') || '').split('/').pop())
+    }));
+    console.error('DIAG served:', JSON.stringify(served));
+    console.error('DIAG dom:', JSON.stringify(dom));
+    throw error;
+  }
 
   await page.locator('.rankings-card__score').first().waitFor();
   await page.locator('.rankings-star').nth(3).click();
