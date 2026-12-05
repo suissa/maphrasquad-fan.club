@@ -18,6 +18,7 @@ import type { SiteCatalog } from './types/domain.js';
 import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
+import { UniversalSearch } from './components/UniversalSearch.js';
 import './styles/main.css';
 import './styles/pages.css';
 
@@ -77,6 +78,7 @@ function Nav(): ReactElement {
       <a className="brand" href="/">
         maphrasquad
       </a>
+      <UniversalSearch />
       <nav aria-label="Principal">
         {links.map((link) => (
           <a key={link.href} href={link.href} className={path === link.href ? 'is-active' : undefined}>

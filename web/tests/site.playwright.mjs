@@ -261,3 +261,81 @@ test('dev: /data/* vem JSON do repositorio e /app/* serve o shell', async () => 
   const analysis = await fetch(`${BASE}/data/analysis.json`);
   assert.match(analysis.headers.get('content-type') ?? '', /application\/json/);
 });
+
+/* ------------- galeria: coração, nota e setas (React) -------------------- */
+
+test('app: galeria tem coração, nota 1-5 e setas no lightbox', async () => {
+  const page = await browser.newPage();
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/galeria/`);
+  await page.waitForSelector('.photo-card', { timeout: 20_000 });
+
+  const cards = await page.locator('.photo-card').count();
+  assert.ok(cards > 10, `esperava cards, achei ${cards}`);
+  assert.equal(await page.locator('.photo-card .heart-like').count(), cards, 'toda foto precisa de coração');
+  assert.equal(
+    await page.locator('.photo-card [data-rate]').count(),
+    cards * 5,
+    'toda foto precisa das 5 estrelas',
+  );
+
+  // nota: clicar em 4 estrelas marca exatamente uma e mostra a média
+  const primeiroCard = page.locator('.photo-card').first();
+  await primeiroCard.locator('[data-rate="4"]').click();
+  await page.waitForTimeout(400);
+  assert.equal(await primeiroCard.locator('[data-rate][aria-pressed="true"]').count(), 1);
+
+  // lightbox com navegação
+  await primeiroCard.locator('.photo').click();
+  await page.waitForSelector('.lightbox');
+  assert.match((await page.textContent('.lightbox__count')) ?? '', /1 de \d+/);
+  assert.equal(await page.locator('.lightbox .heart-like').count(), 1, 'o lightbox também tem coração');
+  assert.equal(await page.locator('.lightbox [data-rate]').count(), 5);
+
+  const antes = await page.getAttribute('.lightbox img', 'src');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  const depois = await page.getAttribute('.lightbox img', 'src');
+  assert.notEqual(antes, depois, 'seta direita muda a foto');
+  assert.match((await page.textContent('.lightbox__count')) ?? '', /2 de \d+/);
+
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(300);
+  assert.equal(await page.getAttribute('.lightbox img', 'src'), antes, 'seta esquerda volta');
+
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.lightbox', { state: 'detached' });
+  await page.close();
+});
+
+/* ----------------- busca universal no app (React) ----------------------- */
+
+test('app: busca universal no cabeçalho encontra e navega', async () => {
+  const page = await browser.newPage();
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/covers/`);
+  await page.waitForSelector('#q', { timeout: 20_000 });
+
+  await page.fill('#q', 'sleep token');
+  await page.waitForSelector('[data-search-results] li', { timeout: 20_000 });
+  const itens = await page.locator('[data-search-results] li').count();
+  assert.ok(itens > 0, 'busca precisa retornar resultados');
+
+  // Enter abre o primeiro. Resultado de blog vai para a página gerada de
+  // propósito (o app não tem tela de blog), então qualquer destino do site vale.
+  const antesEnter = new URL(page.url()).pathname;
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);
+  const depoisEnter = new URL(page.url()).pathname;
+  assert.notEqual(depoisEnter, antesEnter, 'Enter precisa abrir o primeiro resultado');
+  assert.match(depoisEnter, /^\/(app|blog|covers|reacoes)\/?/, `destino inesperado: ${depoisEnter}`);
+
+  // Esc limpa
+  await page.fill('#q', 'doomed');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#q'), '');
+  await page.close();
+});

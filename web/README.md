@@ -316,7 +316,7 @@ ar (`npm start` na raiz). Para outra porta: `MAPHRA_API=http://... npm test`.
 ## App interativa (`src/`)
 
 ```
-src/main.ts                 boot; módulos se montam por `data-mount`
+src/components/UniversalSearch.tsx  busca no cabeçalho (React)
 src/types/domain.ts         tipos do domínio (JSON gerado + contratos da API)
 src/lib/result.ts           Result<T, E> — sem throw no fluxo principal
 src/lib/api.ts              cliente tipado da API + leitor de JSON gerado
@@ -330,8 +330,8 @@ src/lib/theme.ts            `maphra-theme` (gótico base, cyber por canal de cor
 src/features/catalog.ts     catálogo indexado por songKey
 src/features/favorites.ts   "minha favorita"
 src/features/community.ts   coração, nota 1..5, comentário (otimista + rollback)
-src/features/gallery.ts     galeria, lightbox, teclado, acessibilidade
-src/features/search.ts      busca universal
+src/features/interactions.ts  hook React (coração/nota) sobre community.ts
+src/features/search.ts      regra da busca (índice, filtro, dedupe)
 ```
 
 Tipagem: `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` +

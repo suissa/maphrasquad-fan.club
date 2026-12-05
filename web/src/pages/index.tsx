@@ -8,13 +8,14 @@
  * Conteudo editorial (biografia, manifesto, galeria, textos PT/EN) vem da
  * ponte `content.json`, extraido do HTML antigo — nao e reescrito a mao.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GalleryPhoto, SiteContent } from '../types/content.js';
 import type { SiteCatalog } from '../types/domain.js';
 import { compact, datePt, duration } from '../lib/format.js';
 import { esc } from '../lib/escape.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { useFavorite } from '../features/favorite.js';
+import { useInteractions } from '../features/interactions.js';
 
 /* ------------------------------- comuns ---------------------------------- */
 
@@ -203,19 +204,88 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
 
 /* -------------------------------- GALERIA -------------------------------- */
 
+/** Nota 1–5 de uma foto: reaproveita `useInteractions` (features/interactions.ts). */
+function PhotoRating({
+  value,
+  media,
+  count,
+  onRate,
+}: {
+  value: number;
+  media: number;
+  count: number;
+  onRate: (nota: number) => void;
+}): React.ReactElement {
+  return (
+    <div className="photo__rating" data-rating>
+      {[1, 2, 3, 4, 5].map((nota) => (
+        <button
+          key={nota}
+          type="button"
+          className="photo__star"
+          aria-pressed={value === nota}
+          aria-label={`Dar nota ${nota} de 5`}
+          data-rate={nota}
+          onClick={() => onRate(nota)}
+        >
+          {value >= nota ? '★' : '☆'}
+        </button>
+      ))}
+      <span className="photo__avg" aria-hidden="true">
+        {count > 0 ? `${media.toFixed(1)} (${count})` : ''}
+      </span>
+    </div>
+  );
+}
+
 export function GalleryPage({ content }: { content: SiteContent }): React.ReactElement {
   const gallery = content.gallery;
   const [album, setAlbum] = useState<string | null>(null);
-  const [photo, setPhoto] = useState<GalleryPhoto | null>(null);
+  const [aberta, setAberta] = useState<string | null>(null);
+
+  const todasAsFotos = useMemo<readonly GalleryPhoto[]>(
+    () => (gallery === null ? [] : gallery.photos),
+    [gallery],
+  );
+  const ids = useMemo(() => todasAsFotos.map((foto) => foto.id), [todasAsFotos]);
+  // O coração é o componente `HeartLike` (que cuida do seu próprio estado via API);
+  // aqui só precisamos das notas, que compartilham o mesmo store.
+  const { ratings, rate } = useInteractions('gallery', ids);
+
+  // Navegação do lightbox segue a lista visível (álbum filtrado), como no antigo.
+  // `GalleryPhoto` não carrega o álbum: o vínculo é o array dentro de cada álbum.
+  const visiveis = useMemo<readonly GalleryPhoto[]>(
+    () =>
+      gallery === null
+        ? []
+        : album === null
+          ? gallery.photos
+          : (gallery.albums.find((item) => item.id === album)?.photos ?? []),
+    [gallery, album],
+  );
+  const indice = aberta === null ? -1 : visiveis.findIndex((foto) => foto.id === aberta);
+  const foto = indice >= 0 ? visiveis[indice] : undefined;
+
+  const andar = useCallback(
+    (passo: number) => {
+      if (indice < 0 || visiveis.length === 0) return;
+      const proximo = (indice + passo + visiveis.length) % visiveis.length;
+      const alvo = visiveis[proximo];
+      if (alvo !== undefined) setAberta(alvo.id);
+    },
+    [indice, visiveis],
+  );
 
   useEffect(() => {
-    if (photo === null) return;
+    if (foto === undefined) return;
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setPhoto(null);
+      if (event.key === 'Escape') setAberta(null);
+      if (event.key === 'ArrowLeft') andar(-1);
+      if (event.key === 'ArrowRight') andar(1);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [photo]);
+  }, [foto, andar]);
 
   if (gallery === null) return <Empty message="Galeria indisponível — rode `npm run content`." />;
 
@@ -243,26 +313,72 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
           {item.description !== null ? <p className="meta">{item.description}</p> : null}
           <div className="grid">
             {item.photos.map((picture) => (
-              <button
-                key={picture.id}
-                type="button"
-                className="photo"
-                onClick={() => setPhoto(picture)}
-                aria-label={`Ampliar ${picture.alt}`}
-              >
-                <img src={picture.src} alt={picture.alt} loading="lazy" />
-              </button>
+              <figure key={picture.id} className="card photo-card" data-photo={picture.id}>
+                <button
+                  type="button"
+                  className="photo"
+                  onClick={() => setAberta(picture.id)}
+                  aria-label={`Ampliar ${picture.alt}`}
+                >
+                  <img src={picture.src} alt={picture.alt} loading="lazy" />
+                </button>
+                <div className="photo-card__bar">
+                  <HeartLike scope="gallery" target={picture.id} label={picture.alt} size={34} />
+                  <PhotoRating
+                    value={ratings(picture.id).mine}
+                    media={ratings(picture.id).avg}
+                    count={ratings(picture.id).count}
+                    onRate={(nota) => rate(picture.id, nota)}
+                  />
+                </div>
+              </figure>
             ))}
           </div>
         </section>
       ))}
 
-      {photo !== null ? (
-        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setPhoto(null)}>
-          <button type="button" className="lightbox__close" onClick={() => setPhoto(null)} aria-label="Fechar">
+      {foto !== undefined ? (
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setAberta(null)}>
+          <button type="button" className="lightbox__close" onClick={() => setAberta(null)} aria-label="Fechar">
             ×
           </button>
-          <img src={photo.src} alt={photo.alt} />
+          <button
+            type="button"
+            className="lightbox__nav lightbox__nav--prev"
+            aria-label="Foto anterior"
+            data-prev
+            onClick={(event) => {
+              event.stopPropagation();
+              andar(-1);
+            }}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="lightbox__nav lightbox__nav--next"
+            aria-label="Próxima foto"
+            data-next
+            onClick={(event) => {
+              event.stopPropagation();
+              andar(1);
+            }}
+          >
+            ›
+          </button>
+          <img src={foto.src} alt={foto.alt} onClick={(event) => event.stopPropagation()} />
+          <p className="lightbox__count" aria-live="polite">
+            {indice + 1} de {visiveis.length}
+          </p>
+          <div className="lightbox__bar" onClick={(event) => event.stopPropagation()}>
+            <HeartLike scope="gallery" target={foto.id} label={foto.alt} size={38} />
+            <PhotoRating
+              value={ratings(foto.id).mine}
+              media={ratings(foto.id).avg}
+              count={ratings(foto.id).count}
+              onRate={(nota) => rate(foto.id, nota)}
+            />
+          </div>
         </div>
       ) : null}
     </article>

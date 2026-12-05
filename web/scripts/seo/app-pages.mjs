@@ -4,7 +4,7 @@
  * O site publicado e o HTML gerado (SEO). O app entra em `/app/` e tambem
  * hidrata a home: o usuario navega com a interface, o buscador le o HTML.
  */
-import { writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { WEB_ROOT } from './data.mjs';
 import { SEO } from './config.mjs';
@@ -16,9 +16,21 @@ const OUT = join(WEB_ROOT, 'dist');
 function appAssets() {
   const dir = join(OUT, 'app', 'assets');
   if (!existsSync(dir)) return { js: null, css: null };
-  const files = readdirSync(dir).map(String);
-  const js = files.find((file) => /^app-.*\.js$/.test(file)) ?? files.find((file) => file.endsWith('.js'));
-  const css = files.find((file) => /^app-.*\.css$/.test(file)) ?? files.find((file) => file.endsWith('.css'));
+  // `dist/app/assets` guarda TODOS os bundles já gerados (o build não limpa o
+  // diretório). Escolher o primeiro da listagem pegava um bundle antigo e o
+  // HTML servido apontava para JavaScript obsoleto. Aqui ordenamos por data de
+  // modificação e ficamos com o mais recente.
+  const porData = (extensao) =>
+    readdirSync(dir)
+      .filter((file) => file.endsWith(extensao))
+      .map((file) => ({ file, mtime: statSync(join(dir, file)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)
+      .map((item) => item.file);
+
+  const jsFiles = porData('.js');
+  const cssFiles = porData('.css');
+  const js = jsFiles.find((file) => /^app-.*\.js$/.test(file)) ?? jsFiles[0];
+  const css = cssFiles.find((file) => /^app-.*\.css$/.test(file)) ?? cssFiles[0];
   return { js: js ?? null, css: css ?? null };
 }
 
