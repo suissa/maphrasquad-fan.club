@@ -122,17 +122,24 @@
     state.items.forEach(function (entry, index) { container.appendChild(card(entry, index)); });
   }
 
+  // Token da carga atual: uma resposta atrasada (troca de aba, filtro, nota)
+  // nao pode sobrescrever a lista que o usuario esta vendo agora.
+  var loadToken = 0;
+
   function load() {
     message(t('Carregando…', 'Loading…'));
+    var token = ++loadToken;
     var query = '?limit=10&visitorId=' + encodeURIComponent(visitorId());
     if (state.song) query += '&song=' + encodeURIComponent(state.song);
     return request('api/rankings/' + state.kind + query)
       .then(function (data) {
+        if (token !== loadToken) return;
         state.items = data.top || [];
         message('');
         render();
       })
       .catch(function (error) {
+        if (token !== loadToken) return;
         state.items = [];
         render();
         message(error.status === 404 ? t('Música não encontrada.', 'Song not found.') : t('Não foi possível carregar o ranking.', 'Could not load the ranking.'), true);
