@@ -2,6 +2,7 @@ site-lovable
 *-lock.json
 node_modules/
 server/dist/
+dist/
 *.db-shm
 *.db-wal
 data/community.db
