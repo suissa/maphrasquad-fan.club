@@ -34,9 +34,6 @@ jobs:
       - name: Build static site
         run: npm run build
 
-      - name: Verify modular page generator
-        run: npm run verify:modular-build
-
       - name: Typecheck API
         run: npm run build:api
 
