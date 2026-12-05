@@ -54,3 +54,77 @@ jobs:
 
       - name: Reaction Compilations browser test
         run: npm run test:e2e
+
+  web:
+    name: Front (React) browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # A suíte do front roda contra a API real (Node + SQLite) e o Vite em dev,
+      # exatamente como na máquina de quem desenvolve: os testes de API usam
+      # MAPHRA_API (:8118) e os de navegador MAPHRA_APP (:5199, com proxy /api).
+      - name: Install dependencies (raiz)
+        run: npm install --no-audit --no-fund
+
+      # `*-lock.json` está no .gitignore do repo, então sem `npm ci`.
+      - name: Install dependencies (front)
+        working-directory: web
+        run: npm install --no-audit --no-fund
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Build API
+        run: npm run build:api
+
+      - name: Build front
+        working-directory: web
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      # Bancos de dados não são versionados: `init-dbs` cria os arquivos em
+      # sequência (senão os testes paralelos brigam por "database is locked") e
+      # o admin local evita que os testes de painel fiquem pulados em silêncio.
+      - name: Prepare databases and local admin
+        run: |
+          node scripts/init-dbs.mjs
+          node server/dist/cli.js create-admin --email admin@local.test --senha AdminLocal123 --alias admin --pais BR
+
+      - name: Start API and front
+        run: |
+          PORT=8118 node server/dist/index.js > /tmp/api.log 2>&1 &
+          ( cd web && npx vite --port 5199 --strictPort > /tmp/vite.log 2>&1 & )
+          for tentativa in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8118/api/health > /dev/null && curl -sf http://127.0.0.1:5199/app/covers/ > /dev/null; then
+              echo "API (:8118) e front (:5199) prontos"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API ou front não subiu em 120s"
+          tail -20 /tmp/api.log /tmp/vite.log
+          exit 1
+
+      - name: Browser and API tests (front)
+        working-directory: web
+        env:
+          MAPHRA_APP: http://127.0.0.1:5199
+          MAPHRA_API: http://127.0.0.1:8118
+          ADMIN_EMAIL: admin@local.test
+          ADMIN_SENHA: AdminLocal123
+        run: npm test
+
+      - name: Logs do ambiente (em falha)
+        if: failure()
+        run: tail -50 /tmp/api.log /tmp/vite.log
