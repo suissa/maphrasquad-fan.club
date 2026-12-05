@@ -420,6 +420,187 @@ body.gal-lb-open {
   text-decoration: none;
 }
 
+/* ------------------ idioma e menu mobile do cabecalho -------------------- */
+
+/*
+ * O seletor de idioma herda o visual de `.nav a` do site.css (uppercase,
+ * tracking, pilula no hover) em vez de criar um botao novo.
+ */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--silver);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.3s var(--ease), background 0.3s var(--ease);
+}
+
+.lang-switch:hover {
+  color: var(--bone);
+  background: rgba(var(--a3), 0.16);
+}
+
+.lang-switch .is-active {
+  color: var(--amethyst-bright);
+}
+
+.lang-switch__sep {
+  color: var(--silver-dim);
+}
+
+/* O hamburger so existe no mobile; `.site-header` ja e o container flex. */
+.menu-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.menu-toggle span {
+  display: block;
+  width: 18px;
+  height: 1px;
+  margin: 0 auto;
+  background: var(--bone);
+  transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
+}
+
+.menu-toggle[aria-expanded='true'] span:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded='true'] span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded='true'] span:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+/* Gaveta: painel sob o header, com a mesma `.nav` do desktop em coluna. */
+.menu-drawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  padding: 8px clamp(12px, 4vw, 28px) 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: menu-drawer-in 0.28s var(--ease) both;
+  z-index: 59;
+}
+
+/* `display: block` no mobile anularia o atributo `hidden` do React, que e
+   `display: none` por padrao — sem este seletor a gaveta ficaria sempre aberta. */
+.menu-drawer[hidden] {
+  display: none;
+}
+
+/*
+ * A gaveta e `position: fixed` e cobre a pagina inteira: precisa de fundo
+ * solido. O vidro do site (`--glass-bg-strong`, 82%) deixava a arte do hero
+ * aparecer por tras dos links.
+ */
+.menu-drawer {
+  background: var(--ink);
+  background-image: linear-gradient(180deg, var(--ink), var(--ink) 100%);
+}
+
+.menu-drawer .nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+}
+
+.menu-drawer .nav a {
+  padding: 14px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 13px;
+}
+
+.menu-drawer .nav a::after {
+  left: 4px;
+  bottom: 6px;
+  width: 22px;
+}
+
+.menu-drawer .nav a.is-active {
+  color: var(--amethyst-bright);
+}
+
+@keyframes menu-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * Mobile: o logo/wordmark e o menu horizontal somem; sobram o hamburger com
+ * todos os links e o seletor de idioma. A busca continua no cabecalho.
+ */
+@media (max-width: 860px) {
+  .site-header {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    padding: 10px clamp(12px, 4vw, 20px);
+  }
+
+  .site-header .brand,
+  .site-header > .nav {
+    display: none;
+  }
+
+  .header-right {
+    margin-left: 0;
+    gap: 6px;
+  }
+
+  .menu-toggle {
+    display: flex;
+    order: 3;
+  }
+
+  .menu-drawer {
+    display: block;
+  }
+}
+
+/* Acima de 860px a gaveta nunca existe, mesmo com o estado aberto. */
+@media (min-width: 861px) {
+  .menu-toggle,
+  .menu-drawer {
+    display: none;
+  }
+}
+
 /* ------------------------- preferencia global ----------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

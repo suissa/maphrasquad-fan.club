@@ -156,6 +156,10 @@ export default defineConfig({
     emptyOutDir: false,
     sourcemap: true,
     target: 'es2022',
+    // Manifesto com os nomes exatos (hash) que este build gerou. Sem ele o
+    // gerador do HTML adivinhava o bundle por mtime em `dist/app/assets`, que
+    // acumula TODOS os builds — e um bundle antigo tocado mais tarde vencia.
+    manifest: true,
     rollupOptions: {
       input: { app: fileURLToPath(new URL('./app.html', import.meta.url)) },
     },

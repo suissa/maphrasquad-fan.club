@@ -341,3 +341,72 @@ test('app: busca universal no cabeçalho encontra e navega', async () => {
   assert.equal(await page.inputValue('#q'), '');
   await page.close();
 });
+
+/* --------------------- cabecalho no mobile (hamburger) ------------------- */
+
+test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/covers/`);
+  await page.waitForSelector('.menu-toggle', { timeout: 20_000 });
+
+  // logo e menu horizontal somem; sobram hamburger e idioma
+  assert.equal(await page.locator('.site-header .brand').isVisible(), false, 'logo deve sumir no mobile');
+  assert.equal(await page.locator('.site-header > nav.nav').isVisible(), false, 'menu horizontal deve sumir no mobile');
+  assert.equal(await page.locator('.lang-switch').isVisible(), true, 'seletor de idioma deve continuar visivel');
+
+  // fechado por padrao
+  assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'gaveta comeca fechada');
+
+  // abre com todos os links
+  await page.click('.menu-toggle');
+  await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
+  assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'true');
+  const links = await page.locator('.menu-drawer .nav a').count();
+  assert.ok(links >= 9, `esperava todos os links no menu mobile, achei ${links}`);
+
+  // a gaveta cobre a pagina: o link nao pode dividir pixel com o conteudo
+  const coberto = await page.evaluate(() => {
+    const drawer = document.querySelector('.menu-drawer');
+    if (drawer === null) return false;
+    const box = drawer.getBoundingClientRect();
+    const el = document.elementFromPoint(box.left + 20, box.top + 40);
+    return drawer.contains(el);
+  });
+  assert.equal(coberto, true, 'gaveta precisa ficar acima do conteudo');
+
+  // Esc fecha
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'Esc fecha a gaveta');
+
+  // navegar pelo menu fecha a gaveta
+  await page.click('.menu-toggle');
+  await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
+  await page.click('.menu-drawer .nav a[href="/galeria/"]');
+  await page.waitForURL(/\/app\/galeria\/$/);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'rota nova fecha a gaveta');
+  await page.close();
+});
+
+test('app: idioma alterna entre PT e EN no cabecalho', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/covers/`);
+  await page.waitForSelector('.lang-switch', { timeout: 20_000 });
+
+  const antes = await page.evaluate(() => document.documentElement.lang);
+  await page.click('.lang-switch');
+  await page.waitForTimeout(300);
+  const depois = await page.evaluate(() => document.documentElement.lang);
+  assert.notEqual(depois, antes, 'trocar o idioma precisa mudar lang do documento');
+  assert.equal(await page.locator('.lang-switch .is-active').textContent(), depois.startsWith('en') ? 'EN' : 'PT');
+
+  // persiste no localStorage usado pelo site
+  const guardado = await page.evaluate(() => localStorage.getItem('maphra-lang'));
+  assert.equal(guardado, depois.startsWith('en') ? 'en' : 'pt');
+  await page.close();
+});

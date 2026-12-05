@@ -19,6 +19,7 @@ import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
+import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
 import { useReveal } from './features/reveal.js';
 // Design do site original: variáveis de tema, 15 @font-face e o layout das
 // telas. Vem PRIMEIRO; os dois seguintes só acrescentam o que o React precisa
@@ -65,21 +66,25 @@ function asSiteCatalog(catalog: Catalog): SiteCatalog {
   };
 }
 
+const LINKS: readonly Links[] = [
+  { href: '/', label: 'Início' },
+  { href: '/covers/', label: 'Covers' },
+  { href: '/biografia/', label: 'Biografia' },
+  { href: '/visao/', label: 'Minha visão' },
+  { href: '/galeria/', label: 'Galeria' },
+  { href: '/analises/', label: 'Análises' },
+  { href: '/sugestoes/', label: 'Sugestões' },
+  { href: '/timeline/', label: 'Posts' },
+  { href: '/mcp/', label: 'MCP' },
+];
+
 function Nav(): ReactElement {
   const { path } = useRouter();
-  const links = [
-    { href: '/', label: 'Início' },
-    { href: '/covers/', label: 'Covers' },
-    { href: '/biografia/', label: 'Biografia' },
-    { href: '/visao/', label: 'Minha visão' },
-    { href: '/galeria/', label: 'Galeria' },
-    { href: '/analises/', label: 'Análises' },
-    { href: '/sugestoes/', label: 'Sugestões' },
-    { href: '/timeline/', label: 'Posts' },
-    { href: '/mcp/', label: 'MCP' },
-  ];
+  const links: readonly Links[] = LINKS;
   // Mesma estrutura de `site-header` do HTML gerado: brand + nav + header-right.
-  // Assim tipografia, hover e `is-active` vêm de styles/site.css.
+  // Assim tipografia, hover e `is-active` vem de styles/site.css.
+  // No mobile (`<= 860px`) `.brand` e `.nav` somem e so ficam o hamburger
+  // com todos os links e o seletor de idioma.
   return (
     <header className="site-header">
       <a className="brand" href="/">
@@ -99,6 +104,8 @@ function Nav(): ReactElement {
       </nav>
       <div className="header-right">
         <UniversalSearch />
+        <LangSwitch />
+        <MobileMenu links={links} path={path} />
       </div>
     </header>
   );
