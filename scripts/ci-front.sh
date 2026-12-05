@@ -23,7 +23,7 @@ cd "$ROOT" || exit 1
 PORT="$API_PORT" node server/dist/index.js > "$API_LOG" 2>&1 &
 API_PID=$!
 
-(cd "$ROOT/web" && exec npx vite --port "$APP_PORT" --strictPort) > "$VITE_LOG" 2>&1 &
+(cd "$ROOT/web" && exec npx vite --host 127.0.0.1 --port "$APP_PORT" --strictPort) > "$VITE_LOG" 2>&1 &
 VITE_PID=$!
 
 parar() {
@@ -44,6 +44,10 @@ done
 
 if [ "$pronto" -eq 0 ]; then
   echo "API (:$API_PORT) ou front (:$APP_PORT) nao respondeu em 120s"
+  echo -n "health da API: "
+  curl -s -o /dev/null -w '%{http_code}\n' --max-time 3 "http://127.0.0.1:$API_PORT/api/health" || echo "sem resposta"
+  echo -n "pagina do front: "
+  curl -s -o /dev/null -w '%{http_code}\n' --max-time 3 "http://127.0.0.1:$APP_PORT/app/covers/" || echo "sem resposta"
   echo "--- portas ---"
   (ss -ltn || netstat -ltn) 2>/dev/null | head -n 20 || true
   echo "--- $API_LOG ---"
