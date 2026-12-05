@@ -66,6 +66,7 @@ import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
+import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
   findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
@@ -114,6 +115,7 @@ const officialLikes = createOfficialLikeStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
+const interactionHistory = createInteractionHistory(dbI);
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -162,6 +164,8 @@ function favoriteCoverOf(userId: string): FavoriteCover | null {
   };
 }
 
+const requestBodies = new WeakMap<IncomingMessage, unknown>();
+
 async function readBody(req: IncomingMessage, limit = 1e6): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -171,10 +175,16 @@ async function readBody(req: IncomingMessage, limit = 1e6): Promise<Record<strin
     if (size > limit) throw new Error('payload too large');
     chunks.push(buf);
   }
-  if (!chunks.length) return {};
+  if (!chunks.length) {
+    requestBodies.set(req, {});
+    return {};
+  }
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+    const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+    requestBodies.set(req, parsed);
+    return parsed;
   } catch {
+    requestBodies.set(req, {});
     return {};
   }
 }
@@ -368,6 +378,27 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
   const ua = req.headers['user-agent'];
   const cookies = parseCookies(req);
   const session = getSession(cookies[COOKIE]);
+
+  // historico imutavel: toda interacao que muda estado entra no log encadeado
+  res.on('finish', () => {
+    const method = String(req.method || '').toUpperCase();
+    if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') return;
+    if (!url.pathname.startsWith('/api/')) return;
+    const who = asHistoryIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+    if (!who) return;
+    try {
+      interactionHistory.append({
+        who,
+        method,
+        path: url.pathname,
+        status: res.statusCode,
+        body: requestBodies.get(req)
+      });
+    } catch (err) {
+      // o log nunca pode derrubar a requisicao do usuario
+      console.error('[interaction-history] falhou:', err instanceof Error ? err.message : err);
+    }
+  });
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -2067,6 +2098,38 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         res.end('Painel admin indisponivel');
         return;
       }
+    }
+
+    /* ---------- historico imutavel de interacoes ---------- */
+    if (url.pathname === '/api/history' || url.pathname === '/api/history/verify') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
+      const who = asHistoryIdentity('u:' + session.user.id);
+      if (!who) return sendJSON(res, 400, { error: 'identidade invalida' });
+      if (url.pathname === '/api/history/verify') {
+        return sendJSON(res, 200, { who, total: interactionHistory.count(who), chain: interactionHistory.verify() });
+      }
+      const limit = Number(url.searchParams.get('limit') || 50);
+      const offset = Number(url.searchParams.get('offset') || 0);
+      return sendJSON(res, 200, {
+        who,
+        total: interactionHistory.count(who),
+        limit,
+        offset,
+        entries: interactionHistory.list(who, limit, offset)
+      });
+    }
+
+    if (url.pathname === '/api/admin/history') {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      const who = asHistoryIdentity(url.searchParams.get('who'));
+      if (!who) return sendJSON(res, 400, { error: 'informe who=u:<userId> ou v:<visitorId>' });
+      return sendJSON(res, 200, {
+        who,
+        total: interactionHistory.count(who),
+        entries: interactionHistory.list(who, Number(url.searchParams.get('limit') || 50), Number(url.searchParams.get('offset') || 0)),
+        chain: interactionHistory.verify()
+      });
     }
 
     /* ---------- health ---------- */

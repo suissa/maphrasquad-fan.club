@@ -90,6 +90,14 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 - O perfil entrega a favorita: campo `favorite` (`{id,key,title,artist,song,url,votes}` ou `null`) em `GET /api/profile` e `GET /api/profiles/:nick`; a página `/{nick}` renderiza em `#pub-favorite`.
 - Store testável: `createFavoritePicker(db)` em `server/db.ts` (testes em `tests/favorite-per-user.test.mjs`).
 
+## Histórico imutável de interações
+
+- `server/interaction-history.ts` — tabela `interaction_log` em `data/interactions.db`: toda requisição que muda estado (`POST/PUT/PATCH/DELETE` em `/api/*`) feita por uma identidade entra na hora em que a resposta termina (`res.on('finish')` no `server/index.ts`).
+- Imutável de verdade: só existe `INSERT`; gatilhos `interaction_log_no_update` / `interaction_log_no_delete` abortam `UPDATE` e `DELETE` no próprio SQLite; cada linha tem `hash` SHA-256 encadeado ao `prev_hash` (`verify()` recalcula e aponta a primeira linha quebrada).
+- Privacidade: o corpo nunca é gravado — só o hash. Do corpo só vão para `meta` identificadores da lista fechada (`videoId`, `target`, `scope`, `stars`, `on`, …); `/api/auth/*` e `/api/2fa/*` gravam `[redacted]` e nenhum campo.
+- Rotas: `GET /api/history?limit&offset` (a própria conta, mais recente primeiro), `GET /api/history/verify` (total + integridade da cadeia), `GET /api/admin/history?who=u:<userId>` (admin).
+- Store testável: `createInteractionHistory(db)`; testes em `tests/interaction-history.test.mjs`.
+
 ## PR & commit
 
 - Branch a partir de `main`; nunca commite direto nela.

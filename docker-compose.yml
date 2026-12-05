@@ -58,6 +58,8 @@ services:
     image: maphrasquad-watch:latest
     container_name: maphra-watch
     restart: unless-stopped
+    # roda como o dono do repo (uid 1000): evita arquivos root em dist/ e data/
+    user: "1000:1000"
     ports:
       - "${MAPHRA_WATCH_PORT:-8118}:8118"
     environment:
