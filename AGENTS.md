@@ -37,7 +37,7 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 - `src/assets/` — front do site (HTML/CSS/JS); `src/assets/vendor/` traz o three.js vendorizado (r160)
 - `scripts/` — coleta (`fetch-*.mjs`) e o gerador do site (`build-site.mjs`)
 - `data/` — JSONs gerados (`site.json`, `analysis.json`, `suggestions.json`) e SQLite (`favorites.db`, `interactions.db`, `community.db`)
-- `dist/` — site estático buildado (versionado no git; os assets levam hash no nome)
+- `dist/` — site estático buildado (**fora do git**, ignorado; os assets levam hash no nome). Gerado por `npm run build`.
 - `kob-clip/` — projeto HyperFrames independente, com `package.json` e `AGENTS.md` próprios
 - `font/`, `images/`, `clip/media/` — fonte blackletter do autor, logos/imagens e mídia do clipe
 - `docs/superpowers/specs/` — specs de design
@@ -79,7 +79,7 @@ Site gótico de fã-clube da MAPHRA (maphrasquad): site estático gerado em `dis
 
 - Branch a partir de `main`; nunca commite direto nela.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`), mensagem em português.
-- `dist/` é versionado: quando o build muda o site, inclua `dist/` no mesmo commit.
+- `dist/` **não é versionado** (está no `.gitignore`): rode `npm run build` antes de publicar. Docker e CI geram o `dist/` sozinhos; não commite artefatos de build.
 - Este clone não tem remote configurado — o push é feito pelo usuário.
 
 ## Segurança
