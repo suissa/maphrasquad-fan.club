@@ -138,13 +138,14 @@ test('descricao, creditos, miniatura e plataforma entram no conteudo', () => {
   assert.equal(semDescricao.description, '');
 });
 
-test('mashup exige duas musicas e cada categoria tem seu limite', () => {
+test('mashup e um unico video: musicas sao opcionais e cada categoria tem seu limite', () => {
   const { rankings, submit } = setup();
-  assert.throws(() => submit({ kind: 'mashup', songKeys: ['doomed'] }), /ao menos 2/);
-  assert.throws(
-    () => submit({ kind: 'mashup', songKeys: [] }),
-    /ao menos 2/
-  );
+  // o conteudo e sempre um video; nenhuma categoria exige musica marcada
+  const semMusica = submit({ kind: 'mashup', songKeys: [] });
+  assert.deepEqual(semMusica.songs, []);
+  assert.equal(semMusica.kind, 'mashup');
+  const umaMusica = submit({ kind: 'mashup', songKeys: ['doomed'] });
+  assert.deepEqual(umaMusica.songs.map((song) => song.key), ['doomed']);
   const mashup = submit({ kind: 'mashup', songKeys: ['doomed', 'silence'] });
   assert.deepEqual(mashup.songs.map((song) => song.key), ['doomed', 'silence']);
 

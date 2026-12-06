@@ -37,7 +37,7 @@ function rankingsPage() {
     <select name="songKeys" multiple size="6" aria-label="Músicas" data-rankings-songs>
       ${songOptions}
     </select>
-    <p class="rankings-hint" data-i18n="rankings.songsHint">Mashup exige duas músicas; nas outras categorias vale a primeira selecionada.</p>
+    <p class="rankings-hint" data-i18n="rankings.songsHint">Opcional: marque as músicas que aparecem no vídeo (um mashup pode ter várias).</p>
     <button type="submit" data-i18n="rankings.submit">Enviar para o ranking</button>
   </form>
 </main>` + footer()

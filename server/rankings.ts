@@ -18,7 +18,8 @@
  *     envios equivalentes (youtu.be/x, watch?v=x e /shorts/x sao o mesmo conteudo);
  *   - o mesmo link pode existir em categorias diferentes (uma analise e um remix podem
  *     partir do mesmo video), mas nunca duas vezes na mesma categoria;
- *   - Mashup exige no minimo duas musicas; as demais categorias aceitam de zero ao limite.
+ *   - o conteudo e sempre um unico video; as musicas sao metadado opcional ate o limite
+ *     da categoria (mashup pode citar varias faixas sem exigir nenhuma).
  *
  * O store recebe o banco por injecao para ser testavel em memoria.
  */
@@ -59,11 +60,15 @@ const MAX_THUMBNAIL = 600;
 const MIN_DESCRIPTION = 20;
 const MAX_REASON = 300;
 
-/** Quantas musicas cada categoria aceita. Mashup nunca aceita menos que duas. */
+/**
+ * Quantas musicas cada categoria aceita. O conteudo e sempre UM video: as
+ * musicas sao metadado opcional (um mashup pode citar varias faixas, mas nao e
+ * obrigatorio marcar nenhuma para enviar).
+ */
 export const SONG_LIMITS: Readonly<Record<RankingKind, { readonly min: number; readonly max: number }>> = {
   technical_analysis: { min: 0, max: 4 },
   remix: { min: 0, max: 3 },
-  mashup: { min: 2, max: 6 }
+  mashup: { min: 0, max: 6 }
 };
 
 /** Identificador de conteudo, sempre UUID v4 gerado pelo servidor. */
@@ -456,6 +461,7 @@ export function cleanSongKeys(kind: RankingKind, value: unknown, fallback?: unkn
   if (keys.length < limits.min) {
     throw new RankingError(400, `${kind} exige ao menos ${limits.min} musicas`);
   }
+  // Nenhuma categoria exige musica: o envio e sempre de um video.
   if (keys.length > limits.max) {
     throw new RankingError(400, `${kind} aceita no maximo ${limits.max} musicas`);
   }

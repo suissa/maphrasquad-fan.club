@@ -13,9 +13,12 @@ Três rankings independentes. Nunca se misturam — um conteúdo pertence a exat
 |---|---|---|---|
 | `technical_analysis` | análise de performance/produção de um cover | 0–4 | 1–5 estrelas |
 | `remix` | versão remixada de uma música da MAPHRA | 0–3 | 1–5 estrelas |
-| `mashup` | duas ou mais músicas/partes combinadas | **2–6** | 1–5 estrelas |
+| `mashup` | um vídeo que combina duas ou mais músicas/partes | 0–6 (opcional) | 1–5 estrelas |
 
 `SONG_LIMITS`, em `server/rankings.ts`, é a única fonte desses limites.
+
+**O conteúdo é sempre um único vídeo.** As músicas são metadado opcional: um mashup pode
+citar várias faixas, mas nada é obrigatório para enviar — o vídeo é o conteúdo.
 
 ## Modelo do conteúdo
 

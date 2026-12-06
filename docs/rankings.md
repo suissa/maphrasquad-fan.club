@@ -13,9 +13,12 @@ Three independent rankings. They never mix — a content belongs to exactly one.
 |---|---|---|---|
 | `technical_analysis` | vocal/production analysis of a cover or performance | 0–4 | 1–5 stars |
 | `remix` | remixed version of a MAPHRA song | 0–3 | 1–5 stars |
-| `mashup` | two or more songs/parts combined | **2–6** | 1–5 stars |
+| `mashup` | one video that combines two or more songs/parts | 0–6 (optional) | 1–5 stars |
 
 `SONG_LIMITS` in `server/rankings.ts` is the single source of truth for those ranges.
+
+**A content is always a single video.** Songs are optional metadata: a mashup may reference
+several songs, but nothing is required to submit — the video is the entry.
 
 ## Content model
 

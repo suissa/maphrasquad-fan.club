@@ -214,11 +214,9 @@
   }
 
   function submit(form) {
+    // Musicas sao opcionais: o conteudo e sempre um video, e um mashup pode
+    // citar varias faixas sem obrigar nenhuma marcacao.
     var songs = chosenSongs(form);
-    if (state.kind === 'mashup' && songs.length < 2) {
-      message(t('Mashup precisa de duas músicas selecionadas.', 'Mashup needs two selected songs.'), true);
-      return;
-    }
     var data = {
       title: form.elements.title.value.trim(),
       author: form.elements.author.value.trim(),
