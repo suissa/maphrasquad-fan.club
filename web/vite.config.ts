@@ -7,6 +7,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
+/** Origem do servidor MCP HTTP (`server/dist/mcp-http.js`, `npm run mcp`). */
+const MCP_TARGET = process.env['MAPHRA_MCP_TARGET'] ?? 'http://127.0.0.1:8350';
+
 /**
  * Serve `/data/*` e `/images/*` da raiz do repositorio em dev.
  *
@@ -129,22 +132,27 @@ export default defineConfig({
       allow: [REPO_ROOT],
     },
     proxy: {
-      // API Node/SQLite atual — container Docker `maphra-watch` (:8118)
-      '/api': {
-        target: process.env['MAPHRA_API_TARGET'] ?? 'http://127.0.0.1:8118',
-        changeOrigin: true,
-      },
-      // servidor MCP HTTP (web/scripts/mcp-http.mjs)
+      // O MCP vem ANTES de '/api': o proxy casa por prefixo na ordem declarada,
+      // entao '/api/mcp/tools' cairia no proxy da API (:8118) e voltaria 404.
       '/api/mcp': {
-        target: 'http://127.0.0.1:8350',
+        target: MCP_TARGET,
         changeOrigin: true,
       },
       '/mcp': {
-        target: 'http://127.0.0.1:8350',
+        target: MCP_TARGET,
         changeOrigin: true,
       },
       '/sse': {
-        target: 'http://127.0.0.1:8350',
+        target: MCP_TARGET,
+        changeOrigin: true,
+      },
+      '/messages': {
+        target: MCP_TARGET,
+        changeOrigin: true,
+      },
+      // API Node/SQLite atual — container Docker `maphra-watch` (:8118)
+      '/api': {
+        target: process.env['MAPHRA_API_TARGET'] ?? 'http://127.0.0.1:8118',
         changeOrigin: true,
       },
     },

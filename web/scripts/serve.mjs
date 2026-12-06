@@ -30,9 +30,28 @@ const HOST = process.env['HOST'] ?? '127.0.0.1';
 /** Origem da API para o proxy de `/api/*`. */
 const API_ORIGIN = process.env['MAPHRA_API_ORIGIN'] ?? 'http://127.0.0.1:8118';
 
-/** Encaminha a requisição para a API, preservando método, corpo e cabeçalhos. */
-function proxyApi(req, res) {
-  const alvo = new URL(API_ORIGIN);
+/**
+ * Origem do servidor MCP HTTP (`server/dist/mcp-http.js`).
+ *
+ * Sem este proxy, `/api/mcp/*` caía no proxy genérico de `/api/*` e ia parar na
+ * API do site, que responde 404 — o painel `/app/mcp/` nunca falava com o MCP.
+ */
+const MCP_ORIGIN = process.env['MAPHRA_MCP_ORIGIN'] ?? 'http://127.0.0.1:8350';
+
+/** Rotas do MCP (`/mcp` e `/sse` são do transporte, não de página). */
+function isMcpPath(pathname) {
+  return (
+    pathname === '/mcp' ||
+    pathname === '/sse' ||
+    pathname === '/messages' ||
+    pathname === '/api/mcp' ||
+    pathname.startsWith('/api/mcp/')
+  );
+}
+
+/** Encaminha a requisição para a API ou para o MCP, preservando método, corpo e cabeçalhos. */
+function proxyApi(req, res, origin = API_ORIGIN) {
+  const alvo = new URL(origin);
   const enviar = alvo.protocol === 'https:' ? httpsRequest : httpRequest;
   const cabecalhos = {
     ...req.headers,
@@ -62,7 +81,7 @@ function proxyApi(req, res) {
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
     }
-    res.end(JSON.stringify({ error: 'API indisponível em ' + API_ORIGIN }));
+    res.end(JSON.stringify({ error: 'serviço indisponível em ' + origin }));
   });
 
   req.pipe(upstream);
@@ -119,6 +138,12 @@ function serveFile(req, res, file, { noindex = false } = {}) {
 function handler(req, res) {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
   let pathname = decodeURIComponent(url.pathname);
+
+  // O MCP aceita POST/DELETE e responde em stream (SSE): vai antes de tudo.
+  if (isMcpPath(pathname)) {
+    proxyApi(req, res, MCP_ORIGIN);
+    return;
+  }
 
   // `/api/*` aceita POST (curtir, favoritar, login); o resto é só leitura.
   const ehApi = pathname === '/api' || pathname.startsWith('/api/');
