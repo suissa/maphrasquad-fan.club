@@ -1,0 +1,22 @@
+[2026-12-06T05:30:23Z] inicio (node v24.16.0)
+
+> maphra-reactions@1.0.0 sync:social
+> npm run build:api && node server/dist/social-sync.js
+
+
+> maphra-reactions@1.0.0 build:api
+> tsc -p tsconfig.json
+
+[social-sync] 10 videos, 863 mil inscritos, 116357934 views totais -> /mnt/d/www/Freelas/_____suissadev/Maphra/social/youtube.json (3.9 kB)
+[2026-12-06T05:30:29Z] ok
+[2026-12-06T05:30:59Z] inicio (node v24.16.0)
+
+> maphra-reactions@1.0.0 sync:social
+> npm run build:api && node server/dist/social-sync.js
+
+
+> maphra-reactions@1.0.0 build:api
+> tsc -p tsconfig.json
+
+[social-sync] 10 videos, 863 mil inscritos, 116357934 views totais -> /mnt/d/www/Freelas/_____suissadev/Maphra/social/youtube.json (3.9 kB)
+[2026-12-06T05:31:06Z] ok
