@@ -27,17 +27,21 @@ const DESCRIPTION = 'Analise detalhada da performance, respiracao e mixagem do c
 function setup() {
   const db = new Database(':memory:');
   const rankings = createRankingStore(db);
-  const submit = (overrides = {}) =>
-    rankings.submit({
+  const submit = (overrides = {}) => {
+    const { pending = false, ...inputOverrides } = overrides;
+    const entry = rankings.submit({
       kind: 'technical_analysis',
       title: 'Analise da performance em Doomed',
       author: 'Vocal Coach',
-      url: 'https://www.youtube.com/watch?v=' + (overrides.videoId || Math.random().toString(36).slice(2, 13)),
+      url: 'https://www.youtube.com/watch?v=' + (inputOverrides.videoId || Math.random().toString(36).slice(2, 13)),
       description: DESCRIPTION,
       songKey: 'doomed',
       actorId: 'u:submiter',
-      ...overrides
+      ...inputOverrides
     });
+    if (!pending) rankings.moderate(entry.id, 'approve', 'u:test-admin');
+    return entry;
+  };
   return { db, rankings, submit };
 }
 
@@ -45,11 +49,13 @@ const status = (value) => (error) => error instanceof RankingError && error.stat
 
 test('categorias sao explicitas e nunca se misturam', () => {
   const { rankings, submit } = setup();
-  const analysis = submit({ kind: 'technical_analysis' });
+  const analysis = submit({ kind: 'technical_analysis', pending: true });
   const remix = submit({ kind: 'remix' });
   const mashup = submit({ kind: 'mashup', songKeys: ['doomed', 'silence'] });
   assert.equal(analysis.kind, 'technical_analysis');
   assert.equal(analysis.reviewStatus, 'pending');
+  assert.equal(rankings.top('technical_analysis').length, 0);
+  rankings.moderate(analysis.id, 'approve', 'u:admin');
   assert.equal(rankings.top('technical_analysis').length, 1);
   assert.equal(rankings.top('remix').length, 1);
   assert.equal(rankings.top('remix')[0].id, remix.id);
@@ -191,6 +197,7 @@ test('url equivalente da mesma plataforma e detectada como duplicidade', () => {
 
 test('normalizacao por plataforma extrai o id externo', () => {
   assert.deepEqual(normalizeRankingUrl('https://youtu.be/abc123XYZ'), {
+    url: 'https://www.youtube.com/watch?v=abc123XYZ',
     canonicalUrl: 'https://www.youtube.com/watch?v=abc123XYZ',
     platform: 'youtube',
     externalId: 'abc123XYZ'
@@ -225,9 +232,11 @@ test('auditoria de moderacao registra responsavel, acao, motivo e conteudo', () 
   rankings.moderate(entry.id, 'restore', 'u:admin');
   rankings.moderate(entry.id, 'hide', 'u:outro-admin', 'duplicado');
   const events = rankings.events();
-  assert.equal(events.length, 3);
+  const lifecycle = events.filter((event) => event.action !== 'approve');
+  assert.equal(events.length, 4);
+  assert.equal(events.find((event) => event.action === 'approve').actorId, 'u:test-admin');
   assert.deepEqual(
-    events.map((event) => [event.actorId, event.action, event.reason, event.title]),
+    lifecycle.map((event) => [event.actorId, event.action, event.reason, event.title]),
     [
       ['u:outro-admin', 'hide', 'duplicado', entry.title],
       ['u:admin', 'restore', null, entry.title],
@@ -263,6 +272,7 @@ test('autor edita o proprio conteudo e ninguem mais', () => {
     description: 'Texto novo, mais completo, sobre a mesma analise.',
     songKeys: ['silence']
   });
+  rankings.moderate(entry.id, 'approve', 'u:admin');
   assert.equal(edited.title, 'Analise revisada do cover');
   assert.deepEqual(edited.songs.map((song) => song.key), ['silence']);
   assert.equal(edited.reviews, 1, 'avaliacoes sobrevivem a edicao');
@@ -292,6 +302,7 @@ test('autor exclui logicamente, preserva avaliacoes e restaura', () => {
   assert.throws(() => rankings.remove(entry.id, 'u:outro'), status(403));
   assert.throws(() => rankings.undelete(entry.id, 'u:outro'), status(403));
   const restored = rankings.undelete(entry.id, 'u:autor');
+  rankings.moderate(entry.id, 'approve', 'u:admin');
   assert.equal(restored.deletedAt, null);
   assert.equal(rankings.top('technical_analysis').length, 1);
   assert.equal(rankings.top('technical_analysis')[0].reviews, 1);
@@ -310,6 +321,7 @@ test('pagina sem alterar a ordenacao oficial do Top 10', () => {
       songKey: 'doomed',
       actorId: 'u:autor-' + i
     });
+    rankings.moderate(entry.id, 'approve', 'u:admin');
     for (let vote = 0; vote <= i; vote += 1) rankings.rate(entry.id, 'u:voter-' + i + '-' + vote, 5);
     created.push(entry);
   }
@@ -338,6 +350,7 @@ test('filtro por musica considera qualquer faixa ligada ao conteudo', () => {
     songKeys: ['doomed', 'silence'],
     actorId: 'u:mash'
   });
+  rankings.moderate(mashup.id, 'approve', 'u:admin');
   assert.equal(rankings.top('mashup', { songKey: toSongKey('doomed') }).length, 1);
   assert.equal(rankings.top('mashup', { songKey: toSongKey('silence') })[0].id, mashup.id);
   assert.equal(rankings.top('mashup', { songKey: toSongKey('jaws') }).length, 0);
