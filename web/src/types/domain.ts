@@ -94,13 +94,86 @@ export interface Suggestion {
 export interface ReactionCompilation {
   readonly id: string;
   readonly title: string;
+  readonly song: string;
+  readonly band: string;
   readonly channel: string;
-  readonly views: number;
-  readonly lengthSeconds: number;
-  readonly publish: string;
-  readonly thumb: string;
+  readonly channelUrl: string;
+  readonly publishedAt: string;
   readonly url: string;
-  readonly embed?: string;
+  readonly embed: string;
+  readonly thumbnail: string;
+  readonly rule: string;
+}
+
+export type ChallengeKind = 'visual' | 'vocal';
+export type ChallengeStatus = 'draft' | 'open' | 'judging' | 'closed';
+export type ChallengeEntryStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
+
+export interface ChallengeEntry {
+  readonly id: string;
+  readonly challengeId: string;
+  readonly title: string;
+  readonly url: string;
+  readonly status: ChallengeEntryStatus;
+  readonly votes: number;
+  readonly average: number;
+  readonly isMine: boolean;
+  readonly myStars: number;
+  readonly createdAt: string;
+}
+
+export interface Challenge {
+  readonly id: string;
+  readonly kind: ChallengeKind;
+  readonly title: string;
+  readonly brief: string;
+  readonly rules: string;
+  readonly songKey: string | null;
+  readonly status: ChallengeStatus;
+  readonly opensAt: string | null;
+  readonly closesAt: string | null;
+  readonly acceptsEntries: boolean;
+  readonly acceptsVotes: boolean;
+  readonly winnerEntryId: string | null;
+  readonly entries: readonly ChallengeEntry[];
+}
+
+export interface ChallengesPayload {
+  readonly signal: string;
+  readonly challenges: readonly Challenge[];
+}
+
+export interface Invite {
+  readonly id: string;
+  readonly code: string;
+  readonly inviterId: string;
+  readonly status: 'active' | 'revoked';
+  readonly maxUses: number;
+  readonly uses: number;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+}
+
+export interface InviteSummary {
+  readonly inviterId: string;
+  readonly invites: number;
+  readonly users: number;
+  readonly claims: { readonly pending: number; readonly approved: number; readonly rejected: number };
+}
+
+export interface OfficialLike {
+  readonly id: string;
+  readonly account: 'instagram' | 'x' | 'youtube' | 'tiktok';
+  readonly targetType: 'post' | 'comment' | 'reaction' | 'topic' | 'ranking' | 'gallery';
+  readonly targetId: string;
+  readonly proofUrl: string;
+  readonly status: 'pending' | 'approved' | 'rejected';
+  readonly rewardPoints: number;
+  readonly submittedBy: string;
+  readonly createdAt: string;
+  readonly reviewedAt: string | null;
+  readonly reviewedBy: string | null;
+  readonly note: string;
 }
 
 /* ------------------------------- comunidade ------------------------------ */
@@ -320,10 +393,28 @@ export interface CommunityTarget {
 /* -------------------------------- rankings ------------------------------- */
 
 /**
- * Rankings independentes da comunidade (#38). Cada tipo e um ranking próprio —
+ * Rankings independentes da comunidade (#38). Cada tipo e um ranking proprio —
  * nunca se misturam. Espelha `RANKING_KINDS` de `server/rankings.ts`.
  */
 export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup';
+
+/** Plataformas reconhecidas na normalizacao de URL (`server/rankings.ts`). */
+export type CommunityRankingPlatform =
+  | 'youtube'
+  | 'tiktok'
+  | 'instagram'
+  | 'x'
+  | 'soundcloud'
+  | 'spotify'
+  | 'vimeo'
+  | 'bandcamp'
+  | 'other';
+
+/** Musica ligada ao conteudo, na ordem enviada (Mashup aceita varias). */
+export interface CommunityRankingSong {
+  readonly key: string;
+  readonly position: number;
+}
 
 export interface CommunityRankingEntry {
   readonly id: string;
@@ -331,40 +422,64 @@ export interface CommunityRankingEntry {
   readonly title: string;
   readonly author: string;
   readonly url: string;
-  readonly platform: string;
+  /** URL canonica por plataforma — e a chave de duplicidade. */
+  readonly canonicalUrl: string;
+  readonly platform: CommunityRankingPlatform;
   readonly externalId: string | null;
   readonly description: string;
-  readonly credits: string;
-  readonly metadata: Readonly<Record<string, string | number | boolean | null>>;
-  readonly presentationImage: string | null;
-  readonly thumbnailUrl: string | null;
+  readonly credits: string | null;
+  readonly thumbnail: string | null;
+  /** Musica principal (primeira da lista), por compatibilidade. */
   readonly songKey: string | null;
-  readonly songKeys: readonly string[];
+  readonly songs: readonly CommunityRankingSong[];
   readonly status: 'published' | 'hidden';
-  readonly reviewStatus: 'pending' | 'approved' | 'rejected';
-  readonly deletedAt: string | null;
   readonly createdAt: string;
-  readonly updatedAt: string | null;
+  readonly updatedAt: string;
+  /** Preenchido quando o autor excluiu (soft delete). */
+  readonly deletedAt: string | null;
   readonly reviews: number;
   readonly average: number;
-  /** Média com menos de 3 avaliações não é consenso (o servidor decide). */
+  /** Media com menos de 3 avaliacoes nao e consenso (o servidor decide). */
   readonly hasConsensus: boolean;
   readonly isMine: boolean;
   readonly myStars: number;
 }
 
+/** Pagina de listagem: `total`/`hasMore` vem do servidor, nao do cliente. */
+export interface CommunityRankingPage {
+  readonly kind: CommunityRankingKind;
+  readonly signal: string;
+  readonly top: readonly CommunityRankingEntry[];
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+  readonly hasMore: boolean;
+}
+
+/** Campos editaveis pelo autor; o tipo nunca muda depois do envio. */
+export interface CommunityRankingPatch {
+  readonly title?: string;
+  readonly author?: string;
+  readonly url?: string;
+  readonly description?: string;
+  readonly credits?: string | null;
+  readonly thumbnail?: string | null;
+  readonly songKeys?: readonly string[];
+}
+
+/** Codigos estaveis de erro devolvidos pela API dos rankings. */
+export type CommunityRankingErrorCode =
+  | 'validation'
+  | 'identity_required'
+  | 'not_found'
+  | 'duplicate'
+  | 'rate_limit'
+  | 'forbidden'
+  | 'invalid_rating'
+  | 'payload_too_large';
+
 export interface CommunityRankingTopPayload {
   readonly kind: CommunityRankingKind;
   readonly signal: string;
   readonly top: readonly CommunityRankingEntry[];
-  readonly page?: {
-    readonly total: number;
-    readonly offset: number;
-    readonly limit: number;
-    readonly hasMore: boolean;
-  };
-}
-
-export interface CommunityRankingSearchPayload {
-  readonly entries: readonly CommunityRankingEntry[];
 }

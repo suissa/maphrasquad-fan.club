@@ -21,9 +21,14 @@ import type {
   PublicProfile,
   CommunityRankingEntry,
   CommunityRankingKind,
-  CommunityRankingSearchPayload,
-  CommunityRankingTopPayload,
+  CommunityRankingPage,
+  CommunityRankingPatch,
+  Challenge,
+  ChallengesPayload,
   RatingState,
+  Invite,
+  InviteSummary,
+  OfficialLike,
   SearchPost,
   TimelineFeed,
   TimelinePost,
@@ -109,6 +114,71 @@ export const api = {
     return request<AuthMe>('/api/auth/me', withSignal(signal));
   },
 
+  challenges(signal?: AbortSignal): Promise<Result<ChallengesPayload>> {
+    return request<ChallengesPayload>('/api/challenges', withSignal(signal));
+  },
+
+  challenge(id: string, visitorId: string, signal?: AbortSignal): Promise<Result<{ challenge: Challenge }>> {
+    const query = new URLSearchParams({ visitorId });
+    return request<{ challenge: Challenge }>(`/api/challenges/${encodeURIComponent(id)}?${query}`, withSignal(signal));
+  },
+
+  submitChallengeEntry(input: {
+    id: string;
+    title: string;
+    url: string;
+    rights: boolean;
+    visitorId: string;
+  }): Promise<Result<{ ok: boolean; entry: Challenge['entries'][number] }>> {
+    return request<{ ok: boolean; entry: Challenge['entries'][number] }>(
+      `/api/challenges/${encodeURIComponent(input.id)}/entries`,
+      { method: 'POST', body: { title: input.title, url: input.url, rights: input.rights, visitorId: input.visitorId } },
+    );
+  },
+
+  voteChallengeEntry(input: { id: string; stars: number; visitorId: string }): Promise<Result<{ ok: boolean }>> {
+    return request<{ ok: boolean }>(`/api/challenges/entries/${encodeURIComponent(input.id)}/vote`, {
+      method: 'POST',
+      body: { stars: input.stars, visitorId: input.visitorId },
+    });
+  },
+
+  createInvite(): Promise<Result<{ ok: boolean; invite: Invite }>> {
+    return request<{ ok: boolean; invite: Invite }>('/api/invites', {
+      method: 'POST',
+      body: { maxUses: 1, ttlDays: 30 },
+    });
+  },
+
+  inviteSummary(signal?: AbortSignal): Promise<Result<{ summary: InviteSummary }>> {
+    return request<{ summary: InviteSummary }>('/api/invites/summary', withSignal(signal));
+  },
+
+  claimInvite(input: { code: string; visitorId: string }): Promise<Result<{ ok: boolean; claim: { status: string } }>> {
+    return request<{ ok: boolean; claim: { status: string } }>('/api/invites/claim', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  officialLikes(visitorId: string, signal?: AbortSignal): Promise<Result<{ likes: readonly OfficialLike[] }>> {
+    const query = new URLSearchParams({ visitorId });
+    return request<{ likes: readonly OfficialLike[] }>(`/api/official-likes?${query}`, withSignal(signal));
+  },
+
+  submitOfficialLike(input: {
+    account: OfficialLike['account'];
+    targetType: OfficialLike['targetType'];
+    targetId: string;
+    proofUrl: string;
+    visitorId: string;
+  }): Promise<Result<{ ok: boolean; like: OfficialLike }>> {
+    return request<{ ok: boolean; like: OfficialLike }>('/api/official-likes', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
   logout(): Promise<Result<unknown>> {
     return request<unknown>('/api/auth/logout', { method: 'POST', body: {} });
   },
@@ -176,58 +246,77 @@ export const api = {
   /** Top 10 de um ranking (um por tipo: análise técnica, remix, mashup). */
   rankings(
     kind: CommunityRankingKind,
-    input: { visitorId?: string; song?: string; songs?: readonly string[]; limit?: number; offset?: number; query?: string } = {},
+    input: { visitorId?: string; song?: string; limit?: number; offset?: number; query?: string } = {},
     signal?: AbortSignal,
-  ): Promise<Result<CommunityRankingTopPayload>> {
+  ): Promise<Result<CommunityRankingPage>> {
     const query = new URLSearchParams();
     if (input.visitorId !== undefined) query.set('visitorId', input.visitorId);
     if (input.song !== undefined) query.set('song', input.song);
-    if (input.songs !== undefined && input.songs.length > 0) query.set('songs', input.songs.join(','));
     if (input.limit !== undefined) query.set('limit', String(input.limit));
     if (input.offset !== undefined) query.set('offset', String(input.offset));
-    if (input.query !== undefined && input.query.trim().length > 0) query.set('q', input.query.trim());
+    if (input.query !== undefined) query.set('q', input.query);
     const suffix = query.toString();
-    return request<CommunityRankingTopPayload>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
+    return request<CommunityRankingPage>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
   },
 
-  myRankings(
-    visitorId: string,
-    signal?: AbortSignal,
-    options: { limit?: number; offset?: number } = {},
-  ): Promise<Result<{
-    entries: readonly CommunityRankingEntry[];
-    page?: { readonly total: number; readonly offset: number; readonly limit: number; readonly hasMore: boolean };
-  }>> {
-    const query = new URLSearchParams({ visitorId });
-    if (options.limit !== undefined) query.set('limit', String(options.limit));
-    if (options.offset !== undefined) query.set('offset', String(options.offset));
-    return request(`/api/rankings/mine?${query.toString()}`, withSignal(signal));
-  },
-
-  /** Avalia 1..5 estrelas; o servidor recusa o próprio envio e atualiza a nota. */
-  rateRanking(input: { id: string; stars: number }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
-    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}/rating`, {
-      method: 'POST',
-      body: { stars: input.stars },
-    });
-  },
-
-  searchRankings(query: string, signal?: AbortSignal): Promise<Result<CommunityRankingSearchPayload>> {
-    return request<CommunityRankingSearchPayload>(
-      `/api/rankings/search?q=${encodeURIComponent(query)}`,
+  /** Detalhe publico de um conteudo; 404 quando oculto ou excluido. */
+  rankingContent(id: string, visitorId?: string, signal?: AbortSignal): Promise<Result<{ entry: CommunityRankingEntry }>> {
+    const query = new URLSearchParams();
+    if (visitorId !== undefined) query.set('visitorId', visitorId);
+    const suffix = query.toString();
+    return request<{ entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(id)}${suffix.length > 0 ? `?${suffix}` : ''}`,
       withSignal(signal),
     );
   },
 
-  rankingBySong(songKey: string, visitorId?: string, signal?: AbortSignal): Promise<Result<{
-    song: string;
-    signal: string;
-    rankings: Readonly<Record<CommunityRankingKind, readonly CommunityRankingEntry[]>>;
-  }>> {
-    const query = new URLSearchParams();
-    if (visitorId !== undefined) query.set('visitorId', visitorId);
-    const suffix = query.toString();
-    return request(`/api/songs/${encodeURIComponent(songKey)}/rankings${suffix ? `?${suffix}` : ''}`, withSignal(signal));
+  /** Edicao pelo autor; a API valida propriedade e duplicidade. */
+  updateRanking(input: {
+    id: string;
+    visitorId: string;
+    patch: CommunityRankingPatch;
+  }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(input.id)}`,
+      { method: 'PATCH', body: { ...input.patch, visitorId: input.visitorId } },
+    );
+  },
+
+  /** Exclusao logica pelo autor (avaliacoes sao preservadas). */
+  removeRanking(input: { id: string; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(input.id)}`,
+      { method: 'DELETE', body: { visitorId: input.visitorId } },
+    );
+  },
+
+  restoreRanking(input: { id: string; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(input.id)}/restore`,
+      { method: 'POST', body: { visitorId: input.visitorId } },
+    );
+  },
+
+  /** Meus envios, inclusive oculto e excluido. */
+  myRankings(
+    input: { visitorId: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<Result<{ entries: readonly CommunityRankingEntry[]; total: number; hasMore: boolean }>> {
+    const query = new URLSearchParams({ visitorId: input.visitorId });
+    if (input.limit !== undefined) query.set('limit', String(input.limit));
+    if (input.offset !== undefined) query.set('offset', String(input.offset));
+    return request<{ entries: readonly CommunityRankingEntry[]; total: number; hasMore: boolean }>(
+      `/api/rankings/mine?${query.toString()}`,
+      withSignal(signal),
+    );
+  },
+
+  /** Avalia 1..5 estrelas; o servidor recusa o próprio envio e atualiza a nota. */
+  rateRanking(input: { id: string; stars: number; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}/rating`, {
+      method: 'POST',
+      body: { stars: input.stars, visitorId: input.visitorId },
+    });
   },
 
   /** Envia um conteúdo para o ranking do tipo escolhido. */
@@ -236,12 +325,12 @@ export const api = {
     title: string;
     author: string;
     url: string;
-    description: string;
-    credits?: string;
-    presentationImage?: string | null;
     songKey?: string | null;
+    /** Associacoes de musicas sao opcionais; os limites maximos dependem da categoria. */
     songKeys?: readonly string[];
-    metadata?: Readonly<Record<string, string | number | boolean | null>>;
+    description?: string;
+    credits?: string | null;
+    thumbnail?: string | null;
     visitorId: string;
   }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
     return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/${input.kind}`, {
@@ -250,47 +339,13 @@ export const api = {
         title: input.title,
         author: input.author,
         url: input.url,
-        description: input.description,
-        credits: input.credits ?? '',
-        presentationImage: input.presentationImage ?? null,
         songKey: input.songKey ?? null,
         songKeys: input.songKeys ?? (input.songKey ? [input.songKey] : []),
-        metadata: input.metadata ?? {},
+        description: input.description ?? '',
+        credits: input.credits ?? null,
+        thumbnail: input.thumbnail ?? null,
         visitorId: input.visitorId,
       },
-    });
-  },
-
-  updateRanking(input: {
-    id: string;
-    visitorId: string;
-    kind?: CommunityRankingKind;
-    title?: string;
-    author?: string;
-    url?: string;
-    description?: string;
-    credits?: string;
-    presentationImage?: string | null;
-    songKeys?: readonly string[];
-    metadata?: Readonly<Record<string, string | number | boolean | null>>;
-  }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
-    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}`, {
-      method: 'PUT',
-      body: { ...input },
-    });
-  },
-
-  deleteRanking(input: { id: string; visitorId: string; reason?: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
-    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}`, {
-      method: 'DELETE',
-      body: input,
-    });
-  },
-
-  restoreRanking(input: { id: string; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
-    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}/restore`, {
-      method: 'POST',
-      body: input,
     });
   },
 
