@@ -51,7 +51,13 @@ import {
   ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
-import { RankingError, createRankingStore, isRankingKind, rankingIdentity } from './rankings.js';
+import {
+  RankingError,
+  createRankingStore,
+  isRankingKind,
+  rankingIdentity,
+  toSongKey
+} from './rankings.js';
 import { ChallengeError, challengeIdentity, createChallengeStore, isChallengeKind } from './challenges.js';
 import { InviteError, cleanInviteCode, createInviteStore, inviteIdentity } from './invites.js';
 import { OfficialLikeError, createOfficialLikeStore, officialIdentity } from './official-likes.js';
@@ -197,6 +203,22 @@ function errCode(err: unknown): number {
 }
 function errMsg(err: unknown): string {
   return (err as Error | null)?.message || 'erro inesperado';
+}
+
+/**
+ * Resposta padronizada dos rankings (#68): sempre { error, code }.
+ * O cliente antigo le `error`; o novo usa `code` para decidir o que mostrar.
+ */
+function sendRankingError(res: ServerResponse, err: unknown): void {
+  if (err instanceof RankingError) {
+    sendJSON(res, err.status, { error: err.message, code: err.code });
+    return;
+  }
+  if (errMsg(err) === 'payload too large') {
+    sendJSON(res, 413, { error: 'payload too large', code: 'payload_too_large' });
+    return;
+  }
+  sendJSON(res, errCode(err), { error: errMsg(err) });
 }
 
 /** Resolve um usuario por id ou por alias publico. */
@@ -616,41 +638,163 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (req.method === 'GET') {
         const songParam = String(url.searchParams.get('song') || '').trim();
         if (songParam && !getSiteSongs().some((item) => item.key === songParam)) {
-          return sendJSON(res, 404, { error: 'musica nao encontrada' });
+          return sendJSON(res, 404, { error: 'musica nao encontrada', code: 'not_found' });
         }
         const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
         try {
+          const page = rankings.list(kind, {
+            songKey: songParam ? toSongKey(songParam) : null,
+            limit: Number(url.searchParams.get('limit') || 10),
+            offset: Number(url.searchParams.get('offset') || 0),
+            query: cleanText(url.searchParams.get('q'), 60) || null,
+            who
+          });
           return sendJSON(res, 200, {
             kind,
             signal: 'internal',
-            top: rankings.top(kind, { songKey: songParam || null, limit: Number(url.searchParams.get('limit') || 10), who })
+            top: page.items,
+            total: page.total,
+            limit: page.limit,
+            offset: page.offset,
+            hasMore: page.hasMore
           });
         } catch (err) {
-          return sendJSON(res, err instanceof RankingError ? err.status : errCode(err), { error: errMsg(err) });
+          return sendRankingError(res, err);
         }
       }
       if (req.method === 'POST') {
         try {
-          const body = await readBody(req, 8 * 1024);
+          const body = await readBody(req, 16 * 1024);
           const who = rankingIdentity(identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null));
-          const songKey = body.songKey ? String(body.songKey) : null;
-          if (songKey && !getSiteSongs().some((item) => item.key === songKey)) {
-            return sendJSON(res, 400, { error: 'musica invalida' });
+          const requested = Array.isArray(body.songKeys) ? body.songKeys : body.songKey ? [body.songKey] : [];
+          for (const key of requested) {
+            if (!getSiteSongs().some((item) => item.key === String(key))) {
+              return sendJSON(res, 400, { error: 'musica invalida', code: 'validation' });
+            }
           }
           const entry = rankings.submit({
             kind,
             title: String(body.title ?? ''),
             author: String(body.author ?? ''),
             url: String(body.url ?? ''),
-            songKey,
+            description: String(body.description ?? ''),
+            credits: body.credits === undefined || body.credits === null ? null : String(body.credits),
+            thumbnail: body.thumbnail === undefined || body.thumbnail === null ? null : String(body.thumbnail),
+            songKey: body.songKey ? String(body.songKey) : null,
+            songKeys: Array.isArray(body.songKeys) ? body.songKeys.map((item: unknown) => String(item)) : null,
             actorId: who
           });
           return sendJSON(res, 201, { ok: true, entry });
         } catch (err) {
-          return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+          return sendRankingError(res, err);
         }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- rankings: detalhe, edicao, exclusao logica e restauracao (#67) ---------- */
+    const rankingContentMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})$/);
+    if (rankingContentMatch) {
+      const contentId = rankingContentMatch[1];
+      const queryVisitor = url.searchParams.get('visitorId');
+      let body: Record<string, unknown> = {};
+      if (req.method === 'PATCH' || req.method === 'PUT' || req.method === 'DELETE') {
+        try {
+          body = await readBody(req, 16 * 1024);
+        } catch (err) {
+          if (errMsg(err) !== 'payload too large') body = {};
+          else return sendRankingError(res, err);
+        }
+      }
+      const actor = rankingIdentity(
+        identityOf(cleanText(queryVisitor ?? body.visitorId, 64) || null, session ? session.user.id : null)
+      );
+      if (req.method === 'GET') {
+        try {
+          const entry = rankings.get(contentId, rankingIdentity(identityOf(queryVisitor, session ? session.user.id : null)));
+          if (entry === null) return sendJSON(res, 404, { error: 'conteudo nao encontrado', code: 'not_found' });
+          return sendJSON(res, 200, { signal: 'internal', entry });
+        } catch (err) {
+          return sendRankingError(res, err);
+        }
+      }
+      if (req.method === 'PATCH' || req.method === 'PUT') {
+        try {
+          if (actor === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
+          const requested = Array.isArray(body.songKeys) ? body.songKeys : null;
+          for (const key of requested ?? []) {
+            if (!getSiteSongs().some((item) => item.key === String(key))) {
+              return sendJSON(res, 400, { error: 'musica invalida', code: 'validation' });
+            }
+          }
+          const entry = rankings.update(contentId, actor, {
+            ...(body.title === undefined ? {} : { title: String(body.title) }),
+            ...(body.author === undefined ? {} : { author: String(body.author) }),
+            ...(body.url === undefined ? {} : { url: String(body.url) }),
+            ...(body.description === undefined ? {} : { description: String(body.description) }),
+            ...(body.credits === undefined ? {} : { credits: body.credits === null ? null : String(body.credits) }),
+            ...(body.thumbnail === undefined ? {} : { thumbnail: body.thumbnail === null ? null : String(body.thumbnail) }),
+            ...(body.songKeys === undefined ? {} : { songKeys: requested === null ? null : requested.map((item: unknown) => String(item)) }),
+            ...(body.songKey === undefined ? {} : { songKey: body.songKey === null ? null : String(body.songKey) })
+          });
+          return sendJSON(res, 200, { ok: true, entry });
+        } catch (err) {
+          return sendRankingError(res, err);
+        }
+      }
+      if (req.method === 'DELETE') {
+        try {
+          if (actor === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
+          const entry = rankings.remove(contentId, actor);
+          return sendJSON(res, 200, { ok: true, entry });
+        } catch (err) {
+          return sendRankingError(res, err);
+        }
+      }
+      return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    const rankingRestoreMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/restore$/);
+    if (rankingRestoreMatch) {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const actor = rankingIdentity(
+          identityOf(
+            cleanText(url.searchParams.get('visitorId') ?? body.visitorId, 64) || null,
+            session ? session.user.id : null
+          )
+        );
+        if (actor === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
+        const entry = rankings.undelete(rankingRestoreMatch[1], actor);
+        return sendJSON(res, 200, { ok: true, entry });
+      } catch (err) {
+        return sendRankingError(res, err);
+      }
+    }
+
+    if (url.pathname === '/api/rankings/mine') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const who = rankingIdentity(
+        identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null)
+      );
+      if (who === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
+      try {
+        const page = rankings.listBySubmitter(who, {
+          limit: Number(url.searchParams.get('limit') || 50),
+          offset: Number(url.searchParams.get('offset') || 0)
+        });
+        return sendJSON(res, 200, {
+          signal: 'internal',
+          entries: page.items,
+          total: page.total,
+          limit: page.limit,
+          offset: page.offset,
+          hasMore: page.hasMore
+        });
+      } catch (err) {
+        return sendRankingError(res, err);
+      }
     }
 
     const rankingRateMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/rating$/);
@@ -662,7 +806,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const entry = rankings.rate(rankingRateMatch[1], who, body.stars);
         return sendJSON(res, 200, { ok: true, entry });
       } catch (err) {
-        return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+        return sendRankingError(res, err);
       }
     }
 
@@ -1881,12 +2025,34 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/admin/forum/events' && req.method === 'GET') {
         return sendJSON(res, 200, { events: forum.listModerationEvents(url.searchParams.get('limit') || 50) });
       }
+      if (url.pathname === '/api/admin/rankings' && req.method === 'GET') {
+        try {
+          const page = rankings.listForModeration({
+            status: (url.searchParams.get('status') as 'published' | 'hidden' | 'deleted' | null) ?? null,
+            limit: Number(url.searchParams.get('limit') || 50),
+            offset: Number(url.searchParams.get('offset') || 0)
+          });
+          return sendJSON(res, 200, {
+            entries: page.items,
+            total: page.total,
+            limit: page.limit,
+            offset: page.offset,
+            hasMore: page.hasMore
+          });
+        } catch (err) {
+          return sendRankingError(res, err);
+        }
+      }
+      if (url.pathname === '/api/admin/rankings/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: rankings.events(Number(url.searchParams.get('limit') || 50)) });
+      }
       if (url.pathname === '/api/admin/rankings/moderate' && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
-          return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
+          const entry = rankings.moderate(String(body.id || ''), body.action, 'u:' + session.user.id, body.reason);
+          return sendJSON(res, 200, { ok: true, entry });
         } catch (err) {
-          return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
+          return sendRankingError(res, err);
         }
       }
       if (url.pathname === '/api/admin/official-likes' && req.method === 'GET') {
