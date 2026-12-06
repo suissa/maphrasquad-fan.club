@@ -293,7 +293,7 @@ async function boot(COVERS) {
     // elStats.innerHTML = '<span class="dot">\u00b7</span><span>' +
     //   fmtViews(c.views) + ' ' + (en ? 'views' : 'visualiza\u00e7\u00f5es') + '</span><span class="dot">\u00b7</span><span>' +
     //   c.reactions + ' ' + (en ? 'reactions' : 'rea\u00e7\u00f5es') + '</span>';
-    elCta.textContent = (en ? 'See all ' : 'Ver as ') + c.reactions + (en ? ' reactions' : ' rea\u00e7\u00f5es') + ' \u2192';
+    elCta.textContent = (en ? 'See all ' : 'Ver as ') + c.reactions + (en ? ' reactions' : ' rea\u00e7\u00f5es');
     elCta.href = c.url;
     if (elIndex) elIndex.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
     Array.from(elDots.children).forEach((dot, i) => dot.classList.toggle('is-active', i === idx));

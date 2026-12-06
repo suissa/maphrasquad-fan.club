@@ -107,7 +107,7 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
         ))}
       </div>
 
-      <p className="carousel__hint">{t('carousel.hint', atual)}</p>
+      {/* <p className="carousel__hint">{t('carousel.hint', atual)}</p> */}
 
       {/* dados que o site original também embute na página */}
       <script type="application/json" id="covers-data" suppressHydrationWarning>
