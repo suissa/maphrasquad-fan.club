@@ -99,7 +99,7 @@ test('home gerada traz catalogo, canonical e dados estruturados', async () => {
 
 test('pagina de cover lista as reacoes e tem VideoObject', async () => {
   const page = await browser.newPage();
-  await page.goto(`${BASE}/covers/take-me-back-to-eden/`);
+  await page.goto(`${BASE}/cover/sleep_token-take_me_back_to_eden/`);
 
   const h1 = await page.textContent('h1');
   assert.match(h1 ?? '', /Take Me Back To Eden/);
@@ -116,11 +116,11 @@ test('pagina de cover lista as reacoes e tem VideoObject', async () => {
 test('rota sem barra e .html redirecionam para a rota canonica', async () => {
   const page = await browser.newPage();
 
-  await page.goto(`${BASE}/covers/doomed`);
-  assert.equal(new URL(page.url()).pathname, '/covers/doomed/');
+  await page.goto(`${BASE}/cover/bring_me_the_horizon-doomed`);
+  assert.equal(new URL(page.url()).pathname, '/cover/bring_me_the_horizon-doomed/');
 
-  await page.goto(`${BASE}/covers/doomed.html`);
-  assert.equal(new URL(page.url()).pathname, '/covers/doomed/');
+  await page.goto(`${BASE}/cover/bring_me_the_horizon-doomed.html`);
+  assert.equal(new URL(page.url()).pathname, '/cover/bring_me_the_horizon-doomed/');
   await page.close();
 });
 
@@ -159,8 +159,11 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await mockApi(page);
 
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.carousel__card');
-  assert.ok((await page.locator('.carousel__card').count()) >= 10);
+  // carrossel 3D: o conteudo vive no canvas (porte do carousel.js original),
+  // nao em cards no DOM. O que se verifica sao os pontos montados.
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+  assert.equal(await page.locator('.carousel__dot').count(), 10);
+  assert.equal(await page.locator('.carousel__index').textContent(), '01 / 10');
 
   await page.click('a[href="/biografia/"]');
   await page.waitForURL(/\/app\/biografia\/$/);
@@ -207,7 +210,7 @@ test('app: busca universal encontra cover no indice gerado', async () => {
   const page = await browser.newPage();
   await mockApi(page);
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.carousel__card');
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
 
   // a busca da pagina estatica usa o indice gerado
   await page.goto(`${BASE}/buscar/`);
@@ -351,10 +354,39 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   await page.goto(`${BASE}/app/covers/`);
   await page.waitForSelector('.menu-toggle', { timeout: 20_000 });
 
-  // logo e menu horizontal somem; sobram hamburger e idioma
+  // logo, menu horizontal e busca somem; sobram APENAS hamburger e idioma colados na direita
   assert.equal(await page.locator('.site-header .brand').isVisible(), false, 'logo deve sumir no mobile');
   assert.equal(await page.locator('.site-header > nav.nav').isVisible(), false, 'menu horizontal deve sumir no mobile');
-  assert.equal(await page.locator('.lang-switch').isVisible(), true, 'seletor de idioma deve continuar visivel');
+  assert.equal(await page.locator('.site-header .search').isVisible(), false, 'busca deve sumir no mobile');
+  assert.equal(await page.locator('.lang-toggle').isVisible(), true, 'seletor de idioma deve continuar visivel');
+
+  const posicoes = await page.evaluate(() => {
+    const header = document.querySelector('.site-header')?.getBoundingClientRect();
+    const lang = document.querySelector('.lang-toggle')?.getBoundingClientRect();
+    const menu = document.querySelector('.menu-toggle')?.getBoundingClientRect();
+    if (!header || !lang || !menu) return null;
+    return {
+      headerRight: header.right,
+      headerWidth: header.width,
+      langLeft: lang.left,
+      langRight: lang.right,
+      menuLeft: menu.left,
+      menuRight: menu.right,
+    };
+  });
+  assert.ok(posicoes !== null, 'precisa medir header, lang-toggle e menu-toggle');
+  assert.ok(
+    posicoes.headerRight - posicoes.menuRight <= 24,
+    `hamburger deve ficar colado a direita (gap=${posicoes.headerRight - posicoes.menuRight})`,
+  );
+  assert.ok(
+    posicoes.langRight <= posicoes.menuLeft + 2,
+    'seletor de idioma deve ficar imediatamente a esquerda do hamburger',
+  );
+  assert.ok(
+    posicoes.langLeft > posicoes.headerWidth * 0.45,
+    `seletor de idioma + hamburger devem ficar no lado direito (langLeft=${posicoes.langLeft}, w=${posicoes.headerWidth})`,
+  );
 
   // fechado por padrao
   assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'gaveta comeca fechada');
@@ -391,22 +423,124 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   await page.close();
 });
 
-test('app: idioma alterna entre PT e EN no cabecalho', async () => {
+test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await mockApi(page);
 
   await page.goto(`${BASE}/app/covers/`);
-  await page.waitForSelector('.lang-switch', { timeout: 20_000 });
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
 
-  const antes = await page.evaluate(() => document.documentElement.lang);
-  await page.click('.lang-switch');
-  await page.waitForTimeout(300);
-  const depois = await page.evaluate(() => document.documentElement.lang);
-  assert.notEqual(depois, antes, 'trocar o idioma precisa mudar lang do documento');
-  assert.equal(await page.locator('.lang-switch .is-active').textContent(), depois.startsWith('en') ? 'EN' : 'PT');
+  // bandeiras oficiais carregadas (brazil-flag.png e eua-flag.png)
+  const flags = await page.evaluate(() => {
+    const pt = document.querySelector('.lang-toggle button[data-lang="pt"] img');
+    const en = document.querySelector('.lang-toggle button[data-lang="en"] img');
+    return {
+      ptSrc: pt?.getAttribute('src') ?? '',
+      ptW: pt instanceof HTMLImageElement ? pt.naturalWidth : 0,
+      enSrc: en?.getAttribute('src') ?? '',
+      enW: en instanceof HTMLImageElement ? en.naturalWidth : 0,
+    };
+  });
+  assert.match(flags.ptSrc, /brazil-flag\.png$/, `esperava brazil-flag.png, veio ${flags.ptSrc}`);
+  assert.match(flags.enSrc, /eua-flag\.png$/, `esperava eua-flag.png, veio ${flags.enSrc}`);
+  assert.ok(flags.ptW > 0, `brazil-flag.png nao carregou (naturalWidth=${flags.ptW})`);
+  assert.ok(flags.enW > 0, `eua-flag.png nao carregou (naturalWidth=${flags.enW})`);
 
-  // persiste no localStorage usado pelo site
-  const guardado = await page.evaluate(() => localStorage.getItem('maphra-lang'));
-  assert.equal(guardado, depois.startsWith('en') ? 'en' : 'pt');
+  // estado inicial PT: textos visiveis em portugues
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i);
+  assert.match((await page.textContent('#carousel-cta')) ?? '', /Ver as \d+ reações/i);
+
+  // clicar na bandeira dos EUA traduz de fato a UI inteira
+  await page.click('.lang-toggle button[data-lang="en"]');
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang')), 'en');
+  assert.equal(await page.locator('.lang-toggle button[data-lang="en"]').getAttribute('aria-pressed'), 'true');
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Views/i, 'hero stats deve traduzir para Views');
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Reactions/i, 'hero stats deve traduzir para Reactions');
+  assert.match((await page.textContent('#carousel-cta')) ?? '', /See all \d+ reactions/i, 'CTA do carrossel deve traduzir');
+  assert.match((await page.getAttribute('#q', 'placeholder')) ?? '', /Search/i, 'placeholder da busca deve traduzir');
+
+  // clicar na bandeira do Brasil volta para PT
+  await page.click('.lang-toggle button[data-lang="pt"]');
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'pt-BR');
+  assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang')), 'pt');
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i, 'hero stats deve voltar para Visualizacoes');
+  assert.match((await page.textContent('#carousel-cta')) ?? '', /Ver as \d+ reações/i, 'CTA deve voltar para PT');
+  await page.close();
+});
+
+test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagina do cover', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/`);
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+
+  // primeiro cover: Sleep Token - Take Me Back To Eden
+  const href0 = await page.getAttribute('#carousel-cta', 'href');
+  assert.equal(
+    href0,
+    '/cover/sleep_token-take_me_back_to_eden/',
+    `CTA deve apontar para /cover/{banda}-{musica}/, veio ${href0}`,
+  );
+
+  // avancar no carrossel atualiza o href para o proximo cover (Jutes - Kill or be Killed)
+  await page.click('.carousel__dot[data-i="1"]');
+  await page.waitForFunction(
+    () => document.querySelector('#carousel-cta')?.getAttribute('href') === '/cover/jutes-kill_or_be_killed/',
+    undefined,
+    { timeout: 10_000 },
+  );
+
+  // clicar no CTA abre a pagina do cover certo (com layout identico ao 8118)
+  await page.click('#carousel-cta');
+  await page.waitForURL(/\/app\/cover\/jutes-kill_or_be_killed\/$/);
+  await page.waitForSelector('section.watch[data-cover="kill-or-be-killed"]', { timeout: 15_000 });
+  assert.match((await page.textContent('section.watch .watch__title')) ?? '', /Kill or be Killed/i);
+  assert.equal(await page.locator('.watch__stage .watch__aside .watch__emblem').count(), 1, 'aside precisa do emblema M');
+  assert.equal(await page.locator('.watch__stage .watch__player .player iframe').count(), 1, 'player do cover precisa existir');
+  assert.equal(await page.locator('.count-hero__num').count(), 1, 'count-hero de reacoes precisa existir');
+  assert.ok((await page.locator('#rx-grid .rx').count()) > 0, 'pagina do cover deve listar cards .rx de reacoes');
+
+  // acesso direto via URL indexavel tambem funciona
+  await page.goto(`${BASE}/app/cover/bring_me_the_horizon-doomed/`);
+  await page.waitForSelector('section.watch[data-cover="doomed"]', { timeout: 15_000 });
+  assert.match((await page.textContent('section.watch .watch__title')) ?? '', /Doomed/i);
+  await page.close();
+});
+
+/* -------------------- paridade visual com o site original ---------------- */
+
+/**
+ * O app precisa montar a home igual ao HTML gerado: logo em imagem, 3 stats e
+ * o carrossel 3D. Sem esta checagem o app "passava" com o hero em texto puro e
+ * um carrossel de cards que nao existia no site.
+ */
+test('app: home monta o hero e o carrossel como o site original', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await mockApi(page);
+  await page.goto(`${BASE}/app/`);
+
+  // logo em <picture>, com a imagem realmente carregada
+  await page.waitForSelector('.hero__logo img');
+  const logo = await page.evaluate(() => {
+    const img = document.querySelector('.hero__logo img');
+    return img === null ? null : { w: img.naturalWidth, src: img.currentSrc };
+  });
+  assert.ok(logo !== null && logo.w > 0, `logo do hero precisa carregar (naturalWidth=${logo?.w})`);
+
+  // tres stats, com views
+  assert.equal(await page.locator('.hero__stats .stat').count(), 3);
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i);
+
+  // carrossel 3D: canvas presente e classe is-ready do CSS original
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+  assert.equal(await page.locator('#carousel-canvas').count(), 1);
+  assert.equal(await page.locator('.carousel__dot').count(), 10);
+
+  // tema definido: sem ele as variaveis --font-* e --a* ficam vazias
+  assert.notEqual(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null);
   await page.close();
 });

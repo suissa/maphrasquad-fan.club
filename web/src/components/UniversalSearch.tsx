@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, loadGeneratedJsonOr } from '../lib/api.js';
 import { norm } from '../lib/escape.js';
+import { t, useLang } from '../lib/i18n.js';
 import {
   SEARCH_INDEX_PATH,
   dedupe,
@@ -44,6 +45,9 @@ export function destinoNoApp(url: string): string {
     const nome = caminho.replace('.html', '');
     return nome === 'convidados' || nome === 'rankings' || nome === 'conta' ? '/app/' : `/app/${nome}/`;
   }
+  if (caminho.startsWith('cover/')) {
+    return `/app/${caminho.replace(/\/?$/, '/')}`;
+  }
   // cover: a própria chave vira rota
   return `/app/covers/${encodeURIComponent(caminho.replace(/\.html$/, ''))}/`;
 }
@@ -54,6 +58,7 @@ export interface UniversalSearchProps {
 }
 
 export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactElement {
+  const atual = useLang();
   const [termo, setTermo] = useState('');
   const [indice, setIndice] = useState<readonly SearchIndexItem[]>([]);
   const [extras, setExtras] = useState<readonly SearchResult[]>([]);
@@ -135,8 +140,8 @@ export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactEl
         id="q"
         type="search"
         className="search__input"
-        placeholder="Buscar covers, reações, análises, posts…"
-        aria-label="Busca universal"
+        placeholder={t('search.placeholder', atual)}
+        aria-label={t('search.label', atual)}
         value={termo}
         onChange={(event) => {
           setTermo(event.target.value);
@@ -157,7 +162,7 @@ export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactEl
       {aberto && termo.trim().length > 0 ? (
         <div className="search__results" role="region" aria-live="polite" data-search-results>
           {resultados.length === 0 ? (
-            <p className="search__empty">Nada encontrado para “{termo.trim()}”.</p>
+            <p className="search__empty">{t('search.empty', atual)} “{termo.trim()}”.</p>
           ) : (
             <ul>
               {resultados.map((resultado, posicao) => (

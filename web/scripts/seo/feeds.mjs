@@ -3,7 +3,7 @@
  * sitemap.xml (com sitemap de imagens), sitemaps pequenos por tipo, RSS,
  * robots.txt, llms.txt, llms-full.txt e um indice JSON completo.
  */
-import { SEO, absolute, compact, esc, isoDate, num } from './config.mjs';
+import { SEO, absolute, compact, coverPath, esc, isoDate, num } from './config.mjs';
 
 export { route } from './config.mjs';
 
@@ -153,7 +153,7 @@ export function renderLlmsTxt(data) {
   lines.push('');
   for (const song of songs) {
     lines.push(
-      `- [${song.title}](${absolute(`/covers/${song.key}/`)}): ${song.artist}, ${compact(song.views)} views, ${song.totalReactions ?? 0} reações, ${song.reactions?.length ?? 0} páginas de reação.`,
+      `- [${song.title}](${absolute(coverPath(song))}): ${song.artist}, ${compact(song.views)} views, ${song.totalReactions ?? 0} reações, ${song.reactions?.length ?? 0} páginas de reação.`,
     );
   }
   lines.push('');
@@ -193,7 +193,7 @@ export function renderLlmsFullTxt(data) {
     lines.push(`- Views: ${num(song.views ?? 0)}`);
     lines.push(`- Reações: ${song.totalReactions ?? 0}`);
     lines.push(`- YouTube: ${song.url}`);
-    lines.push(`- Página: ${absolute(`/covers/${song.key}/`)}`);
+    lines.push(`- Página: ${absolute(coverPath(song))}`);
     lines.push('');
     lines.push('### Reações');
     lines.push('');

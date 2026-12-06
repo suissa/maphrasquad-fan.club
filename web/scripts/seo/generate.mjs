@@ -13,7 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadData, WEB_ROOT } from './data.mjs';
-import { SEO, isoDate, route } from './config.mjs';
+import { SEO, coverPath, isoDate, route } from './config.mjs';
 import { CRITICAL_CSS } from './html.mjs';
 import { writeAppPages } from './app-pages.mjs';
 import {
@@ -234,7 +234,7 @@ function main() {
   }));
 
   write('sitemap.xml', renderSitemap(sitemapUrls));
-  write('sitemaps/covers.xml', renderSitemap(sitemapUrls.filter((url) => url.path === '/' || url.path.startsWith('/covers/'))));
+  write('sitemaps/covers.xml', renderSitemap(sitemapUrls.filter((url) => url.path === '/' || url.path.startsWith('/cover/') || url.path.startsWith('/covers/'))));
   write('sitemaps/reacoes.xml', renderSitemap(sitemapUrls.filter((url) => url.path.startsWith('/reacoes/'))));
   write(
     'sitemap-index.xml',
@@ -261,7 +261,7 @@ function main() {
   const feedEntries = [
     ...(data.site.songs ?? []).map((song) => ({
       title: `${song.title} — cover da MAPHRA`,
-      path: route(`/covers/${song.key}`),
+      path: route(coverPath(song)),
       date: song.publish,
       description: `Cover de ${song.song ?? song.title} (${song.artist}) com ${song.totalReactions ?? 0} reações.`,
     })),

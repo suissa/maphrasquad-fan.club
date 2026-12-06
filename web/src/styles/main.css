@@ -29,20 +29,11 @@ a {
 }
 
 /* -------------------------------- cabecalho ------------------------------- */
-
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap);
-  padding: 14px clamp(12px, 4vw, 40px);
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  backdrop-filter: blur(10px);
-}
+/*
+ * `.site-header`/`.brand`/`.nav`/`.header-right` vem de `site.css` (o design
+ * real: padding, gap, glass, tipografia dos links). Regras duplicadas aqui
+ * mudavam a altura do cabecalho e o gap do menu.
+ */
 
 .brand {
   display: inline-flex;
@@ -51,9 +42,8 @@ a {
   text-decoration: none;
 }
 
+/* altura do logo e definida pelo `site.css` (26px, igual ao original) */
 .brand__logo img {
-  height: 28px;
-  width: auto;
   display: block;
 }
 
@@ -63,39 +53,22 @@ a {
   letter-spacing: 0.02em;
 }
 
-.nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 .nav a {
   text-decoration: none;
-  color: var(--muted);
-}
-
-.nav a:hover,
-.nav a.is-active {
-  color: var(--a1);
 }
 
 .header-right {
-  margin-left: auto;
+  /* margem/gap vem do site.css; aqui so o que o app acrescenta */
+  display: flex;
+  align-items: center;
 }
 
 .search {
   position: relative;
 }
 
+/* largura/padding do campo vem de `site.css` (clamp(130px,13vw,210px)) */
 .search input {
-  width: min(300px, 46vw);
-  padding: 8px 34px 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--a7);
   color: var(--fg);
   font: inherit;
 }
@@ -169,20 +142,12 @@ a {
 }
 
 /* ---------------------------------- hero ---------------------------------- */
-
-.hero {
-  padding: clamp(28px, 6vw, 72px) clamp(12px, 4vw, 40px);
-  display: grid;
-  gap: var(--gap);
-}
-
-.hero h1 {
-  font-family: var(--font-title);
-  font-size: clamp(2rem, 6vw, 4rem);
-  margin: 0;
-  line-height: 1;
-}
-
+/*
+ * As regras de `.hero` vivem em `site.css` (o design do site: padding do
+ * `.hero--compact`, logo em `picture`, stats em cartao). Definir `.hero` aqui
+ * anulava tudo — era o que deixava o hero do app 423px de altura contra 269px
+ * do original.
+ */
 .hero p {
   max-width: 60ch;
   color: var(--muted);
@@ -229,29 +194,7 @@ a {
 }
 
 /* ------------------------------- favoritos -------------------------------- */
-
-.fav {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--a7);
-  color: var(--fg);
-  font: inherit;
-  cursor: pointer;
-}
-
-.fav.is-active {
-  border-color: var(--a1);
-  color: var(--a1);
-}
-
-.fav__state {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
+/* `.fav` vem integralmente de `site.css` (design original do site). */
 
 /* -------------------------------- galeria --------------------------------- */
 
@@ -423,37 +366,13 @@ body.gal-lb-open {
 /* ------------------ idioma e menu mobile do cabecalho -------------------- */
 
 /*
- * O seletor de idioma herda o visual de `.nav a` do site.css (uppercase,
- * tracking, pilula no hover) em vez de criar um botao novo.
+ * O seletor de idioma usa a classe `.lang-toggle` do site.css (mesma pilula
+ * do original). `.lang-switch` fica como alias para nao quebrar o CSS que já
+ * existia no app.
  */
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--silver);
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.3s var(--ease), background 0.3s var(--ease);
-}
-
-.lang-switch:hover {
-  color: var(--bone);
-  background: rgba(var(--a3), 0.16);
-}
-
-.lang-switch .is-active {
+.lang-switch.is-active,
+.lang-toggle button.is-active {
   color: var(--amethyst-bright);
-}
-
-.lang-switch__sep {
-  color: var(--silver-dim);
 }
 
 /* O hamburger so existe no mobile; `.site-header` ja e o container flex. */
@@ -563,28 +482,37 @@ body.gal-lb-open {
 }
 
 /*
- * Mobile: o logo/wordmark e o menu horizontal somem; sobram o hamburger com
- * todos os links e o seletor de idioma. A busca continua no cabecalho.
+ * Mobile: o logo/wordmark, o menu horizontal e a busca somem; sobram APENAS o
+ * seletor de idioma (bandeiras) e o hamburger colados no lado direito.
  */
 @media (max-width: 860px) {
   .site-header {
     flex-wrap: nowrap;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 10px clamp(12px, 4vw, 20px);
   }
 
   .site-header .brand,
-  .site-header > .nav {
+  .site-header > .nav,
+  .site-header .search {
     display: none;
   }
 
   .header-right {
-    margin-left: 0;
-    gap: 6px;
+    width: 100%;
+    margin-left: auto;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .lang-toggle {
+    flex-shrink: 0;
+    order: 2;
   }
 
   .menu-toggle {
     display: flex;
+    flex-shrink: 0;
     order: 3;
   }
 

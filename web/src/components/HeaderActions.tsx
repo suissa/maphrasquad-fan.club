@@ -1,33 +1,46 @@
 /**
- * Acoes do cabecalho: seletor de idioma e (no mobile) o menu hamburger.
+ * Acoes do cabecalho: seletor de idioma (com as bandeiras oficiais do site,
+ * `brazil-flag.png` e `eua-flag.png`) e (no mobile) o menu hamburger.
  *
- * O idioma ja existia em `lib/i18n.ts` (`maphra-lang` no localStorage,
- * `data-i18n` no HTML); aqui so expomos um botao que alterna PT/EN e reaplica
- * as traducoes. O menu hamburger reaproveita as classes `.nav`/`.nav a` que o
- * `styles/site.css` original define — nao ha estilo novo para os links.
+ * O idioma usa `lib/i18n.ts` (`useLang` + `setLang`), que atualiza todos os
+ * componentes React e dispara `langchange` para o carrossel 3D.
+ * O menu hamburger reaproveita as classes `.nav`/`.nav a` do `styles/site.css`.
  */
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { lang, setLang, applyStatic, t, type Lang } from '../lib/i18n.js';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { setLang, t, useLang, type Lang } from '../lib/i18n.js';
 
 export function LangSwitch(): ReactElement {
-  const [atual, setAtual] = useState<Lang>(() => lang());
+  const atual = useLang();
 
-  const trocar = useCallback(() => {
-    const proximo: Lang = atual === 'pt' ? 'en' : 'pt';
-    setLang(proximo);
-    setAtual(proximo);
-    // O React mantem o texto dos componentes; `data-i18n` cobre o restante.
-    applyStatic();
-  }, [atual]);
+  const selecionar = (destino: Lang): void => {
+    setLang(destino);
+  };
 
   return (
-    <button type="button" className="lang-switch" onClick={trocar} aria-label={t('nav.account')}>
-      <span className={atual === 'pt' ? 'is-active' : undefined}>PT</span>
-      <span className="lang-switch__sep" aria-hidden="true">
-        /
-      </span>
-      <span className={atual === 'en' ? 'is-active' : undefined}>EN</span>
-    </button>
+    <div className="lang-toggle" role="group" aria-label={t('lang.label', atual)}>
+      <button
+        type="button"
+        data-lang="pt"
+        className={atual === 'pt' ? 'is-active' : undefined}
+        aria-pressed={atual === 'pt'}
+        aria-label="Português"
+        title="Português"
+        onClick={() => selecionar('pt')}
+      >
+        <img src="/assets/brazil-flag.png" alt="PT" width={24} height={24} />
+      </button>
+      <button
+        type="button"
+        data-lang="en"
+        className={atual === 'en' ? 'is-active' : undefined}
+        aria-pressed={atual === 'en'}
+        aria-label="English"
+        title="English"
+        onClick={() => selecionar('en')}
+      >
+        <img src="/assets/eua-flag.png" alt="EN" width={24} height={24} />
+      </button>
+    </div>
   );
 }
 
@@ -43,6 +56,7 @@ export interface MobileMenuProps {
 
 /** Hamburguer no mobile: abre uma gaveta com todos os links. */
 export function MobileMenu({ links, path }: MobileMenuProps): ReactElement {
+  const atual = useLang();
   const [aberto, setAberto] = useState(false);
   const painel = useRef<HTMLDivElement | null>(null);
 
@@ -51,7 +65,7 @@ export function MobileMenu({ links, path }: MobileMenuProps): ReactElement {
     setAberto(false);
   }, [path]);
 
-  // Esc fecha e devolve o foco ao botao
+  // Esc fecha
   useEffect(() => {
     if (!aberto) return undefined;
     const onKey = (event: KeyboardEvent): void => {
@@ -68,7 +82,7 @@ export function MobileMenu({ links, path }: MobileMenuProps): ReactElement {
         className="menu-toggle"
         aria-expanded={aberto}
         aria-controls="menu-mobile"
-        aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
+        aria-label={aberto ? t('menu.close', atual) : t('menu.open', atual)}
         onClick={() => setAberto((valor) => !valor)}
       >
         <span aria-hidden="true" />

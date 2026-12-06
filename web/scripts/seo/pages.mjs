@@ -5,10 +5,9 @@
  * "carregando..." esperando JS — para que Google, Bing, ChatGPT, Perplexity e
  * afins leiam tudo.
  */
-import { SEO, absolute, compact, datePt, duration, esc, isoDate, num } from './config.mjs';
+import { SEO, absolute, compact, coverPath, datePt, duration, esc, isoDate, num } from './config.mjs';
 import { breadcrumbs, renderHead, renderPage, relatedLinks } from './html.mjs';
 
-const coverPath = (key) => `/covers/${key}/`;
 const reactionPath = (songKey, id) => `/reacoes/${songKey}/${id}/`;
 const songReactionsPath = (songKey) => `/reacoes/${songKey}/`;
 const analysisPath = (id) => `/analises/${id}/`;
@@ -63,7 +62,7 @@ export function homePage(data) {
         '@type': 'ListItem',
         position: index + 1,
         name: song.title,
-        url: absolute(coverPath(song.key)),
+        url: absolute(coverPath(song)),
       })),
     },
   ];
@@ -89,8 +88,8 @@ export function homePage(data) {
         ${songs
           .map(
             (song) => `<article class="card">
-          <a href="${coverPath(song.key)}"><img src="${esc(imageOf(song) ?? '')}" alt="${esc(song.title)}" width="480" height="270" loading="lazy" decoding="async" /></a>
-          <h3><a href="${coverPath(song.key)}">${esc(song.title)}</a></h3>
+          <a href="${coverPath(song)}"><img src="${esc(imageOf(song) ?? '')}" alt="${esc(song.title)}" width="480" height="270" loading="lazy" decoding="async" /></a>
+          <h3><a href="${coverPath(song)}">${esc(song.title)}</a></h3>
           <p>${esc(song.artist)} · ${esc(compact(song.views))} views · ${song.totalReactions ?? 0} reações</p>
         </article>`,
           )
@@ -153,7 +152,7 @@ export function coversIndexPage(data) {
           ${songs
             .map(
               (song) => `<tr>
-            <td><a href="${coverPath(song.key)}">${esc(song.song ?? song.title)}</a></td>
+            <td><a href="${coverPath(song)}">${esc(song.song ?? song.title)}</a></td>
             <td>${esc(song.artist)}</td>
             <td>${esc(compact(song.views))}</td>
             <td>${song.totalReactions ?? 0}</td>
@@ -196,7 +195,7 @@ export function coverPage(data, song) {
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
     { name: 'Covers', path: '/covers/' },
-    { name: song.song ?? song.title, path: coverPath(song.key) },
+    { name: song.song ?? song.title, path: coverPath(song) },
   ]);
 
   const jsonLd = [
@@ -212,7 +211,7 @@ export function coverPage(data, song) {
       duration: `PT${Math.floor((song.lengthSeconds ?? 0) / 60)}M${(song.lengthSeconds ?? 0) % 60}S`,
       embedUrl: song.embed ?? undefined,
       contentUrl: song.url ?? undefined,
-      url: absolute(coverPath(song.key)),
+      url: absolute(coverPath(song)),
       inLanguage: SEO.locale,
       interactionStatistic: [
         {
@@ -296,15 +295,15 @@ export function coverPage(data, song) {
       ${relatedLinks('Outros covers', (data.site.songs ?? [])
         .filter((other) => other.key !== song.key)
         .slice(0, 8)
-        .map((other) => ({ href: coverPath(other.key), label: other.song ?? other.title })))}`;
+        .map((other) => ({ href: coverPath(other), label: other.song ?? other.title })))}`;
 
   return {
-    path: coverPath(song.key),
+    path: coverPath(song),
     html: renderPage({
       head: renderHead({
         title: `${song.title} — cover da MAPHRA e ${reactions.length} reações | ${SEO.siteName}`,
         description: `Cover vocal de ${song.song ?? song.title} (${song.artist}) pela MAPHRA: ${esc(compact(song.views))} views e ${song.totalReactions ?? 0} reações do YouTube com canal, data e link.`,
-        path: coverPath(song.key),
+        path: coverPath(song),
         type: 'video.other',
         image: imageOf(song) ? absolute(imageOf(song)) : undefined,
         jsonLd,
@@ -343,7 +342,7 @@ export function reactionsIndexPage(data) {
             <td>${index + 1}</td>
             <td><a href="${reactionPath(row.song.key, row.reaction.id)}">${esc(row.reaction.title)}</a></td>
             <td>${esc(row.reaction.channel)}</td>
-            <td><a href="${coverPath(row.song.key)}">${esc(row.song.song ?? row.song.title)}</a></td>
+            <td><a href="${coverPath(row.song)}">${esc(row.song.song ?? row.song.title)}</a></td>
             <td>${esc(compact(row.reaction.views))}</td>
           </tr>`,
             )
@@ -422,7 +421,7 @@ export function reactionPage(data, song, reaction) {
         <li><b>${esc(duration(reaction.lengthSeconds))}</b> de vídeo</li>
         <li><b>${esc(datePt(reaction.published))}</b></li>
       </ul>
-      <p><a href="${esc(reaction.url)}" rel="noopener">Assistir no YouTube</a> · <a href="${coverPath(song.key)}">Ver o cover completo e as ${song.totalReactions ?? 0} reações</a></p>
+      <p><a href="${esc(reaction.url)}" rel="noopener">Assistir no YouTube</a> · <a href="${coverPath(song)}">Ver o cover completo e as ${song.totalReactions ?? 0} reações</a></p>
       ${reaction.embed ? `<iframe width="100%" height="380" src="${esc(reaction.embed)}" title="${esc(reaction.title)}" loading="lazy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>` : ''}
       ${relatedLinks(
         'Outras reações a este cover',
@@ -518,7 +517,7 @@ export function analysisPage(data, entry) {
       <p class="meta">${esc(entry.channel)} · ${esc(datePt(entry.publish))} · ${esc(duration(entry.lengthSeconds))} · ${esc(compact(entry.views ?? 0))} views</p>
       <p class="lead">Análise vocal do cover de <strong>${esc(song?.song ?? entry.songKey)}</strong>
       (${esc(song?.artist ?? '')}) feito pela ${esc(SEO.artist)}.</p>
-      <p><a href="${esc(entry.url)}" rel="noopener">Assistir no YouTube</a>${song ? ` · <a href="${coverPath(song.key)}">Ver o cover e as reações</a>` : ''}</p>
+      <p><a href="${esc(entry.url)}" rel="noopener">Assistir no YouTube</a>${song ? ` · <a href="${coverPath(song)}">Ver o cover e as reações</a>` : ''}</p>
       ${entry.embed ? `<iframe width="100%" height="380" src="${esc(entry.embed)}" title="${esc(entry.title)}" loading="lazy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>` : ''}
       ${relatedLinks(
         'Outras análises',
@@ -820,7 +819,7 @@ export function searchPage(data) {
       </form>
       <h2>Índice A–Z</h2>
       <ul>
-        ${[...songs.map((song) => ({ label: song.title, href: coverPath(song.key) }))]
+        ${[...songs.map((song) => ({ label: song.title, href: coverPath(song) }))]
           .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
           .map((item) => `<li><a href="${item.href}">${esc(item.label)}</a></li>`)
           .join('\n        ')}
@@ -891,7 +890,7 @@ export function songReactionsPage(data, song) {
       <p class="lead">${reactions.length} reações do YouTube ao cover de
       <strong>${esc(song.song ?? song.title)}</strong> (${esc(song.artist)}), da mais vista para a menos vista,
       somando ${num(song.totalViewsReactions ?? 0)} visualizações.</p>
-      <p><a href="${coverPath(song.key)}">Ver a página do cover</a></p>
+      <p><a href="${coverPath(song)}">Ver a página do cover</a></p>
       <div>
         ${reactions
           .map(

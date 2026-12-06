@@ -13,6 +13,8 @@ import type { GalleryPhoto, SiteContent } from '../types/content.js';
 import type { SiteCatalog } from '../types/domain.js';
 import { compact } from '../lib/format.js';
 import { esc } from '../lib/escape.js';
+import { coverPath } from '../lib/coverUrl.js';
+import { formatNumber, t, useLang } from '../lib/i18n.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
 import { useInteractions } from '../features/interactions.js';
@@ -159,24 +161,63 @@ export function VisionPage({ content }: { content: SiteContent }): React.ReactEl
 /* ------------------------------- CALALOGO -------------------------------- */
 
 export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactElement {
-  // Fragmento, não <article>: o CSS original espera hero + carousel como
-  // filhos DIRETOS de `main.index` (flex column). Um wrapper block zerava a
-  // altura do carrossel.
+  const atual = useLang();
+  // Markup copiado do `dist/index.html` gerado: o CSS posiciona `hero` e
+  // `carousel` como filhos DIRETOS de `main.index` (flex column). Um wrapper
+  // extrar zerava a altura do carrossel e o hero perdia o logo.
+  const covers = useMemo(
+    () =>
+      catalog.songs.map((song) => ({
+        id: song.id,
+        key: song.key,
+        href: coverPath(song),
+        title: song.title,
+        artist: song.artist,
+        song: song.song,
+        views: song.views,
+        reactions: song.totalReactions,
+        texture: `/assets/covers/${song.id}.jpg`,
+      })),
+    [catalog.songs],
+  );
+  const views = catalog.songs.reduce((total, song) => total + song.views, 0);
+  const reactions = catalog.songs.reduce((total, song) => total + song.totalReactions, 0);
+
   return (
     <>
       <section className="hero hero--compact">
-        <h1 className="hero__title fade-up">Covers vocais da MAPHRA</h1>
-        <div className="hero__rule fade-up" />
-        <div className="hero__stats fade-up">
+        <h1 className="hero__title fade-up">
+          <picture className="hero__logo">
+            <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
+            <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
+          </picture>
+          <span className="hero__wordmark">
+            maphra<em>squad</em>-br
+          </span>
+        </h1>
+        <div className="hero__rule fade-up" style={{ ['--d' as string]: '.16s' }}>
+          <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" strokeWidth="1.2">
+            <path d="M2 12h16M42 12h16" />
+            <path d="M30 3l4 9-4 9-4-9z" />
+            <path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3" />
+          </svg>
+        </div>
+        <div className="hero__stats fade-up" style={{ ['--d' as string]: '.18s' }}>
           <div className="stat">
-            <b>{catalog.songs.length}</b> <span>covers</span>
+            <b data-count-to={catalog.songs.length}>{catalog.songs.length}</b>
+            <span>{t('stats.covers', atual)}</span>
           </div>
           <div className="stat">
-            <b>{catalog.songs.reduce((total, song) => total + song.totalReactions, 0)}</b> <span>reações</span>
+            <b>{formatNumber(views, atual)}</b>
+            <span>{t('stats.views', atual)}</span>
+          </div>
+          <div className="stat">
+            <b data-count-to={reactions}>{formatNumber(reactions, atual)}</b>
+            <span>{t('stats.reactions', atual)}</span>
           </div>
         </div>
       </section>
-      <CoversCarousel catalog={catalog} />
+      <CoversCarousel covers={covers} />
     </>
   );
 }
