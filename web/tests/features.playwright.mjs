@@ -237,7 +237,7 @@ test('front antigo: favoritos degradam para localStorage quando a API falha', as
   // simula site estatico sem API (host estatico): toda chamada /api falha
   await page.route('**/api/**', (route) => route.abort());
 
-  await page.goto(`${BASE}/covers/doomed/`);
+  await page.goto(`${BASE}/cover/bring_me_the_horizon-doomed/`);
   const before = await page.evaluate(() => localStorage.getItem('maphra-favorites'));
 
   // o contrato do front antigo (favorites.js:12) escreve sempre a chave
