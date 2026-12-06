@@ -91,7 +91,13 @@ jobs:
 
       - name: Install Playwright Chromium
         working-directory: web
-        run: npx playwright install --with-deps chromium
+        run: |
+          if sudo -n true 2>/dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            echo "sem sudo sem senha: instalando só o navegador (deps já na máquina)"
+            npx playwright install chromium
+          fi
 
       # Bancos de dados não são versionados: `init-dbs` cria os arquivos em
       # sequência (senão os testes paralelos brigam por "database is locked") e
@@ -101,11 +107,18 @@ jobs:
           node scripts/init-dbs.mjs
           node server/dist/cli.js create-admin --email admin@local.test --senha AdminLocal123 --alias admin --pais BR
 
-      # Sobe API (:8118) e Vite (:5199), espera os dois e roda `npm test` numa
+      # Sobe API e Vite, espera os dois e roda `npm test` numa
       # unica sessao de shell: processo em background nao sobrevive entre steps
       # e, se algo nao subir, os logs dos dois servidores saem no proprio step.
+      #
+      # Portas 18118/15199 em vez de 8118/5199: num runner self-hosted (Gitea na
+      # propria maquina) a :8118 ja esta ocupada pelo container do site e o job
+      # falharia no bind. MAPHRA_API_TARGET mantem o proxy /api do Vite no job.
       - name: Front tests (API + Vite + npm test)
         run: bash scripts/ci-front.sh
         env:
+          API_PORT: 18118
+          APP_PORT: 15199
+          MAPHRA_API_TARGET: http://127.0.0.1:18118
           ADMIN_EMAIL: admin@local.test
           ADMIN_SENHA: AdminLocal123
