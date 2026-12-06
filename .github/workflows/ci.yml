@@ -133,8 +133,8 @@ jobs:
 
   # Gate de publicação: só roda quando os dois jobs acima passam, e só num runner
   # que não é o GitHub (`github.server_url`) — no GitHub este job fica de fora.
-  # O push usa a chave SSH da máquina do runner (o job roda no host), então não
-  # existe token do GitHub guardado no Gitea.
+  # O push usa o `gh` já autenticado na máquina do runner (o job roda no host):
+  # a chave SSH local tem passphrase e travaria o job pedindo senha.
   publish:
     name: Publish to GitHub (after CI)
     needs: [quality, web]
@@ -150,5 +150,6 @@ jobs:
 
       - name: Push do commit para o GitHub
         run: |
-          echo "publicando ${GITHUB_REF_NAME} em git@github.com:suissa/maphrasquad-fan.club.git"
-          git push git@github.com:suissa/maphrasquad-fan.club.git "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          gh auth setup-git
+          echo "publicando ${GITHUB_REF_NAME} em github.com/suissa/maphrasquad-fan.club"
+          git push https://github.com/suissa/maphrasquad-fan.club.git "HEAD:refs/heads/${GITHUB_REF_NAME}"
