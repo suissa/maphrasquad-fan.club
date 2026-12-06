@@ -23,6 +23,17 @@ import {
 } from '../features/search.js';
 import type { SearchIndexItem } from '../types/domain.js';
 
+const APP_SEARCH_PAGES: readonly {
+  readonly titleKey: string;
+  readonly descriptionKey: string;
+  readonly url: string;
+}[] = [
+  { titleKey: 'search.compilations', descriptionKey: 'search.compilationsHint', url: 'reaction-compilations.html' },
+  { titleKey: 'search.challenges', descriptionKey: 'search.challengesHint', url: 'desafios.html' },
+  { titleKey: 'search.invites', descriptionKey: 'search.invitesHint', url: 'convites.html' },
+  { titleKey: 'search.officialLikes', descriptionKey: 'search.officialLikesHint', url: 'maphra-like.html' },
+];
+
 /**
  * O índice é gerado para o site estático e usa nomes antigos de página
  * (`unethical.html`, `blog.html?article=…`, `galeria.html?foto=…`, `index.html#reacoes`).
@@ -43,6 +54,10 @@ export function destinoNoApp(url: string): string {
   if (caminho === 'perfil.html') return '/app/timeline/';
   // o app tem a página de rankings (#38); antes caía em /app/ e não levava a lugar nenhum
   if (caminho === 'rankings.html') return '/app/rankings/';
+  if (caminho === 'reaction-compilations.html' || caminho === 'compilacoes.html') return '/app/compilations/';
+  if (caminho === 'desafios.html') return '/app/challenges/';
+  if (caminho === 'convites.html') return '/app/invites/';
+  if (caminho === 'maphra-like.html') return '/app/official-likes/';
   if (['biografia.html', 'visao.html', 'convidados.html', 'conta.html'].includes(caminho)) {
     const nome = caminho.replace('.html', '');
     return nome === 'convidados' || nome === 'conta' ? '/app/' : `/app/${nome}/`;
@@ -107,9 +122,18 @@ export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactEl
     const cru = termo.trim();
     if (cru.length === 0) return [];
     const needle = norm(cru.replace(/^#/, ''));
-    const doIndice = indice.filter((item) => matches(item, cru, needle));
+    const paginas = APP_SEARCH_PAGES.map(
+      (item): SearchIndexItem => ({
+        type: t('search.page', atual),
+        title: t(item.titleKey, atual),
+        description: t(item.descriptionKey, atual),
+        tags: ['community', 'comunidade', 'reaction', 'reactions'],
+        url: item.url,
+      }),
+    );
+    const doIndice = [...indice, ...paginas].filter((item) => matches(item, cru, needle));
     return dedupe([...doIndice, ...localResults(), ...extras]);
-  }, [termo, indice, extras]);
+  }, [termo, indice, extras, atual]);
 
   // Fecha ao clicar fora.
   useEffect(() => {

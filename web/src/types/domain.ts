@@ -94,13 +94,86 @@ export interface Suggestion {
 export interface ReactionCompilation {
   readonly id: string;
   readonly title: string;
+  readonly song: string;
+  readonly band: string;
   readonly channel: string;
-  readonly views: number;
-  readonly lengthSeconds: number;
-  readonly publish: string;
-  readonly thumb: string;
+  readonly channelUrl: string;
+  readonly publishedAt: string;
   readonly url: string;
-  readonly embed?: string;
+  readonly embed: string;
+  readonly thumbnail: string;
+  readonly rule: string;
+}
+
+export type ChallengeKind = 'visual' | 'vocal';
+export type ChallengeStatus = 'draft' | 'open' | 'judging' | 'closed';
+export type ChallengeEntryStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
+
+export interface ChallengeEntry {
+  readonly id: string;
+  readonly challengeId: string;
+  readonly title: string;
+  readonly url: string;
+  readonly status: ChallengeEntryStatus;
+  readonly votes: number;
+  readonly average: number;
+  readonly isMine: boolean;
+  readonly myStars: number;
+  readonly createdAt: string;
+}
+
+export interface Challenge {
+  readonly id: string;
+  readonly kind: ChallengeKind;
+  readonly title: string;
+  readonly brief: string;
+  readonly rules: string;
+  readonly songKey: string | null;
+  readonly status: ChallengeStatus;
+  readonly opensAt: string | null;
+  readonly closesAt: string | null;
+  readonly acceptsEntries: boolean;
+  readonly acceptsVotes: boolean;
+  readonly winnerEntryId: string | null;
+  readonly entries: readonly ChallengeEntry[];
+}
+
+export interface ChallengesPayload {
+  readonly signal: string;
+  readonly challenges: readonly Challenge[];
+}
+
+export interface Invite {
+  readonly id: string;
+  readonly code: string;
+  readonly inviterId: string;
+  readonly status: 'active' | 'revoked';
+  readonly maxUses: number;
+  readonly uses: number;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+}
+
+export interface InviteSummary {
+  readonly inviterId: string;
+  readonly invites: number;
+  readonly users: number;
+  readonly claims: { readonly pending: number; readonly approved: number; readonly rejected: number };
+}
+
+export interface OfficialLike {
+  readonly id: string;
+  readonly account: 'instagram' | 'x' | 'youtube' | 'tiktok';
+  readonly targetType: 'post' | 'comment' | 'reaction' | 'topic' | 'ranking' | 'gallery';
+  readonly targetId: string;
+  readonly proofUrl: string;
+  readonly status: 'pending' | 'approved' | 'rejected';
+  readonly rewardPoints: number;
+  readonly submittedBy: string;
+  readonly createdAt: string;
+  readonly reviewedAt: string | null;
+  readonly reviewedBy: string | null;
+  readonly note: string;
 }
 
 /* ------------------------------- comunidade ------------------------------ */

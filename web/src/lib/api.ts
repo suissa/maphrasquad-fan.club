@@ -22,7 +22,12 @@ import type {
   CommunityRankingEntry,
   CommunityRankingKind,
   CommunityRankingTopPayload,
+  Challenge,
+  ChallengesPayload,
   RatingState,
+  Invite,
+  InviteSummary,
+  OfficialLike,
   SearchPost,
   TimelineFeed,
   TimelinePost,
@@ -106,6 +111,71 @@ export const api = {
 
   authMe(signal?: AbortSignal): Promise<Result<AuthMe>> {
     return request<AuthMe>('/api/auth/me', withSignal(signal));
+  },
+
+  challenges(signal?: AbortSignal): Promise<Result<ChallengesPayload>> {
+    return request<ChallengesPayload>('/api/challenges', withSignal(signal));
+  },
+
+  challenge(id: string, visitorId: string, signal?: AbortSignal): Promise<Result<{ challenge: Challenge }>> {
+    const query = new URLSearchParams({ visitorId });
+    return request<{ challenge: Challenge }>(`/api/challenges/${encodeURIComponent(id)}?${query}`, withSignal(signal));
+  },
+
+  submitChallengeEntry(input: {
+    id: string;
+    title: string;
+    url: string;
+    rights: boolean;
+    visitorId: string;
+  }): Promise<Result<{ ok: boolean; entry: Challenge['entries'][number] }>> {
+    return request<{ ok: boolean; entry: Challenge['entries'][number] }>(
+      `/api/challenges/${encodeURIComponent(input.id)}/entries`,
+      { method: 'POST', body: { title: input.title, url: input.url, rights: input.rights, visitorId: input.visitorId } },
+    );
+  },
+
+  voteChallengeEntry(input: { id: string; stars: number; visitorId: string }): Promise<Result<{ ok: boolean }>> {
+    return request<{ ok: boolean }>(`/api/challenges/entries/${encodeURIComponent(input.id)}/vote`, {
+      method: 'POST',
+      body: { stars: input.stars, visitorId: input.visitorId },
+    });
+  },
+
+  createInvite(): Promise<Result<{ ok: boolean; invite: Invite }>> {
+    return request<{ ok: boolean; invite: Invite }>('/api/invites', {
+      method: 'POST',
+      body: { maxUses: 1, ttlDays: 30 },
+    });
+  },
+
+  inviteSummary(signal?: AbortSignal): Promise<Result<{ summary: InviteSummary }>> {
+    return request<{ summary: InviteSummary }>('/api/invites/summary', withSignal(signal));
+  },
+
+  claimInvite(input: { code: string; visitorId: string }): Promise<Result<{ ok: boolean; claim: { status: string } }>> {
+    return request<{ ok: boolean; claim: { status: string } }>('/api/invites/claim', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  officialLikes(visitorId: string, signal?: AbortSignal): Promise<Result<{ likes: readonly OfficialLike[] }>> {
+    const query = new URLSearchParams({ visitorId });
+    return request<{ likes: readonly OfficialLike[] }>(`/api/official-likes?${query}`, withSignal(signal));
+  },
+
+  submitOfficialLike(input: {
+    account: OfficialLike['account'];
+    targetType: OfficialLike['targetType'];
+    targetId: string;
+    proofUrl: string;
+    visitorId: string;
+  }): Promise<Result<{ ok: boolean; like: OfficialLike }>> {
+    return request<{ ok: boolean; like: OfficialLike }>('/api/official-likes', {
+      method: 'POST',
+      body: input,
+    });
   },
 
   logout(): Promise<Result<unknown>> {
