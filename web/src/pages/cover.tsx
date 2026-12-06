@@ -302,21 +302,19 @@ export function CoverPage({
         </p>
 
         <div className="watch__stage fade-up in">
+          <div className="watch__player">
+            <div className="player" data-player>
+              <iframe
+                src={song.embed}
+                title={song.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
+          </div>
+
           <aside className="watch__aside">
-            <div className="watch__emblem" aria-hidden="true">
-              <svg viewBox="0 0 100 100">
-                <circle className="emblem__disc" cx="50" cy="50" r="47" />
-                <circle className="emblem__ring" cx="50" cy="50" r="39" />
-                <text className="emblem__m" x="50" y="73">
-                  M
-                </text>
-              </svg>
-            </div>
-            <div className="candle" aria-hidden="true">
-              <span className="candle__glow" />
-              <span className="candle__stick" />
-              <span className="candle__flame" />
-            </div>
             <div className="chan">
               <span
                 className="chan__avatar"
@@ -325,8 +323,8 @@ export function CoverPage({
                 M
               </span>
               <div>
-                <div className="chan__name">MAPHRA</div>
-                <div className="chan__meta">{song.artist}</div>
+                <div className="chan__name">{song.artist}</div>
+                <div className="chan__meta">{song.song}</div>
               </div>
             </div>
 
@@ -352,18 +350,6 @@ export function CoverPage({
               </a>
             </div>
           </aside>
-
-          <div className="watch__player">
-            <div className="player" data-player>
-              <iframe
-                src={song.embed}
-                title={song.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                loading="lazy"
-              />
-            </div>
-          </div>
         </div>
 
         <h1 className="watch__title fade-up in">{song.title}</h1>

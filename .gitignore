@@ -14,7 +14,7 @@ data/seed-interactions.db
 clip/media/
 kob-clip/renders/
 kob-clip/.hyperframes/
-
+dist/ 
 bun.lock
 # scripts temporarios de probe (nao versionar)
 .probe-*.sh

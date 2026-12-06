@@ -61,8 +61,11 @@ jobs:
       - name: Automated tests
         run: npm test
 
+      # O runner roda em modo host (`ubuntu-latest:host`): a máquina já tem o
+      # Chromium e as bibliotecas de sistema. `--with-deps` chama
+      # `sudo apt-get install` e trava pedindo senha quando não há TTY.
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Reaction Compilations browser test
         run: npm run test:e2e
@@ -103,7 +106,7 @@ jobs:
 
       - name: Install Playwright Chromium
         working-directory: web
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       # Bancos de dados não são versionados: `init-dbs` cria os arquivos em
       # sequência (senão os testes paralelos brigam por "database is locked") e
