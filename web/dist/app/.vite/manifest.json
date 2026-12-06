@@ -1,0 +1,33 @@
+{
+  "app.html": {
+    "file": "assets/app-B60-nCZd.js",
+    "name": "app",
+    "src": "app.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/pages/mcp.tsx",
+      "src/pages/timeline.tsx"
+    ],
+    "css": [
+      "assets/app-h7cbi1ob.css"
+    ]
+  },
+  "src/pages/mcp.tsx": {
+    "file": "assets/mcp-D_HqDr7m.js",
+    "name": "mcp",
+    "src": "src/pages/mcp.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "app.html"
+    ]
+  },
+  "src/pages/timeline.tsx": {
+    "file": "assets/timeline-B5zlr9uT.js",
+    "name": "timeline",
+    "src": "src/pages/timeline.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "app.html"
+    ]
+  }
+}
