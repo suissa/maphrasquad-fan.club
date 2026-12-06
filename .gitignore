@@ -25,3 +25,7 @@ bun.lock
 
 # prints do tour do front (nao versionar)
 web/docs/tour/
+
+# log do coletor diario do canal
+social/sync.log
+social/*.tmp-*
