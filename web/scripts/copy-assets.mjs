@@ -32,6 +32,9 @@ const DIRS = [
 const FILES = [
   { from: join(REPO_ROOT, 'src', 'assets', 'maphra-sonic-temple.jpg'), to: join(OUT_DIR, 'assets', 'maphra-sonic-temple.jpg') },
   { from: join(REPO_ROOT, 'src', 'assets', 'logo-desktop-thrash.png'), to: join(OUT_DIR, 'assets', 'logo-desktop-thrash.png') },
+  // logo que o site original usa no hero da home e no cabelho; sem ele o
+  // <picture class="hero__logo"> do React ficava sem imagem (só o wordmark)
+  { from: join(REPO_ROOT, 'src', 'assets', 'logo-desktop-thrash-flat.png'), to: join(OUT_DIR, 'assets', 'logo-desktop-thrash-flat.png') },
   { from: join(REPO_ROOT, 'src', 'assets', 'logo-mark-thrash-flat.png'), to: join(OUT_DIR, 'assets', 'logo-mark-thrash-flat.png') },
   { from: join(REPO_ROOT, 'dist', 'assets', 'search-index.json'), to: join(OUT_DIR, 'assets', 'search-index.json') },
 ];

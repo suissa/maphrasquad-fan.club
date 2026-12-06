@@ -159,8 +159,11 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await mockApi(page);
 
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.carousel__card');
-  assert.ok((await page.locator('.carousel__card').count()) >= 10);
+  // carrossel 3D: o conteudo vive no canvas (porte do carousel.js original),
+  // nao em cards no DOM. O que se verifica sao os pontos montados.
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+  assert.equal(await page.locator('.carousel__dot').count(), 10);
+  assert.equal(await page.locator('.carousel__index').textContent(), '01 / 10');
 
   await page.click('a[href="/biografia/"]');
   await page.waitForURL(/\/app\/biografia\/$/);
@@ -207,7 +210,7 @@ test('app: busca universal encontra cover no indice gerado', async () => {
   const page = await browser.newPage();
   await mockApi(page);
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.carousel__card');
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
 
   // a busca da pagina estatica usa o indice gerado
   await page.goto(`${BASE}/buscar/`);
@@ -354,7 +357,7 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   // logo e menu horizontal somem; sobram hamburger e idioma
   assert.equal(await page.locator('.site-header .brand').isVisible(), false, 'logo deve sumir no mobile');
   assert.equal(await page.locator('.site-header > nav.nav').isVisible(), false, 'menu horizontal deve sumir no mobile');
-  assert.equal(await page.locator('.lang-switch').isVisible(), true, 'seletor de idioma deve continuar visivel');
+  assert.equal(await page.locator('.lang-toggle').isVisible(), true, 'seletor de idioma deve continuar visivel');
 
   // fechado por padrao
   assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'gaveta comeca fechada');
@@ -396,17 +399,51 @@ test('app: idioma alterna entre PT e EN no cabecalho', async () => {
   await mockApi(page);
 
   await page.goto(`${BASE}/app/covers/`);
-  await page.waitForSelector('.lang-switch', { timeout: 20_000 });
+  await page.waitForSelector('.lang-toggle', { timeout: 20_000 });
 
   const antes = await page.evaluate(() => document.documentElement.lang);
-  await page.click('.lang-switch');
+  await page.click('.lang-toggle button');
   await page.waitForTimeout(300);
   const depois = await page.evaluate(() => document.documentElement.lang);
   assert.notEqual(depois, antes, 'trocar o idioma precisa mudar lang do documento');
-  assert.equal(await page.locator('.lang-switch .is-active').textContent(), depois.startsWith('en') ? 'EN' : 'PT');
+  assert.equal(await page.locator('.lang-toggle button.is-active').textContent(), depois.startsWith('en') ? 'EN' : 'PT');
 
   // persiste no localStorage usado pelo site
   const guardado = await page.evaluate(() => localStorage.getItem('maphra-lang'));
   assert.equal(guardado, depois.startsWith('en') ? 'en' : 'pt');
+  await page.close();
+});
+
+/* -------------------- paridade visual com o site original ---------------- */
+
+/**
+ * O app precisa montar a home igual ao HTML gerado: logo em imagem, 3 stats e
+ * o carrossel 3D. Sem esta checagem o app "passava" com o hero em texto puro e
+ * um carrossel de cards que nao existia no site.
+ */
+test('app: home monta o hero e o carrossel como o site original', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await mockApi(page);
+  await page.goto(`${BASE}/app/`);
+
+  // logo em <picture>, com a imagem realmente carregada
+  await page.waitForSelector('.hero__logo img');
+  const logo = await page.evaluate(() => {
+    const img = document.querySelector('.hero__logo img');
+    return img === null ? null : { w: img.naturalWidth, src: img.currentSrc };
+  });
+  assert.ok(logo !== null && logo.w > 0, `logo do hero precisa carregar (naturalWidth=${logo?.w})`);
+
+  // tres stats, com views
+  assert.equal(await page.locator('.hero__stats .stat').count(), 3);
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i);
+
+  // carrossel 3D: canvas presente e classe is-ready do CSS original
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+  assert.equal(await page.locator('#carousel-canvas').count(), 1);
+  assert.equal(await page.locator('.carousel__dot').count(), 10);
+
+  // tema definido: sem ele as variaveis --font-* e --a* ficam vazias
+  assert.notEqual(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null);
   await page.close();
 });

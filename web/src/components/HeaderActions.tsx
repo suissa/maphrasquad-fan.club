@@ -7,7 +7,7 @@
  * `styles/site.css` original define — nao ha estilo novo para os links.
  */
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { lang, setLang, applyStatic, t, type Lang } from '../lib/i18n.js';
+import { lang, setLang, applyStatic, type Lang } from '../lib/i18n.js';
 
 export function LangSwitch(): ReactElement {
   const [atual, setAtual] = useState<Lang>(() => lang());
@@ -21,13 +21,14 @@ export function LangSwitch(): ReactElement {
   }, [atual]);
 
   return (
-    <button type="button" className="lang-switch" onClick={trocar} aria-label={t('nav.account')}>
-      <span className={atual === 'pt' ? 'is-active' : undefined}>PT</span>
-      <span className="lang-switch__sep" aria-hidden="true">
-        /
-      </span>
-      <span className={atual === 'en' ? 'is-active' : undefined}>EN</span>
-    </button>
+    <div className="lang-toggle" role="group" aria-label="Alternar idioma">
+      <button type="button" className={atual === 'pt' ? 'is-active' : undefined} onClick={trocar}>
+        PT
+      </button>
+      <button type="button" className={atual === 'en' ? 'is-active' : undefined} onClick={trocar}>
+        EN
+      </button>
+    </div>
   );
 }
 

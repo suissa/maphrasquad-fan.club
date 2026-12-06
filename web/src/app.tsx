@@ -21,6 +21,7 @@ import { ProfilePage } from './pages/profile.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
 import { useReveal } from './features/reveal.js';
+import { useEmbers } from './features/embers.js';
 // Design do site original: variáveis de tema, 15 @font-face e o layout das
 // telas. Vem PRIMEIRO; os dois seguintes só acrescentam o que o React precisa
 // (galeria, coração, busca, sessão).
@@ -87,8 +88,13 @@ function Nav(): ReactElement {
   // com todos os links e o seletor de idioma.
   return (
     <header className="site-header">
-      <a className="brand" href="/">
-        <span className="brand__wordmark">maphrasquad</span>
+      <a className="brand" href="/" aria-label="maphrasquad">
+        <picture className="brand__logo">
+          <img src="/assets/logo-mark-thrash-flat.png" alt="maphrasquad" width={1919} height={488} />
+        </picture>
+        <span className="brand__wordmark" aria-hidden="true">
+          maphrasquad
+        </span>
       </a>
       <nav className="nav" aria-label="Principal">
         {links.map((link) => (
@@ -223,6 +229,20 @@ function Casca(): ReactElement {
   const classes = classesDaRota(path);
   // animação de entrada do CSS original (.reveal / .fade-up)
   useReveal();
+  // atmosfera de vela atras do conteudo (canvas .embers do site original)
+  useEmbers();
+
+  useEffect(() => {
+    // O CSS original nao define os tokens em `:root`: eles vivem em
+    // `html[data-theme="..."]`. Sem o atributo, `--font-title`, `--ink`,
+    // `--a1`... ficam vazios e TODA a tipografia e as cores caem no padrao do
+    // navegador — era por isso que o app parecia outro site.
+    const html = document.documentElement;
+    if (html.getAttribute('data-theme') === null) {
+      const salvo = localStorage.getItem('maphra-theme');
+      html.setAttribute('data-theme', salvo === 'goth' || salvo === 'cyber' ? (salvo === 'cyber' ? 'cyberpunk' : 'goth') : 'thrash');
+    }
+  }, []);
 
   useEffect(() => {
     const body = document.body;
