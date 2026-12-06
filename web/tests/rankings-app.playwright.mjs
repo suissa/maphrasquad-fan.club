@@ -124,7 +124,14 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const primeiro = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: `Mashup e2e ${marca}`, author: 'e2e', url, visitorId: autor }),
+    // Mashup exige duas ou mais musicas (#66)
+    body: JSON.stringify({
+      title: `Mashup e2e ${marca}`,
+      author: 'e2e',
+      url,
+      songKeys: ['doomed', 'silence'],
+      visitorId: autor,
+    }),
   });
   assert.equal(primeiro.status, 201);
   const id = (await primeiro.json()).entry.id;
@@ -139,7 +146,13 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const duplicado = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'outro titulo', author: 'e2e', url, visitorId: autor }),
+    body: JSON.stringify({
+      title: 'outro titulo',
+      author: 'e2e',
+      url,
+      songKeys: ['doomed', 'silence'],
+      visitorId: autor,
+    }),
   });
   assert.equal(duplicado.status, 409, 'mesmo link não entra duas vezes');
 });
