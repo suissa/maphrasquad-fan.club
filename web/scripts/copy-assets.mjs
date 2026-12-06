@@ -36,6 +36,8 @@ const FILES = [
   // <picture class="hero__logo"> do React ficava sem imagem (só o wordmark)
   { from: join(REPO_ROOT, 'src', 'assets', 'logo-desktop-thrash-flat.png'), to: join(OUT_DIR, 'assets', 'logo-desktop-thrash-flat.png') },
   { from: join(REPO_ROOT, 'src', 'assets', 'logo-mark-thrash-flat.png'), to: join(OUT_DIR, 'assets', 'logo-mark-thrash-flat.png') },
+  { from: join(REPO_ROOT, 'src', 'assets', 'brazil-flag.png'), to: join(OUT_DIR, 'assets', 'brazil-flag.png') },
+  { from: join(REPO_ROOT, 'src', 'assets', 'eua-flag.png'), to: join(OUT_DIR, 'assets', 'eua-flag.png') },
   { from: join(REPO_ROOT, 'dist', 'assets', 'search-index.json'), to: join(OUT_DIR, 'assets', 'search-index.json') },
 ];
 

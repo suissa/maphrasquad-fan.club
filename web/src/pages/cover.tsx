@@ -1,151 +1,475 @@
 /**
- * Página de cover no app: o mesmo conteúdo do HTML gerado (playlist de reações,
- * player, análises) mais as ações que dependem da API — "Minha favorita" e a
- * curtida do cover.
+ * Página de cover no app — markup e classes IDENTICOS ao site original
+ * (`http://localhost:8118/<cover>.html` + `styles/site.css`):
  *
- * "Minha favorita" é exclusiva: só uma por visitante (`/api/favorites`). A
- * curtida (coração) é independente dela e pode ser dada em quantos covers
- * quiser — são sinais diferentes de propósito.
+ *  - `.watch` com breadcrumb, `.watch__stage` em 2 colunas:
+ *      - `.watch__aside`: `.watch__emblem`, `.candle`, `.chan`, `.fav`,
+ *        `.community` (com o coração animado `HeartLike` + comentários),
+ *        `.watch__stats` (`.pill`s)
+ *      - `.watch__player` -> `.player` (embed do cover da MAPHRA)
+ *  - `.watch__title` + `.blurb`
+ *  - `#watch-collections`:
+ *      - `#analises` (`.section` + `.rx-grid` + `.rx`) quando houver análises
+ *      - `#reacoes` (`.count-hero` + `.section__head` + `.rx-grid` + `.rx`)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { HeartLike } from '../components/HeartLike.js';
 import { useFavorite } from '../features/favorite.js';
+import { api } from '../lib/api.js';
+import { visitorId } from '../lib/storage.js';
 import { compact, datePt, duration } from '../lib/format.js';
-import type { Reaction, SiteCatalog, Song } from '../types/domain.js';
+import { findSongByParam } from '../lib/coverUrl.js';
+import { formatNumber, t, useLang, type Lang } from '../lib/i18n.js';
+import type { SiteContent } from '../types/content.js';
+import type { Comment, Reaction, SiteCatalog, Song } from '../types/domain.js';
 
-function FavoriteButton({ songKey }: { songKey: string }): React.ReactElement {
+function FavoriteButton({ songKey, atual }: { songKey: string; atual: Lang }): ReactElement {
   const { isFavorite, votesFor, toggle, error } = useFavorite();
   const active = isFavorite(songKey);
+  const count = votesFor(songKey);
 
   return (
-    <div className="fav-react">
+    <>
       <button
+        className={`fav${active ? ' is-active' : ''}`}
+        id="fav-btn"
         type="button"
-        className={`fav-react__btn${active ? ' is-active' : ''}`}
-        aria-pressed={active}
         data-fav-key={songKey}
+        data-cover-id={songKey}
+        aria-pressed={active}
+        aria-label={t('cover.favorite', atual)}
         onClick={() => toggle(songKey)}
       >
-        <span aria-hidden="true">{active ? '★' : '☆'}</span>
-        <span className="fav-react__label">Minha favorita</span>
-        <span className="fav-react__count" aria-hidden="true">
-          {votesFor(songKey)}
+        <span className="fav__star" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.6 6.9 7.4.5-5.7 4.8 1.9 7.3L12 17.6 5.8 21.5l1.9-7.3L2 9.4l7.4-.5z" />
+          </svg>
+        </span>
+        <span className="fav__text">
+          <span className="fav__label">{t('cover.favorite', atual)}</span>
+          <span className="fav__state" id="fav-state">
+            {active ? t('fav.on', atual) : `${count} ${t('fav.off', atual)}`}
+          </span>
+        </span>
+        <span className="fav__count" id="fav-count">
+          {count}
         </span>
       </button>
-      <p className="fav-react__hint" data-fav-hint>
-        {active ? 'Esta é a sua favorita. Salvar outra troca o voto.' : 'Só dá para ter uma favorita por vez.'}
-      </p>
       {error === null ? null : (
         <p className="fav-react__error" role="status">
-          não foi possível salvar a favorita agora
+          {t('cover.favError', atual)}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
-function ReactionList({
-  reactions,
-  songKey,
-  onSelect,
-  selectedId,
-}: {
-  reactions: readonly Reaction[];
-  songKey: string;
-  onSelect: (id: string) => void;
-  selectedId: string | null;
-}): React.ReactElement {
-  if (reactions.length === 0) return <p className="empty">Sem reações registradas para este cover.</p>;
-  return (
-    <ul className="reaction-list" data-reactions>
-      {reactions.map((reaction) => (
-        <li key={reaction.id} className={`reaction-list__item${selectedId === reaction.id ? ' is-active' : ''}`}>
-          <button
-            type="button"
-            className="reaction-list__play"
-            aria-pressed={selectedId === reaction.id}
-            data-play={reaction.id}
-            onClick={() => onSelect(reaction.id)}
-          >
-            ▶
-          </button>
-          <a href={`/reacoes/${songKey}/${reaction.id}/`}>{reaction.title}</a>
-          <span className="meta">
-            {' '}
-            — {reaction.channel} · {compact(reaction.views)} views · {duration(reaction.lengthSeconds)}
-          </span>
-          <HeartLike scope="reaction" target={reaction.id} label={reaction.title} size={32} />
-        </li>
-      ))}
-    </ul>
-  );
+function extractComments(raw: unknown): readonly Comment[] {
+  if (Array.isArray(raw)) return raw as readonly Comment[];
+  if (raw !== null && typeof raw === 'object' && 'items' in raw) {
+    const items = (raw as { items?: unknown }).items;
+    if (Array.isArray(items)) return items as readonly Comment[];
+  }
+  return [];
 }
 
-export function CoverPage({ catalog, songKey }: { catalog: SiteCatalog; songKey: string }): React.ReactElement {
-  const song: Song | undefined = catalog.songs.find((item) => item.key === songKey);
-  const [selected, setSelected] = useState<string | null>(null);
+function SongCommunity({ song, atual }: { song: Song; atual: Lang }): ReactElement {
+  const [comments, setComments] = useState<readonly Comment[]>([]);
+  const [nick, setNick] = useState('');
+  const [body, setBody] = useState('');
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    setSelected(null);
-  }, [songKey]);
+    let alive = true;
+    void api.community('song', song.key, visitorId()).then((res) => {
+      if (!alive || !res.ok) return;
+      setComments(extractComments(res.value.comments));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [song.key]);
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    const text = body.trim();
+    if (text.length === 0 || sending) return;
+    setSending(true);
+    setError('');
+    const res = await api.comment({
+      scope: 'song',
+      target: song.key,
+      body: text,
+      visitorId: visitorId(),
+    });
+    setSending(false);
+    if (!res.ok) {
+      setError(t('common.error', atual));
+      return;
+    }
+    if (res.value.comments !== undefined) {
+      setComments(extractComments(res.value.comments));
+    }
+    setBody('');
+  };
+
+  return (
+    <section className="community" data-community="" data-scope="song" data-target={song.key}>
+      <div className="community__head">
+        <HeartLike scope="song" target={song.key} label={song.title} size={40} className="heart-like--cover" />
+        <h3 className="community__title">
+          {atual === 'en' ? 'Comments' : 'Comentários'}
+          <span className="community__count">{comments.length}</span>
+        </h3>
+      </div>
+
+      <div className="community__list">
+        {comments.length === 0 ? (
+          <p className="community__empty">
+            {atual === 'en' ? 'No messages yet. Be the first!' : 'Nenhum recado ainda. Seja o primeiro!'}
+          </p>
+        ) : (
+          comments.map((item) => (
+            <div key={item.id} className="community__item">
+              <div className="community__meta">
+                <b>{item.author}</b>
+              </div>
+              <p className="community__body">{item.body}</p>
+            </div>
+          ))
+        )}
+      </div>
+
+      <form className="community__form" onSubmit={(e) => void onSubmit(e)}>
+        <input
+          className="community__nick"
+          type="text"
+          maxLength={24}
+          placeholder={atual === 'en' ? 'Your nickname' : 'Seu apelido'}
+          aria-label={atual === 'en' ? 'Your nickname' : 'Seu apelido'}
+          value={nick}
+          onChange={(e) => setNick(e.target.value)}
+        />
+        <textarea
+          className="community__text"
+          maxLength={600}
+          rows={3}
+          placeholder={atual === 'en' ? 'Leave a note for the squad…' : 'Deixe seu recado para a galera…'}
+          aria-label={atual === 'en' ? 'Leave a note for the squad…' : 'Deixe seu recado para a galera…'}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <div className="community__foot">
+          <button className="community__send" type="submit" disabled={sending}>
+            {atual === 'en' ? 'Send' : 'Enviar'}
+          </button>
+          <p className="community__error">{error}</p>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function ReactionCard({
+  item,
+  index,
+  kindLabel,
+  atual,
+}: {
+  item: Reaction;
+  index: number;
+  kindLabel: string;
+  atual: Lang;
+}): ReactElement {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <article className="rx reveal in" data-searchable={`${item.title} ${item.channel}`.toLowerCase()}>
+      {playing ? (
+        <div className="rx__media is-playing">
+          <iframe
+            src={`${item.embed}${item.embed.includes('?') ? '&' : '?'}autoplay=1`}
+            title={item.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>
+      ) : (
+        <button
+          className="rx__media"
+          type="button"
+          data-embed={item.embed}
+          aria-label={atual === 'en' ? `Play ${item.title}` : `Tocar ${item.title}`}
+          onClick={() => setPlaying(true)}
+        >
+          <img
+            src={item.thumb}
+            alt=""
+            loading="lazy"
+            width={320}
+            height={180}
+            onError={(event) => {
+              const img = event.currentTarget;
+              if (item.thumbFallback && img.src !== item.thumbFallback) {
+                img.src = item.thumbFallback;
+              }
+            }}
+          />
+          <span className="rx__dur">{item.length || duration(item.lengthSeconds)}</span>
+          <span className="rx__play" />
+        </button>
+      )}
+      <div className="rx__meta">
+        <span className="rx__rank">
+          #{index + 1} · {kindLabel}
+        </span>
+        <a className="rx__title" href={item.url} target="_blank" rel="noopener noreferrer">
+          {item.title}
+        </a>
+        <div className="rx__chan">
+          {item.avatar ? <img src={item.avatar} alt="" loading="lazy" /> : null}
+          <span>{item.channel}</span>
+        </div>
+        <p className="rx__stats">
+          <span>
+            {compact(item.views)} {atual === 'en' ? 'views' : 'visualizações'}
+          </span>
+          <span className="dot">·</span>
+          <span>{datePt(item.published)}</span>
+        </p>
+        <div className="rx__community">
+          <HeartLike scope="reaction" target={item.id} label={item.title} size={28} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function CoverPage({
+  catalog,
+  content,
+  songKey,
+}: {
+  catalog: SiteCatalog;
+  content?: SiteContent;
+  songKey: string;
+}): ReactElement {
+  const atual = useLang();
+  const song: Song | undefined = findSongByParam(catalog.songs, songKey);
+
+  const analyses = useMemo(() => {
+    if (song === undefined || content === undefined) return [];
+    const group = content.analysis.find((item) => item.songKey === song.key);
+    return group?.entries ?? [];
+  }, [song, content]);
+
+  const reactions = useMemo(() => {
+    if (song === undefined) return [];
+    return [...(song.reactions ?? [])].sort((a, b) => b.views - a.views);
+  }, [song]);
 
   if (song === undefined) {
     return (
-      <article>
-        <h1>Cover não encontrado</h1>
-        <p className="lead">
-          Não existe cover <code>{songKey}</code> no catálogo.
+      <section className="watch">
+        <h1 className="watch__title">{t('cover.notFound', atual)}</h1>
+        <p className="blurb">
+          <code>{songKey}</code>
         </p>
         <p>
-          <a href="/covers/">Ver todos os covers</a>
+          <a className="pill pill--accent" href="/covers/">
+            {t('cover.allCovers', atual)}
+          </a>
         </p>
-      </article>
+      </section>
     );
   }
 
-  const reactions: readonly Reaction[] = song.reactions ?? [];
-  const active = selected === null ? reactions[0] : reactions.find((item) => item.id === selected);
-
   return (
-    <article className="watch" data-cover={song.key}>
-      <nav className="breadcrumbs" aria-label="Trilha">
-        <a href="/">Início</a> / <a href="/covers/">Covers</a> / <span>{song.title}</span>
-      </nav>
+    <>
+      <section className="watch" data-cover={song.key}>
+        <p
+          className="fade-up in"
+          style={{
+            fontSize: '12px',
+            letterSpacing: '0.18em',
+            textTransform: 'uppercase',
+            color: 'var(--silver-dim)',
+            margin: '0 0 14px',
+          }}
+        >
+          <a href="/">{t('nav.gallery', atual)}</a> <span style={{ opacity: 0.5 }}>/</span> {song.artist} — {song.song}
+        </p>
 
-      <header className="watch__aside fade-up">
-        <img src={song.thumb} alt={song.title} width={480} height={270} />
-        <div>
-          <h1>{song.title}</h1>
-          <p className="meta">
-            {song.artist} · {compact(song.views)} views · {song.totalReactions} reações · {duration(song.lengthSeconds)}
-          </p>
-          <p className="meta">Publicado em {datePt(song.publish)}</p>
-          <div className="cover-page__actions">
-            <FavoriteButton songKey={song.key} />
-            <HeartLike scope="song" target={song.key} label={song.title} size={52} className="heart-like--cover" />
+        <div className="watch__stage fade-up in">
+          <aside className="watch__aside">
+            <div className="watch__emblem" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <circle className="emblem__disc" cx="50" cy="50" r="47" />
+                <circle className="emblem__ring" cx="50" cy="50" r="39" />
+                <text className="emblem__m" x="50" y="73">
+                  M
+                </text>
+              </svg>
+            </div>
+            <div className="candle" aria-hidden="true">
+              <span className="candle__glow" />
+              <span className="candle__stick" />
+              <span className="candle__flame" />
+            </div>
+            <div className="chan">
+              <span
+                className="chan__avatar"
+                style={{ display: 'grid', placeItems: 'center', fontFamily: 'var(--font-display)', color: 'var(--violet-soft)' }}
+              >
+                M
+              </span>
+              <div>
+                <div className="chan__name">MAPHRA</div>
+                <div className="chan__meta">{song.artist}</div>
+              </div>
+            </div>
+
+            <FavoriteButton songKey={song.key} atual={atual} />
+
+            <SongCommunity song={song} atual={atual} />
+
+            <div className="watch__stats">
+              <span className="pill">
+                {formatNumber(song.views, atual)} {atual === 'en' ? 'views' : 'visualizações'}
+              </span>
+              <span className="pill">{datePt(song.publish)}</span>
+              <span className="pill">
+                {atual === 'en' ? 'Duration' : 'Duração'}: {duration(song.lengthSeconds)}
+              </span>
+              {analyses.length > 0 ? (
+                <a className="pill" href="#analises">
+                  {atual === 'en' ? 'Vocal analyses' : 'Ver análises vocais'}
+                </a>
+              ) : null}
+              <a className="pill pill--accent" href={song.url} target="_blank" rel="noopener noreferrer">
+                {atual === 'en' ? 'Open on YouTube' : 'Abrir no YouTube'}
+              </a>
+            </div>
+          </aside>
+
+          <div className="watch__player">
+            <div className="player" data-player>
+              <iframe
+                src={song.embed}
+                title={song.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
           </div>
         </div>
-      </header>
 
-      {active === undefined ? null : (
-        <div className="player" data-player>
-          <iframe src={active.embed} title={active.title} loading="lazy" allowFullScreen />
-        </div>
-      )}
-
-      <section className="watch__stats">
-        <h2>Reações ({reactions.length})</h2>
-        <ReactionList
-          reactions={reactions}
-          songKey={song.key}
-          selectedId={active?.id ?? null}
-          onSelect={setSelected}
-        />
+        <h1 className="watch__title fade-up in">{song.title}</h1>
+        <p className="blurb fade-up in">
+          {atual === 'en' ? (
+            <>
+              Vocal cover of <b>{song.song}</b> ({song.artist}), published on the MAPHRA channel. Below are{' '}
+              <b>the most watched YouTube reactions</b> to this cover — ordered from highest to lowest views.
+            </>
+          ) : (
+            <>
+              Cover vocal de <b>{song.song}</b> ({song.artist}), publicado no canal MAPHRA. Abaixo estão{' '}
+              <b>as reações mais acessadas do YouTube</b> para este cover — do mais visto para o menos visto. Cada item
+              é embutido e toca direto na página.
+            </>
+          )}
+        </p>
       </section>
 
-      <p>
-        <a href={`/covers/${song.key}.html`}>Abrir a página estática completa</a>
-      </p>
-    </article>
+      <div id="watch-collections">
+        {analyses.length > 0 ? (
+          <section className="section" id="analises">
+            <div className="section__head reveal in">
+              <h2 className="section__title">
+                <span className="st-main">{atual === 'en' ? 'Vocal analyses' : 'Análises vocais'}</span>
+                <span className="st-sub">
+                  {atual === 'en'
+                    ? 'Singing teachers and vocal coaches breaking down this cover'
+                    : 'Professores de canto e vocal coaches analisando este cover'}
+                </span>
+              </h2>
+              <div className="section__aside">
+                <a className="analysis-group__link" href="/analises/">
+                  {atual === 'en' ? 'All analyses' : 'Todas as análises'}
+                </a>
+                <span className="pill pill--accent">
+                  {analyses.length} {atual === 'en' ? 'analyses' : 'análises'}
+                </span>
+              </div>
+            </div>
+            <div className="rx-grid" id="analysis-grid">
+              {analyses.map((entry, idx) => (
+                <ReactionCard
+                  key={entry.id}
+                  item={entry}
+                  index={idx}
+                  kindLabel={atual === 'en' ? 'Vocal analysis' : 'Análise vocal'}
+                  atual={atual}
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <section className="section" id="reacoes">
+          <div className="count-hero reveal in">
+            <div className="count-hero__num" data-count-to={song.totalReactions}>
+              {song.totalReactions}
+            </div>
+            <div className="count-hero__label">
+              <span>{t('cover.reactionsHeading', atual)}</span>
+              <small>
+                {atual === 'en'
+                  ? 'Found on YouTube · most viewed first'
+                  : 'Encontradas no YouTube · do mais visto para o menos visto'}
+              </small>
+            </div>
+            <div className="count-hero__spark">
+              <svg className="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1">
+                <path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z" />
+                <path d="M14 27V13l6 8 6-8v14" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="section__head reveal in">
+            <h2 className="section__title">
+              <span className="st-main">{t('cover.reactionsHeading', atual)}</span>
+              <span className="st-sub">
+                {atual === 'en'
+                  ? 'Found on YouTube · most viewed first'
+                  : 'Encontradas no YouTube · do mais visto para o menos visto'}
+              </span>
+            </h2>
+            <div className="section__aside">
+              <span className="pill pill--accent">{atual === 'en' ? 'Most viewed first' : 'Mais vistos primeiro'}</span>
+            </div>
+          </div>
+
+          <div className="rx-grid" id="rx-grid">
+            {reactions.length === 0 ? (
+              <p className="empty">{t('cover.noReactions', atual)}</p>
+            ) : (
+              reactions.map((reaction, idx) => (
+                <ReactionCard
+                  key={reaction.id}
+                  item={reaction}
+                  index={idx}
+                  kindLabel={atual === 'en' ? 'Reaction' : 'Reação'}
+                  atual={atual}
+                />
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

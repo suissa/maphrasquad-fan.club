@@ -20,6 +20,7 @@ import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
+import { t, useLang } from './lib/i18n.js';
 import { useReveal } from './features/reveal.js';
 import { useEmbers } from './features/embers.js';
 // Design do site original: variáveis de tema, 15 @font-face e o layout das
@@ -67,21 +68,25 @@ function asSiteCatalog(catalog: Catalog): SiteCatalog {
   };
 }
 
-const LINKS: readonly Links[] = [
-  { href: '/', label: 'Início' },
-  { href: '/covers/', label: 'Covers' },
-  { href: '/biografia/', label: 'Biografia' },
-  { href: '/visao/', label: 'Minha visão' },
-  { href: '/galeria/', label: 'Galeria' },
-  { href: '/analises/', label: 'Análises' },
-  { href: '/sugestoes/', label: 'Sugestões' },
-  { href: '/timeline/', label: 'Posts' },
-  { href: '/mcp/', label: 'MCP' },
+const LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
+  { href: '/', key: 'nav.home' },
+  { href: '/covers/', key: 'nav.covers' },
+  { href: '/biografia/', key: 'nav.bio' },
+  { href: '/visao/', key: 'nav.vision' },
+  { href: '/galeria/', key: 'nav.gallery' },
+  { href: '/analises/', key: 'nav.analysis' },
+  { href: '/sugestoes/', key: 'nav.suggestions' },
+  { href: '/timeline/', key: 'nav.posts' },
+  { href: '/mcp/', key: 'nav.mcp' },
 ];
 
 function Nav(): ReactElement {
   const { path } = useRouter();
-  const links: readonly Links[] = LINKS;
+  const atual = useLang();
+  const links: readonly Links[] = LINK_KEYS.map((item) => ({
+    href: item.href,
+    label: t(item.key, atual),
+  }));
   // Mesma estrutura de `site-header` do HTML gerado: brand + nav + header-right.
   // Assim tipografia, hover e `is-active` vem de styles/site.css.
   // No mobile (`<= 860px`) `.brand` e `.nav` somem e so ficam o hamburger
@@ -172,10 +177,10 @@ function Routes(): ReactElement {
       </Suspense>
     );
 
-  // cover do app: mesma URL do HTML gerado, com favorita + coração
-  const cover = path.match(/^\/covers\/([^/]+)\/$/);
+  // cover do app: URL canonica `/cover/{banda}-{musica}/` (com fallback `/covers/{key}/`)
+  const cover = path.match(/^\/covers?\/([^/]+)\/$/);
   if (cover !== null && cover[1] !== undefined) {
-    return <CoverPage catalog={site} songKey={cover[1]} />;
+    return <CoverPage catalog={site} content={content} songKey={cover[1]} />;
   }
 
   // perfil público: usa a favorita que a API já entrega no payload
@@ -226,6 +231,7 @@ function classesDaRota(path: string): { body: string; main: string } {
 
 function Casca(): ReactElement {
   const { path } = useRouter();
+  const atual = useLang();
   const classes = classesDaRota(path);
   // animação de entrada do CSS original (.reveal / .fade-up)
   useReveal();
@@ -266,13 +272,13 @@ function Casca(): ReactElement {
           <path d="M14 27V13l6 8 6-8v14" />
         </svg>
         <nav className="footer__nav">
-          <a href="/galeria/">Galeria</a>
+          <a href="/galeria/">{t('nav.gallery', atual)}</a>
           <span className="footer__sep">·</span>
-          <a href="/biografia/">Biografia</a>
+          <a href="/biografia/">{t('nav.bio', atual)}</a>
           <span className="footer__sep">·</span>
-          <a href="/covers/">Covers</a>
+          <a href="/covers/">{t('nav.covers', atual)}</a>
         </nav>
-        <p className="footer__legal">© {new Date().getFullYear()} maphrasquad — arquivo não oficial de fãs.</p>
+        <p className="footer__legal">© {new Date().getFullYear()} maphrasquad — {t('footer.legal', atual)}</p>
       </footer>
     </>
   );

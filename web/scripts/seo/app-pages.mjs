@@ -8,7 +8,6 @@ import { writeFileSync, mkdirSync, existsSync, readdirSync, statSync, readFileSy
 import { join } from 'node:path';
 import { WEB_ROOT } from './data.mjs';
 import { SEO } from './config.mjs';
-import { CRITICAL_CSS } from './html.mjs';
 
 const OUT = join(WEB_ROOT, 'dist');
 
@@ -71,7 +70,6 @@ function mountPage({ title, description, path }) {
     <meta name="robots" content="noindex, follow" />
     <link rel="alternate" type="text/html" href="${SEO.origin}/" title="Versão estática" />
     ${css}
-    <style>${CRITICAL_CSS}</style>
   </head>
   <body>
     <div id="root"><main><p>Carregando… <a href="/">ver a versão estática</a></p></main></div>

@@ -21,6 +21,7 @@ import * as THREE from 'three';
 export interface CarouselCover {
   readonly id: string;
   readonly key: string;
+  readonly href: string;
   readonly title: string;
   readonly artist: string;
   readonly song: string;
@@ -277,6 +278,7 @@ void main() {
     }
     if (elCta !== null) {
       elCta.textContent = `${en ? 'See all ' : 'Ver as '}${c.reactions}${en ? ' reactions' : ' reações'} →`;
+      elCta.setAttribute('href', c.href);
     }
     if (elIndex !== null) {
       elIndex.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;

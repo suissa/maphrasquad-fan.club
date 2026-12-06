@@ -7,17 +7,16 @@
  * cabecalho e a tipografia dos links (app 73px x original 65px).
  */
 
+/*
+ * `main` NAO deve ter max-width global: `.watch`, `.section`, `.bio`, `.vision`,
+ * `.analysis` e `main.index` ja definem suas proprias larguras em `site.css`
+ * (ex.: 1400px na pagina de cover). Limitar `main` a 960px espremia o layout
+ * de 2 colunas da pagina de cover.
+ */
 main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: clamp(18px, 4vw, 44px) clamp(12px, 4vw, 24px) 56px;
+  min-height: 0;
 }
 
-/*
- * A home e o carrossel do site ocupam a largura TODA: o CSS original posiciona
- * `.carousel` para `100vw`. O `max-width: 960px` acima vinha do layout de
- * texto do app e encolhia o carrossel para ~614px.
- */
 main.index {
   max-width: none;
   margin: 0;

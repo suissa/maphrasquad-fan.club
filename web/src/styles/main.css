@@ -194,29 +194,7 @@ a {
 }
 
 /* ------------------------------- favoritos -------------------------------- */
-
-.fav {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--a7);
-  color: var(--fg);
-  font: inherit;
-  cursor: pointer;
-}
-
-.fav.is-active {
-  border-color: var(--a1);
-  color: var(--a1);
-}
-
-.fav__state {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
+/* `.fav` vem integralmente de `site.css` (design original do site). */
 
 /* -------------------------------- galeria --------------------------------- */
 
@@ -504,28 +482,37 @@ body.gal-lb-open {
 }
 
 /*
- * Mobile: o logo/wordmark e o menu horizontal somem; sobram o hamburger com
- * todos os links e o seletor de idioma. A busca continua no cabecalho.
+ * Mobile: o logo/wordmark, o menu horizontal e a busca somem; sobram APENAS o
+ * seletor de idioma (bandeiras) e o hamburger colados no lado direito.
  */
 @media (max-width: 860px) {
   .site-header {
     flex-wrap: nowrap;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 10px clamp(12px, 4vw, 20px);
   }
 
   .site-header .brand,
-  .site-header > .nav {
+  .site-header > .nav,
+  .site-header .search {
     display: none;
   }
 
   .header-right {
-    margin-left: 0;
-    gap: 6px;
+    width: 100%;
+    margin-left: auto;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .lang-toggle {
+    flex-shrink: 0;
+    order: 2;
   }
 
   .menu-toggle {
     display: flex;
+    flex-shrink: 0;
     order: 3;
   }
 

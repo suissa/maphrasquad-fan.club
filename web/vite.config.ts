@@ -62,12 +62,15 @@ function serveRepoAssets(): Plugin {
         }
 
         const dir = repoServedDirs.find((name) => pathname.startsWith(`/${name}/`));
-        if (dir === undefined) {
+        if (dir === undefined && !pathname.startsWith('/assets/')) {
           next();
           return;
         }
-        const target = normalize(join(REPO_ROOT, pathname));
-        if (!target.startsWith(join(REPO_ROOT, dir))) {
+        const baseDir = dir !== undefined ? join(REPO_ROOT, dir) : join(REPO_ROOT, 'src', 'assets');
+        const target = dir !== undefined
+          ? normalize(join(REPO_ROOT, pathname))
+          : normalize(join(REPO_ROOT, 'src', pathname));
+        if (!target.startsWith(baseDir)) {
           next();
           return;
         }

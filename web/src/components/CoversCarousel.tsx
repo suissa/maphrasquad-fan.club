@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { mountCarousel, type CarouselCover } from './CoverflowCarousel.js';
 import { useRouter } from '../lib/router.js';
+import { t, useLang } from '../lib/i18n.js';
 
 export interface CoversHero {
   readonly covers: number;
@@ -24,6 +25,7 @@ export interface CoversCarouselProps {
 
 export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
   const { navigate } = useRouter();
+  const atual = useLang();
 
   const container = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -37,7 +39,7 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
 
   const onOpen = useCallback(
     (cover: CarouselCover) => {
-      navigate(`/covers/${cover.key}/`);
+      navigate(cover.href);
     },
     [navigate],
   );
@@ -61,14 +63,19 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
       <button
         className="carousel__arrow carousel__arrow--prev"
         type="button"
-        aria-label="Anterior"
+        aria-label={t('carousel.prev', atual)}
         ref={prev}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </button>
-      <button className="carousel__arrow carousel__arrow--next" type="button" aria-label="Próximo" ref={next}>
+      <button
+        className="carousel__arrow carousel__arrow--next"
+        type="button"
+        aria-label={t('carousel.next', atual)}
+        ref={next}
+      >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
           <path d="M9 5l7 7-7 7" />
         </svg>
@@ -80,9 +87,12 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
         </span>
         <h2 className="carousel__title" id="carousel-title" ref={title} />
         <p className="carousel__stats" id="carousel-stats" ref={statsEl} />
-        <a className="carousel__cta" id="carousel-cta" href="/covers/" ref={cta}>
-          Ver as reações →
-        </a>
+        <a
+          className="carousel__cta"
+          id="carousel-cta"
+          href={covers[0]?.href ?? '/covers/'}
+          ref={cta}
+        />
       </div>
 
       <div className="carousel__dots" id="carousel-dots" ref={dots}>
@@ -97,7 +107,7 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
         ))}
       </div>
 
-      <p className="carousel__hint">Role o mouse ou deslize para o lado</p>
+      <p className="carousel__hint">{t('carousel.hint', atual)}</p>
 
       {/* dados que o site original também embute na página */}
       <script type="application/json" id="covers-data" suppressHydrationWarning>

@@ -54,6 +54,23 @@ export function slug(value) {
     .slice(0, 80);
 }
 
+/** Parte do slug de cover: sem acento/pontuacao, espacos trocados por "_". */
+function coverPart(value) {
+  return String(value ?? '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9\s]+/g, '')
+    .trim()
+    .replace(/\s+/g, '_')
+    .toLowerCase();
+}
+
+/** URL indexavel de cover: `/cover/{banda}-{musica}/` (espacos -> "_"). */
+export function coverPath(song) {
+  return `/cover/${coverPart(song.artist)}-${coverPart(song.song ?? song.title)}/`;
+}
+
 /** "1.234.567" — numeros legiveis em pt-BR. */
 export function num(value) {
   return Math.round(value).toLocaleString('pt-BR');
