@@ -1,0 +1,298 @@
+/**
+ * App React do maphrasquad.
+ *
+ * Conteudo: tudo que ja existia em HTML (biografia, manifesto, galeria,
+ * catalogo, analises, sugestoes) passa a ser renderizado a partir da ponte
+ * `data/content.json` + `data/site.json`.
+ *
+ * As rotas sao as mesmas do gerador estatico, para o app ser um espelho
+ * navegavel do HTML gerado — e nao um site paralelo.
+ */
+import { Suspense, lazy, useEffect, useState, type ReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { RouterProvider, useRouter } from './lib/router.js';
+import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js';
+import { loadContent } from './features/content.js';
+import { EMPTY_CONTENT, type SiteContent } from './types/content.js';
+import type { SiteCatalog } from './types/domain.js';
+import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
+import { CoverPage } from './pages/cover.js';
+import { ProfilePage } from './pages/profile.js';
+import { UniversalSearch } from './components/UniversalSearch.js';
+import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
+import { t, useLang } from './lib/i18n.js';
+import { useReveal } from './features/reveal.js';
+import { useEmbers } from './features/embers.js';
+// Design do site original: variáveis de tema, 15 @font-face e o layout das
+// telas. Vem PRIMEIRO; os dois seguintes só acrescentam o que o React precisa
+// (galeria, coração, busca, sessão).
+import './styles/site.css';
+import './styles/main.css';
+import './styles/pages.css';
+
+const GalleryPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.GalleryPage })));
+const AnalysesPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.AnalysesPage })));
+const McpPanel = lazy(() => import('./pages/mcp.js').then((module) => ({ default: module.McpPanel })));
+const SuggestionsPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.SuggestionsPage })));
+const TimelinePage = lazy(() => import('./pages/timeline.js').then((module) => ({ default: module.TimelinePage })));
+
+interface Loaded {
+  readonly catalog: Catalog;
+  readonly content: SiteContent;
+}
+
+function useLoaded(): Loaded {
+  const [loaded, setLoaded] = useState<Loaded>({ catalog: EMPTY_CATALOG, content: EMPTY_CONTENT });
+
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([loadCatalog(), loadContent()]).then(([catalog, content]) => {
+      if (!alive) return;
+      setLoaded({ catalog, content });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return loaded;
+}
+
+/** Catalogo no formato dos tipos da API (mesmo shape de data/site.json). */
+function asSiteCatalog(catalog: Catalog): SiteCatalog {
+  return {
+    generatedAt: catalog.generatedAt,
+    channel: { name: 'MAPHRA', channelId: '', avatar: null },
+    totals: { songs: catalog.songs.length, reactions: 0, views: 0 },
+    songs: catalog.songs,
+  };
+}
+
+const LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
+  { href: '/', key: 'nav.home' },
+  { href: '/covers/', key: 'nav.covers' },
+  { href: '/biografia/', key: 'nav.bio' },
+  { href: '/visao/', key: 'nav.vision' },
+  { href: '/galeria/', key: 'nav.gallery' },
+  { href: '/analises/', key: 'nav.analysis' },
+  { href: '/sugestoes/', key: 'nav.suggestions' },
+  { href: '/timeline/', key: 'nav.posts' },
+  { href: '/mcp/', key: 'nav.mcp' },
+];
+
+function Nav(): ReactElement {
+  const { path } = useRouter();
+  const atual = useLang();
+  const links: readonly Links[] = LINK_KEYS.map((item) => ({
+    href: item.href,
+    label: t(item.key, atual),
+  }));
+  // Mesma estrutura de `site-header` do HTML gerado: brand + nav + header-right.
+  // Assim tipografia, hover e `is-active` vem de styles/site.css.
+  // No mobile (`<= 860px`) `.brand` e `.nav` somem e so ficam o hamburger
+  // com todos os links e o seletor de idioma.
+  return (
+    <header className="site-header">
+      <a className="brand" href="/" aria-label="maphrasquad">
+        <picture className="brand__logo">
+          <img src="/assets/logo-mark-thrash-flat.png" alt="maphrasquad" width={1919} height={488} />
+        </picture>
+        <span className="brand__wordmark" aria-hidden="true">
+          maphrasquad
+        </span>
+      </a>
+      <nav className="nav" aria-label="Principal">
+        {links.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            className={path === link.href ? 'is-active' : undefined}
+            aria-current={path === link.href ? 'page' : undefined}
+          >
+            {link.label}
+          </a>
+        ))}
+      </nav>
+      <div className="header-right">
+        <UniversalSearch />
+        <LangSwitch />
+        <MobileMenu links={links} path={path} />
+      </div>
+    </header>
+  );
+}
+
+function NotFound({ path }: { path: string }): ReactElement {
+  return (
+    <article>
+      <h1>Página não encontrada</h1>
+      <p className="lead">
+        A rota <code>{path}</code> não existe neste app. Os links do menu levam ao conteúdo disponível.
+      </p>
+      <ul>
+        <li>
+          <a href="/covers/">Covers</a>
+        </li>
+        <li>
+          <a href="/biografia/">Biografia</a>
+        </li>
+        <li>
+          <a href="/galeria/">Galeria</a>
+        </li>
+      </ul>
+    </article>
+  );
+}
+
+function Routes(): ReactElement {
+  const { path } = useRouter();
+  const { catalog, content } = useLoaded();
+  const site = asSiteCatalog(catalog);
+
+  if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
+  if (path === '/biografia/') return <BiographyPage content={content} />;
+  if (path === '/visao/') return <VisionPage content={content} />;
+  if (path === '/galeria/')
+    return (
+      <Suspense fallback={<p>Carregando galeria…</p>}>
+        <GalleryPage content={content} />
+      </Suspense>
+    );
+  if (path === '/analises/')
+    return (
+      <Suspense fallback={<p>Carregando análises…</p>}>
+        <AnalysesPage content={content} />
+      </Suspense>
+    );
+  if (path === '/mcp/')
+    return (
+      <Suspense fallback={<p>Carregando MCP…</p>}>
+        <McpPanel />
+      </Suspense>
+    );
+  if (path === '/sugestoes/')
+    return (
+      <Suspense fallback={<p>Carregando sugestões…</p>}>
+        <SuggestionsPage content={content} />
+      </Suspense>
+    );
+
+  // cover do app: URL canonica `/cover/{banda}-{musica}/` (com fallback `/covers/{key}/`)
+  const cover = path.match(/^\/covers?\/([^/]+)\/$/);
+  if (cover !== null && cover[1] !== undefined) {
+    return <CoverPage catalog={site} content={content} songKey={cover[1]} />;
+  }
+
+  // perfil público: usa a favorita que a API já entrega no payload
+  const perfil = path.match(/^\/perfil\/([a-z0-9_-]{2,32})\/$/);
+  if (perfil !== null && perfil[1] !== undefined) {
+    return <ProfilePage nick={perfil[1]} />;
+  }
+
+  if (path === '/timeline/')
+    return (
+      <Suspense fallback={<p>Carregando posts…</p>}>
+        <TimelinePage catalog={catalog} />
+      </Suspense>
+    );
+
+  // rotas de detalhe: o HTML gerado e o dono (SEO), o app informa e aponta
+  const detail = path.match(/^\/(covers|reacoes|analises|sugestoes|blog)\/([^/]+)\/$/);
+  if (detail !== null) {
+    return (
+      <article>
+        <h1>Conteúdo gerado</h1>
+        <p className="lead">
+          Esta rota é servida pelo HTML estático gerado. Abra o arquivo correspondente para ver a página completa com
+          reações e player.
+        </p>
+        <p>
+          <a href={`/${detail[1]}/${detail[2]}.html`}>Abrir versão estática</a>
+        </p>
+      </article>
+    );
+  }
+
+  return <NotFound path={path} />;
+}
+
+/**
+ * Classes de `body`/`main` por rota.
+ *
+ * O CSS original posiciona as telas por essas classes: a home do carrossel exige
+ * `body.page-fixed` + `html.no-scroll` (tela cheia, sem rolagem, rodapé oculto)
+ * e `<main class="index">`. Sem isso o conteúdo ficava fora do fluxo e a página
+ * aparecia vazia, mesmo com o CSS certo carregado.
+ */
+function classesDaRota(path: string): { body: string; main: string } {
+  if (path === '/' || path === '/covers/') return { body: 'page-fixed', main: 'index' };
+  return { body: '', main: '' };
+}
+
+function Casca(): ReactElement {
+  const { path } = useRouter();
+  const atual = useLang();
+  const classes = classesDaRota(path);
+  // animação de entrada do CSS original (.reveal / .fade-up)
+  useReveal();
+  // atmosfera de vela atras do conteudo (canvas .embers do site original)
+  useEmbers();
+
+  useEffect(() => {
+    // O CSS original nao define os tokens em `:root`: eles vivem em
+    // `html[data-theme="..."]`. Sem o atributo, `--font-title`, `--ink`,
+    // `--a1`... ficam vazios e TODA a tipografia e as cores caem no padrao do
+    // navegador — era por isso que o app parecia outro site.
+    const html = document.documentElement;
+    if (html.getAttribute('data-theme') === null) {
+      const salvo = localStorage.getItem('maphra-theme');
+      html.setAttribute('data-theme', salvo === 'goth' || salvo === 'cyber' ? (salvo === 'cyber' ? 'cyberpunk' : 'goth') : 'thrash');
+    }
+  }, []);
+
+  useEffect(() => {
+    const body = document.body;
+    body.className = classes.body;
+    document.documentElement.classList.toggle('no-scroll', classes.body === 'page-fixed');
+    return () => {
+      body.className = '';
+      document.documentElement.classList.remove('no-scroll');
+    };
+  }, [classes.body]);
+
+  return (
+    <>
+      <Nav />
+      <main className={classes.main === '' ? undefined : classes.main}>
+        <Routes />
+      </main>
+      <footer className="site-footer">
+        <svg className="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
+          <path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z" />
+          <path d="M14 27V13l6 8 6-8v14" />
+        </svg>
+        <nav className="footer__nav">
+          <a href="/galeria/">{t('nav.gallery', atual)}</a>
+          <span className="footer__sep">·</span>
+          <a href="/biografia/">{t('nav.bio', atual)}</a>
+          <span className="footer__sep">·</span>
+          <a href="/covers/">{t('nav.covers', atual)}</a>
+        </nav>
+        <p className="footer__legal">© {new Date().getFullYear()} maphrasquad — {t('footer.legal', atual)}</p>
+      </footer>
+    </>
+  );
+}
+
+function App(): ReactElement {
+  return (
+    <RouterProvider>
+      <Casca />
+    </RouterProvider>
+  );
+}
+
+const container = document.getElementById('root');
+if (container !== null) {
+  createRoot(container).render(<App />);
+}

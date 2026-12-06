@@ -16,7 +16,7 @@ import type { CommunityComment, CommunityCounts, RatingSummary } from './types.j
 
 export type Scope = 'song' | 'reaction' | 'gallery' | 'blog';
 
-export const dbC = new Database(join(DATA_DIR, 'community.db'));
+export const dbC = new Database(join(DATA_DIR, 'community.db'), { timeout: 5000 });
 dbC.pragma('journal_mode = WAL');
 dbC.exec(`
   CREATE TABLE IF NOT EXISTS comments (

@@ -2,10 +2,13 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSyn
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { reactionCompilationsPage } from './pages/reaction-compilations.mjs';
+import { challengesPage } from './pages/challenges.mjs';
+import { invitesPage } from './pages/invites.mjs';
+import { officialLikesPage } from './pages/maphra-like.mjs';
 import { applyPhotoMetadata } from './lib/gallery.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
-const OUT = join(ROOT, 'dist');
+const OUT = process.env.MAPHRA_OUT ? process.env.MAPHRA_OUT : join(ROOT, 'dist');
 const data = JSON.parse(readFileSync(join(ROOT, 'data', 'site.json'), 'utf8'));
 const sugPath = join(ROOT, 'data', 'suggestions.json');
 const suggestions = existsSync(sugPath) ? JSON.parse(readFileSync(sugPath, 'utf8')) : [];
@@ -97,7 +100,11 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
     <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
+    <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
     <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
+    <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}">Desafios</a>
+    <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}">Convites</a>
+    <a href="maphra-like.html" class="${active === 'maphra-like' ? 'is-active' : ''}">MAPHRA LIKE</a>
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
@@ -159,6 +166,12 @@ function footer() {
     <span class="footer__sep">·</span>
     <a href="forum.html" data-i18n="nav.forum">Fórum</a>
     <span class="footer__sep">·</span>
+    <a href="desafios.html">Desafios</a>
+    <span class="footer__sep">·</span>
+    <a href="convites.html">Convites</a>
+    <span class="footer__sep">·</span>
+    <a href="maphra-like.html">MAPHRA LIKE</a>
+    <span class="footer__sep">·</span>
     <a href="musicas-para-cover.html" data-i18n="nav.suggestVoice">Músicas para cover</a>
   </nav>
   <p data-i18n="footer.made">MAPHRA SQUAD BR</p>
@@ -167,7 +180,7 @@ function footer() {
 </footer>`;
 }
 
-function head(title, desc, bodyClass, htmlClass) {
+function head(title, desc, bodyClass, htmlClass, extraHead) {
   return `<!DOCTYPE html>
 <html lang="pt" class="${htmlClass || ''}" data-theme="thrash">
 <head>
@@ -184,6 +197,7 @@ function head(title, desc, bodyClass, htmlClass) {
 <link rel="stylesheet" href="assets/styles.css?v=${V.css}" />
 <link rel="stylesheet" href="assets/blog.css?v=${V.blogCss}" />
 <script defer src="assets/universal-search.js?v=${V.searchJs}"></script>
+${extraHead || ''}
 </head>
 <body class="${bodyClass || ''}">`;
 }
@@ -207,6 +221,7 @@ const V = {
   forumCss: hashOf('forum.css'),
   rankingsJs: hashOf('rankings.js'),
   rankingsCss: hashOf('rankings.css'),
+  hubCss: hashOf('hub.css'),
   app: hashOf('app.js'),
   carousel: hashOf('carousel.js'),
   embers: hashOf('embers.js'),
@@ -456,7 +471,7 @@ ${header('reactions', 'watch-collections', 'nav.searchPhRx')}
           </div>
         </div>
 
-        <button class="fav" id="fav-btn" type="button" data-video="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
+        <button class="fav" id="fav-btn" type="button" data-cover-id="${esc(s.key)}" aria-pressed="false" data-i18n-aria="fav.aria">
           <span class="fav__star" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.9 7.4.5-5.7 4.8 1.9 7.3L12 17.6 5.8 21.5l1.9-7.3L2 9.4l7.4-.5z"/></svg>
           </span>
@@ -783,7 +798,7 @@ function bioPage() {
 
   const coverSumIds = chronoSongs.map((s) => s.id).join(',');
 
-  return head('Biografia — maphrasquad', 'Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com ${totals.songs} covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1.') + `
+  return head('Biografia — maphrasquad', 'Biografia completa da MAPHRA baseada na Wikipédia, marcos históricos com ' + totals.songs + ' covers, tabela de lançamentos e visualizações, Kill or be Killed e o fim do Capítulo 1.') + `
 ${header('bio', '', '', { search: false })}
 <main class="bio">
   <section class="bio__hero">
@@ -1159,6 +1174,11 @@ writeFileSync(join(OUT, 'buscar.html'), searchPage());
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
 writeFileSync(join(OUT, 'forum.html'), forumPage());
 writeFileSync(join(OUT, 'rankings.html'), rankingsPage());
+writeFileSync(join(OUT, 'desafios.html'), challengesPage({ head, header, footer, hubCss: V.hubCss }));
+writeFileSync(join(OUT, 'convites.html'), invitesPage({ head, header, footer, hubCss: V.hubCss }));
+writeFileSync(join(OUT, 'maphra-like.html'), officialLikesPage({ head, header, footer, hubCss: V.hubCss }));
+mkdirSync(join(OUT, 'MaphraGrowthz'), { recursive: true });
+copyFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), join(OUT, 'MaphraGrowthz', 'Index.html'));
 writeFileSync(join(OUT, 'assets', 'search-index.json'), JSON.stringify(universalSearchIndex).replace(/</g, '\\u003c'));
 for (const s of data.songs) writeFileSync(join(OUT, s.key + '.html'), watchPage(s));
 
@@ -1173,6 +1193,10 @@ copyFileSync(join(ROOT, 'src', 'assets', 'forum.js'), join(OUT, 'assets', 'forum
 copyFileSync(join(ROOT, 'src', 'assets', 'forum.css'), join(OUT, 'assets', 'forum.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'rankings.js'), join(OUT, 'assets', 'rankings.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'rankings.css'), join(OUT, 'assets', 'rankings.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'hub.css'), join(OUT, 'assets', 'hub.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'challenges.js'), join(OUT, 'assets', 'challenges.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'invites.js'), join(OUT, 'assets', 'invites.js'));
+copyFileSync(join(ROOT, 'src', 'assets', 'maphra-like.js'), join(OUT, 'assets', 'maphra-like.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'app.js'), join(OUT, 'assets', 'app.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'carousel.js'), join(OUT, 'assets', 'carousel.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'embers.js'), join(OUT, 'assets', 'embers.js'));

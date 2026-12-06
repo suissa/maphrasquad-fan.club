@@ -63,7 +63,7 @@ test('MCP server exposes tools and relays mock API payloads without changing typ
   mcp = new Client({ name: 'maphra-social-mcp-test', version: '1.0.0' });
   await mcp.connect(transport);
   const listed = await mcp.listTools();
-  assert.deepEqual(listed.tools.map(tool => tool.name).sort(), ['get_official_account_analytics', 'list_official_content']);
+  assert.deepEqual(listed.tools.map(tool => tool.name).sort(), ['get_official_account_analytics', 'list_official_content', 'maphra_catalog_summary']);
   const content = await mcp.callTool({ name: 'list_official_content', arguments: { platform: 'tiktok', limit: 5 } });
   assert.equal(content.isError, undefined);
   const payload = JSON.parse(content.content[0].text);

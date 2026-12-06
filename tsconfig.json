@@ -4,6 +4,10 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "lib": ["ES2022"],
+    "baseUrl": ".",
+    "paths": {
+      "better-sqlite3": ["server/sqlite-bun-compat.ts"]
+    },
     "outDir": "server/dist",
     "rootDir": "server",
     "strict": true,

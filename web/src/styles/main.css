@@ -1,0 +1,541 @@
+/*
+ * Tokens do app.
+ *
+ * NÃO redefinir `--a*`, `--t*`, `--bg`, `--fg`, `--font-*`: esses vêm de
+ * `site.css` (o CSS original do site, com os 15 @font-face e os temas
+ * html[data-theme]). Redefinir aqui anulava o design real — era o que fazia o
+ * app parecer outro site.
+ *
+ * Só ficam apelidos para o que o app usa e o original não nomeia.
+ */
+:root {
+  --app-radius: 10px;
+  --app-gap: 16px;
+
+  /* Apelidos: o CSS original nomeia as cores como --ink/--bone; o app foi
+     escrito com --bg/--fg. Mapeamos em vez de redefinir. */
+  --bg: var(--ink);
+  --fg: var(--bone);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: inherit;
+}
+
+/* -------------------------------- cabecalho ------------------------------- */
+/*
+ * `.site-header`/`.brand`/`.nav`/`.header-right` vem de `site.css` (o design
+ * real: padding, gap, glass, tipografia dos links). Regras duplicadas aqui
+ * mudavam a altura do cabecalho e o gap do menu.
+ */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+/* altura do logo e definida pelo `site.css` (26px, igual ao original) */
+.brand__logo img {
+  display: block;
+}
+
+.brand__wordmark {
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+
+.nav a {
+  text-decoration: none;
+}
+
+.header-right {
+  /* margem/gap vem do site.css; aqui so o que o app acrescenta */
+  display: flex;
+  align-items: center;
+}
+
+.search {
+  position: relative;
+}
+
+/* largura/padding do campo vem de `site.css` (clamp(130px,13vw,210px)) */
+.search input {
+  color: var(--fg);
+  font: inherit;
+}
+
+.search input:focus-visible {
+  outline: 2px solid var(--a2);
+  outline-offset: 2px;
+}
+
+.search__icon {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.universal-search-results {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(520px, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--a7);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.universal-search-result {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.universal-search-result:hover {
+  background: var(--a6);
+}
+
+.universal-search-result small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.universal-search-result span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.universal-search-result em {
+  color: var(--a2);
+  font-style: normal;
+  font-size: 0.75rem;
+}
+
+.universal-search-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+}
+
+/* ---------------------------------- hero ---------------------------------- */
+/*
+ * As regras de `.hero` vivem em `site.css` (o design do site: padding do
+ * `.hero--compact`, logo em `picture`, stats em cartao). Definir `.hero` aqui
+ * anulava tudo — era o que deixava o hero do app 423px de altura contra 269px
+ * do original.
+ */
+.hero p {
+  max-width: 60ch;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* -------------------------------- cards ----------------------------------- */
+
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--gap);
+  padding: 0 clamp(12px, 4vw, 40px) 64px;
+}
+
+.cover {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--a7);
+  display: grid;
+}
+
+.cover img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.cover__body {
+  padding: 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.cover__title {
+  font-weight: 600;
+}
+
+.cover__meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* ------------------------------- favoritos -------------------------------- */
+/* `.fav` vem integralmente de `site.css` (design original do site). */
+
+/* -------------------------------- galeria --------------------------------- */
+
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--gap);
+  padding: 0 clamp(12px, 4vw, 40px) 64px;
+}
+
+.gal-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--a7);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.gal-card.is-highlight {
+  border-color: var(--a1);
+  transform: translateY(-2px);
+}
+
+.gal-card__open {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.gal-card__open img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.gal-card__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.gal-heart,
+.gal-share {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gal-heart svg,
+.gal-share svg {
+  width: 18px;
+  height: 18px;
+}
+
+.gal-heart.is-active {
+  color: var(--a1);
+}
+
+.gal-heart.is-pop {
+  animation: gal-pop 0.32s ease;
+}
+
+@keyframes gal-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+.gal-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.gal-rate__star {
+  border: 0;
+  background: none;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--a5);
+}
+
+.gal-rate__star svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.gal-rate__star.is-on {
+  color: var(--a1);
+}
+
+.gal-rate__avg {
+  color: var(--muted);
+  font-size: 0.75rem;
+  min-width: 2ch;
+  text-align: right;
+}
+
+.gal-lb {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 50;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: 24px;
+}
+
+.gal-lb__img {
+  max-width: min(1100px, 92vw);
+  max-height: 76vh;
+  object-fit: contain;
+}
+
+.gal-lb__foot {
+  width: min(560px, 92vw);
+}
+
+.gal-lb__close,
+.gal-lb__nav {
+  position: absolute;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font-size: 2rem;
+  cursor: pointer;
+  padding: 8px 14px;
+}
+
+.gal-lb__close {
+  top: 12px;
+  right: 16px;
+}
+
+.gal-lb__nav--prev {
+  left: 8px;
+  top: 50%;
+}
+
+.gal-lb__nav--next {
+  right: 8px;
+  top: 50%;
+}
+
+body.gal-lb-open {
+  overflow: hidden;
+}
+
+/* ------------------------------ timeline ---------------------------------- */
+
+.tl-hashtag {
+  color: var(--a2);
+  text-decoration: none;
+}
+
+/* ------------------ idioma e menu mobile do cabecalho -------------------- */
+
+/*
+ * O seletor de idioma usa a classe `.lang-toggle` do site.css (mesma pilula
+ * do original). `.lang-switch` fica como alias para nao quebrar o CSS que já
+ * existia no app.
+ */
+.lang-switch.is-active,
+.lang-toggle button.is-active {
+  color: var(--amethyst-bright);
+}
+
+/* O hamburger so existe no mobile; `.site-header` ja e o container flex. */
+.menu-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.menu-toggle span {
+  display: block;
+  width: 18px;
+  height: 1px;
+  margin: 0 auto;
+  background: var(--bone);
+  transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
+}
+
+.menu-toggle[aria-expanded='true'] span:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded='true'] span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded='true'] span:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+/* Gaveta: painel sob o header, com a mesma `.nav` do desktop em coluna. */
+.menu-drawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  padding: 8px clamp(12px, 4vw, 28px) 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: menu-drawer-in 0.28s var(--ease) both;
+  z-index: 59;
+}
+
+/* `display: block` no mobile anularia o atributo `hidden` do React, que e
+   `display: none` por padrao — sem este seletor a gaveta ficaria sempre aberta. */
+.menu-drawer[hidden] {
+  display: none;
+}
+
+/*
+ * A gaveta e `position: fixed` e cobre a pagina inteira: precisa de fundo
+ * solido. O vidro do site (`--glass-bg-strong`, 82%) deixava a arte do hero
+ * aparecer por tras dos links.
+ */
+.menu-drawer {
+  background: var(--ink);
+  background-image: linear-gradient(180deg, var(--ink), var(--ink) 100%);
+}
+
+.menu-drawer .nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+}
+
+.menu-drawer .nav a {
+  padding: 14px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 13px;
+}
+
+.menu-drawer .nav a::after {
+  left: 4px;
+  bottom: 6px;
+  width: 22px;
+}
+
+.menu-drawer .nav a.is-active {
+  color: var(--amethyst-bright);
+}
+
+@keyframes menu-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * Mobile: o logo/wordmark, o menu horizontal e a busca somem; sobram APENAS o
+ * seletor de idioma (bandeiras) e o hamburger colados no lado direito.
+ */
+@media (max-width: 860px) {
+  .site-header {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    padding: 10px clamp(12px, 4vw, 20px);
+  }
+
+  .site-header .brand,
+  .site-header > .nav,
+  .site-header .search {
+    display: none;
+  }
+
+  .header-right {
+    width: 100%;
+    margin-left: auto;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .lang-toggle {
+    flex-shrink: 0;
+    order: 2;
+  }
+
+  .menu-toggle {
+    display: flex;
+    flex-shrink: 0;
+    order: 3;
+  }
+
+  .menu-drawer {
+    display: block;
+  }
+}
+
+/* Acima de 860px a gaveta nunca existe, mesmo com o estado aberto. */
+@media (min-width: 861px) {
+  .menu-toggle,
+  .menu-drawer {
+    display: none;
+  }
+}
+
+/* ------------------------- preferencia global ----------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

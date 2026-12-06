@@ -54,6 +54,7 @@ export interface OfficialLikeStore {
   review(id: string, action: unknown, actorId: string, options?: { rewardPoints?: unknown; note?: unknown }): OfficialLike;
   get(id: string): OfficialLike | null;
   list(status?: string | null, limit?: number): OfficialLike[];
+  listByUser(submittedBy: string, limit?: number): OfficialLike[];
   events(limit?: number): Array<Record<string, unknown>>;
 }
 
@@ -230,6 +231,17 @@ export function createOfficialLikeStore(db: BetterSqlite3.Database): OfficialLik
     return rows.map(map);
   }
 
+  /** Envios de uma identidade — a propria pessoa ve o status das suas provas. */
+  function listByUser(submittedBy: string, limit = 50): OfficialLike[] {
+    const who = officialIdentity(submittedBy);
+    if (!who) return [];
+    const size = Math.min(200, Math.max(1, Math.floor(Number(limit) || 50)));
+    const rows = db.prepare(
+      'SELECT * FROM official_likes WHERE submitted_by = ? ORDER BY created_at DESC LIMIT ?'
+    ).all(who, size) as Row[];
+    return rows.map(map);
+  }
+
   function events(limit = 50): Array<Record<string, unknown>> {
     const size = Math.min(200, Math.max(1, Math.floor(Number(limit) || 50)));
     return db.prepare(
@@ -237,5 +249,5 @@ export function createOfficialLikeStore(db: BetterSqlite3.Database): OfficialLik
     ).all(size) as Array<Record<string, unknown>>;
   }
 
-  return { submit, review, get, list, events };
+  return { submit, review, get, list, listByUser, events };
 }

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Feed REAL de https://www.youtube.com/feeds/videos.xml?channel_id=UCaUbhZHASlYW9TlrKt1rLYg
+  (2026-12-06), recortado para 2 entradas. Views e likes sao exatamente os que o
+  feed publica; conferidos na pagina do video (Doomed: 41.497.856 visualizacoes
+  no watch page, 41.497.414 no feed — o feed atrasa algumas horas).
+-->
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCaUbhZHASlYW9TlrKt1rLYg"/>
+ <id>yt:channel:UCaUbhZHASlYW9TlrKt1rLYg</id>
+ <yt:channelId>UCaUbhZHASlYW9TlrKt1rLYg</yt:channelId>
+ <title>MAPHRA</title>
+ <published>2024-04-26T19:50:20+00:00</published>
+ <entry>
+  <id>yt:video:ILR4LQiLDE4</id>
+  <yt:videoId>ILR4LQiLDE4</yt:videoId>
+  <yt:channelId>UCaUbhZHASlYW9TlrKt1rLYg</yt:channelId>
+  <title>Sleep Token - Take Me Back To Eden (MAPHRA Vocal Cover)</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=ILR4LQiLDE4"/>
+  <published>2026-11-30T04:11:08+00:00</published>
+  <updated>2026-12-03T20:08:10+00:00</updated>
+  <media:group>
+   <media:title>Sleep Token - Take Me Back To Eden (MAPHRA Vocal Cover)</media:title>
+   <media:content url="https://www.youtube.com/v/ILR4LQiLDE4?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/ILR4LQiLDE4/hqdefault.jpg" width="480" height="360"/>
+   <media:description>My cover of Take Me Back To Eden by Sleep Token
+
+@MaphraMusic</media:description>
+   <media:community>
+    <media:starRating count="132404" average="5.00" min="1" max="5"/>
+    <media:statistics views="2606800"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:r6L-GUOAhGo</id>
+  <yt:videoId>r6L-GUOAhGo</yt:videoId>
+  <yt:channelId>UCaUbhZHASlYW9TlrKt1rLYg</yt:channelId>
+  <title>Bring Me The Horizon - Doomed (MAPHRA Vocal Cover)</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=r6L-GUOAhGo"/>
+  <published>2026-01-31T22:37:06+00:00</published>
+  <updated>2026-12-03T20:08:30+00:00</updated>
+  <media:group>
+   <media:title>Bring Me The Horizon - Doomed (MAPHRA Vocal Cover)</media:title>
+   <media:thumbnail url="https://i3.ytimg.com/vi/r6L-GUOAhGo/hqdefault.jpg" width="480" height="360"/>
+   <media:description>My cover of Doomed by Bring Me The Horizon</media:description>
+   <media:community>
+    <media:starRating count="693776" average="5.00" min="1" max="5"/>
+    <media:statistics views="41497414"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

@@ -2,11 +2,14 @@ site-lovable
 *-lock.json
 node_modules/
 server/dist/
+dist/
 *.db-shm
 *.db-wal
 data/community.db
 data/interactions.db
 data/forum.db
+data/favorites.db
+data/seed-interactions.db
 .env
 clip/media/
 kob-clip/renders/
@@ -19,3 +22,10 @@ bun.lock
 .probe-*.cjs
 .probe-*.ps1
 
+
+# prints do tour do front (nao versionar)
+web/docs/tour/
+
+# log do coletor diario do canal
+social/sync.log
+social/*.tmp-*
