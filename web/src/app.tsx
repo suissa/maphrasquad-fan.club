@@ -8,7 +8,7 @@
  * As rotas sao as mesmas do gerador estatico, para o app ser um espelho
  * navegavel do HTML gerado — e nao um site paralelo.
  */
-import { Suspense, lazy, useEffect, useState, type ReactElement } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, useRouter } from './lib/router.js';
 import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js';
@@ -19,6 +19,10 @@ import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { RankingsPage } from './pages/rankings.js';
+import { CompilationsPage } from './pages/compilations.js';
+import { ChallengesPage } from './pages/challenges.js';
+import { InvitesPage } from './pages/invites.js';
+import { OfficialLikesPage } from './pages/official-likes.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
 import { t, useLang } from './lib/i18n.js';
@@ -31,6 +35,7 @@ import './styles/site.css';
 import './styles/main.css';
 import './styles/pages.css';
 import './styles/rankings.css';
+import './styles/community-pages.css';
 
 const GalleryPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.GalleryPage })));
 const AnalysesPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.AnalysesPage })));
@@ -70,7 +75,7 @@ function asSiteCatalog(catalog: Catalog): SiteCatalog {
   };
 }
 
-const LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
+const PRIMARY_LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
   { href: '/', key: 'nav.home' },
   { href: '/covers/', key: 'nav.covers' },
   { href: '/biografia/', key: 'nav.bio' },
@@ -83,13 +88,36 @@ const LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
   { href: '/mcp/', key: 'nav.mcp' },
 ];
 
+const COMMUNITY_LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
+  { href: '/compilations/', key: 'nav.compilations' },
+  { href: '/challenges/', key: 'nav.challenges' },
+  { href: '/invites/', key: 'nav.invites' },
+  { href: '/official-likes/', key: 'nav.officialLikes' },
+];
+
+const LINK_KEYS = [...PRIMARY_LINK_KEYS, ...COMMUNITY_LINK_KEYS];
+
 function Nav(): ReactElement {
   const { path } = useRouter();
   const atual = useLang();
+  const communityMenuRef = useRef<HTMLDetailsElement | null>(null);
   const links: readonly Links[] = LINK_KEYS.map((item) => ({
     href: item.href,
     label: t(item.key, atual),
   }));
+  const primaryLinks = links.slice(0, PRIMARY_LINK_KEYS.length);
+  const communityLinks = links.slice(PRIMARY_LINK_KEYS.length);
+  const communityActive = COMMUNITY_LINK_KEYS.some((item) => path === item.href);
+  useEffect(() => {
+    const closeOutside = (event: MouseEvent): void => {
+      const target = event.target;
+      if (target instanceof Node && communityMenuRef.current?.contains(target) !== true) {
+        communityMenuRef.current?.removeAttribute('open');
+      }
+    };
+    document.addEventListener('click', closeOutside);
+    return () => document.removeEventListener('click', closeOutside);
+  }, []);
   // Mesma estrutura de `site-header` do HTML gerado: brand + nav + header-right.
   // Assim tipografia, hover e `is-active` vem de styles/site.css.
   // No mobile (`<= 860px`) `.brand` e `.nav` somem e so ficam o hamburger
@@ -105,7 +133,7 @@ function Nav(): ReactElement {
         </span>
       </a>
       <nav className="nav" aria-label="Principal">
-        {links.map((link) => (
+        {primaryLinks.map((link) => (
           <a
             key={link.href}
             href={link.href}
@@ -115,6 +143,21 @@ function Nav(): ReactElement {
             {link.label}
           </a>
         ))}
+        <details ref={communityMenuRef} className={communityActive ? 'nav-community is-active' : 'nav-community'}>
+          <summary>{t('nav.community', atual)}</summary>
+          <div className="nav-community__panel">
+            {communityLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className={path === link.href ? 'is-active' : undefined}
+                aria-current={path === link.href ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </details>
       </nav>
       <div className="header-right">
         <UniversalSearch />
@@ -193,6 +236,10 @@ function Routes(): ReactElement {
   }
 
   if (path === '/rankings/' || path === '/rankings') return <RankingsPage />;
+  if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;
+  if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
+  if (path === '/invites/' || path === '/invites') return <InvitesPage />;
+  if (path === '/official-likes/' || path === '/official-likes') return <OfficialLikesPage />;
 
   if (path === '/timeline/')
     return (
