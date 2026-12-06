@@ -1,16 +1,5 @@
-# CI no Gitea Actions.
-#
-# Espelha `.github/workflows/ci.yml`: mesmos dois jobs, mesmos passos, mesma
-# ordem. Mantido em paralelo de propósito — o Gitea é o espelho local, o GitHub
-# continua sendo o remoto público. Se um mudar, mude o outro.
-#
-# Pré-requisitos na instância:
-#   - `[actions] ENABLED = true` no app.ini (padrão a partir da 1.21);
-#   - um runner registrado. Este repo usa `ubuntu-latest` e o runner está
-#     configurado com o label `ubuntu-latest:host` (executa no host do runner,
-#     sem container), porque os jobs precisam de Node 24, Chromium do Playwright
-#     e Docker — tudo já presente na máquina.
-name: CI
+# CI no Gitea Actions — MESMO conteúdo de .github/workflows/ci.yml.
+# Se mudar um, mude o outro (ver docs/gitea-ci.md).
 
 on:
   pull_request:
@@ -30,7 +19,7 @@ jobs:
   quality:
     name: Build and typecheck (Node 24)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,7 +51,15 @@ jobs:
         run: npm test
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          # No GitHub o runner tem sudo sem senha; num runner self-hosted em modo
+          # host, `--with-deps` chama `sudo apt-get` e trava esperando TTY.
+          if sudo -n true 2>/dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            echo "sem sudo sem senha: instalando só o navegador (deps já na máquina)"
+            npx playwright install chromium
+          fi
 
       - name: Reaction Compilations browser test
         run: npm run test:e2e
@@ -70,7 +67,7 @@ jobs:
   web:
     name: Front (React) browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -103,7 +100,13 @@ jobs:
 
       - name: Install Playwright Chromium
         working-directory: web
-        run: npx playwright install --with-deps chromium
+        run: |
+          if sudo -n true 2>/dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            echo "sem sudo sem senha: instalando só o navegador (deps já na máquina)"
+            npx playwright install chromium
+          fi
 
       # Bancos de dados não são versionados: `init-dbs` cria os arquivos em
       # sequência (senão os testes paralelos brigam por "database is locked") e
@@ -113,11 +116,18 @@ jobs:
           node scripts/init-dbs.mjs
           node server/dist/cli.js create-admin --email admin@local.test --senha AdminLocal123 --alias admin --pais BR
 
-      # Sobe API (:8118) e Vite (:5199), espera os dois e roda `npm test` numa
-      # única sessão de shell: processo em background não sobrevive entre steps
-      # e, se algo não subir, os logs dos dois servidores saem no próprio step.
+      # Sobe API e Vite, espera os dois e roda `npm test` numa
+      # unica sessao de shell: processo em background nao sobrevive entre steps
+      # e, se algo nao subir, os logs dos dois servidores saem no proprio step.
+      #
+      # Portas 18118/15199 em vez de 8118/5199: num runner self-hosted (Gitea na
+      # propria maquina) a :8118 ja esta ocupada pelo container do site e o job
+      # falharia no bind. MAPHRA_API_TARGET mantem o proxy /api do Vite no job.
       - name: Front tests (API + Vite + npm test)
         run: bash scripts/ci-front.sh
         env:
+          API_PORT: 18118
+          APP_PORT: 15199
+          MAPHRA_API_TARGET: http://127.0.0.1:18118
           ADMIN_EMAIL: admin@local.test
           ADMIN_SENHA: AdminLocal123
