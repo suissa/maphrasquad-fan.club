@@ -1,0 +1,151 @@
+/* -------------------------------- rankings ------------------------------- */
+/* Página de rankings da comunidade (#38): abas por tipo, top 10 e estrelas. */
+.rankings-page {
+  max-width: 920px;
+}
+
+.rankings__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+}
+
+.rankings__tabs button {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rankings__tabs button[aria-pressed='true'] {
+  border-color: currentColor;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+}
+
+.rankings {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.ranking__pos {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+  min-width: 2ch;
+}
+
+.ranking__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ranking__title {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ranking__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.ranking__badge {
+  padding: 0 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.ranking__stars {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.ranking__star {
+  border: 0;
+  background: none;
+  padding: 0 0.1rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.3;
+  cursor: pointer;
+}
+
+.ranking__star.is-active {
+  opacity: 1;
+}
+
+.ranking__star:disabled {
+  cursor: default;
+  opacity: 0.2;
+}
+
+.ranking__own {
+  font-size: 0.72rem;
+  opacity: 0.7;
+  margin-left: 0.3rem;
+}
+
+.ranking__aviso {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+
+.ranking__submit {
+  margin-top: 1.75rem;
+}
+
+.ranking__submit summary {
+  cursor: pointer;
+}
+
+.ranking__field {
+  display: block;
+  margin: 0.6rem 0;
+}
+
+.ranking__field span {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.8;
+  margin-bottom: 0.2rem;
+}
+
+.ranking__field input {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.ranking__note {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin-top: 0.6rem;
+}
