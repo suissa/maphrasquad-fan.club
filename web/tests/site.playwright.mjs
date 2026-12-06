@@ -501,7 +501,8 @@ test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagin
   assert.match((await page.textContent('section.watch .watch__title')) ?? '', /Kill or be Killed/i);
   assert.equal((await page.textContent('.watch__aside .chan__name'))?.trim(), 'Jutes');
   assert.equal((await page.textContent('.watch__aside .chan__meta'))?.trim(), 'Kill or be Killed');
-  assert.equal(await page.locator('.watch__stage .watch__aside .watch__emblem').count(), 1, 'aside precisa do emblema M');
+  assert.equal(await page.locator('.watch__stage .watch__aside .watch__emblem').count(), 0, 'emblema M removido');
+  assert.equal(await page.locator('.watch__stage .watch__aside .candle').count(), 0, 'vela removida');
   assert.equal(await page.locator('.watch__stage .watch__player .player iframe').count(), 1, 'player do cover precisa existir');
   const layout = await page.evaluate(() => {
     const player = document.querySelector('.watch__player')?.getBoundingClientRect();

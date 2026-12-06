@@ -17,6 +17,8 @@ html[data-theme] {
 
 body {
   font-family: 'Expletus Sans', sans-serif;
+  font-size: 18px;
+  line-height: 1.55;
   color: #ccc;
 }
 
@@ -33,6 +35,66 @@ h3,
 .analysis__title,
 .count-hero__num {
   font-family: 'Supernova', sans-serif;
+}
+
+/* Escala maior de fontes para leitura confortavel em todo o app */
+.watch__title {
+  font-size: clamp(2rem, 4.4vw, 3.2rem);
+}
+
+.chan__name {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+}
+
+.chan__meta {
+  font-size: 1.05rem;
+}
+
+.blurb {
+  font-size: 1.1rem;
+  line-height: 1.65;
+}
+
+.nav a {
+  font-size: 1rem;
+}
+
+.pill,
+.chip,
+.fav__label,
+.community__send,
+.community__empty,
+.community__body,
+.community__meta,
+.community__nick,
+.community__text {
+  font-size: 1rem;
+}
+
+.fav__state,
+.rx__chan,
+.rx__stats,
+.rx__rank,
+.stat span,
+.carousel__stats,
+.carousel__hint {
+  font-size: 0.95rem;
+}
+
+.rx__title {
+  font-size: 1.1rem;
+}
+
+.community__title {
+  font-size: 1.35rem;
+}
+
+.section__title .st-main {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+}
+
+.section__title .st-sub {
+  font-size: 1.02rem;
 }
 
 html[data-theme="thrash"] p,

@@ -315,20 +315,6 @@ export function CoverPage({
           </div>
 
           <aside className="watch__aside">
-            <div className="watch__emblem" aria-hidden="true">
-              <svg viewBox="0 0 100 100">
-                <circle className="emblem__disc" cx="50" cy="50" r="47" />
-                <circle className="emblem__ring" cx="50" cy="50" r="39" />
-                <text className="emblem__m" x="50" y="73">
-                  M
-                </text>
-              </svg>
-            </div>
-            <div className="candle" aria-hidden="true">
-              <span className="candle__glow" />
-              <span className="candle__stick" />
-              <span className="candle__flame" />
-            </div>
             <div className="chan">
               <span
                 className="chan__avatar"
