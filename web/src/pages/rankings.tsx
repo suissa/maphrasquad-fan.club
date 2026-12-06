@@ -10,7 +10,7 @@
  *  - autoavaliação é recusada (`isMine` desabilita as estrelas);
  *  - média com menos de 3 avaliações sai marcada como "poucas avaliações"
  *    (`hasConsensus === false`);
- *  - conteúdo moderado/oculto não aparece.
+ *  - somente envios aprovados aparecem publicamente; cada pessoa acompanha os próprios pendentes.
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
@@ -62,7 +62,13 @@ function RankingThumbnail({
 }): ReactElement {
   const videoImage = youtubeThumbnail(entry.url);
   const [imageIndex, setImageIndex] = useState(0);
-  const images = [...new Set([videoImage, song?.thumb, song?.thumbFallback].filter((image): image is string => Boolean(image)))];
+  const images = [
+    ...new Set(
+      [entry.presentationImage, videoImage, song?.thumb, song?.thumbFallback].filter(
+        (image): image is string => Boolean(image),
+      ),
+    ),
+  ];
   const image = images[imageIndex] ?? null;
 
   return (
@@ -76,6 +82,7 @@ function RankingThumbnail({
           src={image}
           alt=""
           loading="lazy"
+          referrerPolicy="no-referrer"
           onError={() => {
             setImageIndex((current) => current + 1);
           }}
@@ -125,6 +132,8 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
   const [songFilter, setSongFilter] = useState('');
   const [submissionSongKey, setSubmissionSongKey] = useState('');
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [myEntries, setMyEntries] = useState<readonly CommunityRankingEntry[]>([]);
+  const [myEntriesError, setMyEntriesError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [recarregar, setRecarregar] = useState(0);
   const [enviando, setEnviando] = useState(false);
@@ -151,6 +160,20 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
     return () => controller.abort();
   }, [kind, songFilter, recarregar, lang]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.myRankings(visitorId(), controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.ok) {
+        setMyEntries(result.value.entries);
+        setMyEntriesError(null);
+      } else {
+        setMyEntriesError(t('rankings.myError', lang));
+      }
+    });
+    return () => controller.abort();
+  }, [recarregar, lang]);
+
   async function avaliar(entry: CommunityRankingEntry, stars: number): Promise<void> {
     setAviso(null);
     const resultado = await api.rateRanking({ id: entry.id, stars, visitorId: visitorId() });
@@ -168,6 +191,8 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
     const titulo = String(form.get('title') ?? '').trim();
     const autor = String(form.get('author') ?? '').trim();
     const url = String(form.get('url') ?? '').trim();
+    const description = String(form.get('description') ?? '').trim();
+    const presentationImage = String(form.get('presentationImage') ?? '').trim();
     setEnviando(true);
     setAviso(null);
 
@@ -176,6 +201,8 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
       title: titulo,
       author: autor,
       url,
+      description,
+      presentationImage: presentationImage || null,
       songKey: submissionSongKey || null,
       visitorId: visitorId(),
     });
@@ -276,6 +303,7 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
                         </span>
                       )}
                     </p>
+                    <p className="ranking__description">{entry.description}</p>
                     {entry.songKey !== null ? (
                       <a className="ranking__song" href={`/covers/${entry.songKey}/`}>
                         {t('rankings.relatedSong', lang)}: {relatedSong ? songLabel(relatedSong) : entry.songKey}
@@ -317,6 +345,14 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
             <input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." />
           </label>
           <label className="ranking__field">
+            <span>{t('rankings.formDescription', lang)}</span>
+            <textarea name="description" required minLength={20} maxLength={1000} rows={4} />
+          </label>
+          <label className="ranking__field">
+            <span>{t('rankings.formImage', lang)}</span>
+            <input name="presentationImage" type="url" maxLength={600} placeholder="https://..." />
+          </label>
+          <label className="ranking__field">
             <span>{t('rankings.formSong', lang)}</span>
             <select
               name="songKey"
@@ -337,6 +373,27 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
         </form>
         <p className="ranking__note">{t('rankings.submitNote', lang)}</p>
       </details>
+
+      <section className="ranking__mine" aria-labelledby="rankings-mine-title">
+        <h2 id="rankings-mine-title">{t('rankings.mineTitle', lang)}</h2>
+        {myEntriesError === null ? null : <p role="status">{myEntriesError}</p>}
+        {myEntries.length === 0 && myEntriesError === null ? (
+          <p className="ranking__note">{t('rankings.mineEmpty', lang)}</p>
+        ) : (
+          <ul>
+            {myEntries.map((entry) => (
+              <li key={entry.id}>
+                <a href={entry.url} target="_blank" rel="noopener noreferrer external">
+                  {entry.title}
+                </a>
+                <span className={`ranking__status ranking__status--${entry.reviewStatus}`}>
+                  {t(`rankings.status.${entry.reviewStatus}`, lang)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </article>
   );
 }

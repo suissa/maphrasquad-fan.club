@@ -186,6 +186,11 @@ export const api = {
     return request<CommunityRankingTopPayload>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
   },
 
+  myRankings(visitorId: string, signal?: AbortSignal): Promise<Result<{ entries: readonly CommunityRankingEntry[] }>> {
+    const query = new URLSearchParams({ visitorId });
+    return request<{ entries: readonly CommunityRankingEntry[] }>(`/api/rankings/mine?${query.toString()}`, withSignal(signal));
+  },
+
   /** Avalia 1..5 estrelas; o servidor recusa o próprio envio e atualiza a nota. */
   rateRanking(input: { id: string; stars: number; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
     return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}/rating`, {
@@ -200,6 +205,8 @@ export const api = {
     title: string;
     author: string;
     url: string;
+    description: string;
+    presentationImage?: string | null;
     songKey?: string | null;
     visitorId: string;
   }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
@@ -209,6 +216,8 @@ export const api = {
         title: input.title,
         author: input.author,
         url: input.url,
+        description: input.description,
+        presentationImage: input.presentationImage ?? null,
         songKey: input.songKey ?? null,
         visitorId: input.visitorId,
       },

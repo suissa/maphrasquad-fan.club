@@ -75,16 +75,44 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
   let requestedSong = null;
   let submittedKind = null;
   let submittedBody = null;
+  const mySubmissions = [];
   await page.route('**/api/rankings/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === 'POST') {
       submittedKind = url.pathname.split('/').pop();
       submittedBody = request.postDataJSON();
+      mySubmissions.push({
+        id: 'mock-submission',
+        kind: submittedKind,
+        title: submittedBody.title,
+        author: submittedBody.author,
+        url: submittedBody.url,
+        description: submittedBody.description,
+        presentationImage: submittedBody.presentationImage,
+        songKey: submittedBody.songKey,
+        status: 'published',
+        reviewStatus: 'pending',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        reviews: 0,
+        average: 0,
+        hasConsensus: false,
+        isMine: true,
+        myStars: 0,
+      });
       await route.fulfill({
-        status: 201,
+        status: 202,
         contentType: 'application/json',
-        body: JSON.stringify({ ok: true, entry: { id: 'mock-submission' } }),
+        body: JSON.stringify({ ok: true, entry: mySubmissions[0] }),
+      });
+      return;
+    }
+
+    if (url.pathname === '/api/rankings/mine') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ entries: mySubmissions }),
       });
       return;
     }
@@ -105,8 +133,11 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
             title: 'Mock community video',
             author: 'Mock creator',
             url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            description: 'Detailed mock description for the video card.',
+            presentationImage: 'https://images.example.com/mock-cover.jpg',
             songKey,
             status: 'published',
+            reviewStatus: 'approved',
             createdAt: '2026-01-01T00:00:00.000Z',
             reviews: 7,
             average: 4.7,
@@ -128,7 +159,8 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
   await page.locator('[data-rank-song-filter]').selectOption(songKey);
   await page.waitForFunction(() => document.querySelector('.ranking__title')?.textContent === 'Mock community video');
   assert.equal(requestedSong, songKey);
-  assert.match(await page.locator('.ranking__media img').getAttribute('src'), /i\.ytimg\.com\/vi\/dQw4w9WgXcQ/);
+  assert.equal(await page.locator('.ranking__media img').getAttribute('src'), 'https://images.example.com/mock-cover.jpg');
+  assert.match(await page.locator('.ranking__description').textContent(), /Detailed mock description/);
   assert.equal(await page.locator('.ranking__song').getAttribute('href'), `/covers/${songKey}/`);
   assert.equal((await page.locator('[data-rank-average]').textContent())?.trim(), '★ 4.7');
   assert.equal((await page.locator('[data-rank-reviews]').textContent())?.trim(), '7 avaliações');
@@ -143,16 +175,21 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
   await page.locator('input[name="title"]').fill('Community remix');
   await page.locator('input[name="author"]').fill('Mock creator');
   await page.locator('input[name="url"]').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  await page.locator('textarea[name="description"]').fill('A detailed description of this community remix.');
+  await page.locator('input[name="presentationImage"]').fill('https://images.example.com/remix-cover.jpg');
   await page.locator('select[name="songKey"]').selectOption(songKey);
   await page.locator('.ranking__submit button[type="submit"]').click();
   await page.waitForSelector('[data-rank-aviso]');
   assert.equal(submittedKind, 'remix');
   assert.equal(submittedBody?.songKey, songKey);
+  assert.equal(submittedBody?.description, 'A detailed description of this community remix.');
+  assert.equal(submittedBody?.presentationImage, 'https://images.example.com/remix-cover.jpg');
+  assert.match(await page.locator('.ranking__status--pending').textContent(), /Pendente de moderação/);
 
   await page.close();
 });
 
-test('rankings: envio numa aba aparece nela com média e contagem', async (t) => {
+test('rankings: envio fica privado até aprovação e autor acompanha o status', async (t) => {
   if (!(await appUp())) {
     t.skip(`app nao esta em ${APP}`);
     return;
@@ -165,41 +202,43 @@ test('rankings: envio numa aba aparece nela com média e contagem', async (t) =>
   const envio = await fetch(`${API}/api/rankings/remix`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: titulo, author: 'e2e', url, visitorId: autor }),
+    body: JSON.stringify({
+      title: titulo,
+      author: 'e2e',
+      url,
+      description: 'Uma descrição de teste suficientemente longa para o envio.',
+      presentationImage: 'https://images.example.com/ranking-e2e.jpg',
+      visitorId: autor,
+    }),
   });
-  assert.equal(envio.status, 201, 'envio deveria criar o conteúdo');
+  assert.equal(envio.status, 202, 'envio deveria ficar pendente para revisão');
+  const submitted = (await envio.json()).entry;
+  assert.equal(submitted.reviewStatus, 'pending');
+  assert.equal(submitted.description, 'Uma descrição de teste suficientemente longa para o envio.');
+  assert.equal(submitted.presentationImage, 'https://images.example.com/ranking-e2e.jpg');
 
-  // outro visitante avalia: a média sai de zero para 5 e a contagem para 1
-  const id = (await envio.json()).entry.id;
-  const avaliador = await novoVisitante();
-  const nota = await fetch(`${API}/api/rankings/content/${id}/rating`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stars: 5, visitorId: avaliador }),
-  });
-  assert.equal(nota.status, 200);
+  const mine = await fetch(`${API}/api/rankings/mine?visitorId=${encodeURIComponent(autor)}`);
+  assert.equal(mine.status, 200);
+  assert.equal((await mine.json()).entries[0].id, submitted.id);
+
+  const publicTop = await fetch(`${API}/api/rankings/remix?visitorId=${encodeURIComponent(await novoVisitante())}`);
+  assert.equal(publicTop.status, 200);
+  assert.equal((await publicTop.json()).top.some((entry) => entry.id === submitted.id), false);
 
   const page = await browser.newPage();
+  await page.addInitScript((visitorId) => {
+    localStorage.setItem('maphra-visitor', visitorId);
+  }, autor);
   await page.goto(`${APP}/app/rankings/`, { waitUntil: 'domcontentloaded' });
   await page.locator('button[data-rank-kind="remix"]').click();
-  await page.waitForSelector(`li[data-rank-id="${id}"]`, { timeout: 20_000 });
-
-  const linha = page.locator(`li[data-rank-id="${id}"]`);
-  assert.match((await linha.textContent()) ?? '', new RegExp(titulo));
-  assert.equal((await linha.locator('[data-rank-average]').textContent())?.trim(), '5.0');
-  assert.match((await linha.locator('[data-rank-reviews]').textContent()) ?? '', /^1 /);
-  // uma avaliação só não é consenso: o selo tem de aparecer
-  assert.equal(await linha.locator('[data-rank-few]').count(), 1);
-
-  // o mesmo conteúdo NÃO aparece no ranking de mashup (rankings separados)
-  await page.locator('button[data-rank-kind="mashup"]').click();
-  await page.waitForTimeout(500);
-  assert.equal(await page.locator(`li[data-rank-id="${id}"]`).count(), 0);
+  await page.waitForSelector('.ranking__status--pending', { timeout: 20_000 });
+  assert.match(await page.locator('.ranking__status--pending').textContent(), /Pendente de moderação/);
+  assert.equal(await page.locator(`li[data-rank-id="${submitted.id}"]`).count(), 0);
 
   await page.close();
 });
 
-test('rankings: autoavaliação e envio duplicado são recusados no servidor', async (t) => {
+test('rankings: envios pendentes não aceitam votos e URLs duplicadas são recusadas', async (t) => {
   if (!(await appUp())) {
     t.skip(`app nao esta em ${APP}`);
     return;
@@ -211,9 +250,15 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const primeiro = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: `Mashup e2e ${marca}`, author: 'e2e', url, visitorId: autor }),
+    body: JSON.stringify({
+      title: `Mashup e2e ${marca}`,
+      author: 'e2e',
+      url,
+      description: 'Descrição válida para testar o envio de mashup.',
+      visitorId: autor,
+    }),
   });
-  assert.equal(primeiro.status, 201);
+  assert.equal(primeiro.status, 202);
   const id = (await primeiro.json()).entry.id;
 
   const proprio = await fetch(`${API}/api/rankings/content/${id}/rating`, {
@@ -221,17 +266,23 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ stars: 5, visitorId: autor }),
   });
-  assert.equal(proprio.status, 403, 'ninguém avalia o próprio envio');
+  assert.equal(proprio.status, 404, 'envios pendentes nao recebem votos');
 
   const duplicado = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'outro titulo', author: 'e2e', url, visitorId: autor }),
+    body: JSON.stringify({
+      title: 'outro titulo',
+      author: 'e2e',
+      url,
+      description: 'Descrição válida para testar o envio duplicado.',
+      visitorId: autor,
+    }),
   });
   assert.equal(duplicado.status, 409, 'mesmo link não entra duas vezes');
 });
 
-test('rankings: nota inválida é recusada', async (t) => {
+test('rankings: contribuição inválida é recusada antes da fila', async (t) => {
   if (!(await appUp())) {
     t.skip(`app nao esta em ${APP}`);
     return;
@@ -243,16 +294,10 @@ test('rankings: nota inválida é recusada', async (t) => {
       title: `Analise e2e ${Date.now()}`,
       author: 'e2e',
       url: `https://www.youtube.com/watch?v=ta${Date.now()}`,
+      description: 'Esta descrição de teste tem comprimento suficiente.',
+      presentationImage: 'http://images.example.com/insecure.jpg',
       visitorId: await novoVisitante(),
     }),
   });
-  assert.equal(envio.status, 201);
-  const id = (await envio.json()).entry.id;
-
-  const invalida = await fetch(`${API}/api/rankings/content/${id}/rating`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stars: 9, visitorId: await novoVisitante() }),
-  });
-  assert.equal(invalida.status, 400, 'só 1..5 estrelas');
+  assert.equal(envio.status, 400, 'imagem de apresentação precisa usar https');
 });

@@ -331,8 +331,11 @@ export interface CommunityRankingEntry {
   readonly title: string;
   readonly author: string;
   readonly url: string;
+  readonly description: string;
+  readonly presentationImage: string | null;
   readonly songKey: string | null;
   readonly status: 'published' | 'hidden';
+  readonly reviewStatus: 'pending' | 'approved' | 'rejected';
   readonly createdAt: string;
   readonly reviews: number;
   readonly average: number;

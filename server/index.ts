@@ -642,15 +642,26 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             title: String(body.title ?? ''),
             author: String(body.author ?? ''),
             url: String(body.url ?? ''),
+            description: String(body.description ?? ''),
+            presentationImage: body.presentationImage === undefined ? null : String(body.presentationImage ?? ''),
             songKey,
             actorId: who
           });
-          return sendJSON(res, 201, { ok: true, entry });
+          return sendJSON(res, 202, { ok: true, entry });
         } catch (err) {
           return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
         }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    if (url.pathname === '/api/rankings/mine') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+      if (!who) return sendJSON(res, 401, { error: 'identidade obrigatoria' });
+      return sendJSON(res, 200, {
+        entries: rankings.listBySubmitter(who, Number(url.searchParams.get('limit') || 50))
+      });
     }
 
     const rankingRateMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/rating$/);
@@ -1881,10 +1892,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/admin/forum/events' && req.method === 'GET') {
         return sendJSON(res, 200, { events: forum.listModerationEvents(url.searchParams.get('limit') || 50) });
       }
+      if (url.pathname === '/api/admin/rankings' && req.method === 'GET') {
+        return sendJSON(res, 200, {
+          entries: rankings.listForModeration(
+            url.searchParams.get('status') || 'pending',
+            Number(url.searchParams.get('limit') || 50)
+          )
+        });
+      }
+      if (url.pathname === '/api/admin/rankings/events' && req.method === 'GET') {
+        return sendJSON(res, 200, { events: rankings.events(Number(url.searchParams.get('limit') || 50)) });
+      }
       if (url.pathname === '/api/admin/rankings/moderate' && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
-          return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action));
+          return sendJSON(res, 200, rankings.moderate(String(body.id || ''), body.action, 'u:' + session.user.id));
         } catch (err) {
           return sendJSON(res, err instanceof RankingError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
         }
