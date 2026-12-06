@@ -398,15 +398,45 @@ export interface CommunityTarget {
  */
 export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup';
 
+/** Plataformas reconhecidas na normalização de URL (`server/rankings.ts`). */
+export type CommunityRankingPlatform =
+  | 'youtube'
+  | 'tiktok'
+  | 'instagram'
+  | 'x'
+  | 'soundcloud'
+  | 'spotify'
+  | 'vimeo'
+  | 'bandcamp'
+  | 'other';
+
+/** Música ligada ao conteúdo, na ordem enviada (Mashup aceita várias). */
+export interface CommunityRankingSong {
+  readonly key: string;
+  readonly position: number;
+}
+
 export interface CommunityRankingEntry {
   readonly id: string;
   readonly kind: CommunityRankingKind;
   readonly title: string;
   readonly author: string;
   readonly url: string;
+  /** URL canônica por plataforma — é a chave de duplicidade. */
+  readonly canonicalUrl: string;
+  readonly platform: CommunityRankingPlatform;
+  readonly externalId: string | null;
+  readonly description: string;
+  readonly credits: string | null;
+  readonly thumbnail: string | null;
+  /** Música principal (primeira da lista), por compatibilidade. */
   readonly songKey: string | null;
+  readonly songs: readonly CommunityRankingSong[];
   readonly status: 'published' | 'hidden';
   readonly createdAt: string;
+  readonly updatedAt: string;
+  /** Preenchido quando o autor excluiu (soft delete). */
+  readonly deletedAt: string | null;
   readonly reviews: number;
   readonly average: number;
   /** Média com menos de 3 avaliações não é consenso (o servidor decide). */
@@ -414,6 +444,39 @@ export interface CommunityRankingEntry {
   readonly isMine: boolean;
   readonly myStars: number;
 }
+
+/** Página de listagem: `total`/`hasMore` vêm do servidor, não do cliente. */
+export interface CommunityRankingPage {
+  readonly kind: CommunityRankingKind;
+  readonly signal: string;
+  readonly top: readonly CommunityRankingEntry[];
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+  readonly hasMore: boolean;
+}
+
+/** Campos editáveis pelo autor; o tipo nunca muda depois do envio. */
+export interface CommunityRankingPatch {
+  readonly title?: string;
+  readonly author?: string;
+  readonly url?: string;
+  readonly description?: string;
+  readonly credits?: string | null;
+  readonly thumbnail?: string | null;
+  readonly songKeys?: readonly string[];
+}
+
+/** Códigos estáveis de erro devolvidos pela API dos rankings. */
+export type CommunityRankingErrorCode =
+  | 'validation'
+  | 'identity_required'
+  | 'not_found'
+  | 'duplicate'
+  | 'rate_limit'
+  | 'forbidden'
+  | 'invalid_rating'
+  | 'payload_too_large';
 
 export interface CommunityRankingTopPayload {
   readonly kind: CommunityRankingKind;

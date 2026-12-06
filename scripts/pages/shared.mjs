@@ -3,6 +3,7 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { reactionCompilationsPage } from './reaction-compilations.mjs';
 import { applyPhotoMetadata } from '../lib/gallery.mjs';
+import { rankingSearchEntries } from '../lib/rankings-search.mjs';
 export { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync, join, dirname, createHash, reactionCompilationsPage };
 export const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
 // MAPHRA_OUT permite gerar em outro diretorio (usado pelo verify modular,
@@ -419,7 +420,9 @@ export const songSearchPosts = data.songs.flatMap((song) => [
 ]);
 export const demoSearchPath = join(ROOT, 'data', 'demo-search-content.json');
 export const demoSearch = existsSync(demoSearchPath) ? JSON.parse(readFileSync(demoSearchPath, 'utf8')) : [];
-export const universalSearchIndex = [...blogSearchPosts, ...gallerySearchPosts, ...songSearchPosts, ...demoSearch];
+// #71: conteudos publicos dos tres rankings entram no indice; ocultos e
+// excluidos ficam fora porque a extracao filtra no SQL.
+export const universalSearchIndex = [...blogSearchPosts, ...gallerySearchPosts, ...songSearchPosts, ...demoSearch, ...rankingSearchEntries()];
 export function prepareOutput() {
   if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(join(OUT, 'assets'), { recursive: true });

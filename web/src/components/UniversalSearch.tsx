@@ -52,8 +52,18 @@ export function destinoNoApp(url: string): string {
   }
   if (caminho === 'galeria.html') return '/app/galeria/';
   if (caminho === 'perfil.html') return '/app/timeline/';
-  // o app tem a página de rankings (#38); antes caía em /app/ e não levava a lugar nenhum
-  if (caminho === 'rankings.html') return '/app/rankings/';
+  // o app tem a página de rankings (#38); antes caía em /app/ e não levava a lugar nenhum.
+  // Deep link da busca (#71): kind/id/song abrem a aba e destacam o conteúdo.
+  if (caminho === 'rankings.html') {
+    const origem = new URLSearchParams(consulta ?? '');
+    const filtro = new URLSearchParams();
+    for (const chave of ['kind', 'id', 'song'] as const) {
+      const valor = origem.get(chave);
+      if (valor !== null && valor !== '') filtro.set(chave, valor);
+    }
+    const query = filtro.toString();
+    return query === '' ? '/app/rankings/' : `/app/rankings/?${query}`;
+  }
   if (caminho === 'reaction-compilations.html' || caminho === 'compilacoes.html') return '/app/compilations/';
   if (caminho === 'desafios.html') return '/app/challenges/';
   if (caminho === 'convites.html') return '/app/invites/';

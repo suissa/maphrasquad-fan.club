@@ -4,7 +4,21 @@
 
   var KINDS = ['technical_analysis', 'remix', 'mashup'];
   var VISITOR_KEY = 'maphra-visitor';
-  var state = { kind: KINDS[0], items: [], song: '' };
+  var state = { kind: KINDS[0], items: [], song: '', focusId: '' };
+
+  /**
+   * Deep link vindo da busca universal (#71):
+   * rankings.html?kind=remix&song=doomed&id=<uuid>
+   * O id destaca o card mesmo quando ele nao esta no top 10 daquela aba.
+   */
+  (function readParams() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var kind = params.get('kind');
+    if (KINDS.indexOf(kind) >= 0) state.kind = kind;
+    state.song = params.get('song') || '';
+    state.focusId = params.get('id') || '';
+  })();
 
   function en() { return document.documentElement.lang.toLowerCase().indexOf('en') === 0; }
   function t(pt, english) { return en() ? english : pt; }
@@ -81,6 +95,10 @@
 
   function card(entry, index) {
     var article = el('article', 'rankings-card');
+    if (entry.id === state.focusId) {
+      article.classList.add('is-focus');
+      article.setAttribute('aria-current', 'true');
+    }
     var position = el('span', 'rankings-card__position', String(index + 1));
     var body = el('div', 'rankings-card__body');
 
@@ -111,6 +129,21 @@
     return article;
   }
 
+  /**
+   * Conteudo do deep link que nao esta no top 10: busca o detalhe e coloca no
+   * topo da lista, sem alterar a ordem oficial dos demais.
+   */
+  function withFocus(items) {
+    if (!state.focusId || items.some(function (item) { return item.id === state.focusId; })) return items;
+    return request('api/rankings/content/' + state.focusId + '?visitorId=' + encodeURIComponent(visitorId()))
+      .then(function (data) {
+        var entry = data && data.entry;
+        if (!entry || entry.kind !== state.kind) return items;
+        return [entry].concat(items);
+      })
+      .catch(function () { return items; });
+  }
+
   function render() {
     var container = listEl();
     if (!container) return;
@@ -120,6 +153,10 @@
       return;
     }
     state.items.forEach(function (entry, index) { container.appendChild(card(entry, index)); });
+    var focused = container.querySelector('.rankings-card.is-focus');
+    if (focused && focused.scrollIntoView) {
+      focused.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }
 
   // Token da carga atual: uma resposta atrasada (troca de aba, filtro, nota)
@@ -134,9 +171,12 @@
     return request('api/rankings/' + state.kind + query)
       .then(function (data) {
         if (token !== loadToken) return;
-        state.items = data.top || [];
-        message('');
-        render();
+        return withFocus(data.top || []).then(function (items) {
+          if (token !== loadToken) return;
+          state.items = items;
+          message('');
+          render();
+        });
       })
       .catch(function (error) {
         if (token !== loadToken) return;
@@ -181,8 +221,11 @@
 
   function wire() {
     document.querySelectorAll('[data-rankings-tabs] [data-kind]').forEach(function (button) {
+      button.classList.toggle('is-active', button.getAttribute('data-kind') === state.kind);
+      button.setAttribute('aria-selected', button.getAttribute('data-kind') === state.kind ? 'true' : 'false');
       button.addEventListener('click', function () {
         state.kind = button.getAttribute('data-kind');
+        state.focusId = '';
         document.querySelectorAll('[data-rankings-tabs] [data-kind]').forEach(function (other) {
           other.classList.toggle('is-active', other === button);
         });
@@ -192,6 +235,7 @@
 
     var filter = document.querySelector('[data-rankings-song]');
     if (filter) {
+      if (state.song) filter.value = state.song;
       filter.addEventListener('change', function () {
         state.song = filter.value;
         load();

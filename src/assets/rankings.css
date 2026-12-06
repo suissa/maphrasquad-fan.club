@@ -77,6 +77,8 @@
 .rankings-card__score { margin: 0; font-size: 13px; color: var(--silver); }
 .rankings-card__score strong { color: var(--bone); font-size: 15px; }
 .rankings-card__hint { color: var(--silver-dim); font-size: 11.5px; font-style: italic; }
+/* conteudo aberto por deep link da busca universal (#71) */
+.rankings-card.is-focus { outline: 1px solid var(--bone); outline-offset: 2px; }
 
 .rankings-stars { display: inline-flex; gap: 2px; }
 .rankings-star {
