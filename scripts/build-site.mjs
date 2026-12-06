@@ -713,10 +713,10 @@ function rankingsPage() {
     <input name="title" maxlength="140" required placeholder="Título" aria-label="Título" data-i18n-placeholder="rankings.fieldTitle" />
     <input name="author" maxlength="60" required placeholder="Autoria / canal" aria-label="Autoria" data-i18n-placeholder="rankings.fieldAuthor" />
     <input name="url" type="url" maxlength="300" required placeholder="https://…" aria-label="Link" />
-    <select name="songKey" aria-label="Música">
-      <option value="" data-i18n="rankings.noSong">Sem música específica</option>
+    <select name="songKeys" multiple size="6" aria-label="Músicas" data-rankings-songs>
       ${songOptions}
     </select>
+    <p class="rankings-hint" data-i18n="rankings.songsHint">Opcional: marque as músicas que aparecem no vídeo (um mashup pode ter várias).</p>
     <button type="submit" data-i18n="rankings.submit">Enviar para o ranking</button>
   </form>
 </main>` + footer()
