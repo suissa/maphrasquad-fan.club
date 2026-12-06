@@ -134,7 +134,7 @@
    * topo da lista, sem alterar a ordem oficial dos demais.
    */
   function withFocus(items) {
-    if (!state.focusId || items.some(function (item) { return item.id === state.focusId; })) return items;
+    if (!state.focusId || items.some(function (item) { return item.id === state.focusId; })) return Promise.resolve(items);
     return request('api/rankings/content/' + state.focusId + '?visitorId=' + encodeURIComponent(visitorId()))
       .then(function (data) {
         var entry = data && data.entry;
