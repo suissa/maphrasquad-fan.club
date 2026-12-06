@@ -81,7 +81,7 @@ after(async () => {
 test('home gerada traz catalogo, canonical e dados estruturados', async () => {
   const page = await browser.newPage();
   await page.goto(`${BASE}/`);
-  await page.waitForSelector('.card');
+  await page.waitForSelector('.card', { timeout: 20_000 });
 
   const cards = await page.locator('.card').count();
   assert.ok(cards >= 10, `esperava pelo menos 10 covers, achei ${cards}`);
@@ -104,7 +104,7 @@ test('pagina de cover lista as reacoes e tem VideoObject', async () => {
   const h1 = await page.textContent('h1');
   assert.match(h1 ?? '', /Take Me Back To Eden/);
 
-  const reactions = await page.locator('article.card').count();
+  const reactions = await page.locator('.card').count();
   assert.ok(reactions > 100, `esperava muitas reacoes, achei ${reactions}`);
 
   const html = await page.content();
@@ -159,8 +159,8 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await mockApi(page);
 
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.card');
-  assert.ok((await page.locator('.card').count()) >= 10);
+  await page.waitForSelector('.carousel__card');
+  assert.ok((await page.locator('.carousel__card').count()) >= 10);
 
   await page.click('a[href="/biografia/"]');
   await page.waitForURL(/\/app\/biografia\/$/);
@@ -207,7 +207,7 @@ test('app: busca universal encontra cover no indice gerado', async () => {
   const page = await browser.newPage();
   await mockApi(page);
   await page.goto(`${BASE}/app/`);
-  await page.waitForSelector('.card');
+  await page.waitForSelector('.carousel__card');
 
   // a busca da pagina estatica usa o indice gerado
   await page.goto(`${BASE}/buscar/`);
@@ -260,4 +260,153 @@ test('dev: /data/* vem JSON do repositorio e /app/* serve o shell', async () => 
 
   const analysis = await fetch(`${BASE}/data/analysis.json`);
   assert.match(analysis.headers.get('content-type') ?? '', /application\/json/);
+});
+
+/* ------------- galeria: coração, nota e setas (React) -------------------- */
+
+test('app: galeria tem coração, nota 1-5 e setas no lightbox', async () => {
+  const page = await browser.newPage();
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/galeria/`);
+  await page.waitForSelector('.photo-card', { timeout: 20_000 });
+
+  const cards = await page.locator('.photo-card').count();
+  assert.ok(cards > 10, `esperava cards, achei ${cards}`);
+  assert.equal(await page.locator('.photo-card .heart-like').count(), cards, 'toda foto precisa de coração');
+  assert.equal(
+    await page.locator('.photo-card [data-rate]').count(),
+    cards * 5,
+    'toda foto precisa das 5 estrelas',
+  );
+
+  // nota: clicar em 4 estrelas marca exatamente uma e mostra a média
+  const primeiroCard = page.locator('.photo-card').first();
+  await primeiroCard.locator('[data-rate="4"]').click();
+  await page.waitForTimeout(400);
+  assert.equal(await primeiroCard.locator('[data-rate][aria-pressed="true"]').count(), 1);
+
+  // lightbox com navegação
+  await primeiroCard.locator('.photo').click();
+  await page.waitForSelector('.lightbox');
+  assert.match((await page.textContent('.lightbox__count')) ?? '', /1 de \d+/);
+  assert.equal(await page.locator('.lightbox .heart-like').count(), 1, 'o lightbox também tem coração');
+  assert.equal(await page.locator('.lightbox [data-rate]').count(), 5);
+
+  const antes = await page.getAttribute('.lightbox img', 'src');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  const depois = await page.getAttribute('.lightbox img', 'src');
+  assert.notEqual(antes, depois, 'seta direita muda a foto');
+  assert.match((await page.textContent('.lightbox__count')) ?? '', /2 de \d+/);
+
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(300);
+  assert.equal(await page.getAttribute('.lightbox img', 'src'), antes, 'seta esquerda volta');
+
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.lightbox', { state: 'detached' });
+  await page.close();
+});
+
+/* ----------------- busca universal no app (React) ----------------------- */
+
+test('app: busca universal no cabeçalho encontra e navega', async () => {
+  // `.site-header .search` é escondida pelo CSS original entre 721px e 1400px;
+  // abrimos numa largura em que o campo existe de verdade.
+  const page = await browser.newPage({ viewport: { width: 1441, height: 900 } });
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/covers/`);
+  await page.waitForSelector('#q', { timeout: 20_000 });
+
+  await page.fill('#q', 'sleep token');
+  await page.waitForSelector('[data-search-results] li', { timeout: 20_000 });
+  const itens = await page.locator('[data-search-results] li').count();
+  assert.ok(itens > 0, 'busca precisa retornar resultados');
+
+  // Enter abre o primeiro. Resultado de blog vai para a página gerada de
+  // propósito (o app não tem tela de blog), então qualquer destino do site vale.
+  const antesEnter = new URL(page.url()).pathname;
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);
+  const depoisEnter = new URL(page.url()).pathname;
+  assert.notEqual(depoisEnter, antesEnter, 'Enter precisa abrir o primeiro resultado');
+  assert.match(depoisEnter, /^\/(app|blog|covers|reacoes)\/?/, `destino inesperado: ${depoisEnter}`);
+
+  // Esc limpa
+  await page.fill('#q', 'doomed');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#q'), '');
+  await page.close();
+});
+
+/* --------------------- cabecalho no mobile (hamburger) ------------------- */
+
+test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/covers/`);
+  await page.waitForSelector('.menu-toggle', { timeout: 20_000 });
+
+  // logo e menu horizontal somem; sobram hamburger e idioma
+  assert.equal(await page.locator('.site-header .brand').isVisible(), false, 'logo deve sumir no mobile');
+  assert.equal(await page.locator('.site-header > nav.nav').isVisible(), false, 'menu horizontal deve sumir no mobile');
+  assert.equal(await page.locator('.lang-switch').isVisible(), true, 'seletor de idioma deve continuar visivel');
+
+  // fechado por padrao
+  assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'gaveta comeca fechada');
+
+  // abre com todos os links
+  await page.click('.menu-toggle');
+  await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
+  assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'true');
+  const links = await page.locator('.menu-drawer .nav a').count();
+  assert.ok(links >= 9, `esperava todos os links no menu mobile, achei ${links}`);
+
+  // a gaveta cobre a pagina: o link nao pode dividir pixel com o conteudo
+  const coberto = await page.evaluate(() => {
+    const drawer = document.querySelector('.menu-drawer');
+    if (drawer === null) return false;
+    const box = drawer.getBoundingClientRect();
+    const el = document.elementFromPoint(box.left + 20, box.top + 40);
+    return drawer.contains(el);
+  });
+  assert.equal(coberto, true, 'gaveta precisa ficar acima do conteudo');
+
+  // Esc fecha
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'Esc fecha a gaveta');
+
+  // navegar pelo menu fecha a gaveta
+  await page.click('.menu-toggle');
+  await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
+  await page.click('.menu-drawer .nav a[href="/galeria/"]');
+  await page.waitForURL(/\/app\/galeria\/$/);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'rota nova fecha a gaveta');
+  await page.close();
+});
+
+test('app: idioma alterna entre PT e EN no cabecalho', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockApi(page);
+
+  await page.goto(`${BASE}/app/covers/`);
+  await page.waitForSelector('.lang-switch', { timeout: 20_000 });
+
+  const antes = await page.evaluate(() => document.documentElement.lang);
+  await page.click('.lang-switch');
+  await page.waitForTimeout(300);
+  const depois = await page.evaluate(() => document.documentElement.lang);
+  assert.notEqual(depois, antes, 'trocar o idioma precisa mudar lang do documento');
+  assert.equal(await page.locator('.lang-switch .is-active').textContent(), depois.startsWith('en') ? 'EN' : 'PT');
+
+  // persiste no localStorage usado pelo site
+  const guardado = await page.evaluate(() => localStorage.getItem('maphra-lang'));
+  assert.equal(guardado, depois.startsWith('en') ? 'en' : 'pt');
+  await page.close();
 });

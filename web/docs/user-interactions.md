@@ -4,7 +4,8 @@ Documento vivo do front React + TypeScript (`web/`), na branch `vite`.
 Descreve **tudo que já está implementado**, **como funciona**, **o que falta** e
 **sugestões de melhoria**.
 
-- Última verificação: suíte Playwright **39/39** e `npm run build` (1.859 rotas).
+- Última verificação: suíte Playwright **40/40** e `npm run build` (1.859 rotas).
+- `main.ts` e `features/gallery.ts` foram aposentados: a galeria e a busca vivem no React.
 - Escopo: nada fora de `web/` foi alterado. `server/`, `src/assets/`, `scripts/` e
   `dist/` do site atual seguem intactos.
 - API de referência: `:8118` (container Docker `maphra-watch`).
@@ -98,19 +99,19 @@ Legenda: **✅ implementado** · **⚙️ só no HTML gerado (front legado)** ·
 | 29 | Filtrar por álbum | botões `aria-pressed` ("Todos" + 2 álbuns) | ✅ |
 | 30 | Ampliar foto (lightbox) | `role="dialog" aria-modal`, clique na foto | ✅ |
 | 31 | Fechar lightbox | botão ×, clique no fundo ou tecla `Esc` | ✅ |
-| 32 | Curtir foto | cliente `/api/gallery` e escopo `gallery` existem | ❌ na UI |
-| 33 | Navegar entre fotos no lightbox (← →) | não implementado | ❌ |
+| 32 | Curtir e dar nota na foto | `HeartLike` + `useInteractions` (`gallery`), no card e no lightbox | ✅ |
+| 33 | Navegar entre fotos no lightbox | botões ‹ ›, teclas ← →, contador "n de N" | ✅ |
 | 34 | Focar o foco no lightbox ao abrir | não implementado (aria-modal existe, foco não é preso) | ❌ |
 
 ### 2.6 Busca
 
 | # | Interação | Como funciona | Estado |
 | --- | --- | --- | --- |
-| 35 | Buscar no índice gerado (3.650 itens) | `[data-mount="search"]` → `features/search.ts` | ✅ (HTML) |
+| 35 | Buscar no índice gerado (3.650 itens) | `UniversalSearch` no cabeçalho do app + regra em `features/search.ts` | ✅ |
 | 36 | Buscar posts da comunidade | `GET /api/search/posts?q=` combinado ao índice | ✅ (HTML) |
 | 37 | Atalhos: `Enter` abre o primeiro resultado, `Esc` limpa | `keydown` no input | ✅ (HTML) |
 | 38 | Fechar o painel ao clicar fora | listener no `document` | ✅ (HTML) |
-| 39 | Buscar dentro do **app React** | não existe campo de busca no app | ❌ |
+| 39 | Buscar dentro do app React | `UniversalSearch` no cabeçalho: índice + posts + `Enter`/`Esc` | ✅ |
 
 ### 2.7 Posts de usuário (timeline) e comunidade
 
@@ -281,6 +282,7 @@ tela mostrava "0 covers".
 | B10 | Fallback de capa montava `/assets/covers/<chave>.jpg` (404) | **corrigido**: usa `song.thumb` / `favorite.image` do servidor |
 | B11 | `syncFavorite` invertia o sinal: `on: state.favoriteId !== coverId` depois do toggle otimista | **corrigido**: `on: state.favoriteId === coverId`; marcar envia `true`, desmarcar `false` |
 | B12 | `#fav-btn` do HTML antigo só gravava em `localStorage`, nunca no servidor | **corrigido**: `main.ts` chama `syncFavorite`; variável renomeada para `coverId` |
+| B13 | O gerador passou a emitir `data-cover-id` (antes `data-video`) | **corrigido**: `main.ts` lê `dataset['coverId'] ?? dataset['video']` (o fallback cobre HTML em cache) |
 | B7 | Crash `Cannot read properties of null (reading 'hearts')` | **corrigido** junto com B2 |
 | B8 | Timeline mostrando "carregando" para sempre | **corrigido**: estado vazio explícito por origem de dados |
 
@@ -296,13 +298,13 @@ tela mostrava "0 covers".
 
 ## 5. Testes
 
-`npm test` → **39 testes**, todos passando, Playwright + `node:test`.
+`npm test` → **40 testes**, todos passando, Playwright + `node:test`.
 
 | Arquivo | Cobre | Nº |
 | --- | --- | --- |
 | `site.playwright.mjs` | HTML gerado, rotas 301/404, sitemap/robots/llms, app, galeria+lightbox, busca, `/data/*` no dev | 10 |
 | `features.playwright.mjs` | API real: fórum, karma, rankings, desafios/convites, sessão 401 vs 200, curtida/nota/comentário, degradação offline | 11 |
-| `hearts-like.playwright.mjs` | coração no cover e nos posts, persistência, favorita por visitante, desmarcar, favorita no perfil, id de vídeo recusado, `#fav-btn` do HTML antigo sincronizando | 9 |
+| `hearts-like.playwright.mjs` | coração no cover e nos posts, persistência, favorita por visitante, desmarcar, favorita no perfil, id de vídeo recusado, `#fav-btn` (com `data-cover-id` e fallback `data-video`) | 10 |
 | `mcp-admin.playwright.mjs` | MCP por HTTP (REST, Streamable HTTP, SSE), painel MCP na UI, login admin e recusa de não-admin | 9 |
 
 Comandos:

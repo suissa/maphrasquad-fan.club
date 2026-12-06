@@ -16,6 +16,16 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
  */
 const repoServedDirs = ['data', 'images'];
 
+/**
+ * `/assets/search-index.json` é produzido pelo build (`scripts/copy-assets.mjs`)
+ * e só existe em `web/dist/assets`. Em dev o Vite não serve `dist/`, então a
+ * busca do app cairia no fallback do SPA e voltaria HTML. Este mapa entrega o
+ * arquivo real quando ele já foi gerado.
+ */
+const EXTRA_FILES: Record<string, string> = {
+  '/assets/search-index.json': join(REPO_ROOT, 'web', 'dist', 'assets', 'search-index.json'),
+};
+
 function serveRepoAssets(): Plugin {
   const MIME: Record<string, string> = {
     '.json': 'application/json; charset=utf-8',
@@ -32,6 +42,22 @@ function serveRepoAssets(): Plugin {
       server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
         const url = req.url ?? '';
         const pathname = decodeURIComponent(url.split('?')[0] ?? '');
+        const extra = EXTRA_FILES[pathname];
+        if (extra !== undefined) {
+          try {
+            if (statSync(extra).isFile()) {
+              res.setHeader('content-type', 'application/json; charset=utf-8');
+              res.setHeader('cache-control', 'no-store');
+              createReadStream(extra).pipe(res);
+              return;
+            }
+          } catch {
+            /* ainda não gerado: cai no 404 normal */
+          }
+          next();
+          return;
+        }
+
         const dir = repoServedDirs.find((name) => pathname.startsWith(`/${name}/`));
         if (dir === undefined) {
           next();
@@ -130,6 +156,10 @@ export default defineConfig({
     emptyOutDir: false,
     sourcemap: true,
     target: 'es2022',
+    // Manifesto com os nomes exatos (hash) que este build gerou. Sem ele o
+    // gerador do HTML adivinhava o bundle por mtime em `dist/app/assets`, que
+    // acumula TODOS os builds — e um bundle antigo tocado mais tarde vencia.
+    manifest: true,
     rollupOptions: {
       input: { app: fileURLToPath(new URL('./app.html', import.meta.url)) },
     },

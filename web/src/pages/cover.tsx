@@ -107,12 +107,12 @@ export function CoverPage({ catalog, songKey }: { catalog: SiteCatalog; songKey:
   const active = selected === null ? reactions[0] : reactions.find((item) => item.id === selected);
 
   return (
-    <article className="cover-page" data-cover={song.key}>
+    <article className="watch" data-cover={song.key}>
       <nav className="breadcrumbs" aria-label="Trilha">
         <a href="/">Início</a> / <a href="/covers/">Covers</a> / <span>{song.title}</span>
       </nav>
 
-      <header className="cover-page__head">
+      <header className="watch__aside fade-up">
         <img src={song.thumb} alt={song.title} width={480} height={270} />
         <div>
           <h1>{song.title}</h1>
@@ -133,7 +133,7 @@ export function CoverPage({ catalog, songKey }: { catalog: SiteCatalog; songKey:
         </div>
       )}
 
-      <section>
+      <section className="watch__stats">
         <h2>Reações ({reactions.length})</h2>
         <ReactionList
           reactions={reactions}

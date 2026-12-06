@@ -22,3 +22,6 @@ bun.lock
 .probe-*.cjs
 .probe-*.ps1
 
+
+# prints do tour do front (nao versionar)
+web/docs/tour/

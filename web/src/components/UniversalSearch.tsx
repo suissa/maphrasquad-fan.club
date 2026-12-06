@@ -1,0 +1,178 @@
+/**
+ * Busca universal no app React.
+ *
+ * Reusa as peças de `features/search.ts` — `matches`, `localResults`, `dedupe`,
+ * `SEARCH_INDEX_PATH` e `api.searchPosts` — em vez de duplicar a regra. O que
+ * muda é só a camada de UI (React em vez de DOM imperativo).
+ *
+ * Fontes, na mesma precedência do original:
+ *  1. índice gerado (`/assets/search-index.json`, 3.650 itens);
+ *  2. `[data-searchable]` da página atual;
+ *  3. posts da comunidade (`/api/search/posts`).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api, loadGeneratedJsonOr } from '../lib/api.js';
+import { norm } from '../lib/escape.js';
+import {
+  SEARCH_INDEX_PATH,
+  dedupe,
+  localResults,
+  matches,
+  type SearchResult,
+} from '../features/search.js';
+import type { SearchIndexItem } from '../types/domain.js';
+
+/**
+ * O índice é gerado para o site estático e usa nomes antigos de página
+ * (`unethical.html`, `blog.html?article=…`, `galeria.html?foto=…`, `index.html#reacoes`).
+ * No app a rota é limpa e mora sob `/app`. Este mapa traduz o que existe como
+ * página no app; o resto cai na home, para o clique nunca dar 404.
+ */
+export function destinoNoApp(url: string): string {
+  const [caminhoBruto, consulta] = url.split('?');
+  const caminho = (caminhoBruto ?? '').replace(/^\.?\//, '').split('#')[0] ?? '';
+
+  if (caminho === '' || caminho === 'index.html') return '/app/';
+  if (caminho === 'blog.html') {
+    // O app não tem página de blog: manda para a versão gerada (conteúdo completo).
+    const artigo = new URLSearchParams(consulta ?? '').get('article');
+    return artigo === null ? '/blog.html' : `/blog/${encodeURIComponent(artigo)}/`;
+  }
+  if (caminho === 'galeria.html') return '/app/galeria/';
+  if (caminho === 'perfil.html') return '/app/timeline/';
+  if (['biografia.html', 'visao.html', 'rankings.html', 'convidados.html', 'conta.html'].includes(caminho)) {
+    const nome = caminho.replace('.html', '');
+    return nome === 'convidados' || nome === 'rankings' || nome === 'conta' ? '/app/' : `/app/${nome}/`;
+  }
+  // cover: a própria chave vira rota
+  return `/app/covers/${encodeURIComponent(caminho.replace(/\.html$/, ''))}/`;
+}
+
+export interface UniversalSearchProps {
+  /** Abre o resultado escolhido; padrão: navega para `url`. */
+  readonly onPick?: (result: SearchResult) => void;
+}
+
+export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactElement {
+  const [termo, setTermo] = useState('');
+  const [indice, setIndice] = useState<readonly SearchIndexItem[]>([]);
+  const [extras, setExtras] = useState<readonly SearchResult[]>([]);
+  const [aberto, setAberto] = useState(false);
+  const caixaRef = useRef<HTMLDivElement | null>(null);
+  const sequencia = useRef(0);
+
+  // Carrega o índice uma vez (o mesmo arquivo que o site estático usa).
+  useEffect(() => {
+    let vivo = true;
+    void loadGeneratedJsonOr<readonly SearchIndexItem[]>(SEARCH_INDEX_PATH, []).then((itens) => {
+      if (vivo) setIndice(itens);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  // Consulta os posts da comunidade, descartando resposta obsoleta por sequência.
+  useEffect(() => {
+    const cru = termo.trim();
+    if (cru.length < 2) {
+      setExtras([]);
+      return;
+    }
+    const atual = ++sequencia.current;
+    void api.searchPosts(cru).then((resultado) => {
+      if (atual !== sequencia.current || !resultado.ok) return;
+      const posts = resultado.value.posts;
+      setExtras(
+        posts.map((post) => ({
+          type: 'Post da comunidade',
+          title: post.title,
+          description: post.body.slice(0, 160),
+          content: post.body,
+          tags: post.tags,
+          url: post.nick !== null ? `/perfil/${encodeURIComponent(post.nick)}/` : '/timeline/',
+        })),
+      );
+    });
+  }, [termo]);
+
+  const resultados = useMemo<readonly SearchResult[]>(() => {
+    const cru = termo.trim();
+    if (cru.length === 0) return [];
+    const needle = norm(cru.replace(/^#/, ''));
+    const doIndice = indice.filter((item) => matches(item, cru, needle));
+    return dedupe([...doIndice, ...localResults(), ...extras]);
+  }, [termo, indice, extras]);
+
+  // Fecha ao clicar fora.
+  useEffect(() => {
+    if (!aberto) return;
+    const aoClicar = (event: MouseEvent): void => {
+      const alvo = event.target;
+      if (alvo instanceof Node && caixaRef.current?.contains(alvo) === true) return;
+      setAberto(false);
+    };
+    document.addEventListener('click', aoClicar);
+    return () => document.removeEventListener('click', aoClicar);
+  }, [aberto]);
+
+  const escolher = useCallback(
+    (resultado: SearchResult) => {
+      setAberto(false);
+      if (onPick !== undefined) {
+        onPick(resultado);
+        return;
+      }
+      window.history.pushState({}, '', destinoNoApp(resultado.url));
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    },
+    [onPick],
+  );
+
+  return (
+    <div className="search" ref={caixaRef}>
+      <input
+        id="q"
+        type="search"
+        className="search__input"
+        placeholder="Buscar covers, reações, análises, posts…"
+        aria-label="Busca universal"
+        value={termo}
+        onChange={(event) => {
+          setTermo(event.target.value);
+          setAberto(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            setTermo('');
+            setAberto(false);
+          }
+          if (event.key === 'Enter') {
+            const primeiro = resultados[0];
+            if (primeiro !== undefined) escolher(primeiro);
+          }
+        }}
+        onFocus={() => setAberto(true)}
+      />
+      {aberto && termo.trim().length > 0 ? (
+        <div className="search__results" role="region" aria-live="polite" data-search-results>
+          {resultados.length === 0 ? (
+            <p className="search__empty">Nada encontrado para “{termo.trim()}”.</p>
+          ) : (
+            <ul>
+              {resultados.map((resultado, posicao) => (
+                <li key={`${resultado.url}|${resultado.title}|${posicao}`}>
+                  <button type="button" onClick={() => escolher(resultado)}>
+                    <span className="search__type">{resultado.type}</span>
+                    <span className="search__title">{resultado.title}</span>
+                    <span className="search__desc">{resultado.description}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
