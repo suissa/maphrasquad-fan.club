@@ -17,13 +17,18 @@ import { api } from '../lib/api.js';
 import { visitorId } from '../lib/storage.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
 import type { CommunityRankingEntry, CommunityRankingKind, Song } from '../types/domain.js';
+import { useSession } from '../components/SessionBox.js';
 
 const KINDS: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', 'mashup'];
 const STARS: readonly number[] = [1, 2, 3, 4, 5];
 
 type LoadState =
   | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly entries: readonly CommunityRankingEntry[] }
+  | {
+      readonly kind: 'ready';
+      readonly entries: readonly CommunityRankingEntry[];
+      readonly page: { readonly total: number; readonly offset: number; readonly limit: number; readonly hasMore: boolean };
+    }
   | { readonly kind: 'error'; readonly message: string };
 
 function kindLabel(kind: CommunityRankingKind, lang: Lang): string {
@@ -95,10 +100,12 @@ function RankingThumbnail({
 function Stars({
   entry,
   lang,
+  canRate,
   onRate,
 }: {
   readonly entry: CommunityRankingEntry;
   readonly lang: Lang;
+  readonly canRate: boolean;
   readonly onRate: (entry: CommunityRankingEntry, stars: number) => void;
 }): ReactElement {
   return (
@@ -114,7 +121,7 @@ function Stars({
             data-rank-id={entry.id}
             aria-label={t('rankings.starLabel', lang).replace('{n}', String(star))}
             aria-pressed={active}
-            disabled={entry.isMine}
+            disabled={entry.isMine || !canRate}
             onClick={() => onRate(entry, star)}
           >
             ★
@@ -128,11 +135,25 @@ function Stars({
 
 export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): ReactElement {
   const lang = useLang();
+  const session = useSession();
   const [kind, setKind] = useState<CommunityRankingKind>('technical_analysis');
-  const [songFilter, setSongFilter] = useState('');
-  const [submissionSongKey, setSubmissionSongKey] = useState('');
+  const [songFilter, setSongFilter] = useState(() => new URLSearchParams(window.location.search).get('song') ?? '');
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
+  const [offset, setOffset] = useState(0);
+  const [submissionSongKeys, setSubmissionSongKeys] = useState<string[]>([]);
+  const [editing, setEditing] = useState<CommunityRankingEntry | null>(null);
+  const [draft, setDraft] = useState({
+    title: '',
+    author: '',
+    url: '',
+    description: '',
+    credits: '',
+    presentationImage: '',
+    categoryDetail: '',
+  });
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [myEntries, setMyEntries] = useState<readonly CommunityRankingEntry[]>([]);
+  const [myPage, setMyPage] = useState({ total: 0, offset: 0, limit: 10, hasMore: false });
   const [myEntriesError, setMyEntriesError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [recarregar, setRecarregar] = useState(0);
@@ -145,38 +166,49 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
     void api
       .rankings(
         kind,
-        { visitorId: visitorId(), ...(songFilter.length > 0 ? { song: songFilter } : {}), limit: 10 },
+        {
+          visitorId: visitorId(),
+          ...(songFilter.length > 0 ? { song: songFilter } : {}),
+          limit: 10,
+          offset,
+          ...(query.trim().length > 0 ? { query: query.trim() } : {}),
+        },
         controller.signal,
       )
       .then((resultado) => {
       if (controller.signal.aborted) return;
       setState(
         resultado.ok
-          ? { kind: 'ready', entries: resultado.value.top }
+          ? {
+              kind: 'ready',
+              entries: resultado.value.top,
+              page: resultado.value.page ?? { total: resultado.value.top.length, offset: 0, limit: 10, hasMore: false },
+            }
           : { kind: 'error', message: t('rankings.error', lang) },
       );
       });
 
     return () => controller.abort();
-  }, [kind, songFilter, recarregar, lang]);
+  }, [kind, songFilter, query, offset, recarregar, lang]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void api.myRankings(visitorId(), controller.signal).then((result) => {
+    void api.myRankings(visitorId(), controller.signal, { limit: 10, offset: myPage.offset }).then((result) => {
       if (controller.signal.aborted) return;
       if (result.ok) {
         setMyEntries(result.value.entries);
+        setMyPage(result.value.page ?? { total: result.value.entries.length, offset: 0, limit: 10, hasMore: false });
         setMyEntriesError(null);
       } else {
         setMyEntriesError(t('rankings.myError', lang));
       }
     });
     return () => controller.abort();
-  }, [recarregar, lang]);
+  }, [recarregar, lang, myPage.offset]);
 
   async function avaliar(entry: CommunityRankingEntry, stars: number): Promise<void> {
     setAviso(null);
-    const resultado = await api.rateRanking({ id: entry.id, stars, visitorId: visitorId() });
+    const resultado = await api.rateRanking({ id: entry.id, stars });
     if (!resultado.ok) {
       setAviso(resultado.error.message);
       return;
@@ -193,19 +225,31 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
     const url = String(form.get('url') ?? '').trim();
     const description = String(form.get('description') ?? '').trim();
     const presentationImage = String(form.get('presentationImage') ?? '').trim();
+    const credits = String(form.get('credits') ?? '').trim();
+    const detailKey = kind === 'technical_analysis' ? 'software'
+      : kind === 'remix' ? 'remixType' : 'transitionStyle';
+    const categoryDetail = String(form.get('categoryDetail') ?? '').trim();
+    if (kind === 'mashup' && submissionSongKeys.length < 2) {
+      setAviso(t('rankings.mashupSongsRequired', lang));
+      return;
+    }
     setEnviando(true);
     setAviso(null);
 
-    const resultado = await api.submitRanking({
+    const payload = {
       kind,
       title: titulo,
       author: autor,
       url,
       description,
+      credits,
       presentationImage: presentationImage || null,
-      songKey: submissionSongKey || null,
-      visitorId: visitorId(),
-    });
+      songKeys: submissionSongKeys,
+      metadata: categoryDetail ? { [detailKey]: categoryDetail } : {},
+    };
+    const resultado = editing
+      ? await api.updateRanking({ id: editing.id, visitorId: visitorId(), ...payload })
+      : await api.submitRanking({ ...payload, visitorId: visitorId() });
     setEnviando(false);
 
     if (!resultado.ok) {
@@ -213,9 +257,49 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
       return;
     }
     formElement.reset();
-    setSubmissionSongKey('');
-    setAviso(t('rankings.sent', lang));
+    setSubmissionSongKeys([]);
+    setEditing(null);
+    setDraft({ title: '', author: '', url: '', description: '', credits: '', presentationImage: '', categoryDetail: '' });
+    setAviso(editing ? t('rankings.updated', lang) : t('rankings.sent', lang));
     setRecarregar((valor) => valor + 1);
+  }
+
+  function iniciarEdicao(entry: CommunityRankingEntry): void {
+    const detailKey = entry.kind === 'technical_analysis' ? 'software'
+      : entry.kind === 'remix' ? 'remixType' : 'transitionStyle';
+    setEditing(entry);
+    setKind(entry.kind);
+    setSubmissionSongKeys([...entry.songKeys]);
+    setDraft({
+      title: entry.title,
+      author: entry.author,
+      url: entry.url,
+      description: entry.description,
+      credits: entry.credits,
+      presentationImage: entry.presentationImage ?? '',
+      categoryDetail: String(entry.metadata[detailKey] ?? ''),
+    });
+    document.querySelector('.ranking__submit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function excluir(entry: CommunityRankingEntry): Promise<void> {
+    const result = await api.deleteRanking({ id: entry.id, visitorId: visitorId() });
+    if (!result.ok) {
+      setAviso(result.error.message);
+      return;
+    }
+    setAviso(t('rankings.deleted', lang));
+    setRecarregar((value) => value + 1);
+  }
+
+  async function restaurar(entry: CommunityRankingEntry): Promise<void> {
+    const result = await api.restoreRanking({ id: entry.id, visitorId: visitorId() });
+    if (!result.ok) {
+      setAviso(result.error.message);
+      return;
+    }
+    setAviso(t('rankings.restored', lang));
+    setRecarregar((value) => value + 1);
   }
 
   return (
@@ -232,6 +316,7 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
             aria-pressed={item === kind}
             onClick={() => {
               setKind(item);
+              setOffset(0);
               setAviso(null);
             }}
           >
@@ -250,7 +335,10 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
         <select
           data-rank-song-filter
           value={songFilter}
-          onChange={(event) => setSongFilter(event.currentTarget.value)}
+          onChange={(event) => {
+            setSongFilter(event.currentTarget.value);
+            setOffset(0);
+          }}
         >
           <option value="">{t('rankings.allSongs', lang)}</option>
           {songs.map((song) => (
@@ -259,6 +347,18 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
             </option>
           ))}
         </select>
+      </label>
+      <label className="ranking__filter">
+        <span>{t('rankings.search', lang)}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.currentTarget.value);
+            setOffset(0);
+          }}
+          placeholder={t('rankings.searchPlaceholder', lang)}
+        />
       </label>
 
       {state.kind === 'loading' ? <p className="empty">{t('rankings.loading', lang)}</p> : null}
@@ -275,7 +375,7 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
               const relatedSong = songs.find((candidate) => candidate.key === entry.songKey);
               return (
                 <li key={entry.id} className="ranking" data-rank-id={entry.id} data-rank-song={entry.songKey ?? ''}>
-                  <span className="ranking__pos">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="ranking__pos">{String(state.page.offset + index + 1).padStart(2, '0')}</span>
                   <a
                     className="ranking__thumbnail-link"
                     href={entry.url}
@@ -304,17 +404,29 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
                       )}
                     </p>
                     <p className="ranking__description">{entry.description}</p>
-                    {entry.songKey !== null ? (
-                      <a className="ranking__song" href={`/covers/${entry.songKey}/`}>
-                        {t('rankings.relatedSong', lang)}: {relatedSong ? songLabel(relatedSong) : entry.songKey}
-                      </a>
+                    {entry.songKeys.length > 0 ? (
+                      <p className="ranking__songs">
+                        {entry.songKeys.map((key) => {
+                          const related = songs.find((candidate) => candidate.key === key);
+                          return (
+                            <a className="ranking__song" href={`/covers/${key}/`} key={key}>
+                              {t('rankings.relatedSong', lang)}: {related ? songLabel(related) : key}
+                            </a>
+                          );
+                        })}
+                      </p>
                     ) : null}
                   </div>
                   <div className="ranking__actions">
                     <a className="ranking__watch" href={entry.url} rel="noopener noreferrer external" target="_blank">
                       {t('rankings.watch', lang)}
                     </a>
-                    <Stars entry={entry} lang={lang} onRate={(alvo, stars) => void avaliar(alvo, stars)} />
+                    <Stars
+                      entry={entry}
+                      lang={lang}
+                      canRate={!session.loading && session.user !== null}
+                      onRate={(alvo, stars) => void avaliar(alvo, stars)}
+                    />
                   </div>
                 </li>
               );
@@ -322,44 +434,67 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
           </ol>
         )
       ) : null}
+      {state.kind === 'ready' && state.page.total > 0 ? (
+        <nav className="ranking__pagination" aria-label={t('rankings.pagination', lang)}>
+          <button type="button" disabled={state.page.offset === 0} onClick={() => setOffset(Math.max(0, offset - state.page.limit))}>
+            {t('rankings.previous', lang)}
+          </button>
+          <span>
+            {state.page.offset + 1}–{Math.min(state.page.offset + state.entries.length, state.page.total)} / {state.page.total}
+          </span>
+          <button type="button" disabled={!state.page.hasMore} onClick={() => setOffset(offset + state.page.limit)}>
+            {t('rankings.next', lang)}
+          </button>
+        </nav>
+      ) : null}
 
       {aviso === null ? null : (
         <p className="ranking__aviso" role="status" data-rank-aviso>
           {aviso}
         </p>
       )}
+      {session.loading ? null : session.user === null ? (
+        <p className="ranking__note">
+          {t('rankings.loginToRate', lang)} <a href="/app/conta/">{t('rankings.login', lang)}</a>
+        </p>
+      ) : null}
 
       <details className="ranking__submit">
-        <summary>{t('rankings.submit', lang)}</summary>
+        <summary>{editing ? t('rankings.editing', lang) : t('rankings.submit', lang)}</summary>
         <form onSubmit={(event) => void enviar(event)}>
           <label className="ranking__field">
             <span>{t('rankings.formTitle', lang)}</span>
-            <input name="title" type="text" required minLength={3} maxLength={120} />
+            <input name="title" type="text" required minLength={3} maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.currentTarget.value })} />
           </label>
           <label className="ranking__field">
             <span>{t('rankings.formAuthor', lang)}</span>
-            <input name="author" type="text" required maxLength={80} />
+            <input name="author" type="text" required maxLength={80} value={draft.author} onChange={(event) => setDraft({ ...draft, author: event.currentTarget.value })} />
           </label>
           <label className="ranking__field">
             <span>{t('rankings.formUrl', lang)}</span>
-            <input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." />
+            <input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." value={draft.url} onChange={(event) => setDraft({ ...draft, url: event.currentTarget.value })} />
           </label>
           <label className="ranking__field">
             <span>{t('rankings.formDescription', lang)}</span>
-            <textarea name="description" required minLength={20} maxLength={1000} rows={4} />
+            <textarea name="description" required minLength={20} maxLength={1000} rows={4} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.currentTarget.value })} />
+          </label>
+          <label className="ranking__field">
+            <span>{t('rankings.formCredits', lang)}</span>
+            <input name="credits" type="text" maxLength={500} value={draft.credits} onChange={(event) => setDraft({ ...draft, credits: event.currentTarget.value })} />
           </label>
           <label className="ranking__field">
             <span>{t('rankings.formImage', lang)}</span>
-            <input name="presentationImage" type="url" maxLength={600} placeholder="https://..." />
+            <input name="presentationImage" type="url" maxLength={600} placeholder="https://..." value={draft.presentationImage} onChange={(event) => setDraft({ ...draft, presentationImage: event.currentTarget.value })} />
           </label>
           <label className="ranking__field">
-            <span>{t('rankings.formSong', lang)}</span>
+            <span>{kind === 'mashup' ? t('rankings.formSongs', lang) : t('rankings.formSong', lang)}</span>
             <select
-              name="songKey"
-              value={submissionSongKey}
-              onChange={(event) => setSubmissionSongKey(event.currentTarget.value)}
+              name="songKeys"
+              multiple
+              size={Math.min(6, Math.max(3, songs.length))}
+              value={submissionSongKeys}
+              onChange={(event) => setSubmissionSongKeys(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}
             >
-              <option value="">{t('rankings.noSong', lang)}</option>
               {songs.map((song) => (
                 <option key={song.key} value={song.key}>
                   {songLabel(song)}
@@ -367,9 +502,26 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
               ))}
             </select>
           </label>
+          <label className="ranking__field">
+            <span>
+              {kind === 'technical_analysis'
+                ? t('rankings.formSoftware', lang)
+                : kind === 'remix'
+                  ? t('rankings.formRemixType', lang)
+                  : t('rankings.formMashupStyle', lang)}
+            </span>
+            <input
+              name="categoryDetail"
+              type="text"
+              maxLength={300}
+              value={draft.categoryDetail}
+              onChange={(event) => setDraft({ ...draft, categoryDetail: event.currentTarget.value })}
+            />
+          </label>
           <button type="submit" disabled={enviando}>
-            {enviando ? t('rankings.sending', lang) : t('rankings.send', lang)}
+            {enviando ? t('rankings.sending', lang) : editing ? t('rankings.saveEdit', lang) : t('rankings.send', lang)}
           </button>
+          {editing ? <button type="button" onClick={() => { setEditing(null); setDraft({ title: '', author: '', url: '', description: '', credits: '', presentationImage: '', categoryDetail: '' }); setSubmissionSongKeys([]); }}>{t('rankings.cancelEdit', lang)}</button> : null}
         </form>
         <p className="ranking__note">{t('rankings.submitNote', lang)}</p>
       </details>
@@ -389,10 +541,29 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
                 <span className={`ranking__status ranking__status--${entry.reviewStatus}`}>
                   {t(`rankings.status.${entry.reviewStatus}`, lang)}
                 </span>
+                {entry.deletedAt ? (
+                  <button type="button" onClick={() => void restaurar(entry)}>{t('rankings.restore', lang)}</button>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => iniciarEdicao(entry)}>{t('rankings.edit', lang)}</button>
+                    <button type="button" onClick={() => void excluir(entry)}>{t('rankings.delete', lang)}</button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         )}
+        {myPage.total > 0 ? (
+          <nav className="ranking__pagination" aria-label={t('rankings.myPagination', lang)}>
+            <button type="button" disabled={myPage.offset === 0} onClick={() => setMyPage((page) => ({ ...page, offset: Math.max(0, page.offset - page.limit) }))}>
+              {t('rankings.previous', lang)}
+            </button>
+            <span>{myPage.offset + 1}–{Math.min(myPage.offset + myEntries.length, myPage.total)} / {myPage.total}</span>
+            <button type="button" disabled={!myPage.hasMore} onClick={() => setMyPage((page) => ({ ...page, offset: page.offset + page.limit }))}>
+              {t('rankings.next', lang)}
+            </button>
+          </nav>
+        ) : null}
       </section>
     </article>
   );

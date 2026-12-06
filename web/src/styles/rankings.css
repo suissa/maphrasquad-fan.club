@@ -67,7 +67,9 @@
 }
 
 .ranking__filter select,
-.ranking__field select {
+.ranking__filter input,
+.ranking__field select,
+.ranking__field input {
   width: 100%;
   min-width: 0;
   padding: 0.55rem 0.65rem;
@@ -152,6 +154,38 @@
   margin-top: 0.35rem;
   font-size: 0.82rem;
   opacity: 0.82;
+}
+
+.ranking__songs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0.35rem 0 0;
+}
+
+.ranking__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.ranking__pagination button,
+.ranking__mine button,
+.ranking__submit form button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ranking__pagination button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .ranking__description {

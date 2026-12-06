@@ -73,9 +73,18 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
 
   const page = await browser.newPage();
   let requestedSong = null;
+  let requestedQuery = '';
+  let requestedOffset = 0;
+  let resolveSearchRequest;
+  const searchRequest = new Promise((resolve) => { resolveSearchRequest = resolve; });
   let submittedKind = null;
   let submittedBody = null;
   const mySubmissions = [];
+  await page.route('**/api/auth/me', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ user: null }),
+  }));
   await page.route('**/api/rankings/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -89,11 +98,18 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
         author: submittedBody.author,
         url: submittedBody.url,
         description: submittedBody.description,
+        credits: submittedBody.credits ?? '',
+        platform: 'youtube',
+        externalId: null,
+        metadata: submittedBody.metadata ?? {},
         presentationImage: submittedBody.presentationImage,
-        songKey: submittedBody.songKey,
+        songKey: submittedBody.songKeys?.[0] ?? null,
+        songKeys: submittedBody.songKeys ?? [],
         status: 'published',
         reviewStatus: 'pending',
+        deletedAt: null,
         createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: null,
         reviews: 0,
         average: 0,
         hasConsensus: false,
@@ -118,6 +134,9 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
     }
 
     requestedSong = url.searchParams.get('song');
+    requestedQuery = url.searchParams.get('q') ?? '';
+    requestedOffset = Number(url.searchParams.get('offset') ?? '0');
+    if (requestedQuery) resolveSearchRequest();
     const kind = url.pathname.split('/').pop();
     const songKey = requestedSong ?? 'take-me-back-to-eden';
     await route.fulfill({
@@ -133,12 +152,19 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
             title: 'Mock community video',
             author: 'Mock creator',
             url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            platform: 'youtube',
+            externalId: 'dQw4w9WgXcQ',
             description: 'Detailed mock description for the video card.',
+            credits: '',
+            metadata: {},
             presentationImage: 'https://images.example.com/mock-cover.jpg',
             songKey,
+            songKeys: [songKey],
             status: 'published',
             reviewStatus: 'approved',
+            deletedAt: null,
             createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: null,
             reviews: 7,
             average: 4.7,
             hasConsensus: true,
@@ -146,6 +172,7 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
             myStars: 0,
           },
         ],
+        page: { total: 11, offset: requestedOffset, limit: 10, hasMore: requestedOffset === 0 },
       }),
     });
   });
@@ -158,6 +185,9 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
 
   await page.locator('[data-rank-song-filter]').selectOption(songKey);
   await page.waitForFunction(() => document.querySelector('.ranking__title')?.textContent === 'Mock community video');
+  await page.waitForFunction(() => document.querySelector('.ranking__star:disabled') !== null);
+  assert.equal(await page.locator('.ranking__star:disabled').count(), 5);
+  assert.equal(await page.getByRole('link', { name: /entrar/i }).count(), 1);
   assert.equal(requestedSong, songKey);
   assert.equal(await page.locator('.ranking__media img').getAttribute('src'), 'https://images.example.com/mock-cover.jpg');
   assert.match(await page.locator('.ranking__description').textContent(), /Detailed mock description/);
@@ -165,6 +195,13 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
   assert.equal((await page.locator('[data-rank-average]').textContent())?.trim(), '★ 4.7');
   assert.equal((await page.locator('[data-rank-reviews]').textContent())?.trim(), '7 avaliações');
   assert.match(await page.locator('.rankings__guidance').textContent(), /Profundidade da análise/);
+  await page.locator('.rankings-page input[type="search"]').fill('Mock');
+  await searchRequest;
+  await page.waitForFunction(() => document.querySelector('.ranking__title')?.textContent === 'Mock community video');
+  assert.equal(requestedQuery, 'Mock');
+  await page.locator('.ranking__pagination button').last().click();
+  await page.waitForFunction(() => document.querySelector('.ranking__pagination span')?.textContent?.includes('11–11'));
+  assert.equal(requestedOffset, 10);
 
   await page.locator('button[data-rank-kind="mashup"]').click();
   await page.waitForFunction(() => document.querySelector('.rankings__guidance')?.textContent?.includes('Compatibilidade entre as músicas'));
@@ -177,15 +214,53 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
   await page.locator('input[name="url"]').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   await page.locator('textarea[name="description"]').fill('A detailed description of this community remix.');
   await page.locator('input[name="presentationImage"]').fill('https://images.example.com/remix-cover.jpg');
-  await page.locator('select[name="songKey"]').selectOption(songKey);
+  await page.locator('select[name="songKeys"]').selectOption(songKey);
   await page.locator('.ranking__submit button[type="submit"]').click();
   await page.waitForSelector('[data-rank-aviso]');
   assert.equal(submittedKind, 'remix');
-  assert.equal(submittedBody?.songKey, songKey);
+  assert.deepEqual(submittedBody?.songKeys, [songKey]);
   assert.equal(submittedBody?.description, 'A detailed description of this community remix.');
   assert.equal(submittedBody?.presentationImage, 'https://images.example.com/remix-cover.jpg');
   assert.match(await page.locator('.ranking__status--pending').textContent(), /Pendente de moderação/);
 
+  await page.close();
+});
+
+test('rankings: página da música mostra contribuições relacionadas', async (t) => {
+  if (!(await appUp())) {
+    t.skip(`app nao esta em ${APP}`);
+    return;
+  }
+  const page = await browser.newPage();
+  await page.route('**/api/songs/*/rankings*', async (route) => {
+    const song = new URL(route.request().url()).pathname.split('/').at(-2);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        song,
+        signal: 'internal',
+        rankings: {
+          technical_analysis: [],
+          remix: [{
+            id: 'song-ranking-entry',
+            title: 'Related community remix',
+            author: 'Community creator',
+            url: 'https://example.com/remix',
+            average: 4.5,
+            reviews: 6,
+          }],
+          mashup: [],
+        },
+      }),
+    });
+  });
+  await page.goto(`${APP}/app/covers/take-me-back-to-eden/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-song-rankings="take-me-back-to-eden"]', { timeout: 20_000 });
+  const contribution = page.locator('.community-ranking-group li a');
+  await contribution.waitFor();
+  assert.equal(await contribution.textContent(), 'Related community remix');
+  assert.equal(await contribution.getAttribute('href'), 'https://example.com/remix');
   await page.close();
 });
 
@@ -245,13 +320,13 @@ test('rankings: envios pendentes não aceitam votos e URLs duplicadas são recus
   }
   const autor = await novoVisitante();
   const marca = Date.now();
-  const url = `https://www.youtube.com/watch?v=dup${marca}`;
+  const url = `https://www.youtube.com/watch?v=dup${String(marca).slice(-8)}xyz`;
 
-  const primeiro = await fetch(`${API}/api/rankings/mashup`, {
+  const primeiro = await fetch(`${API}/api/rankings/remix`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      title: `Mashup e2e ${marca}`,
+      title: `Remix e2e ${marca}`,
       author: 'e2e',
       url,
       description: 'Descrição válida para testar o envio de mashup.',
@@ -266,9 +341,9 @@ test('rankings: envios pendentes não aceitam votos e URLs duplicadas são recus
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ stars: 5, visitorId: autor }),
   });
-  assert.equal(proprio.status, 404, 'envios pendentes nao recebem votos');
+  assert.equal(proprio.status, 401, 'avaliações exigem uma sessão autenticada');
 
-  const duplicado = await fetch(`${API}/api/rankings/mashup`, {
+  const duplicado = await fetch(`${API}/api/rankings/remix`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

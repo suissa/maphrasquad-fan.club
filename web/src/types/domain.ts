@@ -331,12 +331,20 @@ export interface CommunityRankingEntry {
   readonly title: string;
   readonly author: string;
   readonly url: string;
+  readonly platform: string;
+  readonly externalId: string | null;
   readonly description: string;
+  readonly credits: string;
+  readonly metadata: Readonly<Record<string, string | number | boolean | null>>;
   readonly presentationImage: string | null;
+  readonly thumbnailUrl: string | null;
   readonly songKey: string | null;
+  readonly songKeys: readonly string[];
   readonly status: 'published' | 'hidden';
   readonly reviewStatus: 'pending' | 'approved' | 'rejected';
+  readonly deletedAt: string | null;
   readonly createdAt: string;
+  readonly updatedAt: string | null;
   readonly reviews: number;
   readonly average: number;
   /** Média com menos de 3 avaliações não é consenso (o servidor decide). */
@@ -349,4 +357,14 @@ export interface CommunityRankingTopPayload {
   readonly kind: CommunityRankingKind;
   readonly signal: string;
   readonly top: readonly CommunityRankingEntry[];
+  readonly page?: {
+    readonly total: number;
+    readonly offset: number;
+    readonly limit: number;
+    readonly hasMore: boolean;
+  };
+}
+
+export interface CommunityRankingSearchPayload {
+  readonly entries: readonly CommunityRankingEntry[];
 }

@@ -15,17 +15,23 @@ import {
 function setup() {
   const db = new Database(':memory:');
   const rankings = createRankingStore(db);
-  const submit = (overrides = {}) => rankings.submit({
-    kind: 'technical_analysis',
-    title: 'Analise da performance em Doomed',
-    author: 'Vocal Coach',
-    url: 'https://www.youtube.com/watch?v=' + (overrides.id || Math.random().toString(36).slice(2, 13)),
-    description: 'Uma análise detalhada da interpretação e da produção vocal.',
-    presentationImage: null,
-    songKey: 'doomed',
-    actorId: 'u:submiter',
-    ...overrides
-  });
+  const submit = (overrides = {}) => {
+    const input = {
+      kind: 'technical_analysis',
+      title: 'Analise da performance em Doomed',
+      author: 'Vocal Coach',
+      url: 'https://www.youtube.com/watch?v=' + (overrides.id || Math.random().toString(36).slice(2, 13)),
+      description: 'Uma análise detalhada da interpretação e da produção vocal.',
+      presentationImage: null,
+      songKey: 'doomed',
+      actorId: 'u:submiter',
+      ...overrides
+    };
+    if (input.kind === 'mashup' && overrides.songKey === undefined && overrides.songKeys === undefined) {
+      input.songKeys = ['doomed', 'silence'];
+    }
+    return rankings.submit(input);
+  };
   return { db, rankings, submit };
 }
 
@@ -186,10 +192,81 @@ test('novos envios ficam privados ate aprovacao e aceitam descricao e imagem', (
   assert.equal(rankings.events()[0].action, 'approve');
 });
 
+test('urls equivalentes nao duplicam conteudo e metadados preservam plataforma e id', () => {
+  const { rankings, submit } = setup();
+  const entry = submit({
+    url: 'https://youtu.be/abcdefghijk?si=share',
+    credits: 'Editing: Example',
+    metadata: { language: 'en', durationSeconds: 240 },
+  });
+  assert.equal(entry.url, 'https://www.youtube.com/watch?v=abcdefghijk');
+  assert.equal(entry.platform, 'youtube');
+  assert.equal(entry.externalId, 'abcdefghijk');
+  assert.equal(entry.credits, 'Editing: Example');
+  assert.deepEqual(entry.metadata, { language: 'en', durationSeconds: 240 });
+  assert.throws(
+    () => submit({ url: 'https://www.youtube.com/watch?v=abcdefghijk', actorId: 'u:another' }),
+    (error) => error.status === 409,
+  );
+});
+
+test('mashup associa duas ou mais musicas, edita, restaura e continua em revisao', () => {
+  const { rankings, submit } = setup();
+  assert.throws(
+    () => submit({ kind: 'mashup', url: 'https://example.com/one', songKeys: ['doomed'] }),
+    /pelo menos duas/,
+  );
+  const entry = submit({
+    kind: 'mashup',
+    url: 'https://example.com/mashup',
+    songKeys: ['doomed', 'silence'],
+  });
+  rankings.moderate(entry.id, 'approve', 'u:admin');
+  assert.deepEqual(rankings.listBySong('doomed').mashup.map((item) => item.id), [entry.id]);
+  assert.deepEqual(rankings.listBySong('silence').mashup.map((item) => item.id), [entry.id]);
+
+  const edited = rankings.update(entry.id, 'u:submiter', {
+    title: 'Updated mashup',
+    songKeys: ['silence', 'new-song'],
+  });
+  assert.equal(edited.reviewStatus, 'pending');
+  assert.equal(edited.status, 'hidden');
+  assert.deepEqual(edited.songKeys, ['silence', 'new-song']);
+  assert.deepEqual(rankings.listBySong('doomed').mashup, []);
+
+  const deleted = rankings.remove(entry.id, 'u:submiter', 'No longer available');
+  assert.notEqual(deleted.deletedAt, null);
+  assert.deepEqual(rankings.listBySubmitter('u:submiter').map((item) => item.id), [entry.id]);
+  const restored = rankings.restore(entry.id, 'u:submiter');
+  assert.equal(restored.deletedAt, null);
+  assert.equal(restored.reviewStatus, 'pending');
+  assert.deepEqual(
+    rankings.events().map((event) => event.action).sort(),
+    ['approve', 'delete', 'edit', 'restore'],
+  );
+});
+
+test('browse busca e pagina apenas conteudo publico com ordenacao estavel', () => {
+  const { rankings, submit } = setup();
+  const visible = submit({ url: 'https://example.com/visible', title: 'Visible vocal analysis' });
+  const pending = submit({ url: 'https://example.com/pending-search', title: 'Hidden vocal analysis' });
+  rankings.moderate(visible.id, 'approve', 'u:admin');
+  const page = rankings.browse('technical_analysis', { query: 'vocal', limit: 1, offset: 0 });
+  assert.deepEqual(page.entries.map((entry) => entry.id), [visible.id]);
+  assert.equal(page.total, 1);
+  assert.equal(page.hasMore, false);
+  assert.deepEqual(rankings.searchPublic('vocal').map((entry) => entry.id), [visible.id]);
+  const mine = rankings.browseBySubmitter('u:submiter', { limit: 1, offset: 1 });
+  assert.equal(mine.total, 2);
+  assert.equal(mine.entries.length, 1);
+  assert.equal(mine.hasMore, false);
+  assert.equal(pending.reviewStatus, 'pending');
+});
+
 test('envios rejeitados nao aparecem nem aceitam avaliacao', () => {
   const { rankings, submit } = setup();
   const entry = submit({ url: 'https://example.com/rejected' });
-  const rejected = rankings.moderate(entry.id, 'reject', 'u:admin');
+  const rejected = rankings.moderate(entry.id, 'reject', 'u:admin', 'Link does not meet the submission criteria.');
   assert.equal(rejected.reviewStatus, 'rejected');
   assert.deepEqual(rankings.top('technical_analysis'), []);
   assert.deepEqual(rankings.listBySubmitter('u:submiter').map((item) => item.reviewStatus), ['rejected']);
