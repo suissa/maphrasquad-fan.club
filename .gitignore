@@ -29,3 +29,6 @@ web/docs/tour/
 # log do coletor diario do canal
 social/sync.log
 social/*.tmp-*
+
+# relatorios de cobertura (gerados por npm run coverage)
+coverage/
