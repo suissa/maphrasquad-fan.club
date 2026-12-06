@@ -201,12 +201,30 @@
     });
   }
 
+  /** Musicas escolhidas no select multiplo, na ordem do catalogo. */
+  function chosenSongs(form) {
+    var select = form.elements.songKeys;
+    if (!select) return [];
+    var options = select.options || [];
+    var picked = [];
+    for (var i = 0; i < options.length; i += 1) {
+      if (options[i].selected && options[i].value) picked.push(options[i].value);
+    }
+    return picked;
+  }
+
   function submit(form) {
+    var songs = chosenSongs(form);
+    if (state.kind === 'mashup' && songs.length < 2) {
+      message(t('Mashup precisa de duas músicas selecionadas.', 'Mashup needs two selected songs.'), true);
+      return;
+    }
     var data = {
       title: form.elements.title.value.trim(),
       author: form.elements.author.value.trim(),
       url: form.elements.url.value.trim(),
-      songKey: form.elements.songKey.value || null,
+      songKey: songs.length > 0 ? songs[0] : null,
+      songKeys: songs,
       visitorId: visitorId()
     };
     request('api/rankings/' + state.kind, { method: 'POST', body: data }).then(function () {
