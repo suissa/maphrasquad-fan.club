@@ -1,5 +1,6 @@
 site-lovable
 *-lock.json
+!package-lock.json
 node_modules/
 server/dist/
 dist/
