@@ -1,6 +1,6 @@
 /**
  * Carrossel 3D do site — porte fiel de `src/assets/carousel.js`.
- * A logica 3D (coverflow com a vela que revela a foto, brasas, inercia do
+ * A logica 3D (coverflow, brasas, inercia do
  * arraste, wheel/teclado) NAO foi reescrita: e o mesmo algoritmo do arquivo
  * original, movido para um hook para ser montado dentro de um componente
  * React. O que mudou e so a fronteira DOM -> React:
@@ -88,10 +88,10 @@ export function mountCarousel({ covers, refs, onOpen }: CarouselOptions): () => 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0.15, 6.2);
 
-  const vela = new THREE.Vector3(-1.25, 0, 0);
   const RIM_TINT = new THREE.Color(0xffffff);
 
-  // shader do cover: a vela REVELA a foto (multiplicativo, sem brilho somado)
+  // shader do cover: a foto em luz plana. A vela que REVELAVA a foto (halo de
+  // brilho animado subindo pela capa ativa) foi removida de proposito.
   const coverVert = `
 varying vec2 vUv;
 void main() {
@@ -101,24 +101,17 @@ void main() {
 
   const coverFrag = `
 uniform sampler2D uMap;
-uniform vec2  uLight;
-uniform float uRadius;
 uniform float uDark;
 uniform float uFocus;
 uniform float uOpacity;
 uniform float uAmbient;
 uniform vec3  uRim;
-varying vec2 vUv;
-void main() {
+varying vec2 vUv;void main() {
   vec4 t = texture2D(uMap, vUv);
-  vec2 d = (vUv - uLight) * vec2(1.12, 1.0);
-  float len = length(d);
-  float core = 1.0 - smoothstep(uRadius * 0.05, uRadius * 0.60, len);
-  float halo = 1.0 - smoothstep(uRadius * 0.20, uRadius * 1.35, len);
-  float key = smoothstep(0.62, 0.02, vUv.x) * 0.16;
-  float rim = smoothstep(0.58, 1.0, vUv.x);
-  float lit = clamp(uAmbient + halo * 0.46 + core * 0.46 + key, 0.0, 1.0);
+  // luz fixa e uniforme: sem vela, sem halo pulsante sobre a capa ativa
+  float lit = uAmbient;
   vec3 col = t.rgb * mix(uDark, 1.0, lit);
+  float rim = smoothstep(0.58, 1.0, vUv.x);
   col *= mix(vec3(1.0), uRim, rim * 0.22 * uFocus);
   float vig = 1.0 - smoothstep(0.46, 1.05, length((vUv - 0.5) * vec2(1.22, 1.0)));
   col *= mix(0.78, 1.0, vig);
@@ -221,12 +214,8 @@ void main() {
       const u = item.material.uniforms;
       const uFocus = u['uFocus'];
       const uOpacity = u['uOpacity'];
-      const uLight = u['uLight'];
       if (uFocus !== undefined) uFocus.value = Math.max(0.24, 1 - abs * 0.42);
       if (uOpacity !== undefined) uOpacity.value = Math.max(0.16, 1 - abs * 0.17);
-      if (uLight !== undefined) {
-        (uLight.value as THREE.Vector2).x = Math.max(-0.7, Math.min(1.7, (vela.x - item.holder.position.x) / W + 0.5));
-      }
     }
   }
 
@@ -238,8 +227,15 @@ void main() {
     camera.aspect = w / h;
     const fov = (camera.fov * Math.PI) / 180;
     const tanHalf = 2 * Math.tan(fov / 2);
-    const zHeight = (H * 1.85) / tanHalf;
-    const coverW = W * (camera.aspect < 1 ? 1.5 : 2.7);
+    // Em retrato a capa precisa ser MENOR em largura (`coverW`) para caber com
+    // as vizinhas na tela; antes ela era 1.5x o tamanho da versao desktop e
+    // ficava grande demais no celular.
+    const retrato = w / h < 1;
+    // Em retrato o grupo sobe para a capa ficar centrada na area livre (acima
+    // da legenda); no desktop continua em 0.72 como no original.
+    group.position.y = retrato ? Math.min(1.9, h / 380) : 0.72;
+    const zHeight = (H * (retrato ? 1.9 : 1.85)) / tanHalf;
+    const coverW = W * (retrato ? 0.74 : 2.7);
     const zWidth = coverW / (tanHalf * camera.aspect);
     camera.position.z = Math.max(3.4, Math.min(22, Math.max(zHeight, zWidth)));
     camera.updateProjectionMatrix();
@@ -448,18 +444,9 @@ void main() {
     layout();
 
     const active = items[wrap(Math.round(pos))];
-    const t = clock.elapsedTime;
-    if (active !== undefined) {
-      const targetX = active.holder.position.x - 1.25 + Math.sin(t * 0.33) * 0.22;
-      vela.x += (targetX - vela.x) * Math.min(1, dt * 2.6);
-      const flick = 1 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 3.1);
-      for (const it of items) {
-        const uRadius = it.material.uniforms['uRadius'];
-        if (uRadius !== undefined) uRadius.value = 1.7 * flick;
-      }
-      const push = 1 + 0.035 * (0.5 + 0.5 * Math.sin(t * 0.62));
-      active.holder.scale.multiplyScalar(push);
-    }
+    // sem luz da vela sobre a capa ativa: nada de halo/flicker animado por cima
+    // da imagem (o foco da capa segue como estado estatico em `layout()`)
+    void active;
 
     const ep = emberGeo.attributes['position']!.array as Float32Array;
     for (let i = 0; i < EMBERS; i++) {
@@ -492,8 +479,6 @@ void main() {
                 fragmentShader: coverFrag,
                 uniforms: {
                   uMap: { value: tex },
-                  uLight: { value: new THREE.Vector2(0.2, 0.5) },
-                  uRadius: { value: 1.7 },
                   uDark: { value: 0.34 },
                   uAmbient: { value: 0.3 },
                   uFocus: { value: 0 },

@@ -185,24 +185,15 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
 
   return (
     <>
-      <section className="hero hero--compact">
-        <h1 className="hero__title fade-up">
-          <picture className="hero__logo">
-            <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
-            <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
-          </picture>
-          <span className="hero__wordmark">
-            maphra<em>squad</em>-br
-          </span>
-        </h1>
-        <div className="hero__rule fade-up" style={{ ['--d' as string]: '.16s' }}>
-          <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-            <path d="M2 12h16M42 12h16" />
-            <path d="M30 3l4 9-4 9-4-9z" />
-            <path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3" />
-          </svg>
-        </div>
-        <div className="hero__stats fade-up" style={{ ['--d' as string]: '.18s' }}>
+      {/*
+       * Home sem o logo grande: o logo do hero e a barra horizontal foram
+       * removidos de proposito (o logo da marca ja esta no cabecalho), para o
+       * carrossel colar direto nas estatisticas e a tela caber inteira no
+       * mobile. O bloco `.hero--bare` desliga o espaco que sobrou no CSS.
+       */}
+      <section className="hero hero--compact hero--bare">
+        <h1 className="hero__title hero__title--sr">maphrasquad</h1>
+        <div className="hero__stats hero__stats--glued fade-up">
           <div className="stat">
             <b data-count-to={catalog.songs.length}>{catalog.songs.length}</b>
             <span>{t('stats.covers', atual)}</span>
