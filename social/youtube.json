@@ -1,25 +1,25 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-06T05:31:06.164Z",
+  "generatedAt": "2026-12-06T10:15:06.283Z",
   "source": "youtube-public",
   "channel": {
     "handle": "@MaphraMusic",
     "displayName": "MAPHRA",
     "url": "https://www.youtube.com/@MaphraMusic",
-    "subscribers": 863000,
-    "subscribersLabel": "863 mil inscritos",
+    "subscribers": 864000,
+    "subscribersLabel": "864 mil inscritos",
     "videos": 10,
     "totalViews": 116357934,
     "joinedLabel": "Inscreveu-se em 26 de abr. de 2024"
   },
   "totals": {
     "videos": 10,
-    "views": 116481492,
-    "likes": 2229113
+    "views": 116535727,
+    "likes": 2229735
   },
   "period": {
-    "since": "2025-12-06T05:31:06.164Z",
-    "until": "2026-12-06T05:31:06.164Z"
+    "since": "2025-12-06T10:15:06.283Z",
+    "until": "2026-12-06T10:15:06.283Z"
   },
   "videos": [
     {
@@ -28,8 +28,8 @@
       "url": "https://www.youtube.com/watch?v=ILR4LQiLDE4",
       "thumbnailUrl": "https://i2.ytimg.com/vi/ILR4LQiLDE4/hqdefault.jpg",
       "publishedAt": "2026-11-30T04:11:08.000Z",
-      "views": 2610346,
-      "likes": 132465
+      "views": 2630041,
+      "likes": 132830
     },
     {
       "id": "sZALWV6Af_A",
@@ -37,8 +37,8 @@
       "url": "https://www.youtube.com/watch?v=sZALWV6Af_A",
       "thumbnailUrl": "https://i4.ytimg.com/vi/sZALWV6Af_A/hqdefault.jpg",
       "publishedAt": "2026-08-23T01:58:12.000Z",
-      "views": 8959980,
-      "likes": 197296
+      "views": 8963905,
+      "likes": 197331
     },
     {
       "id": "uGSxkRifGPc",
@@ -46,8 +46,8 @@
       "url": "https://www.youtube.com/watch?v=uGSxkRifGPc",
       "thumbnailUrl": "https://i2.ytimg.com/vi/uGSxkRifGPc/hqdefault.jpg",
       "publishedAt": "2026-06-05T02:44:55.000Z",
-      "views": 13119138,
-      "likes": 282411
+      "views": 13124824,
+      "likes": 282468
     },
     {
       "id": "M1IZdScIFew",
@@ -55,8 +55,8 @@
       "url": "https://www.youtube.com/watch?v=M1IZdScIFew",
       "thumbnailUrl": "https://i2.ytimg.com/vi/M1IZdScIFew/hqdefault.jpg",
       "publishedAt": "2026-04-09T22:34:00.000Z",
-      "views": 9592364,
-      "likes": 207389
+      "views": 9595220,
+      "likes": 207398
     },
     {
       "id": "r6L-GUOAhGo",
@@ -64,8 +64,8 @@
       "url": "https://www.youtube.com/watch?v=r6L-GUOAhGo",
       "thumbnailUrl": "https://i3.ytimg.com/vi/r6L-GUOAhGo/hqdefault.jpg",
       "publishedAt": "2026-01-31T22:37:06.000Z",
-      "views": 41499268,
-      "likes": 693788
+      "views": 41510423,
+      "likes": 693867
     },
     {
       "id": "LUiL0qsNg9w",
@@ -73,8 +73,8 @@
       "url": "https://www.youtube.com/watch?v=LUiL0qsNg9w",
       "thumbnailUrl": "https://i1.ytimg.com/vi/LUiL0qsNg9w/hqdefault.jpg",
       "publishedAt": "2025-12-06T05:42:01.000Z",
-      "views": 14259251,
-      "likes": 246903
+      "views": 14262390,
+      "likes": 246919
     },
     {
       "id": "j9kwNByV-ww",
@@ -82,8 +82,8 @@
       "url": "https://www.youtube.com/watch?v=j9kwNByV-ww",
       "thumbnailUrl": "https://i3.ytimg.com/vi/j9kwNByV-ww/hqdefault.jpg",
       "publishedAt": "2025-12-05T04:25:25.000Z",
-      "views": 8537204,
-      "likes": 156108
+      "views": 8539285,
+      "likes": 156124
     },
     {
       "id": "34I06lVcDkc",
@@ -91,8 +91,8 @@
       "url": "https://www.youtube.com/watch?v=34I06lVcDkc",
       "thumbnailUrl": "https://i4.ytimg.com/vi/34I06lVcDkc/hqdefault.jpg",
       "publishedAt": "2025-09-13T07:46:41.000Z",
-      "views": 5429444,
-      "likes": 85771
+      "views": 5431090,
+      "likes": 85783
     },
     {
       "id": "MhHvH1h7hzI",
@@ -100,8 +100,8 @@
       "url": "https://www.youtube.com/watch?v=MhHvH1h7hzI",
       "thumbnailUrl": "https://i2.ytimg.com/vi/MhHvH1h7hzI/hqdefault.jpg",
       "publishedAt": "2025-09-06T07:16:52.000Z",
-      "views": 4514617,
-      "likes": 92784
+      "views": 4515730,
+      "likes": 92793
     },
     {
       "id": "R9Tdxd04sYg",
@@ -109,8 +109,8 @@
       "url": "https://www.youtube.com/watch?v=R9Tdxd04sYg",
       "thumbnailUrl": "https://i3.ytimg.com/vi/R9Tdxd04sYg/hqdefault.jpg",
       "publishedAt": "2025-08-10T01:24:38.000Z",
-      "views": 7959880,
-      "likes": 134198
+      "views": 7962819,
+      "likes": 134222
     }
   ]
 }
