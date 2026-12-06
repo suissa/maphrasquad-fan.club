@@ -494,13 +494,35 @@ test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagin
     { timeout: 10_000 },
   );
 
-  // clicar no CTA abre a pagina do cover certo (com layout identico ao 8118)
+  // clicar no CTA abre a pagina do cover certo (card abaixo do video, banda/musica e novas fontes)
   await page.click('#carousel-cta');
   await page.waitForURL(/\/app\/cover\/jutes-kill_or_be_killed\/$/);
   await page.waitForSelector('section.watch[data-cover="kill-or-be-killed"]', { timeout: 15_000 });
   assert.match((await page.textContent('section.watch .watch__title')) ?? '', /Kill or be Killed/i);
+  assert.equal((await page.textContent('.watch__aside .chan__name'))?.trim(), 'Jutes');
+  assert.equal((await page.textContent('.watch__aside .chan__meta'))?.trim(), 'Kill or be Killed');
   assert.equal(await page.locator('.watch__stage .watch__aside .watch__emblem').count(), 1, 'aside precisa do emblema M');
   assert.equal(await page.locator('.watch__stage .watch__player .player iframe').count(), 1, 'player do cover precisa existir');
+  const layout = await page.evaluate(() => {
+    const player = document.querySelector('.watch__player')?.getBoundingClientRect();
+    const aside = document.querySelector('.watch__aside')?.getBoundingClientRect();
+    const title = document.querySelector('.watch__title');
+    const blurb = document.querySelector('.blurb');
+    return {
+      playerBottom: player ? player.top + player.height : 0,
+      asideTop: aside ? aside.top : 0,
+      titleFont: title ? getComputedStyle(title).fontFamily : '',
+      blurbFont: blurb ? getComputedStyle(blurb).fontFamily : '',
+      blurbColor: blurb ? getComputedStyle(blurb).color : '',
+    };
+  });
+  assert.ok(
+    layout.asideTop >= layout.playerBottom - 4,
+    `card (.watch__aside) precisa ficar abaixo do video (asideTop=${layout.asideTop}, playerBottom=${layout.playerBottom})`,
+  );
+  assert.match(layout.titleFont, /Supernova/i, `titulo deve usar Supernova, veio ${layout.titleFont}`);
+  assert.match(layout.blurbFont, /Expletus Sans/i, `texto normal deve usar Expletus Sans, veio ${layout.blurbFont}`);
+  assert.equal(layout.blurbColor, 'rgb(204, 204, 204)', `texto normal deve usar cor #ccc, veio ${layout.blurbColor}`);
   assert.equal(await page.locator('.count-hero__num').count(), 1, 'count-hero de reacoes precisa existir');
   assert.ok((await page.locator('#rx-grid .rx').count()) > 0, 'pagina do cover deve listar cards .rx de reacoes');
 

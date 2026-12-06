@@ -302,6 +302,18 @@ export function CoverPage({
         </p>
 
         <div className="watch__stage fade-up in">
+          <div className="watch__player">
+            <div className="player" data-player>
+              <iframe
+                src={song.embed}
+                title={song.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
+          </div>
+
           <aside className="watch__aside">
             <div className="watch__emblem" aria-hidden="true">
               <svg viewBox="0 0 100 100">
@@ -325,8 +337,8 @@ export function CoverPage({
                 M
               </span>
               <div>
-                <div className="chan__name">MAPHRA</div>
-                <div className="chan__meta">{song.artist}</div>
+                <div className="chan__name">{song.artist}</div>
+                <div className="chan__meta">{song.song}</div>
               </div>
             </div>
 
@@ -352,18 +364,6 @@ export function CoverPage({
               </a>
             </div>
           </aside>
-
-          <div className="watch__player">
-            <div className="player" data-player>
-              <iframe
-                src={song.embed}
-                title={song.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                loading="lazy"
-              />
-            </div>
-          </div>
         </div>
 
         <h1 className="watch__title fade-up in">{song.title}</h1>

@@ -1,4 +1,97 @@
+@import url('https://fonts.cdnfonts.com/css/supernova-2');
+@import url('https://fonts.cdnfonts.com/css/expletus-sans-2');
+
 /* Estilos das telas React (conteudo vindo da ponte content.json). */
+
+/*
+ * Tipografia global do app:
+ *  - Títulos: Supernova (cdnfonts supernova-2)
+ *  - Textos normais / UI / formulários: Expletus Sans (cdnfonts expletus-sans-2) com cor #ccc
+ */
+html[data-theme] {
+  --font-title: 'Supernova', sans-serif;
+  --font-display: 'Supernova', sans-serif;
+  --font-body: 'Expletus Sans', sans-serif;
+  --font-ui: 'Expletus Sans', sans-serif;
+}
+
+body {
+  font-family: 'Expletus Sans', sans-serif;
+  color: #ccc;
+}
+
+h1,
+h2,
+h3,
+.watch__title,
+.section__title,
+.section__title .st-main,
+.chan__name,
+.carousel__title,
+.bio__title,
+.vision__title,
+.analysis__title,
+.count-hero__num {
+  font-family: 'Supernova', sans-serif;
+}
+
+html[data-theme="thrash"] p,
+html[data-theme="thrash"] input,
+html[data-theme="thrash"] textarea,
+html[data-theme="thrash"] .pill,
+html[data-theme="thrash"] .chip,
+html[data-theme="thrash"] .blurb,
+html[data-theme="thrash"] .chan__meta,
+html[data-theme="thrash"] .fav__label,
+html[data-theme="thrash"] .fav__state,
+html[data-theme="thrash"] .community__empty,
+html[data-theme="thrash"] .community__body,
+html[data-theme="thrash"] .community__meta,
+html[data-theme="thrash"] .community__send,
+html[data-theme="thrash"] .section__title .st-sub,
+html[data-theme="thrash"] .rx__title,
+html[data-theme="thrash"] .rx__chan,
+html[data-theme="thrash"] .rx__stats,
+html[data-theme="thrash"] .rx__rank,
+html[data-theme="thrash"] .stat span,
+html[data-theme="thrash"] .carousel__stats,
+html[data-theme="thrash"] .carousel__hint,
+html[data-theme="thrash"] .search input,
+html[data-theme="thrash"] .nav a,
+html[data-theme="thrash"] .footer__nav a,
+html[data-theme="thrash"] .footer__legal {
+  font-family: 'Expletus Sans', sans-serif;
+  color: #ccc;
+}
+
+/* Página de cover: o card (.watch__aside) fica ABAIXO do vídeo (.watch__player). */
+.watch__stage {
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.watch__player {
+  order: 1;
+  width: 100%;
+}
+
+.watch__aside {
+  order: 2;
+  width: 100%;
+  max-width: none;
+}
+
+.watch__aside .watch__stats {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.watch__aside .fav {
+  width: auto;
+  max-width: 340px;
+}
 
 /*
  * `.site-header`, `.brand`, `.nav` e `.header-right` vem de `site.css` — o
