@@ -259,6 +259,22 @@ export const api = {
     return request<CommunityRankingPage>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
   },
 
+  rankingBySong(
+    songKey: string,
+    visitorId: string,
+    signal?: AbortSignal,
+  ): Promise<Result<{
+    song: string;
+    signal: string;
+    rankings: Readonly<Record<CommunityRankingKind, readonly CommunityRankingEntry[]>>;
+  }>> {
+    const query = new URLSearchParams({ visitorId });
+    return request(
+      `/api/songs/${encodeURIComponent(songKey)}/rankings?${query.toString()}`,
+      withSignal(signal),
+    );
+  },
+
   /** Detalhe publico de um conteudo; 404 quando oculto ou excluido. */
   rankingContent(id: string, visitorId?: string, signal?: AbortSignal): Promise<Result<{ entry: CommunityRankingEntry }>> {
     const query = new URLSearchParams();
@@ -368,6 +384,13 @@ export const api = {
 
   searchPosts(query: string, signal?: AbortSignal): Promise<Result<{ posts: readonly SearchPost[] }>> {
     return request<{ posts: readonly SearchPost[] }>(`/api/search/posts?q=${encodeURIComponent(query)}`, withSignal(signal));
+  },
+
+  searchRankings(query: string, signal?: AbortSignal): Promise<Result<{ entries: readonly CommunityRankingEntry[] }>> {
+    return request<{ entries: readonly CommunityRankingEntry[] }>(
+      `/api/search/rankings?q=${encodeURIComponent(query)}`,
+      withSignal(signal),
+    );
   },
 
   forumCategories(signal?: AbortSignal): Promise<Result<readonly ForumCategory[]>> {

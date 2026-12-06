@@ -8,7 +8,7 @@
  * Fontes, na mesma precedência do original:
  *  1. índice gerado (`/assets/search-index.json`, 3.650 itens);
  *  2. `[data-searchable]` da página atual;
- *  3. posts da comunidade (`/api/search/posts`).
+ *  3. posts e rankings públicos da comunidade.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, loadGeneratedJsonOr } from '../lib/api.js';
@@ -104,7 +104,7 @@ export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactEl
     };
   }, []);
 
-  // Consulta os posts da comunidade, descartando resposta obsoleta por sequência.
+  // Consulta conteúdos da comunidade, descartando resposta obsoleta por sequência.
   useEffect(() => {
     const cru = termo.trim();
     if (cru.length < 2) {
@@ -112,19 +112,29 @@ export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactEl
       return;
     }
     const atual = ++sequencia.current;
-    void api.searchPosts(cru).then((resultado) => {
-      if (atual !== sequencia.current || !resultado.ok) return;
-      const posts = resultado.value.posts;
-      setExtras(
-        posts.map((post) => ({
+    void Promise.all([api.searchPosts(cru), api.searchRankings(cru)]).then(([postsResult, rankingsResult]) => {
+      if (atual !== sequencia.current) return;
+      const posts = postsResult.ok
+        ? postsResult.value.posts.map((post) => ({
           type: 'Post da comunidade',
           title: post.title,
           description: post.body.slice(0, 160),
           content: post.body,
           tags: post.tags,
           url: post.nick !== null ? `/perfil/${encodeURIComponent(post.nick)}/` : '/timeline/',
-        })),
-      );
+        }))
+        : [];
+      const rankings = rankingsResult.ok
+        ? rankingsResult.value.entries.map((entry) => ({
+            type: `Ranking · ${entry.kind}`,
+            title: entry.title,
+            description: `${entry.author} — ${entry.description.slice(0, 120)}`,
+            content: entry.description,
+            tags: [entry.kind, ...entry.songKeys],
+            url: `/rankings.html?q=${encodeURIComponent(cru)}`,
+          }))
+        : [];
+      setExtras([...posts, ...rankings]);
     });
   }, [termo]);
 

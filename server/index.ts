@@ -684,7 +684,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             songKeys: Array.isArray(body.songKeys) ? body.songKeys.map((item: unknown) => String(item)) : null,
             actorId: who
           });
-          return sendJSON(res, 201, { ok: true, entry });
+          return sendJSON(res, 202, { ok: true, entry });
         } catch (err) {
           return sendRankingError(res, err);
         }
@@ -800,9 +800,10 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     const rankingRateMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/rating$/);
     if (rankingRateMatch) {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para avaliar este conteúdo' });
       try {
         const body = await readBody(req, 4 * 1024);
-        const who = identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null);
+        const who = 'u:' + session.user.id;
         const entry = rankings.rate(rankingRateMatch[1], who, body.stars);
         return sendJSON(res, 200, { ok: true, entry });
       } catch (err) {
@@ -1903,6 +1904,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/search/posts' && req.method === 'GET') {
       const q = url.searchParams.get('q') || '';
       return sendJSON(res, 200, { posts: searchPublicPosts(q) });
+    }
+
+    if (url.pathname === '/api/search/rankings' && req.method === 'GET') {
+      const q = url.searchParams.get('q') || '';
+      return sendJSON(res, 200, { entries: rankings.searchPublic(q) });
     }
 
     /* ---------- timeline ---------- */

@@ -21,7 +21,7 @@ import { compact, datePt, duration } from '../lib/format.js';
 import { findSongByParam } from '../lib/coverUrl.js';
 import { formatNumber, t, useLang, type Lang } from '../lib/i18n.js';
 import type { SiteContent } from '../types/content.js';
-import type { Comment, Reaction, SiteCatalog, Song } from '../types/domain.js';
+import type { Comment, CommunityRankingEntry, CommunityRankingKind, Reaction, SiteCatalog, Song } from '../types/domain.js';
 
 function FavoriteButton({ songKey, atual }: { songKey: string; atual: Lang }): ReactElement {
   const { isFavorite, votesFor, toggle, error } = useFavorite();
@@ -166,6 +166,68 @@ function SongCommunity({ song, atual }: { song: Song; atual: Lang }): ReactEleme
           <p className="community__error">{error}</p>
         </div>
       </form>
+    </section>
+  );
+}
+
+function SongRankings({ song, atual }: { song: Song; atual: Lang }): ReactElement {
+  const [rankings, setRankings] = useState<Readonly<Record<CommunityRankingKind, readonly CommunityRankingEntry[]>> | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.rankingBySong(song.key, visitorId(), controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (!result.ok) {
+        setFailed(true);
+        return;
+      }
+      setRankings(result.value.rankings);
+      setFailed(false);
+    });
+    return () => controller.abort();
+  }, [song.key]);
+
+  const kinds: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', 'mashup'];
+  const hasEntries = rankings !== null && kinds.some((kind) => rankings[kind].length > 0);
+
+  return (
+    <section className="section" id="community-rankings" data-song-rankings={song.key}>
+      <div className="section__head">
+        <h2 className="section__title">
+          <span className="st-main">{atual === 'en' ? 'Community rankings' : 'Rankings da comunidade'}</span>
+          <span className="st-sub">
+            {atual === 'en' ? 'Community contributions related to this song' : 'Contribuições da comunidade relacionadas a esta música'}
+          </span>
+        </h2>
+        <div className="section__aside">
+          <a className="analysis-group__link" href={`/app/rankings/?song=${encodeURIComponent(song.key)}`}>
+            {atual === 'en' ? 'Browse rankings' : 'Explorar rankings'}
+          </a>
+        </div>
+      </div>
+      {failed ? <p role="status">{t('common.error', atual)}</p> : null}
+      {!failed && rankings !== null && !hasEntries ? (
+        <p className="empty">{atual === 'en' ? 'No community contributions yet.' : 'Ainda não há contribuições da comunidade.'}</p>
+      ) : null}
+      {rankings !== null ? kinds.map((kind) => {
+        const entries = rankings[kind];
+        if (entries.length === 0) return null;
+        const label = t(`rankings.kind.${kind}`, atual);
+        return (
+          <div className="community-ranking-group" key={kind}>
+            <h3>{label}</h3>
+            <ul>
+              {entries.map((entry) => (
+                <li key={entry.id}>
+                  <a href={entry.url} target="_blank" rel="noopener noreferrer external">{entry.title}</a>
+                  <span>{entry.author} · ★ {entry.average.toFixed(1)} ({entry.reviews})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      }) : null}
     </section>
   );
 }
@@ -372,6 +434,7 @@ export function CoverPage({
       </section>
 
       <div id="watch-collections">
+        <SongRankings song={song} atual={atual} />
         {analyses.length > 0 ? (
           <section className="section" id="analises">
             <div className="section__head reveal in">

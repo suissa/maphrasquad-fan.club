@@ -427,14 +427,19 @@ export interface CommunityRankingEntry {
   readonly platform: CommunityRankingPlatform;
   readonly externalId: string | null;
   readonly description: string;
-  readonly credits: string | null;
+  readonly credits: string;
+  readonly metadata: Readonly<Record<string, string | number | boolean | null>>;
+  readonly presentationImage: string | null;
+  readonly thumbnailUrl: string | null;
   readonly thumbnail: string | null;
   /** Musica principal (primeira da lista), por compatibilidade. */
   readonly songKey: string | null;
+  readonly songKeys: readonly string[];
   readonly songs: readonly CommunityRankingSong[];
   readonly status: 'published' | 'hidden';
+  readonly reviewStatus: 'pending' | 'approved' | 'rejected';
   readonly createdAt: string;
-  readonly updatedAt: string;
+  readonly updatedAt: string | null;
   /** Preenchido quando o autor excluiu (soft delete). */
   readonly deletedAt: string | null;
   readonly reviews: number;

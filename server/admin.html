@@ -45,6 +45,8 @@
   .cmt__scope{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--teal)}
   .cmt__body{font-family:var(--font-serif);font-size:15.5px;color:var(--silver);margin:6px 0 10px;white-space:pre-wrap;word-break:break-word}
   .reach-list{display:grid;gap:7px}\n  .reach-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:12px;overflow-wrap:anywhere}\n  .reach-row b{color:var(--amethyst-bright);white-space:nowrap}\n  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}\n  .hidden{display:none}
+  .ranking-review__image{display:block;max-width:min(100%,520px);max-height:300px;object-fit:contain;border-radius:10px;margin:10px 0}
+  .ranking-review__description{white-space:pre-wrap;overflow-wrap:anywhere}\n  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}\n  .hidden{display:none}
   a{color:var(--amethyst-bright)}
 </style>
 </head>
@@ -100,6 +102,18 @@
       </div>
       <p class="sub" id="reach-methodology" style="margin:14px 0 0"></p>
     </div>
+
+    <h2>Moderação dos rankings</h2>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <p class="sub" style="margin:0">Novas contribuições só aparecem nos rankings depois da aprovação.</p>
+        <button id="btn-ranking-queue">Atualizar fila</button>
+      </div>
+      <p class="erro" id="ranking-queue-error"></p>
+      <div id="ranking-queue"></div>
+    </div>
+    <h2>Auditoria dos rankings</h2>
+    <div class="card"><div id="ranking-moderation-events"></div></div>
 
     <h2>Comentarios</h2>
     <div class="card">
@@ -264,6 +278,66 @@
       });
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
   }
+  function loadRankingQueue() {
+    api('api/admin/rankings?status=pending&limit=100').then(function (data) {
+      var box = el('ranking-queue'); box.replaceChildren();
+      (data.entries || []).forEach(function (entry) {
+        var card = document.createElement('article'); card.className = 'cmt';
+        var head = document.createElement('div'); head.className = 'cmt__head';
+        var category = document.createElement('span'); category.className = 'cmt__scope';
+        category.textContent = entry.kind + ' · ' + entry.author;
+        var date = document.createElement('span'); date.textContent = when(entry.createdAt);
+        head.appendChild(category); head.appendChild(date); card.appendChild(head);
+        var title = document.createElement('h3'); title.textContent = entry.title; card.appendChild(title);
+        var description = document.createElement('p'); description.className = 'cmt__body ranking-review__description';
+        description.textContent = entry.description; card.appendChild(description);
+        if (entry.songKey) {
+          var song = document.createElement('p'); song.className = 'sub'; song.textContent = 'Cover relacionado: ' + entry.songKey;
+          card.appendChild(song);
+        }
+        if (entry.presentationImage) {
+          var image = document.createElement('img'); image.className = 'ranking-review__image';
+          image.src = entry.presentationImage; image.alt = 'Imagem enviada para apresentação'; image.referrerPolicy = 'no-referrer';
+          image.loading = 'lazy'; card.appendChild(image);
+        }
+        var link = document.createElement('a'); link.href = entry.url; link.target = '_blank';
+        link.rel = 'noopener noreferrer'; link.textContent = 'Abrir conteúdo externo'; card.appendChild(link);
+        var actions = document.createElement('div'); actions.className = 'row'; actions.style.marginTop = '12px';
+        [['approve','Aprovar'],['reject','Rejeitar']].forEach(function (pair) {
+          var button = document.createElement('button'); button.textContent = pair[1];
+          button.className = pair[0] === 'reject' ? 'danger' : '';
+          button.onclick = function () {
+            button.disabled = true;
+            api('api/admin/rankings/moderate', { method: 'POST', body: { id: entry.id, action: pair[0] } })
+              .then(function () { loadRankingQueue(); loadRankingEvents(); })
+              .catch(function (error) { el('ranking-queue-error').textContent = error.message; button.disabled = false; });
+          };
+          actions.appendChild(button);
+        });
+        card.appendChild(actions); box.appendChild(card);
+      });
+      if (!box.children.length) {
+        var empty = document.createElement('p'); empty.className = 'sub';
+        empty.textContent = 'Nenhum envio pendente de moderação.'; box.appendChild(empty);
+      }
+      el('ranking-queue-error').textContent = '';
+    }).catch(function (error) { el('ranking-queue-error').textContent = error.message; });
+  }
+  function loadRankingEvents() {
+    api('api/admin/rankings/events?limit=50').then(function (data) {
+      var box = el('ranking-moderation-events'); box.replaceChildren();
+      (data.events || []).forEach(function (event) {
+        var row = document.createElement('div'); row.className = 'reach-row';
+        var label = document.createElement('span'); label.textContent = event.action + ' · ' + event.contentId;
+        var date = document.createElement('b'); date.textContent = when(event.createdAt);
+        row.appendChild(label); row.appendChild(date); box.appendChild(row);
+      });
+      if (!box.children.length) {
+        var empty = document.createElement('p'); empty.className = 'sub';
+        empty.textContent = 'Nenhuma ação de moderação registrada.'; box.appendChild(empty);
+      }
+    }).catch(function (error) { el('ranking-queue-error').textContent = error.message; });
+  }
   function loadForumReports() {
     var status = el('forum-report-status').value;
     var path = 'api/admin/forum/reports?limit=100' + (status ? '&status=' + encodeURIComponent(status) : '');
@@ -327,7 +401,7 @@
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
     el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
-    loadStats(); loadReach(); loadComments(); loadForumReports(); loadForumEvents();
+    loadStats(); loadReach(); loadComments(); loadForumReports(); loadForumEvents(); loadRankingQueue(); loadRankingEvents();
   }
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
@@ -343,6 +417,7 @@
     api('api/auth/logout', { method: 'POST' }).catch(function () {}).then(function () { location.reload(); });
   };
   el('btn-reach').onclick = loadReach;
+  el('btn-ranking-queue').onclick = loadRankingQueue;
   el('btn-forum-reports').onclick = loadForumReports;
   el('forum-report-status').onchange = loadForumReports;
   el('btn-filtrar').onclick = loadComments;

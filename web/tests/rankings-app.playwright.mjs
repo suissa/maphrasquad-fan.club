@@ -30,6 +30,30 @@ async function novoVisitante() {
   return `e2e-rank-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+async function loginAdmin() {
+  const response = await fetch(`${API}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: process.env['ADMIN_EMAIL'] ?? 'admin@local.test',
+      password: process.env['ADMIN_SENHA'] ?? 'AdminLocal123',
+    }),
+  });
+  assert.equal(response.status, 200, 'login de admin para aprovar ranking');
+  const cookie = response.headers.get('set-cookie')?.split(';', 1)[0];
+  assert.ok(cookie, 'login de admin precisa definir cookie de sessão');
+  return cookie;
+}
+
+async function aprovarRanking(id, cookie) {
+  const response = await fetch(`${API}/api/admin/rankings/moderate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ id, action: 'approve' }),
+  });
+  assert.equal(response.status, 200, 'moderação deve aprovar o envio');
+}
+
 before(async () => {
   browser = await chromium.launch({ headless: true });
 });
@@ -114,7 +138,7 @@ test('rankings: deep link abre a aba e destaca conteúdo fora do top 10', async 
   await page.close();
 });
 
-test('rankings: envio numa aba aparece nela com média e contagem', async (t) => {
+test('rankings: envio aprovado aparece com média e contagem', async (t) => {
   if (!(await appUp())) {
     t.skip(`app nao esta em ${APP}`);
     return;
@@ -127,19 +151,28 @@ test('rankings: envio numa aba aparece nela com média e contagem', async (t) =>
   const envio = await fetch(`${API}/api/rankings/remix`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: titulo, author: 'e2e', url, visitorId: autor }),
+    body: JSON.stringify({ title: titulo, author: 'e2e', url, songKeys: ['doomed'], visitorId: autor }),
   });
-  assert.equal(envio.status, 201, 'envio deveria criar o conteúdo');
+  assert.equal(envio.status, 202, 'envio novo deve aguardar moderação');
 
-  // outro visitante avalia: a média sai de zero para 5 e a contagem para 1
-  const id = (await envio.json()).entry.id;
-  const avaliador = await novoVisitante();
+  const entry = (await envio.json()).entry;
+  assert.equal(entry.reviewStatus, 'pending');
+  const id = entry.id;
+  const adminCookie = await loginAdmin();
+  await aprovarRanking(id, adminCookie);
   const nota = await fetch(`${API}/api/rankings/content/${id}/rating`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stars: 5, visitorId: avaliador }),
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ stars: 5 }),
   });
   assert.equal(nota.status, 200);
+
+  const search = await fetch(`${API}/api/search/rankings?q=${encodeURIComponent(titulo)}`);
+  assert.equal(search.status, 200);
+  assert.ok((await search.json()).entries.some((item) => item.id === id));
+  const bySong = await fetch(`${API}/api/songs/doomed/rankings?visitorId=${encodeURIComponent(autor)}`);
+  assert.equal(bySong.status, 200);
+  assert.ok((await bySong.json()).rankings.remix.some((item) => item.id === id));
 
   const page = await browser.newPage();
   await page.goto(`${APP}/app/rankings/`, { waitUntil: 'domcontentloaded' });
@@ -169,10 +202,11 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const autor = await novoVisitante();
   const marca = Date.now();
   const url = `https://www.youtube.com/watch?v=dup${marca}`;
+  const adminCookie = await loginAdmin();
 
   const primeiro = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
     // Musicas associadas sao opcionais para Mashup.
     body: JSON.stringify({
       title: `Mashup e2e ${marca}`,
@@ -182,19 +216,20 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
       visitorId: autor,
     }),
   });
-  assert.equal(primeiro.status, 201);
+  assert.equal(primeiro.status, 202);
   const id = (await primeiro.json()).entry.id;
+  await aprovarRanking(id, adminCookie);
 
   const proprio = await fetch(`${API}/api/rankings/content/${id}/rating`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stars: 5, visitorId: autor }),
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ stars: 5 }),
   });
   assert.equal(proprio.status, 403, 'ninguém avalia o próprio envio');
 
   const duplicado = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
     body: JSON.stringify({
       title: 'outro titulo',
       author: 'e2e',
@@ -221,13 +256,15 @@ test('rankings: nota inválida é recusada', async (t) => {
       visitorId: await novoVisitante(),
     }),
   });
-  assert.equal(envio.status, 201);
+  assert.equal(envio.status, 202);
   const id = (await envio.json()).entry.id;
+  const adminCookie = await loginAdmin();
+  await aprovarRanking(id, adminCookie);
 
   const invalida = await fetch(`${API}/api/rankings/content/${id}/rating`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stars: 9, visitorId: await novoVisitante() }),
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ stars: 9 }),
   });
   assert.equal(invalida.status, 400, 'só 1..5 estrelas');
 });
