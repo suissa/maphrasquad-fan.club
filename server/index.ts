@@ -1906,6 +1906,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { posts: searchPublicPosts(q) });
     }
 
+    if (url.pathname === '/api/search/rankings' && req.method === 'GET') {
+      const q = url.searchParams.get('q') || '';
+      return sendJSON(res, 200, { entries: rankings.searchPublic(q) });
+    }
+
     /* ---------- timeline ---------- */
     if (url.pathname.startsWith('/api/timeline')) {
       // o compartilhamento funciona sem sessao: quem ve o post publico tambem pode compartilhar
