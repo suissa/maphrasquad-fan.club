@@ -139,7 +139,7 @@ jobs:
   publish:
     name: Publish to GitHub (after CI)
     needs: [quality, web]
-    if: ${{ !cancelled() && github.server_url != 'https://github.com' && github.event_name == 'push' }}
+    if: ${{ !cancelled() && github.server_url != 'https://github.com' && startsWith(github.ref, 'refs/heads/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
