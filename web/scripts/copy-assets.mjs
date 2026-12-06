@@ -30,6 +30,7 @@ const DIRS = [
 
 /** Arquivos soltos reaproveitados pelo site (logo, imagem da galeria). */
 const FILES = [
+  { from: join(WEB_ROOT, 'public', 'favicon-bg.png'), to: join(OUT_DIR, 'favicon-bg.png') },
   { from: join(REPO_ROOT, 'src', 'assets', 'maphra-sonic-temple.jpg'), to: join(OUT_DIR, 'assets', 'maphra-sonic-temple.jpg') },
   { from: join(REPO_ROOT, 'src', 'assets', 'logo-desktop-thrash.png'), to: join(OUT_DIR, 'assets', 'logo-desktop-thrash.png') },
   // logo que o site original usa no hero da home e no cabelho; sem ele o

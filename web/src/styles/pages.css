@@ -167,6 +167,14 @@ html[data-theme="thrash"] .footer__legal {
   color: #ccc;
 }
 
+.carousel__arrow--prev {
+  left: clamp(12px, calc(50% - 360px), 30vw);
+}
+
+.carousel__arrow--next {
+  right: clamp(12px, calc(50% - 360px), 30vw);
+}
+
 /*
  * `.site-header`, `.brand`, `.nav` e `.header-right` vem de `site.css` — o
  * design real do site. As regras que existiam aqui foram escritas quando o app

@@ -222,7 +222,7 @@ function main() {
 
   write(
     '404.html',
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/buscar/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
+    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" type="image/png" href="/favicon-bg.png"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/buscar/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
   );
 
   const sitemapUrls = pages.map((page) => ({
