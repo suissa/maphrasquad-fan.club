@@ -393,12 +393,12 @@ export interface CommunityTarget {
 /* -------------------------------- rankings ------------------------------- */
 
 /**
- * Rankings independentes da comunidade (#38). Cada tipo e um ranking próprio —
+ * Rankings independentes da comunidade (#38). Cada tipo e um ranking proprio —
  * nunca se misturam. Espelha `RANKING_KINDS` de `server/rankings.ts`.
  */
 export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup';
 
-/** Plataformas reconhecidas na normalização de URL (`server/rankings.ts`). */
+/** Plataformas reconhecidas na normalizacao de URL (`server/rankings.ts`). */
 export type CommunityRankingPlatform =
   | 'youtube'
   | 'tiktok'
@@ -410,7 +410,7 @@ export type CommunityRankingPlatform =
   | 'bandcamp'
   | 'other';
 
-/** Música ligada ao conteúdo, na ordem enviada (Mashup aceita várias). */
+/** Musica ligada ao conteudo, na ordem enviada (Mashup aceita varias). */
 export interface CommunityRankingSong {
   readonly key: string;
   readonly position: number;
@@ -422,14 +422,14 @@ export interface CommunityRankingEntry {
   readonly title: string;
   readonly author: string;
   readonly url: string;
-  /** URL canônica por plataforma — é a chave de duplicidade. */
+  /** URL canonica por plataforma — e a chave de duplicidade. */
   readonly canonicalUrl: string;
   readonly platform: CommunityRankingPlatform;
   readonly externalId: string | null;
   readonly description: string;
   readonly credits: string | null;
   readonly thumbnail: string | null;
-  /** Música principal (primeira da lista), por compatibilidade. */
+  /** Musica principal (primeira da lista), por compatibilidade. */
   readonly songKey: string | null;
   readonly songs: readonly CommunityRankingSong[];
   readonly status: 'published' | 'hidden';
@@ -439,13 +439,13 @@ export interface CommunityRankingEntry {
   readonly deletedAt: string | null;
   readonly reviews: number;
   readonly average: number;
-  /** Média com menos de 3 avaliações não é consenso (o servidor decide). */
+  /** Media com menos de 3 avaliacoes nao e consenso (o servidor decide). */
   readonly hasConsensus: boolean;
   readonly isMine: boolean;
   readonly myStars: number;
 }
 
-/** Página de listagem: `total`/`hasMore` vêm do servidor, não do cliente. */
+/** Pagina de listagem: `total`/`hasMore` vem do servidor, nao do cliente. */
 export interface CommunityRankingPage {
   readonly kind: CommunityRankingKind;
   readonly signal: string;
@@ -456,7 +456,7 @@ export interface CommunityRankingPage {
   readonly hasMore: boolean;
 }
 
-/** Campos editáveis pelo autor; o tipo nunca muda depois do envio. */
+/** Campos editaveis pelo autor; o tipo nunca muda depois do envio. */
 export interface CommunityRankingPatch {
   readonly title?: string;
   readonly author?: string;
@@ -467,7 +467,7 @@ export interface CommunityRankingPatch {
   readonly songKeys?: readonly string[];
 }
 
-/** Códigos estáveis de erro devolvidos pela API dos rankings. */
+/** Codigos estaveis de erro devolvidos pela API dos rankings. */
 export type CommunityRankingErrorCode =
   | 'validation'
   | 'identity_required'

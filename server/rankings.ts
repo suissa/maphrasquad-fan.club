@@ -838,7 +838,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
     return hydrate(rowById(target), identity) as RankingEntry;
   }
 
-  /** Exclusao logica pelo autor: some das superficies publicas, avaliações ficam. */
+  /** Exclusao logica pelo autor: some das superficies publicas, avaliacoes ficam. */
   function remove(id: string, actorId: string): RankingEntry {
     const identity = rankingIdentity(actorId);
     if (identity === '') throw new RankingError(401, 'identidade obrigatoria');

@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 const DESCRIPTION = 'Descricao completa usada para conferir o indice de busca.';
 
-function criarBanco() {
+function criarBanco(publicCount = 0) {
   const dir = mkdtempSync(join(tmpdir(), 'maphra-rankings-'));
   const file = join(dir, 'interactions.db');
   const db = new Database(file);
@@ -51,6 +51,17 @@ function criarBanco() {
   );
   musicas.run('22222222-2222-4222-8222-222222222222', 'doomed', 0);
   musicas.run('22222222-2222-4222-8222-222222222222', 'silence', 1);
+  for (let index = 0; index < publicCount; index += 1) {
+    const id = String(index).padStart(36, '0');
+    const createdAt = new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString();
+    inserir.run(
+      id, 'remix', `Public ranking ${index}`, 'DJ Public',
+      `https://youtu.be/${String(index).padStart(11, '0')}`,
+      `https://www.youtube.com/watch?v=${String(index).padStart(11, '0')}`,
+      'youtube', String(index).padStart(11, '0'), DESCRIPTION, null,
+      'published', null, null, 'u:public', createdAt, createdAt
+    );
+  }
   inserir.run(
     '33333333-3333-4333-8333-333333333333', 'remix', 'Remix oculto', 'DJ Oculto',
     'https://youtu.be/ccccccccccc', 'https://www.youtube.com/watch?v=ccccccccccc', 'youtube',
@@ -103,6 +114,17 @@ test('item do indice identifica o tipo e aponta para a aba certa', async () => {
     assert.ok(remix.tags.includes('doomed'));
     assert.ok(mashup.tags.includes('silence'), 'a segunda musica tambem vira tag');
     assert.match(remix.content, /DJ Bia/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('indice inclui todos os conteudos publicos, sem limite fixo', async () => {
+  const { dir, file } = criarBanco(501);
+  try {
+    const itens = await carregar(file);
+    assert.equal(itens.length, 503);
+    assert.ok(itens.some((item) => item.title === 'Public ranking 0'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

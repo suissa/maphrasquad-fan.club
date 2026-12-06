@@ -259,7 +259,7 @@ export const api = {
     return request<CommunityRankingPage>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
   },
 
-  /** Detalhe público de um conteúdo; 404 quando oculto ou excluído. */
+  /** Detalhe publico de um conteudo; 404 quando oculto ou excluido. */
   rankingContent(id: string, visitorId?: string, signal?: AbortSignal): Promise<Result<{ entry: CommunityRankingEntry }>> {
     const query = new URLSearchParams();
     if (visitorId !== undefined) query.set('visitorId', visitorId);
@@ -270,7 +270,7 @@ export const api = {
     );
   },
 
-  /** Edição pelo autor; a API valida propriedade e duplicidade. */
+  /** Edicao pelo autor; a API valida propriedade e duplicidade. */
   updateRanking(input: {
     id: string;
     visitorId: string;
@@ -282,7 +282,7 @@ export const api = {
     );
   },
 
-  /** Exclusão lógica pelo autor (avaliações são preservadas). */
+  /** Exclusao logica pelo autor (avaliacoes sao preservadas). */
   removeRanking(input: { id: string; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
     return request<{ ok: boolean; entry: CommunityRankingEntry }>(
       `/api/rankings/content/${encodeURIComponent(input.id)}`,
@@ -297,7 +297,7 @@ export const api = {
     );
   },
 
-  /** Meus envios, inclusive oculto e excluído. */
+  /** Meus envios, inclusive oculto e excluido. */
   myRankings(
     input: { visitorId: string; limit?: number; offset?: number },
     signal?: AbortSignal,
@@ -326,7 +326,7 @@ export const api = {
     author: string;
     url: string;
     songKey?: string | null;
-    /** Mashup exige duas ou mais; as demais aceitam até o limite da categoria. */
+    /** Associacoes de musicas sao opcionais; os limites maximos dependem da categoria. */
     songKeys?: readonly string[];
     description?: string;
     credits?: string | null;

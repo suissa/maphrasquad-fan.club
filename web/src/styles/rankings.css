@@ -44,6 +44,11 @@
   border-radius: 12px;
 }
 
+.ranking.is-highlighted {
+  border-color: currentColor;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
+}
+
 .ranking__pos {
   font-variant-numeric: tabular-nums;
   opacity: 0.55;

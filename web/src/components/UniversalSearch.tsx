@@ -52,8 +52,8 @@ export function destinoNoApp(url: string): string {
   }
   if (caminho === 'galeria.html') return '/app/galeria/';
   if (caminho === 'perfil.html') return '/app/timeline/';
-  // o app tem a página de rankings (#38); antes caía em /app/ e não levava a lugar nenhum.
-  // Deep link da busca (#71): kind/id/song abrem a aba e destacam o conteúdo.
+  // o app tem a pagina de rankings (#38); antes caia em /app/ e nao levava a lugar nenhum.
+  // Deep link da busca (#71): kind/id/song abrem a aba e destacam o conteudo.
   if (caminho === 'rankings.html') {
     const origem = new URLSearchParams(consulta ?? '');
     const filtro = new URLSearchParams();

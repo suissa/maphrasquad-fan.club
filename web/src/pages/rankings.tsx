@@ -21,6 +21,19 @@ import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domai
 const KINDS: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', 'mashup'];
 const STARS: readonly number[] = [1, 2, 3, 4, 5];
 
+function readRankingDeepLink(): { readonly kind: CommunityRankingKind; readonly id: string | null; readonly song: string | null } {
+  const params = new URLSearchParams(window.location.search);
+  const requestedKind = params.get('kind');
+  const kind = KINDS.find((item) => item === requestedKind) ?? 'technical_analysis';
+  const id = params.get('id')?.trim() || null;
+  const song = params.get('song')?.trim() || null;
+  return {
+    kind,
+    id,
+    song,
+  };
+}
+
 type LoadState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'ready'; readonly entries: readonly CommunityRankingEntry[] }
@@ -66,7 +79,8 @@ function Stars({
 
 export function RankingsPage(): ReactElement {
   const lang = useLang();
-  const [kind, setKind] = useState<CommunityRankingKind>('technical_analysis');
+  const [deepLink] = useState(readRankingDeepLink);
+  const [kind, setKind] = useState<CommunityRankingKind>(deepLink.kind);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [aviso, setAviso] = useState<string | null>(null);
   const [recarregar, setRecarregar] = useState(0);
@@ -76,17 +90,40 @@ export function RankingsPage(): ReactElement {
     const controller = new AbortController();
     setState({ kind: 'loading' });
 
-    void api.rankings(kind, { visitorId: visitorId(), limit: 10 }, controller.signal).then((resultado) => {
-      if (controller.signal.aborted) return;
-      setState(
-        resultado.ok
-          ? { kind: 'ready', entries: resultado.value.top }
-          : { kind: 'error', message: t('rankings.error', lang) },
+    void (async () => {
+      const resultado = await api.rankings(
+        kind,
+        {
+          visitorId: visitorId(),
+          limit: 10,
+          ...(deepLink.song === null ? {} : { song: deepLink.song }),
+        },
+        controller.signal,
       );
-    });
+      if (controller.signal.aborted) return;
+      if (!resultado.ok) {
+        setState({ kind: 'error', message: t('rankings.error', lang) });
+        return;
+      }
+
+      const entries = [...resultado.value.top];
+      if (deepLink.kind === kind && deepLink.id !== null && !entries.some((entry) => entry.id === deepLink.id)) {
+        const detalhe = await api.rankingContent(deepLink.id, visitorId(), controller.signal);
+        if (controller.signal.aborted) return;
+        if (!detalhe.ok) {
+          setState({ kind: 'error', message: t('rankings.error', lang) });
+          return;
+        }
+        const entry = detalhe.value.entry;
+        const matchesSong = deepLink.song === null || entry.songs.some((song) => song.key === deepLink.song);
+        if (entry.kind === kind && matchesSong) entries.push(entry);
+      }
+
+      setState({ kind: 'ready', entries });
+    })();
 
     return () => controller.abort();
-  }, [kind, recarregar, lang]);
+  }, [kind, recarregar, lang, deepLink]);
 
   async function avaliar(entry: CommunityRankingEntry, stars: number): Promise<void> {
     setAviso(null);
@@ -157,29 +194,37 @@ export function RankingsPage(): ReactElement {
           </p>
         ) : (
           <ol className="rankings" data-rank-list data-rank-kind={kind}>
-            {state.entries.map((entry, index) => (
-              <li key={entry.id} className="ranking" data-rank-id={entry.id}>
-                <span className="ranking__pos">{String(index + 1).padStart(2, '0')}</span>
-                <div className="ranking__body">
-                  <a className="ranking__title" href={entry.url} rel="noopener noreferrer external" target="_blank">
-                    {entry.title}
-                  </a>
-                  <p className="ranking__meta">
-                    <span>{entry.author}</span>
-                    <span data-rank-average>{entry.average.toFixed(1)}</span>
-                    <span data-rank-reviews>
-                      {entry.reviews} {t('rankings.reviews', lang)}
-                    </span>
-                    {entry.hasConsensus ? null : (
-                      <span className="ranking__badge" data-rank-few>
-                        {t('rankings.fewReviews', lang)}
+            {state.entries.map((entry, index) => {
+              const highlighted = deepLink.kind === kind && entry.id === deepLink.id;
+              return (
+                <li
+                  key={entry.id}
+                  className={`ranking${highlighted ? ' is-highlighted' : ''}`}
+                  data-rank-id={entry.id}
+                  data-rank-highlight={highlighted ? 'true' : undefined}
+                >
+                  <span className="ranking__pos">{String(index + 1).padStart(2, '0')}</span>
+                  <div className="ranking__body">
+                    <a className="ranking__title" href={entry.url} rel="noopener noreferrer external" target="_blank">
+                      {entry.title}
+                    </a>
+                    <p className="ranking__meta">
+                      <span>{entry.author}</span>
+                      <span data-rank-average>{entry.average.toFixed(1)}</span>
+                      <span data-rank-reviews>
+                        {entry.reviews} {t('rankings.reviews', lang)}
                       </span>
-                    )}
-                  </p>
-                </div>
-                <Stars entry={entry} lang={lang} onRate={(alvo, stars) => void avaliar(alvo, stars)} />
-              </li>
-            ))}
+                      {entry.hasConsensus ? null : (
+                        <span className="ranking__badge" data-rank-few>
+                          {t('rankings.fewReviews', lang)}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <Stars entry={entry} lang={lang} onRate={(alvo, stars) => void avaliar(alvo, stars)} />
+                </li>
+              );
+            })}
           </ol>
         )
       ) : null}

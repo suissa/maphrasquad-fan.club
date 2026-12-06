@@ -48,8 +48,7 @@ function publicRows(db) {
       FROM ranking_content c
      WHERE c.status = 'published'
        ${hasDeleted ? 'AND c.deleted_at IS NULL' : ''}
-     ORDER BY c.created_at DESC
-     LIMIT 500`;
+     ORDER BY c.created_at DESC`;
   return db.prepare(sql).all();
 }
 
