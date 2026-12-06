@@ -42,8 +42,16 @@ interface CallResult {
   readonly result: unknown;
 }
 
-/** Base do servidor MCP (proxy do Vite em dev, direto em producao). */
-const MCP_BASE = import.meta.env['VITE_MCP_BASE'] ?? 'http://127.0.0.1:8350';
+/**
+ * Base do servidor MCP.
+ *
+ * Vazio = mesma origem: o Vite (dev) e o `scripts/serve.mjs` (producao)
+ * encaminham `/api/mcp/*`, `/mcp`, `/sse` e `/messages` para o MCP, entao a
+ * pagina funciona em qualquer porta e por qualquer host — antes o painel
+ * chamava `127.0.0.1:8350` fixo e, servido de outra maquina, falava com a
+ * maquina do visitante. `VITE_MCP_BASE` continua valendo para apontar direto.
+ */
+const MCP_BASE = ((import.meta.env['VITE_MCP_BASE'] as string | undefined) ?? '').replace(/\/$/, '');
 
 function fieldDefault(property: McpToolProperty): string {
   if (property.default !== undefined) return String(property.default);
@@ -119,7 +127,8 @@ export function McpPanel(): ReactElement {
       <article>
         <h1>MCP (HTTP)</h1>
         <p className="empty">
-          Servidor MCP indisponível em <code>{MCP_BASE}</code>. Suba com <code>npm run mcp</code> em <code>web/</code>.
+          Servidor MCP indisponível em <code>{MCP_BASE.length > 0 ? MCP_BASE : window.location.origin}</code>. Suba com{' '}
+          <code>npm run mcp</code> em <code>web/</code>.
         </p>
       </article>
     );
@@ -130,8 +139,8 @@ export function McpPanel(): ReactElement {
       <h1>MCP (HTTP)</h1>
       <p className="lead">
         O servidor MCP social roda por HTTP ({' '}
-        <code>{MCP_BASE}/mcp</code>, SSE em <code>/sse</code>) e expõe {tools.length} tools. Os mesmos tools
-        estão disponíveis para a interface por <code>/api/mcp/call</code>.
+        <code>{MCP_BASE}/mcp</code>, SSE em <code>{MCP_BASE}/sse</code>) e expõe {tools.length} tools — os mesmos do
+        transporte stdio. A interface chama <code>{MCP_BASE}/api/mcp/call</code>.
       </p>
 
       <div className="mcp">

@@ -160,8 +160,11 @@ com o agente **Bun/TS especialist** em
 
 ## MCP sobre HTTP
 
-O `server/social-mcp.ts` original só fala **stdio** (processo local do editor). O
-`scripts/mcp-http.mjs` expõe os mesmos tools por HTTP, sem tocar no original:
+Os tools do MCP ficam em **um único registro** (`server/mcp-tools.ts`). O stdio
+(`server/social-mcp.ts`) e o HTTP (`server/mcp-http.ts`) registram os mesmos tools
+com o mesmo `registerTools` — então qualquer tool novo funciona nos dois
+transportes sem código extra. `scripts/mcp-http.mjs` é só o lançador de dentro
+de `web/` (a implementação é TypeScript e precisa de `npm run build:api`).
 
 | Endpoint | Para quê |
 | --- | --- |
@@ -169,22 +172,30 @@ O `server/social-mcp.ts` original só fala **stdio** (processo local do editor).
 | `GET /sse` + `POST /messages` | SSE legado |
 | `GET /api/mcp/tools` | catálogo dos tools em JSON (a interface monta a UI daqui) |
 | `POST /api/mcp/call` | atalho REST `{ name, arguments }` |
-| `GET /health` | estado, sessões ativas |
+| `GET /health` | estado, sessões ativas, tools registrados |
 
 ```bash
+npm run build:api   # na raiz: compila server/mcp-http.ts
 cd web
-npm run mock   # Social API mock em :8349 (alimenta os tools)
-# o catalogo vem do site gerado: aponte MCP_SITE_BASE para quem serve /data/site.json
-MCP_SITE_BASE=http://127.0.0.1:4802 npm run mcp   # MCP HTTP em :8350
+npm run mock        # Social API mock em :8349 (alimenta os tools)
+npm run mcp         # MCP HTTP em :8350
 ```
 
-`maphra_catalog_summary` devolve `catalogo indisponivel` quando `MCP_SITE_BASE`
-aponta para uma porta sem servidor (o padrao e `:4799`).
+O painel `/app/mcp/` chama **a mesma origem** (`/api/mcp/*`): em dev o Vite faz
+proxy para `:8350`, e em produção o `scripts/serve.mjs` faz o mesmo
+(`MAPHRA_MCP_ORIGIN` / `MAPHRA_MCP_TARGET` sobrescrevem). Antes o painel
+chamava `127.0.0.1:8350` fixo e, servido de outra máquina, falava com a máquina
+do visitante.
+
+`maphra_catalog_summary` lê o `site.json` já gerado (`web/dist/data/site.json`,
+com `MCP_SITE_DATA` para apontar outro arquivo) ou, se `MCP_SITE_BASE` estiver
+definido, busca `/data/site.json` nessa origem. Sem site gerado ele responde
+`catalogo indisponivel` com o caminho tentado — nunca fica mudo.
 
 Tools: `list_official_content`, `get_official_account_analytics` e
-`maphra_catalog_summary` (novo, lê o catálogo gerado). A interface fica em
+`maphra_catalog_summary` (lê o catálogo gerado). A interface fica em
 **`/app/mcp/`** — o formulário de cada tool é gerado a partir do `inputSchema`, então
-um tool novo aparece sozinho na tela.
+um tool novo aparece sozinho na tela e já funciona por HTTP.
 
 ## API do front
 

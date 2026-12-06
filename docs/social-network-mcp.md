@@ -65,13 +65,22 @@ SOCIAL_API_BASE_URL=http://127.0.0.1:8349 npm run mcp:social
 
 The MCP server uses stdio transport. Configure the MCP client to launch `node server/dist/social-mcp.js` from the repository root. Keep stdout reserved for MCP protocol messages; diagnostics go to stderr.
 
+The **same tools** are also served over HTTP (`server/dist/mcp-http.js`): `POST /mcp` (Streamable HTTP), `GET /sse` + `POST /messages` (legacy SSE), `GET /api/mcp/tools` (catalog for the UI) and `POST /api/mcp/call` (`{ name, arguments }`). Tools are declared once in `server/mcp-tools.ts`, so stdio and HTTP never diverge — a new tool works on both transports without extra code.
+
+```sh
+MCP_PORT=8350 node server/dist/mcp-http.js
+```
+
 ## Tests
 
 ```sh
 npm run test:social-mcp
+node --test tests/mcp-http-parity.test.mjs
 ```
 
-The test suite starts an ephemeral mock HTTP server, validates exact response field types and then launches the real MCP server as a child process. An MCP client lists tools and calls both tools through the protocol. This validates the full client → MCP → HTTP mock path.
+The test suite starts an ephemeral mock HTTP server, validates exact response field types and then launches the real MCP server as a child process. An MCP client lists tools and calls them through the protocol. This validates the full client → MCP → HTTP mock path.
+
+`tests/mcp-http-parity.test.mjs` goes further: it compares the tool list from stdio with the HTTP catalog and executes **every** catalog tool through `/api/mcp/call` and through `tools/call` on `/mcp`, so a tool that only exists in one transport fails the suite.
 
 ## Authentication boundary
 
