@@ -390,7 +390,7 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
       cameraRef.current = null;
       materialRef.current = null;
     };
-  }, [shouldReduceMotion, stagePx, drawFrame]);
+  }, [shouldReduceMotion, hasContext, stagePx, drawFrame]);
 
   // Live-update color tokens without rebuilding WebGL context
   useEffect(() => {
