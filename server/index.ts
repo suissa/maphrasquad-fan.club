@@ -44,6 +44,7 @@ import {
   stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor,
   asFavoriteIdentity, favoriteIdentityOfUser, readFavoritePick, setFavorite
 } from './db.js';
+import { readSocialSnapshot } from './social-snapshot.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
@@ -437,6 +438,22 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/official-updates') {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
       return sendJSON(res, 200, { items: officialIntegrations.feed(Number(url.searchParams.get('limit') || 30)) });
+    }
+
+    /* ---------- snapshot social (coletado 1x por dia, estatico) ---------- */
+    if (url.pathname === '/api/social/youtube' || url.pathname === '/api/social') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const snapshot = readSocialSnapshot();
+      if (snapshot === null) {
+        return sendJSON(res, 503, {
+          error: 'snapshot social ausente',
+          hint: 'rode npm run sync:social (o cron roda 1x por dia)'
+        });
+      }
+      // estatico e datado: cache curto no browser, revalidacao barata no proxy
+      return sendJSON(res, 200, snapshot, {
+        'Cache-Control': 'public, max-age=1800, stale-while-revalidate=86400'
+      });
     }
 
     /* ---------- forum publico ---------- */

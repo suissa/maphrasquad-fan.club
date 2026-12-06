@@ -189,6 +189,11 @@ Alcance, impressões e comentários exigem OAuth do dono: vêm `null`, nunca
 estimados. Instagram e TikTok respondem `SEM_PROVEDOR_PUBLICO_<PLATAFORMA>`
 sem `SOCIAL_API_BASE_URL`.
 
+**Snapshot diário**: `npm run sync:social` (cron `15 7 * * *` via
+`scripts/sync-social.sh`) grava `social/youtube.json`, e a API serve em
+`GET /api/social/youtube` — o front não precisa falar com o MCP nem com o
+YouTube. Detalhes do formato em `docs/social-network-mcp.md`.
+
 O painel `/app/mcp/` chama **a mesma origem** (`/api/mcp/*`): em dev o Vite faz
 proxy para `:8350`, e em produção o `scripts/serve.mjs` faz o mesmo
 (`MAPHRA_MCP_ORIGIN` / `MAPHRA_MCP_TARGET` sobrescrevem). Antes o painel

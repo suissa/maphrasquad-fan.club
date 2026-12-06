@@ -26,6 +26,41 @@ Numbers validated on 2026-12-06 against the channel itself:
 
 The feed carries the 10 most recent videos, so `publicProfile.period` aggregates at most those. The per-video view count can lag the watch page by a few hundred views.
 
+## Daily snapshot: static JSON served by the API
+
+The MCP is not the only consumer of the public channel data. A collector runs **once a day**, writes a static snapshot and the API serves it to the front:
+
+| Piece | Where |
+| --- | --- |
+| Collector | `server/social-sync.ts` (`npm run sync:social`) |
+| Snapshot | `social/youtube.json` (versioned; keep it out of `data/`, which is a Docker volume) |
+| Scheduler | `scripts/sync-social.sh` via cron, `15 7 * * *` (log in `social/sync.log`, trimmed to 500 lines) |
+| Endpoint | `GET /api/social/youtube` (alias `/api/social`) — `Cache-Control: public, max-age=1800, stale-while-revalidate=86400` |
+
+Snapshot shape (`schemaVersion: "1.0.0"`):
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-06T05:30:05.972Z",
+  "source": "youtube-public",
+  "channel": { "handle": "@MaphraMusic", "displayName": "MAPHRA", "url": "https://www.youtube.com/@MaphraMusic", "subscribers": 863000, "subscribersLabel": "863 mil inscritos", "videos": 10, "totalViews": 116357934, "joinedLabel": "Inscreveu-se em 26 de abr. de 2024" },
+  "totals": { "videos": 10, "views": 116481492, "likes": 2229113 },
+  "period": { "since": "...", "until": "..." },
+  "videos": [{ "id": "ILR4LQiLDE4", "title": "...", "url": "https://www.youtube.com/watch?v=ILR4LQiLDE4", "thumbnailUrl": "...", "publishedAt": "2026-11-30T04:11:08.000Z", "views": 2606800, "likes": 132404 }]
+}
+```
+
+`totals` is the sum over the `videos` array (the front can recompute it and always match). `channel.totalViews` is the channel counter, which can be slightly lower than that sum because the feed updates before it.
+
+The collector never invents data: if YouTube fails, it exits non-zero, keeps the previous snapshot on disk and the endpoint keeps serving it. Missing snapshot → `503` with a hint, never a fake empty payload.
+
+```sh
+npm run sync:social                     # coleta e grava social/youtube.json
+npm run sync:social -- --days 30        # agregado de 30 dias
+SOCIAL_SNAPSHOT=/tmp/s.json npm run sync:social   # outro destino
+```
+
 ## Provider API references
 
 The official provider payloads and endpoint shapes used by the content collectors are documented by the platforms themselves:
