@@ -124,34 +124,27 @@ test('favorita: só uma por vez — favoritar outra troca o voto', async (t) => 
     return;
   }
   const { context, page, visitor } = await newPage();
-  await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
-  // o carrossel monta os 10 cards; garante que os botões estão interativos
-  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
-  await page.waitForTimeout(1200);
+  // O coração vive na página do cover: a home virou carrossel 3D em canvas
+  // (sem cards no DOM), então a troca de favorita é feita abrindo outro cover.
+  await page.goto(`${APP}/app/covers/doomed/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-fav-key="doomed"]', { timeout: 20_000 });
 
-  const ativos = () => page.locator('[data-fav-key][aria-pressed="true"]');
-  const click = (key) => page.locator(`[data-fav-key="${key}"]`).click();
   const estado = (id) =>
     page.evaluate(
       async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
       [API, id],
     );
 
-  await click('doomed');
-  await page.waitForFunction(() => {
-    const on = Array.from(document.querySelectorAll('[data-fav-key][aria-pressed="true"]'));
-    return on.length === 1 && on[0]?.getAttribute('data-fav-key') === 'doomed';
-  }, { timeout: 10_000 });
+  await page.locator('[data-fav-key="doomed"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-fav-key="doomed"]')?.getAttribute('aria-pressed') === 'true', { timeout: 10_000 });
 
-  await click('silence');
-  await page.waitForFunction(() => {
-    const on = Array.from(document.querySelectorAll('[data-fav-key][aria-pressed="true"]')).map((el) => el.getAttribute('data-fav-key'));
-    return on.length === 1 && on[0] === 'silence';
-  }, { timeout: 10_000 });
+  await page.goto(`${APP}/app/covers/silence/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-fav-key="silence"]', { timeout: 20_000 });
+  await page.locator('[data-fav-key="silence"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key][aria-pressed="true"]').length === 1, { timeout: 10_000 });
 
   // A interface NUNCA mostra duas favoritas, e a API concorda.
-  assert.equal(await ativos().count(), 1);
+  assert.equal(await page.locator('[data-fav-key][aria-pressed="true"]').count(), 1);
   const remoto = await estado(visitor);
   assert.equal(remoto.favoriteId, 'silence', 'a API precisa ter trocado a favorita, não somado');
 
@@ -164,10 +157,8 @@ test('favorita: cada visitante tem a sua (não vaza entre pessoas)', async (t) =
     return;
   }
   const { context, page } = await newPage();
-  await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
-  // o carrossel monta os 10 cards; garante que os botões estão interativos
-  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
+  // só precisa de origem para o fetch e do visitante semeado no localStorage
+  await page.goto(`${APP}/app/covers/doomed/`, { waitUntil: 'domcontentloaded' });
 
   const a = `e2e-fav-a-${Date.now()}`;
   const b = `e2e-fav-b-${Date.now()}`;
@@ -207,11 +198,8 @@ test('favorita: clicar na favorita atual desmarca', async (t) => {
     return;
   }
   const { context, page, visitor } = await newPage();
-  await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
-  // o carrossel monta os 10 cards; garante que os botões estão interativos
-  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
-  await page.waitForTimeout(1200);
+  await page.goto(`${APP}/app/covers/doomed/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-fav-key="doomed"]', { timeout: 20_000 });
 
   await page.locator('[data-fav-key="doomed"]').click();
   await page.waitForFunction(() => document.querySelector('[data-fav-key="doomed"]')?.getAttribute('aria-pressed') === 'true', { timeout: 10_000 });
@@ -313,10 +301,8 @@ test('favorita: id de vídeo do YouTube não é identidade de cover', async (t) 
     return;
   }
   const { context, page } = await newPage();
-  await page.goto(`${APP}/app/covers/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-fav-key]', { timeout: 20_000 });
-  // o carrossel monta os 10 cards; garante que os botões estão interativos
-  await page.waitForFunction(() => document.querySelectorAll('[data-fav-key]').length >= 10, undefined, { timeout: 20_000 });
+  // o teste é de contrato da API; a página só dá origem ao fetch
+  await page.goto(`${APP}/app/covers/doomed/`, { waitUntil: 'domcontentloaded' });
 
   const resultado = await page.evaluate(async (api) => {
     const enviar = async (corpo) => {
