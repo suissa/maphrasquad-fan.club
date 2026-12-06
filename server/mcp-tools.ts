@@ -23,7 +23,8 @@ import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { SocialApiClient } from './social-api-client.js';
-import type { AccountAnalytics, ApiEnvelope, SocialContent, SocialPlatform } from './social-contract.js';
+import type { AccountAnalytics, ApiEnvelope, SocialApi, SocialContent, SocialPlatform } from './social-contract.js';
+import { DEFAULT_CHANNEL, YouTubePublicClient } from './social-youtube.js';
 
 /* ---------------------------- tipos nominais ----------------------------- */
 
@@ -225,6 +226,26 @@ function numeric(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+/**
+ * Fonte dos dados sociais.
+ *
+ * Sem `SOCIAL_API_BASE_URL` o MCP le o canal REAL do YouTube (pagina publica +
+ * feed Atom). Com a variavel definida, fala com a API normalizada (o mock em
+ * testes, a integracao autorizada em producao). Antes o padrao era o mock, e o
+ * MCP devolvia titulos e numeros inventados.
+ */
+let socialClient: SocialApi | undefined;
+
+function socialApi(): SocialApi {
+  if (socialClient !== undefined) return socialClient;
+  const base = process.env['SOCIAL_API_BASE_URL']?.trim();
+  socialClient =
+    base !== undefined && base.length > 0
+      ? new SocialApiClient(base)
+      : new YouTubePublicClient(process.env['MAPHRA_YOUTUBE'] ?? DEFAULT_CHANNEL);
+  return socialClient;
+}
+
 async function catalogSummary(): Promise<unknown> {
   const site = await readSiteData();
   const songs: readonly SiteSong[] = Array.isArray(site.songs) ? (site.songs as readonly SiteSong[]) : [];
@@ -254,26 +275,26 @@ export const TOOLS: readonly ToolDefinition[] = [
   tool(
     'list_official_content',
     'Conteúdo oficial',
-    'Lista conteúdos publicados nos canais oficiais da MAPHRA. Retorna o contrato normalizado da Social Network API.',
+    'Lista os vídeos publicados no canal oficial da MAPHRA — dados públicos reais do YouTube (título, data, views e likes de cada vídeo).',
     {
-      platform: { kind: 'platform', description: 'Plataforma' },
+      platform: { kind: 'platform', description: 'Plataforma (a leitura pública existe só para YouTube)' },
       limit: { kind: 'count', description: 'Quantidade', min: 1, max: 100, fallback: 25 },
     },
     async (args): Promise<ApiEnvelope<SocialContent[]>> =>
-      new SocialApiClient().listContent(platformOf(args, 'platform'), countOf(args, 'limit', 25)),
+      socialApi().listContent(platformOf(args, 'platform'), countOf(args, 'limit', 25)),
   ),
   tool(
     'get_official_account_analytics',
     'Métricas oficiais',
-    'Obtém métricas oficiais de audiência e engajamento de uma conta autorizada.',
+    'Métricas do canal: inscritos, total de vídeos, views totais e agregado real do período (views e likes dos vídeos publicados nele). Alcance, impressões e comentários exigem autorização do dono — vêm null, nunca estimados.',
     {
-      platform: { kind: 'platform', description: 'Plataforma' },
-      accountId: { kind: 'identifier', description: 'ID da conta' },
+      platform: { kind: 'platform', description: 'Plataforma (a leitura pública existe só para YouTube)' },
+      accountId: { kind: 'identifier', description: 'Handle (@MaphraMusic) ou id do canal (UC...)' },
       since: { kind: 'timestamp', description: 'Início (ISO)' },
       until: { kind: 'timestamp', description: 'Fim (ISO)' },
     },
     async (args): Promise<ApiEnvelope<AccountAnalytics>> =>
-      new SocialApiClient().getAccountAnalytics(
+      socialApi().getAccountAnalytics(
         platformOf(args, 'platform'),
         textOf(args, 'accountId'),
         textOf(args, 'since'),
