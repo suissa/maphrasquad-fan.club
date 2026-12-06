@@ -206,6 +206,14 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
     return () => controller.abort();
   }, [recarregar, lang, myPage.offset]);
 
+  useEffect(() => {
+    if (editing === null) return;
+    const formDetails = document.querySelector<HTMLDetailsElement>('.ranking__submit');
+    if (formDetails === null) return;
+    formDetails.open = true;
+    formDetails.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [editing]);
+
   async function avaliar(entry: CommunityRankingEntry, stars: number): Promise<void> {
     setAviso(null);
     const resultado = await api.rateRanking({ id: entry.id, stars });
@@ -279,7 +287,6 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
       presentationImage: entry.presentationImage ?? '',
       categoryDetail: String(entry.metadata[detailKey] ?? ''),
     });
-    document.querySelector('.ranking__submit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function excluir(entry: CommunityRankingEntry): Promise<void> {
@@ -521,7 +528,7 @@ export function RankingsPage({ songs }: { readonly songs: readonly Song[] }): Re
           <button type="submit" disabled={enviando}>
             {enviando ? t('rankings.sending', lang) : editing ? t('rankings.saveEdit', lang) : t('rankings.send', lang)}
           </button>
-          {editing ? <button type="button" onClick={() => { setEditing(null); setDraft({ title: '', author: '', url: '', description: '', credits: '', presentationImage: '', categoryDetail: '' }); setSubmissionSongKeys([]); }}>{t('rankings.cancelEdit', lang)}</button> : null}
+          {editing ? <button type="button" onClick={() => { setEditing(null); const details = document.querySelector<HTMLDetailsElement>('.ranking__submit'); if (details) details.open = false; setDraft({ title: '', author: '', url: '', description: '', credits: '', presentationImage: '', categoryDetail: '' }); setSubmissionSongKeys([]); }}>{t('rankings.cancelEdit', lang)}</button> : null}
         </form>
         <p className="ranking__note">{t('rankings.submitNote', lang)}</p>
       </details>

@@ -222,6 +222,12 @@ test('rankings: descoberta filtra por música, mostra critérios e envia víncul
   assert.equal(submittedBody?.description, 'A detailed description of this community remix.');
   assert.equal(submittedBody?.presentationImage, 'https://images.example.com/remix-cover.jpg');
   assert.match(await page.locator('.ranking__status--pending').textContent(), /Pendente de moderação/);
+  const submissionForm = page.locator('.ranking__submit');
+  await submissionForm.locator('summary').click();
+  await page.waitForFunction(() => document.querySelector('.ranking__submit')?.open === false);
+  await page.locator('.ranking__mine button', { hasText: 'Editar' }).click();
+  await page.waitForFunction(() => document.querySelector('.ranking__submit')?.open === true);
+  assert.equal(await submissionForm.evaluate((details) => details.open), true, 'editar deve abrir o formulário de edição');
 
   await page.close();
 });
