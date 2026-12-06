@@ -41,9 +41,11 @@ export function destinoNoApp(url: string): string {
   }
   if (caminho === 'galeria.html') return '/app/galeria/';
   if (caminho === 'perfil.html') return '/app/timeline/';
-  if (['biografia.html', 'visao.html', 'rankings.html', 'convidados.html', 'conta.html'].includes(caminho)) {
+  // o app tem a página de rankings (#38); antes caía em /app/ e não levava a lugar nenhum
+  if (caminho === 'rankings.html') return '/app/rankings/';
+  if (['biografia.html', 'visao.html', 'convidados.html', 'conta.html'].includes(caminho)) {
     const nome = caminho.replace('.html', '');
-    return nome === 'convidados' || nome === 'rankings' || nome === 'conta' ? '/app/' : `/app/${nome}/`;
+    return nome === 'convidados' || nome === 'conta' ? '/app/' : `/app/${nome}/`;
   }
   if (caminho.startsWith('cover/')) {
     return `/app/${caminho.replace(/\/?$/, '/')}`;

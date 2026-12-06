@@ -18,6 +18,7 @@ import type { SiteCatalog } from './types/domain.js';
 import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
+import { RankingsPage } from './pages/rankings.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
 import { t, useLang } from './lib/i18n.js';
@@ -29,6 +30,7 @@ import { useEmbers } from './features/embers.js';
 import './styles/site.css';
 import './styles/main.css';
 import './styles/pages.css';
+import './styles/rankings.css';
 
 const GalleryPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.GalleryPage })));
 const AnalysesPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.AnalysesPage })));
@@ -76,6 +78,7 @@ const LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
   { href: '/galeria/', key: 'nav.gallery' },
   { href: '/analises/', key: 'nav.analysis' },
   { href: '/sugestoes/', key: 'nav.suggestions' },
+  { href: '/rankings/', key: 'nav.rankings' },
   { href: '/timeline/', key: 'nav.posts' },
   { href: '/mcp/', key: 'nav.mcp' },
 ];
@@ -188,6 +191,8 @@ function Routes(): ReactElement {
   if (perfil !== null && perfil[1] !== undefined) {
     return <ProfilePage nick={perfil[1]} />;
   }
+
+  if (path === '/rankings/' || path === '/rankings') return <RankingsPage songs={site.songs} />;
 
   if (path === '/timeline/')
     return (

@@ -316,3 +316,34 @@ export interface CommunityTarget {
   readonly scope: CommunityScope;
   readonly target: string;
 }
+
+/* -------------------------------- rankings ------------------------------- */
+
+/**
+ * Rankings independentes da comunidade (#38). Cada tipo e um ranking próprio —
+ * nunca se misturam. Espelha `RANKING_KINDS` de `server/rankings.ts`.
+ */
+export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup';
+
+export interface CommunityRankingEntry {
+  readonly id: string;
+  readonly kind: CommunityRankingKind;
+  readonly title: string;
+  readonly author: string;
+  readonly url: string;
+  readonly songKey: string | null;
+  readonly status: 'published' | 'hidden';
+  readonly createdAt: string;
+  readonly reviews: number;
+  readonly average: number;
+  /** Média com menos de 3 avaliações não é consenso (o servidor decide). */
+  readonly hasConsensus: boolean;
+  readonly isMine: boolean;
+  readonly myStars: number;
+}
+
+export interface CommunityRankingTopPayload {
+  readonly kind: CommunityRankingKind;
+  readonly signal: string;
+  readonly top: readonly CommunityRankingEntry[];
+}

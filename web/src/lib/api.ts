@@ -19,6 +19,9 @@ import type {
   HeartState,
   ProfileSummary,
   PublicProfile,
+  CommunityRankingEntry,
+  CommunityRankingKind,
+  CommunityRankingTopPayload,
   RatingState,
   SearchPost,
   TimelineFeed,
@@ -167,6 +170,49 @@ export const api = {
   gallery(targets: readonly string[], visitorId: string, signal?: AbortSignal): Promise<Result<GalleryPayload>> {
     const query = new URLSearchParams({ targets: targets.join(','), visitorId });
     return request<GalleryPayload>(`/api/gallery?${query.toString()}`, withSignal(signal));
+  },
+
+  /** Top 10 de um ranking (um por tipo: análise técnica, remix, mashup). */
+  rankings(
+    kind: CommunityRankingKind,
+    input: { visitorId?: string; song?: string; limit?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<Result<CommunityRankingTopPayload>> {
+    const query = new URLSearchParams();
+    if (input.visitorId !== undefined) query.set('visitorId', input.visitorId);
+    if (input.song !== undefined) query.set('song', input.song);
+    if (input.limit !== undefined) query.set('limit', String(input.limit));
+    const suffix = query.toString();
+    return request<CommunityRankingTopPayload>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
+  },
+
+  /** Avalia 1..5 estrelas; o servidor recusa o próprio envio e atualiza a nota. */
+  rateRanking(input: { id: string; stars: number; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/content/${input.id}/rating`, {
+      method: 'POST',
+      body: { stars: input.stars, visitorId: input.visitorId },
+    });
+  },
+
+  /** Envia um conteúdo para o ranking do tipo escolhido. */
+  submitRanking(input: {
+    kind: CommunityRankingKind;
+    title: string;
+    author: string;
+    url: string;
+    songKey?: string | null;
+    visitorId: string;
+  }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/${input.kind}`, {
+      method: 'POST',
+      body: {
+        title: input.title,
+        author: input.author,
+        url: input.url,
+        songKey: input.songKey ?? null,
+        visitorId: input.visitorId,
+      },
+    });
   },
 
   reactionViews(ids: readonly string[], signal?: AbortSignal): Promise<Result<ReactionViewsPayload>> {

@@ -1,0 +1,285 @@
+/* -------------------------------- rankings ------------------------------- */
+/* Página de rankings da comunidade (#38): abas por tipo, top 10 e estrelas. */
+.rankings-page {
+  max-width: 1120px;
+}
+
+.rankings__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+}
+
+.rankings__tabs button {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rankings__tabs button[aria-pressed='true'] {
+  border-color: currentColor;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+}
+
+.rankings {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rankings__guidance {
+  margin: 0 0 1rem;
+  padding: 1rem 1.15rem;
+  border-left: 3px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.rankings__guidance h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.rankings__guidance p {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.ranking__filter {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 560px;
+  margin: 0 0 1rem;
+}
+
+.ranking__filter span,
+.ranking__field span {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.ranking__filter select,
+.ranking__field select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: #101010;
+  color: inherit;
+  font: inherit;
+}
+
+.ranking {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.ranking__thumbnail-link {
+  display: block;
+  flex: 0 0 150px;
+  color: inherit;
+}
+
+.ranking__media {
+  display: grid;
+  width: 150px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #28151d, #090909);
+}
+
+.ranking__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ranking__placeholder {
+  font-family: var(--font-display, sans-serif);
+  font-size: 2rem;
+  opacity: 0.55;
+}
+
+.ranking__pos {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+  min-width: 2ch;
+}
+
+.ranking__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ranking__title {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ranking__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.ranking__score {
+  font-weight: 700;
+  color: #e8c77a;
+}
+
+.ranking__song {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  opacity: 0.82;
+}
+
+.ranking__actions {
+  display: grid;
+  justify-items: end;
+  gap: 0.45rem;
+}
+
+.ranking__watch {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.ranking__badge {
+  padding: 0 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.ranking__stars {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.ranking__star {
+  border: 0;
+  background: none;
+  padding: 0 0.1rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.3;
+  cursor: pointer;
+}
+
+.ranking__star.is-active {
+  opacity: 1;
+}
+
+.ranking__star:disabled {
+  cursor: default;
+  opacity: 0.2;
+}
+
+.ranking__own {
+  font-size: 0.72rem;
+  opacity: 0.7;
+  margin-left: 0.3rem;
+}
+
+.ranking__aviso {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+
+.ranking__submit {
+  margin-top: 1.75rem;
+}
+
+.ranking__submit summary {
+  cursor: pointer;
+}
+
+.ranking__field {
+  display: block;
+  margin: 0.6rem 0;
+}
+
+.ranking__field span {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.8;
+  margin-bottom: 0.2rem;
+}
+
+.ranking__field input {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.ranking__field select {
+  margin-top: 0.2rem;
+}
+
+.ranking__note {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin-top: 0.6rem;
+}
+
+@media (max-width: 680px) {
+  .ranking {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .ranking__pos {
+    padding-top: 0.35rem;
+  }
+
+  .ranking__thumbnail-link {
+    flex-basis: 110px;
+  }
+
+  .ranking__media {
+    width: 110px;
+  }
+
+  .ranking__body {
+    flex: 1 1 calc(100% - 150px);
+  }
+
+  .ranking__actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 2.5rem;
+  }
+}
