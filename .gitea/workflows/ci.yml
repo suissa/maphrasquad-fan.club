@@ -113,6 +113,11 @@ jobs:
       # o admin local evita que os testes de painel fiquem pulados em silêncio.
       - name: Prepare databases and local admin
         run: |
+          # Runner self-hosted reaproveita o workspace: banco de execucao anterior
+          # faz o Top 10 encher de conteudo antigo e os testes de estado (corações,
+          # favoritas, rankings) passarem a falhar sem nenhuma regressao. Comecar
+          # do zero e o unico jeito de a suite ser reproduzivel.
+          rm -f data/*.db data/*.db-wal data/*.db-shm
           node scripts/init-dbs.mjs
           node server/dist/cli.js create-admin --email admin@local.test --senha AdminLocal123 --alias admin --pais BR
 
