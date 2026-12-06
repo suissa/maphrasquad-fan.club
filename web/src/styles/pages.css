@@ -155,6 +155,18 @@ html[data-theme="thrash"] .footer__legal {
   max-width: 340px;
 }
 
+.watch__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.heart-like--cover .heart-like__count {
+  font-size: 1.1rem;
+  color: #ccc;
+}
+
 /*
  * `.site-header`, `.brand`, `.nav` e `.header-right` vem de `site.css` — o
  * design real do site. As regras que existiam aqui foram escritas quando o app

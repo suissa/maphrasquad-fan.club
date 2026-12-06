@@ -50,7 +50,15 @@ jobs:
         run: npm test
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          # No GitHub o runner tem sudo sem senha; num runner self-hosted em modo
+          # host, `--with-deps` chama `sudo apt-get` e trava esperando TTY.
+          if sudo -n true 2>/dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            echo "sem sudo sem senha: instalando só o navegador (deps já na máquina)"
+            npx playwright install chromium
+          fi
 
       - name: Reaction Compilations browser test
         run: npm run test:e2e

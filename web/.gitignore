@@ -8,3 +8,5 @@ dist/
 docs/tour/*.mp4
 docs/tour/*.webm
 docs/tour/raw/
+
+package-lock.json
