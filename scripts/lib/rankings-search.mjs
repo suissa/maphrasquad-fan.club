@@ -14,7 +14,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/(\w):/, '$1:');
-const DB_FILE = join(ROOT, 'data', 'interactions.db');
+const DB_FILE = process.env.MAPHRA_RANKINGS_DB || join(ROOT, 'data', 'interactions.db');
 
 /** Rotulo publico de cada categoria — o tipo do item no indice. */
 const TYPE_LABEL = {
