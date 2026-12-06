@@ -18,7 +18,7 @@ import { visitorId } from '../lib/storage.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
 
-const KINDS: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', 'mashup'];
+const KINDS: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', 'mashup', 'reaction'];
 const STARS: readonly number[] = [1, 2, 3, 4, 5];
 
 function readRankingDeepLink(): { readonly kind: CommunityRankingKind; readonly id: string | null; readonly song: string | null } {

@@ -396,7 +396,7 @@ export interface CommunityTarget {
  * Rankings independentes da comunidade (#38). Cada tipo e um ranking proprio —
  * nunca se misturam. Espelha `RANKING_KINDS` de `server/rankings.ts`.
  */
-export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup';
+export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup' | 'reaction';
 
 /** Plataformas reconhecidas na normalizacao de URL (`server/rankings.ts`). */
 export type CommunityRankingPlatform =
@@ -446,6 +446,7 @@ export interface CommunityRankingEntry {
   readonly average: number;
   /** Media com menos de 3 avaliacoes nao e consenso (o servidor decide). */
   readonly hasConsensus: boolean;
+  readonly submittedByUserId?: string | null;
   readonly isMine: boolean;
   readonly myStars: number;
 }
