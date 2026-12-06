@@ -83,6 +83,11 @@ test('home gerada traz catalogo, canonical e dados estruturados', async () => {
   await page.goto(`${BASE}/`);
   await page.waitForSelector('.card', { timeout: 20_000 });
 
+  assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-bg.png');
+  const favicon = await page.request.get(`${BASE}/favicon-bg.png`);
+  assert.equal(favicon.status(), 200);
+  assert.match(favicon.headers()['content-type'] ?? '', /image\/png/);
+
   const cards = await page.locator('.card').count();
   assert.ok(cards >= 10, `esperava pelo menos 10 covers, achei ${cards}`);
 
@@ -159,6 +164,8 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await mockApi(page);
 
   await page.goto(`${BASE}/app/`);
+  assert.equal(await page.title(), 'maphrasquad fan club');
+  assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-bg.png');
   // carrossel 3D: o conteudo vive no canvas (porte do carousel.js original),
   // nao em cards no DOM. O que se verifica sao os pontos montados.
   await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
@@ -173,6 +180,48 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await page.click('a[href="/visao/"]');
   await page.waitForURL(/\/app\/visao\/$/);
   assert.match((await page.textContent('h1')) ?? '', /visão/i);
+  await page.close();
+});
+
+test('app: remove vela decorativa e mantém as setas junto ao carrossel', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await mockApi(page);
+  await page.goto(`${BASE}/app/`);
+  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+
+  assert.equal(await page.locator('.carousel .candle').count(), 0);
+
+  const desktop = await page.evaluate(() => {
+    const carousel = document.querySelector('.carousel');
+    const previous = document.querySelector('.carousel__arrow--prev');
+    const next = document.querySelector('.carousel__arrow--next');
+    if (carousel === null || previous === null || next === null) return null;
+    const bounds = carousel.getBoundingClientRect();
+    return {
+      expected: bounds.width / 2 - 360,
+      previous: previous.getBoundingClientRect().left - bounds.left,
+      next: bounds.right - next.getBoundingClientRect().right,
+    };
+  });
+  assert.ok(desktop !== null);
+  assert.ok(Math.abs(desktop.previous - desktop.expected) < 2);
+  assert.ok(Math.abs(desktop.next - desktop.expected) < 2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await page.evaluate(() => {
+    const carousel = document.querySelector('.carousel');
+    const previous = document.querySelector('.carousel__arrow--prev');
+    const next = document.querySelector('.carousel__arrow--next');
+    if (carousel === null || previous === null || next === null) return null;
+    const bounds = carousel.getBoundingClientRect();
+    return {
+      previous: previous.getBoundingClientRect().left - bounds.left,
+      next: bounds.right - next.getBoundingClientRect().right,
+    };
+  });
+  assert.ok(mobile !== null);
+  assert.ok(Math.abs(mobile.previous - 12) < 2);
+  assert.ok(Math.abs(mobile.next - 12) < 2);
   await page.close();
 });
 

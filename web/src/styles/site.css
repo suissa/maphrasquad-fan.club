@@ -830,7 +830,7 @@ html[data-theme="goth"] .stat {
 .chan__name {
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 16px;
   letter-spacing: .04em;
   display: flex;
   align-items: center;
@@ -1184,7 +1184,7 @@ main.index {
 }
 .hero--compact .hero__stats { margin-top: clamp(6px, 1vh, 12px); gap: 12px; }
 .hero--compact .stat { min-width: 138px; padding: 9px 18px; }
-.hero--compact .stat b { font-size: clamp(16px, 1.55vw, 20px); }
+.hero--compact .stat b { font-size: clamp(36px, 1.55vw, 20px); }
 .hero--compact .stat span { font-size: 9.5px; letter-spacing: .24em; }
 
 /* ======================= CAROUSEL 3D (three.js) ========================== */

@@ -54,12 +54,6 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
       <canvas id="carousel-canvas" ref={canvas} />
       <div className="carousel__scrim" aria-hidden="true" />
 
-      <div className="candle candle--scene" aria-hidden="true">
-        <span className="candle__glow" />
-        <span className="candle__stick" />
-        <span className="candle__flame" />
-      </div>
-
       <button
         className="carousel__arrow carousel__arrow--prev"
         type="button"
@@ -107,7 +101,7 @@ export function CoversCarousel({ covers }: CoversCarouselProps): ReactElement {
         ))}
       </div>
 
-      <p className="carousel__hint">{t('carousel.hint', atual)}</p>
+      {/* <p className="carousel__hint">{t('carousel.hint', atual)}</p> */}
 
       {/* dados que o site original também embute na página */}
       <script type="application/json" id="covers-data" suppressHydrationWarning>

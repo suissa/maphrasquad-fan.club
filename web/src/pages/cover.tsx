@@ -117,7 +117,6 @@ function SongCommunity({ song, atual }: { song: Song; atual: Lang }): ReactEleme
   return (
     <section className="community" data-community="" data-scope="song" data-target={song.key}>
       <div className="community__head">
-        <HeartLike scope="song" target={song.key} label={song.title} size={40} className="heart-like--cover" />
         <h3 className="community__title">
           {atual === 'en' ? 'Comments' : 'Comentários'}
           <span className="community__count">{comments.length}</span>
@@ -328,7 +327,10 @@ export function CoverPage({
               </div>
             </div>
 
-            <FavoriteButton songKey={song.key} atual={atual} />
+            <div className="watch__actions">
+              <FavoriteButton songKey={song.key} atual={atual} />
+              <HeartLike scope="song" target={song.key} label={song.title} size={46} className="heart-like--cover" />
+            </div>
 
             <SongCommunity song={song} atual={atual} />
 

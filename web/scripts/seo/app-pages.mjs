@@ -64,6 +64,7 @@ function mountPage({ title, description, path }) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href="/favicon-bg.png" />
     <title>${title}</title>
     <meta name="description" content="${description}" />
     <link rel="canonical" href="${SEO.origin}${path}" />
@@ -83,7 +84,7 @@ export function writeAppPages() {
   mkdirSync(join(OUT, 'app'), { recursive: true });
 
   const page = mountPage({
-    title: `${SEO.siteName} — app`,
+    title: 'maphrasquad fan club',
     description: 'Interface interativa do maphrasquad: covers, biografia, galeria, análises e sugestões.',
     path: '/app/',
   });

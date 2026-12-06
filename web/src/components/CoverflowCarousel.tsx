@@ -118,7 +118,7 @@ void main() {
   float key = smoothstep(0.62, 0.02, vUv.x) * 0.16;
   float rim = smoothstep(0.58, 1.0, vUv.x);
   float lit = clamp(uAmbient + halo * 0.46 + core * 0.46 + key, 0.0, 1.0);
-  vec3 col = t.rgb * mix(uDark, 1.0, lit * uFocus);
+  vec3 col = t.rgb * mix(uDark, 1.0, lit);
   col *= mix(vec3(1.0), uRim, rim * 0.22 * uFocus);
   float vig = 1.0 - smoothstep(0.46, 1.05, length((vUv - 0.5) * vec2(1.22, 1.0)));
   col *= mix(0.78, 1.0, vig);
@@ -494,8 +494,8 @@ void main() {
                   uMap: { value: tex },
                   uLight: { value: new THREE.Vector2(0.2, 0.5) },
                   uRadius: { value: 1.7 },
-                  uDark: { value: 0.16 },
-                  uAmbient: { value: 0.16 },
+                  uDark: { value: 0.34 },
+                  uAmbient: { value: 0.3 },
                   uFocus: { value: 0 },
                   uOpacity: { value: 0 },
                   uRim: { value: RIM_TINT },
