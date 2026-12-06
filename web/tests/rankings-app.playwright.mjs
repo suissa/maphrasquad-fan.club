@@ -65,6 +65,55 @@ test('rankings: três abas independentes (análise técnica, remix, mashup)', as
   await page.close();
 });
 
+test('rankings: deep link abre a aba e destaca conteúdo fora do top 10', async (t) => {
+  if (!(await appUp())) {
+    t.skip(`app nao esta em ${APP}`);
+    return;
+  }
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const entry = {
+    id,
+    kind: 'remix',
+    title: 'Remix fora do Top 10',
+    author: 'e2e',
+    url: 'https://www.youtube.com/watch?v=outside',
+    canonicalUrl: 'https://www.youtube.com/watch?v=outside',
+    platform: 'youtube',
+    externalId: 'outside',
+    description: '',
+    credits: null,
+    thumbnail: null,
+    songKey: 'doomed',
+    songs: [{ key: 'doomed', position: 0 }],
+    status: 'published',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    deletedAt: null,
+    reviews: 10,
+    average: 5,
+    hasConsensus: true,
+    isMine: false,
+    myStars: 0,
+  };
+  const page = await browser.newPage();
+  await page.route('**/api/rankings/remix**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ kind: 'remix', signal: 'stable', top: [], total: 11, limit: 10, offset: 0, hasMore: true }),
+    }),
+  );
+  await page.route(`**/api/rankings/content/${id}**`, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ entry }) }),
+  );
+
+  await page.goto(`${APP}/app/rankings/?kind=remix&id=${id}&song=doomed`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector(`li[data-rank-highlight="true"][data-rank-id="${id}"]`, { timeout: 20_000 });
+  assert.equal(await page.locator('button[data-rank-kind="remix"]').getAttribute('aria-pressed'), 'true');
+
+  await page.close();
+});
+
 test('rankings: envio numa aba aparece nela com média e contagem', async (t) => {
   if (!(await appUp())) {
     t.skip(`app nao esta em ${APP}`);
@@ -124,7 +173,14 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const primeiro = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: `Mashup e2e ${marca}`, author: 'e2e', url, visitorId: autor }),
+    // Musicas associadas sao opcionais para Mashup.
+    body: JSON.stringify({
+      title: `Mashup e2e ${marca}`,
+      author: 'e2e',
+      url,
+      songKeys: ['doomed', 'silence'],
+      visitorId: autor,
+    }),
   });
   assert.equal(primeiro.status, 201);
   const id = (await primeiro.json()).entry.id;
@@ -139,7 +195,13 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const duplicado = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'outro titulo', author: 'e2e', url, visitorId: autor }),
+    body: JSON.stringify({
+      title: 'outro titulo',
+      author: 'e2e',
+      url,
+      songKeys: ['doomed', 'silence'],
+      visitorId: autor,
+    }),
   });
   assert.equal(duplicado.status, 409, 'mesmo link não entra duas vezes');
 });

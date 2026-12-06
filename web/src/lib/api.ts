@@ -21,7 +21,8 @@ import type {
   PublicProfile,
   CommunityRankingEntry,
   CommunityRankingKind,
-  CommunityRankingTopPayload,
+  CommunityRankingPage,
+  CommunityRankingPatch,
   Challenge,
   ChallengesPayload,
   RatingState,
@@ -245,15 +246,69 @@ export const api = {
   /** Top 10 de um ranking (um por tipo: análise técnica, remix, mashup). */
   rankings(
     kind: CommunityRankingKind,
-    input: { visitorId?: string; song?: string; limit?: number } = {},
+    input: { visitorId?: string; song?: string; limit?: number; offset?: number; query?: string } = {},
     signal?: AbortSignal,
-  ): Promise<Result<CommunityRankingTopPayload>> {
+  ): Promise<Result<CommunityRankingPage>> {
     const query = new URLSearchParams();
     if (input.visitorId !== undefined) query.set('visitorId', input.visitorId);
     if (input.song !== undefined) query.set('song', input.song);
     if (input.limit !== undefined) query.set('limit', String(input.limit));
+    if (input.offset !== undefined) query.set('offset', String(input.offset));
+    if (input.query !== undefined) query.set('q', input.query);
     const suffix = query.toString();
-    return request<CommunityRankingTopPayload>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
+    return request<CommunityRankingPage>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
+  },
+
+  /** Detalhe publico de um conteudo; 404 quando oculto ou excluido. */
+  rankingContent(id: string, visitorId?: string, signal?: AbortSignal): Promise<Result<{ entry: CommunityRankingEntry }>> {
+    const query = new URLSearchParams();
+    if (visitorId !== undefined) query.set('visitorId', visitorId);
+    const suffix = query.toString();
+    return request<{ entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(id)}${suffix.length > 0 ? `?${suffix}` : ''}`,
+      withSignal(signal),
+    );
+  },
+
+  /** Edicao pelo autor; a API valida propriedade e duplicidade. */
+  updateRanking(input: {
+    id: string;
+    visitorId: string;
+    patch: CommunityRankingPatch;
+  }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(input.id)}`,
+      { method: 'PATCH', body: { ...input.patch, visitorId: input.visitorId } },
+    );
+  },
+
+  /** Exclusao logica pelo autor (avaliacoes sao preservadas). */
+  removeRanking(input: { id: string; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(input.id)}`,
+      { method: 'DELETE', body: { visitorId: input.visitorId } },
+    );
+  },
+
+  restoreRanking(input: { id: string; visitorId: string }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry }>(
+      `/api/rankings/content/${encodeURIComponent(input.id)}/restore`,
+      { method: 'POST', body: { visitorId: input.visitorId } },
+    );
+  },
+
+  /** Meus envios, inclusive oculto e excluido. */
+  myRankings(
+    input: { visitorId: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<Result<{ entries: readonly CommunityRankingEntry[]; total: number; hasMore: boolean }>> {
+    const query = new URLSearchParams({ visitorId: input.visitorId });
+    if (input.limit !== undefined) query.set('limit', String(input.limit));
+    if (input.offset !== undefined) query.set('offset', String(input.offset));
+    return request<{ entries: readonly CommunityRankingEntry[]; total: number; hasMore: boolean }>(
+      `/api/rankings/mine?${query.toString()}`,
+      withSignal(signal),
+    );
   },
 
   /** Avalia 1..5 estrelas; o servidor recusa o próprio envio e atualiza a nota. */
@@ -271,6 +326,11 @@ export const api = {
     author: string;
     url: string;
     songKey?: string | null;
+    /** Associacoes de musicas sao opcionais; os limites maximos dependem da categoria. */
+    songKeys?: readonly string[];
+    description?: string;
+    credits?: string | null;
+    thumbnail?: string | null;
     visitorId: string;
   }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry }>> {
     return request<{ ok: boolean; entry: CommunityRankingEntry }>(`/api/rankings/${input.kind}`, {
@@ -280,6 +340,10 @@ export const api = {
         author: input.author,
         url: input.url,
         songKey: input.songKey ?? null,
+        songKeys: input.songKeys ?? (input.songKey ? [input.songKey] : []),
+        description: input.description ?? '',
+        credits: input.credits ?? null,
+        thumbnail: input.thumbnail ?? null,
         visitorId: input.visitorId,
       },
     });
