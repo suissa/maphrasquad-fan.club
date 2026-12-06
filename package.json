@@ -30,7 +30,8 @@
     "test:social-mcp": "npm run build:api && node --test tests/social-mcp.test.mjs",
     "build:modular": "node scripts/generate-site.mjs",
     "verify:modular-build": "node scripts/verify-modular-build.mjs",
-    "check:gallery": "node scripts/check-gallery.mjs --dist"
+    "check:gallery": "node scripts/check-gallery.mjs --dist",
+    "publish": "bash scripts/publish-after-ci.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.2",

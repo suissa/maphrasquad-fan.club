@@ -131,3 +131,26 @@ jobs:
           MAPHRA_API_TARGET: http://127.0.0.1:18118
           ADMIN_EMAIL: admin@local.test
           ADMIN_SENHA: AdminLocal123
+
+  # Gate de publicação: só roda quando os dois jobs acima passam, e só num runner
+  # que não é o GitHub (`github.server_url`) — no GitHub este job fica de fora.
+  # O push usa o `gh` já autenticado na máquina do runner (o job roda no host):
+  # a chave SSH local tem passphrase e travaria o job pedindo senha.
+  publish:
+    name: Publish to GitHub (after CI)
+    needs: [quality, web]
+    if: ${{ !cancelled() && github.server_url != 'https://github.com' && startsWith(github.ref, 'refs/heads/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push do commit para o GitHub
+        run: |
+          gh auth setup-git
+          echo "publicando ${GITHUB_REF_NAME} em github.com/suissa/maphrasquad-fan.club"
+          git push https://github.com/suissa/maphrasquad-fan.club.git "HEAD:refs/heads/${GITHUB_REF_NAME}"

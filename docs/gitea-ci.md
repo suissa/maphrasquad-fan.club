@@ -72,3 +72,23 @@ db.close();'
 - `pull_request` usa o workflow da **base** (a `main`), como no GitHub — por isso
   uma correção de workflow só passa a valer nos PRs depois de chegar na `main`;
 - um push na `main` gera run nos dois servidores, se os dois workflows existirem.
+
+## Publicar no GitHub só depois do CI
+
+`npm run publish` (ou `bash scripts/publish-after-ci.sh [branch]`) faz o ciclo:
+
+1. push da branch para o Gitea;
+2. dispara o workflow naquele ref;
+3. espera o **status combinado do commit** (o mesmo que a aba Actions mostra);
+4. se verde, faz o push para o GitHub; se vermelho, para e não publica.
+
+```sh
+npm run publish                 # branch atual
+npm run publish -- main         # outra branch
+TIMEOUT=1800 npm run publish    # espera mais tempo (padrão 1200s)
+```
+
+Códigos de saída: `0` publicado (ou já estava verde), `1` CI falhou (lista os
+contextos que falharam), `2` erro de ambiente (sem senha, sem git, timeout).
+A senha do admin do Gitea vem de `~/.config/gitea/admin-password`; nada de
+credencial fica gravado em `.git/config`.
