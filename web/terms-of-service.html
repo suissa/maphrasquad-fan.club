@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Terms for the locally run MaphraSquad TikTok Content Publisher tool.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#080b10">
+  <title>Terms of Service | MaphraSquad TikTok Content Publisher</title>
+  <style>
+:root{color-scheme:dark;--bg:#080b10;--surface:#111720;--text:#edf1f5;--muted:#a3afbd;--line:#293442;--accent:#c99a5b;--accent-soft:#241c13;--link:#e2b778}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at top,#17202c 0,#080b10 55%);color:var(--text);font:16px/1.75 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{width:min(940px,calc(100% - 32px));margin:44px auto}.sheet{background:rgba(17,23,32,.97);border:1px solid var(--line);border-radius:20px;padding:clamp(22px,5vw,56px);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}.mark{width:40px;height:40px;border:1px solid #705433;border-radius:12px;display:grid;place-items:center;color:var(--accent);font-weight:800;letter-spacing:-.05em}.eyebrow{color:var(--accent);font-size:.76rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.small,.meta{color:var(--muted);font-size:.9rem}
+h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.12;letter-spacing:-.04em;margin:.45rem 0 1rem}h2{font-size:1.18rem;letter-spacing:-.015em;margin:2rem 0 .45rem;line-height:1.35}h3{font-size:1rem;margin:1.2rem 0 .35rem}p,li{color:#c6d0da}p{margin:.68rem 0}ul,ol{padding-left:1.35rem}li{margin:.35rem 0}.notice{border:1px solid #665039;background:var(--accent-soft);padding:15px 18px;border-radius:13px;margin:23px 0;color:#e5cfb2}.notice strong{display:block;margin-bottom:4px}.warning{border-color:#714c37;background:#251812;color:#efd0b8}.nav{display:flex;flex-wrap:wrap;gap:18px;margin:18px 0 28px}.nav a,a{color:var(--link);text-underline-offset:4px}.contact{background:#0b1118;border:1px solid var(--line);padding:17px 19px;border-radius:13px;margin-top:18px}.contact p{margin:.35rem 0}.placeholder{color:#ffd49a;font-weight:700}.footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;color:var(--muted);font-size:.87rem}.footer a{margin-right:14px}code{color:#f0d4aa;background:#0b1017;padding:.12em .35em;border-radius:5px;overflow-wrap:anywhere}.section-note{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+  <main class="wrap"><article class="sheet">
+    <div class="brand"><div class="mark" aria-hidden="true">MS</div><div><div class="eyebrow">MaphraSquad</div><div class="small">TikTok Content Publisher · Legal information</div></div></div>
+    <div class="eyebrow">Legal document</div>
+    <h1>Terms of Service</h1>
+    <p class="meta"><strong>Application:</strong> MaphraSquad TikTok Content Publisher<br><strong>Effective date:</strong> December 6, 2026<br><strong>Last reviewed:</strong> December 6, 2026</p>
+    <nav class="nav" aria-label="Related legal documents"><a href="./privacy-policy.html">Privacy Policy</a><a href="https://maphrasquad-fan.club/" target="_blank" rel="noopener noreferrer">MaphraSquad website</a></nav>
+    
+<div class="notice"><strong>Scope of this document</strong>These Terms apply only to the locally run MaphraSquad TikTok Content Publisher script described below. They do not govern the separate MaphraSquad fan-community website, its accounts, comments, rankings, or other features; those features may have separate terms.</div>
+<div class="notice warning"><strong>Important TikTok platform limitation</strong>The current script is a local, single-operator utility for an account managed by its operator. TikTok’s current Content Sharing Guidelines state that API clients must serve a broad audience and identify a private utility for uploading to accounts managed by the developer or its team as an unacceptable use case. These Terms do not represent TikTok approval, certification, or eligibility for API access.</div>
+
+<h2>1. What the application does</h2>
+<p>MaphraSquad TikTok Content Publisher (the “Application”) is a command-line tool written in TypeScript and run locally with Node.js. It uses TikTok’s official Login Kit and Content Posting API to authorize a TikTok account and transfer a video file selected by the operator to that account’s TikTok inbox.</p>
+<p>The current implementation requests the <code>video.upload</code> scope and uses the inbox-upload flow (<code>FILE_UPLOAD</code>). It does not use Direct Post (<code>video.publish</code>). Sending a video to the inbox is not the same as publishing a public post. The account operator must open TikTok, review the uploaded content, complete any available editing steps, choose the publishing settings, and confirm publication within TikTok.</p>
+
+<h2>2. Intended operator and account authorization</h2>
+<p>The current implementation is designed for local operation by the MaphraSquad operator. It must only be connected to a TikTok account that the operator owns or is expressly authorized to manage. The Application does not provide public registration, user accounts, or a service for unrelated creators.</p>
+<p>Account authorization is completed on TikTok through OAuth. The Application does not request or handle the account password. The operator is responsible for reviewing the permissions shown by TikTok and may revoke the authorization through TikTok’s account settings.</p>
+
+<h2>3. Content rights and responsibilities</h2>
+<p>The operator is responsible for each video and any image, audio, music, performance, likeness, caption, or other material included in it. Before transferring content, the operator must have all rights, licenses, permissions, releases, and other legal grounds required for that content and its intended use.</p>
+<p>The Application does not grant rights to third-party material and does not determine whether a video is cleared for publication. The operator must comply with applicable law, intellectual-property rights, privacy and image rights, TikTok’s Terms of Service, Community Guidelines, and Content Sharing Guidelines.</p>
+
+<h2>4. Upload workflow and user control</h2>
+<ol>
+  <li>The operator selects a video file stored on their computer and explicitly runs the upload command.</li>
+  <li>The Application calculates a SHA-256 checksum and records local technical information to help identify the file and prevent accidental duplicate uploads.</li>
+  <li>The Application transfers the selected video to TikTok using the account authorization granted through OAuth.</li>
+  <li>The operator completes the final review and publishing action in the TikTok application.</li>
+</ol>
+<p>The current script does not autonomously select a caption, hashtags, audience, privacy setting, publication time, or interaction settings. It does not claim that an upload has become a public post. TikTok may delay, reject, process unsuccessfully, or otherwise restrict an upload under its own systems, requirements, limits, and decisions.</p>
+
+<h2>5. Acceptable use</h2>
+<p>The operator must not use the Application to:</p>
+<ul>
+  <li>access or publish to a TikTok account without the account owner’s authorization;</li>
+  <li>upload content that is unlawful, deceptive, harmful, spam, or infringing;</li>
+  <li>circumvent TikTok permissions, rate limits, audits, security controls, or platform restrictions;</li>
+  <li>collect personal data about TikTok users without authorization or for an undisclosed purpose;</li>
+  <li>interfere with TikTok services or use the API contrary to TikTok’s documentation or policies.</li>
+</ul>
+<p>Use of TikTok Developer Services is subject to TikTok’s own terms and policies, including the <a href="https://www.tiktok.com/legal/page/global/tik-tok-developer-terms-of-service/en" target="_blank" rel="noopener noreferrer">TikTok Developer Terms of Service</a>, <a href="https://developers.tiktok.com/docs/en/content-sharing-guidelines" target="_blank" rel="noopener noreferrer">Content Sharing Guidelines</a>, and <a href="https://www.tiktok.com/legal/page/row/terms-of-service/en" target="_blank" rel="noopener noreferrer">TikTok Terms of Service</a>.</p>
+
+<h2>6. Third-party platform</h2>
+<p>TikTok is an independent third-party service. MaphraSquad is not developed, sponsored, approved, certified, or endorsed by TikTok. TikTok controls its login flow, API availability, permissions, limits, processing, moderation, and publication decisions. The Application cannot guarantee that an upload will be accepted or remain available.</p>
+
+<h2>7. Availability, changes, and termination</h2>
+<p>The Application is provided on an as-available basis and may be changed, suspended, or discontinued. The operator should stop using it and revoke its TikTok authorization if the integration is no longer needed, becomes insecure, or no longer complies with TikTok requirements or applicable law.</p>
+
+<h2>8. Disclaimer and liability</h2>
+<p>To the extent permitted by applicable law, the Application is provided without a guarantee of uninterrupted, error-free, or continuous compatibility with TikTok. The operator remains responsible for maintaining original video files, reviewing each video, securing local credentials, and completing publication in TikTok.</p>
+<p>Nothing in these Terms excludes or limits rights or liabilities that cannot legally be excluded or limited under applicable law.</p>
+
+<h2>9. Privacy</h2>
+<p>Information processed by the local script, local token storage, upload history, transfers to TikTok, retention, and deletion instructions are described in the <a href="./privacy-policy.html">Privacy Policy</a>.</p>
+
+<h2>10. Changes to these Terms</h2>
+<p>These Terms may be updated if the Application, TikTok API, or applicable legal requirements change. The “Last reviewed” date above identifies the latest review date. Continued use after an update means the operator should review the revised Terms before using the Application again.</p>
+
+<h2>11. Governing law and contact</h2>
+<p>These Terms are governed by the laws of Brazil, without prejudice to mandatory legal protections or rules on jurisdiction that apply to a specific situation.</p>
+<div class="contact">
+  <p><strong>Application:</strong> MaphraSquad TikTok Content Publisher</p>
+  <p><strong>Operator / data controller:</strong> <span class="placeholder">[INSERT FULL LEGAL NAME OR REGISTERED BUSINESS NAME]</span></p>
+  <p><strong>Contact email:</strong> <span class="placeholder">[INSERT A WORKING CONTACT EMAIL]</span></p>
+  <p><strong>Website:</strong> <a href="https://maphrasquad-fan.club/">https://maphrasquad-fan.club/</a></p>
+</div>
+<p class="section-note">The legal name and a monitored contact email must be completed before treating this page as final legal information. Do not publish the bracketed placeholders as if they were contact details.</p>
+
+    <footer class="footer">MaphraSquad TikTok Content Publisher · <a href="./privacy-policy.html">Privacy Policy</a> · <a href="https://maphrasquad-fan.club/">MaphraSquad website</a></footer>
+  </article></main>
+</body>
+</html>

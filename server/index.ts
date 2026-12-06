@@ -348,6 +348,18 @@ function gatewayToken(link: string): string {
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  const legalFile =
+    rel === '/privacy-policy.html' || rel === '/privacy-policy' || rel === '/privacy-policy/'
+      ? join(ROOT, 'web', 'privacy-policy.html')
+      : rel === '/terms-of-service.html' || rel === '/terms-of-service' || rel === '/terms-of-service/'
+        ? join(ROOT, 'web', 'terms-of-service.html')
+        : null;
+  if (legalFile && existsSync(legalFile)) {
+    const html = await readFile(legalFile);
+    res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+    res.end(html);
+    return;
+  }
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');
   if (!extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
