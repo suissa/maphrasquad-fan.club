@@ -115,8 +115,15 @@ stars are read-only signals; any reward rule needs a separate, approved requirem
 npm run build:api         # tsc — clean
 npm test                  # 182/182 API tests (24 in tests/rankings.test.mjs)
 cd web && npx tsc --noEmit    # clean
-npm run build             # site generated, search index written
+npm run build             # site generated, search index written (1809 items)
 ```
 
-Manual desktop check: `/app/rankings/` lists the three tabs with real API data, deep links
-open the correct tab. Mobile: 390×844, tabs and cards stack in one column.
+Checks actually run against a real API + generated site:
+
+* deep link `rankings.html?kind=remix&id=<id>&song=doomed` → Remix tab active, song filter set
+  to `doomed`, two cards listed and the requested one highlighted;
+* mobile 390×844 → no horizontal overflow and all three tabs visible;
+* index extraction with a seeded database → 3 public items, hidden and deleted absent.
+
+The React page (`/app/rankings/`) is covered by #69, #70 and #73; this change keeps the API
+contract it consumes backward compatible (`top`, `songKey`, `myStars` unchanged).

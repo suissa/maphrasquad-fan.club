@@ -114,8 +114,15 @@ estrelas são sinais de leitura; qualquer regra de recompensa exige requisito se
 npm run build:api         # tsc — limpo
 npm test                  # 182/182 testes da API (24 em tests/rankings.test.mjs)
 cd web && npx tsc --noEmit    # limpo
-npm run build             # site gerado, índice de busca escrito
+npm run build             # site gerado, índice de busca escrito (1809 itens)
 ```
 
-Conferência manual desktop: `/app/rankings/` mostra as três abas com dados reais da API e os
-deep links abrem a aba correta. Mobile: 390×844, abas e cards em uma coluna.
+Conferências feitas com API real e site gerado:
+
+* deep link `rankings.html?kind=remix&id=<id>&song=doomed` → aba Remix ativa, filtro de música
+  em `doomed`, dois cards listados e o conteúdo pedido destacado;
+* mobile 390×844 → sem rolagem horizontal e as três abas visíveis;
+* extração do índice com banco populado → 3 itens públicos, oculto e excluído ausentes.
+
+A página React (`/app/rankings/`) é escopo de #69, #70 e #73; esta mudança mantém o contrato
+que ela consome compatível (`top`, `songKey`, `myStars` inalterados).
