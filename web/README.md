@@ -177,9 +177,17 @@ de `web/` (a implementação é TypeScript e precisa de `npm run build:api`).
 ```bash
 npm run build:api   # na raiz: compila server/mcp-http.ts
 cd web
-npm run mock        # Social API mock em :8349 (alimenta os tools)
-npm run mcp         # MCP HTTP em :8350
+npm run mcp         # MCP HTTP em :8350 — lê o canal real do YouTube
+npm run mock        # opcional: Social API mock em :8349 (só com SOCIAL_API_BASE_URL)
 ```
+
+**Fonte dos dados**: sem `SOCIAL_API_BASE_URL` o MCP lê o canal público
+(`server/social-youtube.ts`: página `/about` + feed Atom) — inscritos, vídeos,
+views totais, views e likes por vídeo, tudo real e sem API key. Com a variável
+definida, fala com a API normalizada (é o caminho do mock nos testes).
+Alcance, impressões e comentários exigem OAuth do dono: vêm `null`, nunca
+estimados. Instagram e TikTok respondem `SEM_PROVEDOR_PUBLICO_<PLATAFORMA>`
+sem `SOCIAL_API_BASE_URL`.
 
 O painel `/app/mcp/` chama **a mesma origem** (`/api/mcp/*`): em dev o Vite faz
 proxy para `:8350`, e em produção o `scripts/serve.mjs` faz o mesmo

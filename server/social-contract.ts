@@ -1,6 +1,19 @@
 export type SocialPlatform = 'youtube' | 'instagram' | 'tiktok';
 export type MetricValue = number | string | null;
 
+/**
+ * De onde o dado veio.
+ *
+ * `social-network-api` = API normalizada (mock local em testes, integração
+ * autorizada em produção). `youtube-public` = leitura pública do canal no
+ * YouTube (sem API key, sem OAuth).
+ */
+export type SocialDataSource = 'social-network-api' | 'youtube-public';
+
+export function isSocialDataSource(value: unknown): value is SocialDataSource {
+  return value === 'social-network-api' || value === 'youtube-public';
+}
+
 export interface SocialContent {
   platform: SocialPlatform;
   contentId: string;
@@ -33,11 +46,35 @@ export interface AccountAnalytics {
   engagement: { likes: number | null; comments: number | null; shares: number | null };
   metricsAvailability: 'public' | 'authorized' | 'unavailable';
   collectedAt: string;
+  /**
+   * Números públicos do perfil (o que a página do canal mostra para qualquer
+   * visitante). Só existe quando a fonte é `youtube-public`; `reach`,
+   * `impressions` e `profileViews` continuam `null` porque o YouTube não os
+   * expõe sem autorização — nada aqui é estimado.
+   */
+  publicProfile?: PublicProfile;
+}
+
+export interface PublicProfile {
+  readonly displayName: string;
+  readonly subscribers: number | null;
+  readonly videos: number | null;
+  readonly totalViews: number | null;
+  readonly joinedLabel: string | null;
+  readonly canonicalUrl: string;
+  /** Video público com contagem arredondada pelo YouTube (ex.: "863 mil"). */
+  readonly subscribersLabel: string | null;
+  /** Agregado real do que está no feed (os últimos vídeos), dentro do período. */
+  readonly period: {
+    readonly videos: number;
+    readonly views: number;
+    readonly likes: number;
+  };
 }
 
 export interface ApiEnvelope<T> {
   schemaVersion: '1.0.0';
-  source: 'social-network-api';
+  source: SocialDataSource;
   generatedAt: string;
   data: T;
 }
@@ -54,7 +91,7 @@ export function isSocialPlatform(value: unknown): value is SocialPlatform {
 export function assertContentEnvelope(value: unknown): asserts value is ApiEnvelope<SocialContent[]> {
   if (!value || typeof value !== 'object') throw new Error('INVALID_RESPONSE');
   const v = value as ApiEnvelope<unknown>;
-  if (v.schemaVersion !== '1.0.0' || v.source !== 'social-network-api' || !Array.isArray(v.data)) throw new Error('INVALID_RESPONSE');
+  if (v.schemaVersion !== '1.0.0' || !isSocialDataSource(v.source) || !Array.isArray(v.data)) throw new Error('INVALID_RESPONSE');
   for (const item of v.data) {
     if (!item || typeof item !== 'object') throw new Error('INVALID_CONTENT');
     const c = item as SocialContent;
@@ -70,7 +107,7 @@ export function assertContentEnvelope(value: unknown): asserts value is ApiEnvel
 export function assertAnalyticsEnvelope(value: unknown): asserts value is ApiEnvelope<AccountAnalytics> {
   if (!value || typeof value !== 'object') throw new Error('INVALID_RESPONSE');
   const v = value as ApiEnvelope<unknown>;
-  if (v.schemaVersion !== '1.0.0' || v.source !== 'social-network-api' || !v.data || typeof v.data !== 'object') throw new Error('INVALID_RESPONSE');
+  if (v.schemaVersion !== '1.0.0' || !isSocialDataSource(v.source) || !v.data || typeof v.data !== 'object') throw new Error('INVALID_RESPONSE');
   const d = v.data as AccountAnalytics;
   if (!isSocialPlatform(d.platform) || typeof d.accountId !== 'string' ||
     typeof d.period?.since !== 'string' || typeof d.period?.until !== 'string' ||
