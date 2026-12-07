@@ -50,7 +50,7 @@ export function destinoNoApp(url: string): string {
     const artigo = new URLSearchParams(consulta ?? '').get('article');
     return artigo === null ? '/blog.html' : `/blog/${encodeURIComponent(artigo)}/`;
   }
-  if (caminho === 'galeria.html') return '/app/galeria/';
+  if (caminho === 'galeria.html') return '/app/gallery/';
   if (caminho === 'perfil.html') return '/app/timeline/';
   // o app tem a pagina de rankings (#38); antes caia em /app/ e nao levava a lugar nenhum.
   // Deep link da busca (#71): kind/id/song abrem a aba e destacam o conteudo.
@@ -68,10 +68,16 @@ export function destinoNoApp(url: string): string {
   if (caminho === 'desafios.html') return '/app/challenges/';
   if (caminho === 'convites.html') return '/app/invites/';
   if (caminho === 'maphra-like.html') return '/app/official-likes/';
-  if (['biografia.html', 'visao.html', 'convidados.html', 'conta.html'].includes(caminho)) {
-    const nome = caminho.replace('.html', '');
-    return nome === 'convidados' || nome === 'conta' ? '/app/' : `/app/${nome}/`;
-  }
+  // paginas legadas (nome em portugues) -> rota do app em ingles
+  const LEGADAS: Record<string, string> = {
+    'biografia.html': '/app/biography/',
+    'visao.html': '/app/vision/',
+    'conta.html': '/app/account/',
+    'galeria.html': '/app/gallery/',
+    'convidados.html': '/app/',
+  };
+  if (LEGADAS[caminho] !== undefined) return LEGADAS[caminho];
+
   if (caminho.startsWith('cover/')) {
     return `/app/${caminho.replace(/\/?$/, '/')}`;
   }
@@ -121,7 +127,7 @@ export function UniversalSearch({ onPick }: UniversalSearchProps): React.ReactEl
           description: post.body.slice(0, 160),
           content: post.body,
           tags: post.tags,
-          url: post.nick !== null ? `/perfil/${encodeURIComponent(post.nick)}/` : '/timeline/',
+          url: post.nick !== null ? `/profile/${encodeURIComponent(post.nick)}/` : '/timeline/',
         }))
         : [];
       const rankings = rankingsResult.ok

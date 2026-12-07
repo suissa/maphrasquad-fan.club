@@ -70,7 +70,7 @@ export function UserPost({ post, nick = null, song, onShare }: UserPostProps): R
     <article className="post" data-post={post.id} data-post-kind={kind} data-searchable={post.body}>
       <header className="post__head">
         {autor === null || autor.length === 0 ? null : (
-          <a className="post__author" href={`/perfil/${encodeURIComponent(autor)}/`}>
+          <a className="post__author" href={`/profile/${encodeURIComponent(autor)}/`}>
             @{autor}
           </a>
         )}

@@ -133,10 +133,14 @@ html[data-theme="goth"] {
 
 @font-face {
   font-family: "Road Rage";
-  src: url("/assets/fonts/Road_Rage.otf") format("opentype");
+  /* woff2 (187 KB) desce antes do otf (341 KB): a fonte e display, pesada, e
+     demorava 1-2s no celular — tempo em que o texto aparecia na fonte de
+     fallback e ficava feio. `block` esconde o texto enquanto ela carrega. */
+  src: url("/assets/fonts/Road_Rage.woff2") format("woff2"),
+       url("/assets/fonts/Road_Rage.otf") format("opentype");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 
 @font-face {

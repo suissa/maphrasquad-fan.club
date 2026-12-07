@@ -56,7 +56,7 @@ export function renderRobots() {
   return `# robots.txt — ${SEO.siteName}
 User-agent: *
 Allow: /
-Disallow: /conta
+Disallow: /account
 Disallow: /perfil
 Disallow: /api/
 Disallow: /admin
@@ -160,9 +160,9 @@ export function renderLlmsTxt(data) {
   lines.push('## Seções');
   lines.push('');
   lines.push(`- [Todos os covers](${absolute('/covers/')})`);
-  lines.push(`- [Todas as reações](${absolute('/reacoes/')}) — ordenadas por visualizações`);
-  lines.push(`- [Análises vocais](${absolute('/analises/')})`);
-  lines.push(`- [Músicas para cover](${absolute('/sugestoes/')})`);
+  lines.push(`- [Todas as reações](${absolute('/reactions/')}) — ordenadas por visualizações`);
+  lines.push(`- [Análises vocais](${absolute('/analysis/')})`);
+  lines.push(`- [Músicas para cover](${absolute('/suggestions/')})`);
   lines.push(`- [Blog](${absolute('/blog/')})`);
   lines.push('');
   lines.push('## Dados estruturados');
@@ -199,7 +199,7 @@ export function renderLlmsFullTxt(data) {
     lines.push('');
     for (const reaction of [...(song.reactions ?? [])].sort((a, b) => b.views - a.views)) {
       lines.push(
-        `- ${reaction.title} — ${reaction.channel}, ${compact(reaction.views)} views, ${isoDate(reaction.published)} (${absolute(`/reacoes/${song.key}/${reaction.id}/`)})`,
+        `- ${reaction.title} — ${reaction.channel}, ${compact(reaction.views)} views, ${isoDate(reaction.published)} (${absolute(`/reactions/${song.key}/${reaction.id}/`)})`,
       );
     }
     lines.push('');
@@ -208,14 +208,14 @@ export function renderLlmsFullTxt(data) {
   lines.push('## Análises vocais');
   lines.push('');
   for (const entry of data.analysis) {
-    lines.push(`- ${entry.title} — ${entry.channel}, ${compact(entry.views ?? 0)} views (${absolute(`/analises/${entry.id}/`)})`);
+    lines.push(`- ${entry.title} — ${entry.channel}, ${compact(entry.views ?? 0)} views (${absolute(`/analysis/${entry.id}/`)})`);
   }
   lines.push('');
 
   lines.push('## Músicas para cover');
   lines.push('');
   for (const item of data.suggestions ?? []) {
-    lines.push(`- ${item.title} (${item.year}) — ${item.why} (${absolute(`/sugestoes/${item.id}/`)})`);
+    lines.push(`- ${item.title} (${item.year}) — ${item.why} (${absolute(`/suggestions/${item.id}/`)})`);
   }
   lines.push('');
 
@@ -245,12 +245,38 @@ export function renderIndexJson(entries) {
 }
 
 /**
+ * Rotas antigas em portugues -> rota canonica em ingles.
+ *
+ * Fica em um lugar so para `_redirects`, `vercel.json` e o servidor Node
+ * responderem igual: link antigo, bookmark e o que ja esta indexado continuam
+ * chegando no conteudo (301), em vez de 404.
+ */
+export const LEGACY_ROUTES = {
+  biografia: 'biography',
+  visao: 'vision',
+  galeria: 'gallery',
+  analises: 'analysis',
+  sugestoes: 'suggestions',
+  reacoes: 'reactions',
+  conta: 'account',
+  perfil: 'profile',
+  buscar: 'search',
+};
+
+/**
  * `_redirects` (Netlify, Cloudflare Pages, Surge): reescreve a URL limpa para o
  * arquivo da rota. Rewrite interno (200), nao redirect — o buscador continua
- * vendo `/covers/doomed/` como URL final.
+ * vendo `/covers/doomed/` como URL final. As rotas em portugues saem antes,
+ * como redirect permanente.
  */
 export function renderNetlifyRedirects(paths) {
-  const lines = ['# rotas limpas -> arquivo gerado (rewrite interno)', ''];
+  const lines = ['# rotas antigas (portugues) -> ingles: redirect permanente', ''];
+  for (const [pt, en] of Object.entries(LEGACY_ROUTES)) {
+    lines.push(`/${pt}/*  /${en}/:splat  301`);
+    lines.push(`/${pt}  /${en}/  301`);
+  }
+  lines.push('');
+  lines.push('# rotas limpas -> arquivo gerado (rewrite interno)', '');
   for (const path of paths) {
     if (path === '/') continue;
     const file = `${path.replace(/^\/+|\/+$/g, '')}.html`;
@@ -275,11 +301,18 @@ export function renderVercelRoutes(paths) {
     rewrites.push({ source: `/${clean}/`, destination: `/${clean}.html` });
   }
 
+  /** Redirects permanentes das rotas em portugues (ver LEGACY_ROUTES). */
+  const redirects = Object.entries(LEGACY_ROUTES).flatMap(([pt, en]) => [
+    { source: `/${pt}/:path*`, destination: `/${en}/:path*`, permanent: true },
+    { source: `/${pt}`, destination: `/${en}/`, permanent: true },
+  ]);
+
   return `${JSON.stringify(
     {
       $schema: 'https://openapi.vercel.sh/vercel.json',
       cleanUrls: false,
       trailingSlash: true,
+      redirects,
       rewrites,
       headers: [
         {

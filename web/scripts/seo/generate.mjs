@@ -226,7 +226,7 @@ function main() {
 
   write(
     '404.html',
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/buscar/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
+    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/search/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
   );
 
   const sitemapUrls = pages.map((page) => ({
@@ -239,7 +239,7 @@ function main() {
 
   write('sitemap.xml', renderSitemap(sitemapUrls));
   write('sitemaps/covers.xml', renderSitemap(sitemapUrls.filter((url) => url.path === '/' || url.path.startsWith('/cover/') || url.path.startsWith('/covers/'))));
-  write('sitemaps/reacoes.xml', renderSitemap(sitemapUrls.filter((url) => url.path.startsWith('/reacoes/'))));
+  write('sitemaps/reacoes.xml', renderSitemap(sitemapUrls.filter((url) => url.path.startsWith('/reactions/'))));
   write(
     'sitemap-index.xml',
     renderSitemapIndex([

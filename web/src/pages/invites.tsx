@@ -137,7 +137,7 @@ export function InvitesPage(): ReactElement {
         <section className="community-card community-card--gate">
           <h2>{t('invites.memberTitle', lang)}</h2>
           <p>{t('invites.memberGate', lang)}</p>
-          <a className="community-page__button" href="/conta.html">{t('invites.login', lang)}</a>
+          <a className="community-page__button" href="/account/">{t('invites.login', lang)}</a>
         </section>
       ) : null}
       {session === 'signed-in' ? (

@@ -12,6 +12,7 @@ import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { t } from '../lib/i18n.js';
 import { PageLoader } from '../components/PageLoader.js';
+import { useDisplayFontReady } from '../features/display-font.js';
 import { useRouter } from '../lib/router.js';
 import {
   classifyApiTwoFaError,
@@ -71,6 +72,8 @@ function errorTextFor(code: TwoFaErrorCode, fallback: string): string {
 
 export function AccountPage(): ReactElement {
   const { navigate } = useRouter();
+  // O rotulo dos botoes (Road Rage) so aparece com a fonte carregada.
+  useDisplayFontReady();
 
   const [checkingSession, setCheckingSession] = useState(true);
   const [loggedUser, setLoggedUser] = useState<SessionUser | null>(null);
@@ -387,10 +390,10 @@ export function AccountPage(): ReactElement {
               <strong>{loggedUser.nick ?? loggedUser.phone ?? loggedUser.email ?? loggedUser.id}</strong>
             </p>
             <a className="login__primary" href="/timeline/">
-              Timeline
+              <span className="login__label">Timeline</span>
             </a>
             {loggedUser.nick ? (
-              <a className="login__secondary" href={`/perfil/${loggedUser.nick}/`}>
+              <a className="login__secondary" href={`/profile/${loggedUser.nick}/`}>
                 Public profile
               </a>
             ) : null}
@@ -461,7 +464,7 @@ export function AccountPage(): ReactElement {
                 <p className="login__hint">With the country code, digits only. You get an access link.</p>
 
                 <button type="submit" className="login__primary" data-testid="account-send-link" disabled={busy}>
-                  {busy ? 'Sending…' : 'Send link'}
+                  <span className="login__label">{busy ? 'Sending…' : 'Send link'}</span>
                 </button>
                 <button
                   type="button"
@@ -535,7 +538,7 @@ export function AccountPage(): ReactElement {
                       disabled={busy}
                       onClick={() => void handleConfirmPasskey()}
                     >
-                      {busy ? 'Waiting…' : 'Confirm'}
+                      <span className="login__label">{busy ? 'Waiting…' : 'Confirm'}</span>
                     </button>
                     {!codeSent ? (
                       <button
@@ -568,7 +571,7 @@ export function AccountPage(): ReactElement {
                           data-testid="account-verify-code"
                           disabled={busy}
                         >
-                          {busy ? 'Checking…' : 'Sign in with code'}
+                          <span className="login__label">{busy ? 'Checking…' : 'Sign in with code'}</span>
                         </button>
                       </form>
                     )}
@@ -576,8 +579,8 @@ export function AccountPage(): ReactElement {
                 ) : null}
 
                 <p className="login__hint">
-                  Open the link on WhatsApp and confirm with your passkey. If this is your first time, we create your
-                  account and ask for your alias.
+                  Open the link on WhatsApp and confirm with your passkey. If the prompt never appears in this browser,
+                  use the 6-digit code on the same WhatsApp. First time here creates your account and asks for your alias.
                 </p>
               </div>
             ) : null}
@@ -597,7 +600,7 @@ export function AccountPage(): ReactElement {
                   />
                 </label>
                 <button type="submit" className="login__primary" data-testid="account-save-alias" disabled={busy}>
-                  {busy ? 'Saving…' : 'Save alias'}
+                  <span className="login__label">{busy ? 'Saving…' : 'Save alias'}</span>
                 </button>
               </form>
             ) : null}
