@@ -286,6 +286,113 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
   );
 }
 
+export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): React.ReactElement {
+  const atual = useLang();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const covers = useMemo(
+    () =>
+      catalog.songs.map((song) => ({
+        id: song.id,
+        key: song.key,
+        href: coverPath(song),
+        title: song.title,
+        artist: song.artist,
+        song: song.song,
+        views: song.views,
+        reactions: song.totalReactions,
+        texture: `/assets/covers/${song.id}.jpg`,
+      })),
+    [catalog.songs],
+  );
+  const coverFlowItems = useMemo<readonly CoverFlowVideoInput[]>(
+    () =>
+      catalog.songs.map((song) => ({
+        url: song.url,
+        banda: song.artist,
+        musica: song.song,
+      })),
+    [catalog.songs],
+  );
+  const activeCover = covers[activeIndex] ?? covers[0];
+  const views = catalog.songs.reduce((total, song) => total + song.views, 0);
+  const reactions = catalog.songs.reduce((total, song) => total + song.totalReactions, 0);
+
+  return (
+    <>
+      <section className="hero hero--compact hero--bare">
+        <h1 className="hero__title fade-up">
+          <span className="hero__title--sr">maphrasquad</span>
+          <picture className="hero__logo">
+            <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
+            <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
+          </picture>
+        </h1>
+        <div className="hero__stats-wrap">
+          <div className="hero__stats hero__stats--glued fade-up">
+            <div className="stat">
+              <CountUpNumber as="b" value={catalog.songs.length} />
+              <span>{t('stats.covers', atual)}</span>
+            </div>
+            <div className="stat">
+              <CountUpNumber as="b" value={views} duration={30} />
+              <span>{t('stats.views', atual)}</span>
+            </div>
+            <div className="stat">
+              <CountUpNumber as="b" value={reactions} />
+              <span>{t('stats.reactions', atual)}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div className="desktop-coverflow">
+        <CoverFlow
+          items={coverFlowItems}
+          cardWidth={440}
+          onChange={(idx) => setActiveIndex(idx)}
+        />
+        <a className="carousel__cta" href={activeCover?.href ?? '/covers/'}>
+          {t('home.mobileCta', atual).replace(
+            '{n}',
+            formatNumber(activeCover?.reactions ?? reactions, atual),
+          )}{' '}
+          →
+        </a>
+      </div>
+      <section className="mobile-home" aria-label={t('nav.home', atual)}>
+        <div className="mobile-home__stats">
+          <div className="stat mobile-home__stat mobile-home__stat--views">
+            <CountUpNumber as="b" value={views} duration={30} />
+            <span>{t('stats.views', atual)}</span>
+          </div>
+          <div className="mobile-home__stats-row">
+            <div className="stat mobile-home__stat">
+              <CountUpNumber as="b" value={catalog.songs.length} />
+              <span>{t('stats.covers', atual)}</span>
+            </div>
+            <div className="stat mobile-home__stat">
+              <CountUpNumber as="b" value={reactions} />
+              <span>{t('stats.reactions', atual)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="mobile-home__carousel">
+          <CoverFlow
+            items={coverFlowItems}
+            cardWidth={340}
+            onChange={(idx) => setActiveIndex(idx)}
+          />
+        </div>
+        <a className="mobile-home__cta" href={activeCover?.href ?? '/covers/'}>
+          {t('home.mobileCta', atual).replace(
+            '{n}',
+            formatNumber(activeCover?.reactions ?? reactions, atual),
+          )}
+        </a>
+      </section>
+    </>
+  );
+}
+
 /* -------------------------------- GALERIA -------------------------------- */
 
 /** Nota 1–5 de uma foto: reaproveita `useInteractions` (features/interactions.ts). */

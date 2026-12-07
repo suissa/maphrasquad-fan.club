@@ -27,8 +27,8 @@ test('menu agrupado exibe 4 itens principais, submenus e Conta', async () => {
       .locator('header.site-header > nav.nav > details > summary, header.site-header > nav.nav > a')
       .allInnerTexts();
     assert.deepEqual(
-      navLabels.map((s) => s.trim().toUpperCase()),
-      ['MAPHRA', 'CONTEÚDOS', 'FÓRUM', 'MAPHRAGROWTHZ'],
+      navLabels.map((s) => s.replace(/⌄/g, '').trim().toUpperCase()),
+      ['MAPHRA', 'CONTEÚDOS', 'MAPHRAGROWTHZ', 'FÓRUM'],
     );
     const contaLink = page.locator('.header-right a.nav-account-link');
     assert.equal(await contaLink.count(), 1);

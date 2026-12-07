@@ -11,6 +11,7 @@ import { api } from '../lib/api.js';
 import { loadCatalog } from '../features/catalog.js';
 import { visitorId } from '../lib/storage.js';
 import { useLang } from '../lib/i18n.js';
+import { PageLoader } from '../components/PageLoader.js';
 import { useSession } from '../components/SessionBox.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
 
@@ -254,7 +255,7 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
         </select>
       </div>
 
-      {loading ? <p className="empty">{lang === 'pt' ? 'Carregando conteúdos…' : 'Loading content…'}</p> : null}
+      {loading ? <PageLoader /> : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
       {!loading && !error && entries.length === 0 ? <p className="empty">{copy.empty}</p> : null}
 

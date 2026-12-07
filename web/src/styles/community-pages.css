@@ -344,20 +344,32 @@
 
 .nav-community > summary {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   padding: 8px 10px;
   border-radius: 999px;
   color: var(--silver);
   font-family: var(--font-body);
   font-size: 12.5px;
+  line-height: 1.25;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
   list-style: none;
+  transition:
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.3s var(--ease),
+    background 0.3s var(--ease);
 }
 
 .nav-community > summary::-webkit-details-marker {
   display: none;
+}
+
+.nav-community__caret {
+  margin-left: 0.35em;
+  line-height: 1;
 }
 
 .nav-community > summary::after {
@@ -365,11 +377,62 @@
   margin-left: 0.35em;
 }
 
+.nav .nav-community > summary::after {
+  content: '';
+  position: absolute;
+  left: 19%;
+  bottom: 3px;
+  width: 62%;
+  height: 1px;
+  margin-left: 0;
+  background: linear-gradient(90deg, transparent, var(--amethyst-bright), transparent);
+  transform: scaleX(0);
+  transition: transform 0.35s var(--ease);
+}
+
 .nav-community > summary:hover,
 .nav-community.is-active > summary,
 .nav-community[open] > summary {
   color: var(--bone);
   background: rgba(var(--a3), 0.16);
+}
+
+.nav .nav-community > summary:hover::after,
+.nav .nav-community.is-active > summary::after,
+.nav .nav-community[open] > summary::after {
+  transform: scaleX(1);
+}
+
+.nav .nav-community > summary:active {
+  transform: scale(0.96);
+  transition-duration: 0.09s;
+}
+
+.nav a.is-active {
+  color: var(--bone);
+  background: rgba(var(--a3), 0.16);
+}
+
+.nav a.is-active::after {
+  transform: scaleX(1);
+}
+
+html[data-theme="cyberpunk"] .nav .nav-community > summary {
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  color: var(--silver);
+}
+
+html[data-theme="cyberpunk"] .nav a.is-active,
+html[data-theme="cyberpunk"] .nav .nav-community > summary:hover,
+html[data-theme="cyberpunk"] .nav .nav-community.is-active > summary,
+html[data-theme="cyberpunk"] .nav .nav-community[open] > summary {
+  background: rgba(255, 45, 149, 0.16);
+}
+
+html[data-theme="cyberpunk"] .nav a.is-active::after,
+html[data-theme="cyberpunk"] .nav .nav-community > summary::after {
+  background: linear-gradient(90deg, transparent, var(--teal), transparent);
 }
 
 .nav-community__panel {
@@ -623,4 +686,43 @@
   border-radius: 8px;
   color: #ffd0d5;
   background: rgba(85, 18, 28, 0.4);
+}
+
+.page-loader {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  padding: 2rem;
+}
+
+.page-loader__spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--amethyst-bright, #c7384d);
+  border-radius: 50%;
+  animation: page-loader-spin 0.75s linear infinite;
+}
+
+@keyframes page-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+html[data-theme] [data-count-to],
+html[data-theme] .stat b,
+html[data-theme] .stat strong,
+html[data-theme] .count-hero__num,
+html[data-theme] .carousel__index,
+html[data-theme] .rx__rank,
+html[data-theme] .ranking__pos,
+html[data-theme] .ranking__score,
+html[data-theme] .creator-ranking__position,
+html[data-theme] .creator-ranking__score,
+html[data-theme] .vision__band-rank,
+html[data-theme] .heart-like__count,
+html[data-theme] .coverflow__index {
+  font-family: 'Audiowide', sans-serif !important;
+  font-variant-numeric: tabular-nums;
 }

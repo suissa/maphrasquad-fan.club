@@ -55,8 +55,10 @@ h3,
   line-height: 1.65;
 }
 
-.nav a {
-  font-size: 1rem;
+.nav a,
+.nav .nav-community > summary {
+  font-size: 12.5px;
+  line-height: 1.25;
 }
 
 .pill,
@@ -120,6 +122,7 @@ html[data-theme="thrash"] .carousel__stats,
 html[data-theme="thrash"] .carousel__hint,
 html[data-theme="thrash"] .search input,
 html[data-theme="thrash"] .nav a,
+html[data-theme="thrash"] .nav .nav-community > summary,
 html[data-theme="thrash"] .footer__nav a,
 html[data-theme="thrash"] .footer__legal {
   font-family: 'Expletus Sans', sans-serif;

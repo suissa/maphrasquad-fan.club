@@ -15,7 +15,7 @@ import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js'
 import { loadContent } from './features/content.js';
 import { EMPTY_CONTENT, type SiteContent } from './types/content.js';
 import type { SiteCatalog } from './types/domain.js';
-import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
+import { BiographyPage, CoversPage, DesktopCoverFlowPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { RankingsPage } from './pages/rankings.js';
@@ -28,6 +28,7 @@ import { AccountPage } from './pages/account.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { SessionBox } from './components/SessionBox.js';
+import { PageLoader } from './components/PageLoader.js';
 import { t, useLang } from './lib/i18n.js';
 import { useReveal } from './features/reveal.js';
 import { useEmbers } from './features/embers.js';
@@ -105,17 +106,17 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
       ],
     },
     {
-      key: 'forum',
-      label: t('nav.forum', lang),
-      href: '/forum.html',
-    },
-    {
       key: 'maphragrowthz',
       label: t('nav.maphraGrowthz', lang),
       items: [
         { href: '/MaphraGrowthz/Index.html', label: t('nav.manual', lang) },
         { href: '/official-likes/', label: t('nav.officialLikes', lang) },
       ],
+    },
+    {
+      key: 'forum',
+      label: t('nav.forum', lang),
+      href: '/forum.html',
     },
   ];
 }
@@ -174,7 +175,12 @@ function Nav(): ReactElement {
             const active = group.items.some((item) => path === item.href);
             return (
               <details key={group.key} className={active ? 'nav-community is-active' : 'nav-community'}>
-                <summary>{group.label}</summary>
+                <summary>
+                  {group.label}
+                  <span className="nav-community__caret" aria-hidden="true">
+                    ⌄
+                  </span>
+                </summary>
                 <div className="nav-community__panel">
                   {group.items.map((link) => (
                     <a
@@ -240,29 +246,30 @@ function Routes(): ReactElement {
   const site = asSiteCatalog(catalog);
 
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
+  if (path === '/desktop/') return <DesktopCoverFlowPage catalog={site} />;
   if (path === '/biografia/') return <BiographyPage content={content} />;
   if (path === '/visao/') return <VisionPage content={content} />;
   if (path === '/galeria/')
     return (
-      <Suspense fallback={<p>Carregando galeria…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <GalleryPage content={content} />
       </Suspense>
     );
   if (path === '/analises/')
     return (
-      <Suspense fallback={<p>Carregando análises…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <AnalysesPage content={content} />
       </Suspense>
     );
   if (path === '/mcp/')
     return (
-      <Suspense fallback={<p>Carregando MCP…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <McpPanel />
       </Suspense>
     );
   if (path === '/sugestoes/')
     return (
-      <Suspense fallback={<p>Carregando sugestões…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <SuggestionsPage content={content} />
       </Suspense>
     );
@@ -300,7 +307,7 @@ function Routes(): ReactElement {
 
   if (path === '/timeline/')
     return (
-      <Suspense fallback={<p>Carregando posts…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <TimelinePage catalog={catalog} />
       </Suspense>
     );
@@ -334,7 +341,7 @@ function Routes(): ReactElement {
  * aparecia vazia, mesmo com o CSS certo carregado.
  */
 function classesDaRota(path: string): { body: string; main: string } {
-  if (path === '/' || path === '/covers/') return { body: 'page-fixed', main: 'index' };
+  if (path === '/' || path === '/covers/' || path === '/desktop/') return { body: 'page-fixed', main: 'index' };
   return { body: '', main: '' };
 }
 

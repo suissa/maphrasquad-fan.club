@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
+import { PageLoader } from '../components/PageLoader.js';
 import { visitorId } from '../lib/storage.js';
 import type { OfficialLike } from '../types/domain.js';
 
@@ -119,7 +120,7 @@ export function OfficialLikesPage(): ReactElement {
       <section className="community-section" aria-labelledby="official-likes-list-heading">
         <h2 id="official-likes-list-heading">{t('officialLikes.mineTitle', lang)}</h2>
         <p className="community-card__description">{t('officialLikes.mineNote', lang)}</p>
-        {state.kind === 'loading' ? <p className="empty">{t('officialLikes.loading', lang)}</p> : null}
+        {state.kind === 'loading' ? <PageLoader /> : null}
         {state.kind === 'error' ? <p className="community-page__notice" role="alert">{state.message}</p> : null}
         {state.kind === 'ready' ? (
           state.likes.length === 0 ? (
