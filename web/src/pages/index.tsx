@@ -18,7 +18,7 @@ import { formatNumber, t, useLang } from '../lib/i18n.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
-import { CoverFlow, type CoverFlowVideoInput } from '../components/CoverFlow.js';
+import { CoverFlow, MAPHRA_VIDEOS, type CoverFlowVideoInput } from '../components/CoverFlow.js';
 import { useInteractions } from '../features/interactions.js';
 
 /* ------------------------------- comuns ---------------------------------- */
@@ -204,11 +204,13 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
   }, []);
   const coverFlowItems = useMemo<readonly CoverFlowVideoInput[]>(
     () =>
-      catalog.songs.map((song) => ({
-        url: song.url,
-        banda: song.artist,
-        musica: song.song,
-      })),
+      catalog.songs.length > 0
+        ? catalog.songs.map((song) => ({
+            url: song.url,
+            banda: song.artist,
+            musica: song.song,
+          }))
+        : MAPHRA_VIDEOS,
     [catalog.songs],
   );
   const activeMobileCover = covers[mobileIndex] ?? covers[0];
@@ -308,11 +310,13 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
   );
   const coverFlowItems = useMemo<readonly CoverFlowVideoInput[]>(
     () =>
-      catalog.songs.map((song) => ({
-        url: song.url,
-        banda: song.artist,
-        musica: song.song,
-      })),
+      catalog.songs.length > 0
+        ? catalog.songs.map((song) => ({
+            url: song.url,
+            banda: song.artist,
+            musica: song.song,
+          }))
+        : MAPHRA_VIDEOS,
     [catalog.songs],
   );
   const activeCover = covers[activeIndex] ?? covers[0];

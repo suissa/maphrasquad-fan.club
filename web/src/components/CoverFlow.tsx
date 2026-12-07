@@ -147,6 +147,7 @@ export function CoverFlow({
   });
   const [dragOffset, setDragOffset] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(1200);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -181,6 +182,7 @@ export function CoverFlow({
     (nextIdx: number) => {
       if (total === 0) return;
       const normalized = ((nextIdx % total) + total) % total;
+      setPlayingId(null);
       setActiveIndex(normalized);
       const nextItem = normalizedItems[normalized];
       if (nextItem) {
@@ -252,9 +254,9 @@ export function CoverFlow({
     }
 
     if (didDragRef.current) {
-      if (dragOffset < -0.18) {
+      if (dragOffset < -0.12) {
         goTo(safeActiveIndex + 1);
-      } else if (dragOffset > 0.18) {
+      } else if (dragOffset > 0.12) {
         goTo(safeActiveIndex - 1);
       }
     }
@@ -295,7 +297,7 @@ export function CoverFlow({
         style={{
           position: 'relative',
           width: '100%',
-          height: `${cardHeight + 70}px`,
+          height: `${cardHeight + (showControls ? 70 : 16)}px`,
           perspective: `${perspective}px`,
           transformStyle: 'preserve-3d',
           overflow: 'hidden',
@@ -331,8 +333,7 @@ export function CoverFlow({
               ? '0 26px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.22)'
               : '0 14px 36px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.08)',
             transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
-            opacity: isVisible ? Math.max(0, 1 - abs * 0.18) : 0,
-            filter: `brightness(${Math.max(0.48, 1 - abs * 0.2)})`,
+            opacity: isVisible ? Math.max(0, 1 - abs * 0.22) : 0,
             zIndex: Math.round(100 - abs * 10),
             pointerEvents: isVisible ? 'auto' : 'none',
             userSelect: 'none',
@@ -341,7 +342,7 @@ export function CoverFlow({
             willChange: 'transform, opacity',
             transition: isDragging
               ? 'none'
-              : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease, filter 0.55s ease',
+              : 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease',
           };
 
           return (
@@ -354,14 +355,13 @@ export function CoverFlow({
                   background: '#000',
                 }}
               >
-                {isVisible && (
+                {isVisible && playingId === item.id ? (
                   <iframe
                     ref={(el) => {
                       iframeRefs.current[item.id] = el;
                     }}
-                    src={`https://www.youtube.com/embed/${item.videoId}?enablejsapi=1&rel=0&modestbranding=1`}
+                    src={`https://www.youtube.com/embed/${item.videoId}?autoplay=1&enablejsapi=1&rel=0&modestbranding=1`}
                     title={`${item.banda} - ${item.musica}`}
-                    loading="lazy"
                     referrerPolicy="strict-origin-when-cross-origin"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
@@ -373,6 +373,54 @@ export function CoverFlow({
                       pointerEvents: isActive && !isDragging ? 'auto' : 'none',
                     }}
                   />
+                ) : (
+                  <>
+                    <img
+                      src={`https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`}
+                      alt={`${item.banda} - ${item.musica}`}
+                      loading={isVisible ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable={false}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        display: 'block',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                    {isActive ? (
+                      <button
+                        type="button"
+                        aria-label={`Reproduzir ${item.banda} - ${item.musica}`}
+                        onClick={() => {
+                          if (!didDragRef.current) {
+                            setPlayingId(item.id);
+                          }
+                        }}
+                        style={{
+                          position: 'absolute',
+                          left: '50%',
+                          top: '50%',
+                          transform: 'translate(-50%, -50%)',
+                          width: '62px',
+                          height: '44px',
+                          borderRadius: '12px',
+                          border: '0',
+                          background: 'rgba(220, 20, 40, 0.92)',
+                          color: '#fff',
+                          display: 'grid',
+                          placeItems: 'center',
+                          cursor: 'pointer',
+                          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)',
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </button>
+                    ) : null}
+                  </>
                 )}
 
                 {(!isActive || isDragging) && (

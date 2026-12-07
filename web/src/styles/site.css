@@ -3500,7 +3500,7 @@ body.gal-lb-open { overflow: hidden; }
     flex: 1 1 auto;
     width: 100%;
     min-height: 0;
-    padding-top: 12px;
+    padding-top: 6px;
     overflow: hidden;
   }
 
@@ -3509,14 +3509,18 @@ body.gal-lb-open { overflow: hidden; }
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     flex: 0 0 auto;
   }
 
   .mobile-home__stat {
     min-width: 0;
-    padding: 12px 10px;
+    padding: 6px 8px;
     text-align: center;
+  }
+
+  .mobile-home__stat span {
+    font-size: 0.65rem;
   }
 
   .mobile-home__stat--views {
@@ -3524,7 +3528,7 @@ body.gal-lb-open { overflow: hidden; }
   }
 
   .mobile-home__stat--views b {
-    font-size: 3rem;
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
     line-height: 1.05;
   }
 
@@ -3541,8 +3545,8 @@ body.gal-lb-open { overflow: hidden; }
   }
 
   .mobile-home__stats-row .mobile-home__stat b {
-    font-size: 1.75rem;
-    line-height: 1.1;
+    font-size: clamp(1.15rem, 4.5vw, 1.45rem);
+    line-height: 1.05;
   }
 
   .mobile-home__carousel {
@@ -3553,7 +3557,7 @@ body.gal-lb-open { overflow: hidden; }
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 4px;
     overflow: hidden;
   }
 
@@ -3563,7 +3567,7 @@ body.gal-lb-open { overflow: hidden; }
     margin: 0 auto;
     text-align: center;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     line-height: 1.2;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -3579,12 +3583,12 @@ body.gal-lb-open { overflow: hidden; }
     align-items: center;
     justify-content: center;
     width: 100vw;
-    height: 80px;
-    flex: 0 0 80px;
+    height: 52px;
+    flex: 0 0 52px;
     background: #171719;
     color: #ffffff;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 1.15rem;
+    font-size: 1rem;
     font-weight: 700;
     text-decoration: none;
     border: 0;
