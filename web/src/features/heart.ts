@@ -7,8 +7,14 @@
  *  - a escrita é otimista e volta atrás se a API recusar — nenhuma curtida é
  *    inventada na tela.
  *
+ * Clique durante uma requisição em voo **não é descartado**: a intenção mais
+ * recente entra numa fila e é enviada em seguida. Antes o segundo toque (o
+ * deslike) era ignorado enquanto a requisição anterior não terminava, e o
+ * usuário via o coração continuar curtido.
+ *
  * `scope` segue exatamente o que o servidor aceita (`community.validScope`):
- * `song` | `reaction` | `gallery` | `blog`.
+ * `song` | `reaction` | `gallery` | `blog`. Em `song` (cover) o servidor guarda
+ * **uma** curtida por visitante: curtir outro cover move a curtida.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
@@ -43,7 +49,16 @@ export function useHeart(scope: HeartScope, target: string): UseHeart {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const aliveRef = useRef(true);
-  const busyRef = useRef(false);
+  /** Estado mais recente sem depender do render (dois toques no mesmo tick). */
+  const heartsRef = useRef<HeartState>(EMPTY_HEART);
+  /** Última intenção que ainda precisa ir para a API (coalescida). */
+  const queuedRef = useRef<boolean | null>(null);
+  const sendingRef = useRef(false);
+
+  const apply = useCallback((next: HeartState) => {
+    heartsRef.current = next;
+    setHearts(next);
+  }, []);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -56,7 +71,7 @@ export function useHeart(scope: HeartScope, target: string): UseHeart {
   // pode curtir mesmo assim (o toggle otimista segura a interface).
   useEffect(() => {
     const controller = new AbortController();
-    setHearts(EMPTY_HEART);
+    apply(EMPTY_HEART);
     setError(null);
 
     void api.community(scope, target, visitorId(), controller.signal).then((result) => {
@@ -66,48 +81,58 @@ export function useHeart(scope: HeartScope, target: string): UseHeart {
       if (!result.ok) return;
       const payload: unknown = result.value;
       if (typeof payload !== 'object' || payload === null) return;
-      const hearts = (payload as { hearts?: unknown }).hearts;
-      if (isHeartState(hearts)) setHearts(hearts);
+      const server = (payload as { hearts?: unknown }).hearts;
+      if (isHeartState(server)) apply(server);
     });
 
     return () => controller.abort();
-  }, [scope, target]);
+  }, [scope, target, apply]);
 
-  const toggle = useCallback(() => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+  /** Envia as intenções em ordem, sem perder o toque que chegou no meio. */
+  const flush = useCallback(async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setPending(true);
-    setError(null);
-
-    const before = hearts;
-    const next = projectHeart(before);
-    setHearts(next);
-
-    void api
-      .setHeart({ scope, target, on: next.mine, visitorId: visitorId() })
-      .then((result) => {
+    try {
+      while (queuedRef.current !== null) {
+        const want = queuedRef.current;
+        queuedRef.current = null;
+        const result = await api.setHeart({ scope, target, on: want, visitorId: visitorId() });
         if (!aliveRef.current) return;
         if (result.ok) {
           const payload: unknown = result.value;
-          const hearts = typeof payload === 'object' && payload !== null ? (payload as { hearts?: unknown }).hearts : undefined;
-          if (isHeartState(hearts)) {
-            setHearts(hearts);
-            return;
+          const server = typeof payload === 'object' && payload !== null ? (payload as { hearts?: unknown }).hearts : undefined;
+          if (isHeartState(server)) {
+            apply(server);
+            continue;
           }
         }
-        // rollback: a API recusou (ou não devolveu estado), então a tela volta
-        if (!result.ok) {
-          setHearts(before);
-          setError(result.error.message);
-          return;
+        // recusou (ou não devolveu estado): a tela volta ao que o servidor diz
+        setError(result.ok ? 'nao foi possivel confirmar a curtida' : result.error.message);
+        const fresh = await api.community(scope, target, visitorId());
+        if (!aliveRef.current) return;
+        if (fresh.ok) {
+          const payload: unknown = fresh.value;
+          const server = typeof payload === 'object' && payload !== null ? (payload as { hearts?: unknown }).hearts : undefined;
+          if (isHeartState(server)) apply(server);
         }
-        setError('nao foi possivel confirmar a curtida');
-      })
-      .finally(() => {
-        busyRef.current = false;
-        if (aliveRef.current) setPending(false);
-      });
-  }, [hearts, scope, target]);
+      }
+    } finally {
+      sendingRef.current = false;
+      if (aliveRef.current) setPending(false);
+      // chegou outro toque entre o último envio e o finally
+      if (queuedRef.current !== null) void flush();
+    }
+  }, [scope, target, apply]);
+
+  const toggle = useCallback(() => {
+    setError(null);
+    const current = heartsRef.current;
+    const next = projectHeart(current);
+    apply(next);
+    queuedRef.current = next.mine;
+    void flush();
+  }, [apply, flush]);
 
   return { hearts, pending, error, toggle };
 }
