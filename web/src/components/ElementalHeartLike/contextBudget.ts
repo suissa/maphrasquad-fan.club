@@ -12,7 +12,7 @@
  * fora do orçamento, ele pede o contexto e cede o de outro.
  */
 
-const MAX_CONTEXTS = 12;
+const MAX_CONTEXTS = 6;
 
 const owners = new Set<string>();
 /** Contadores de diagnóstico: reservas indevidas e liberações. */

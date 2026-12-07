@@ -271,8 +271,10 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
           <CoverFlow
             items={coverFlowItems}
             cardWidth={340}
+            showControls={false}
             onChange={(idx) => setMobileIndex(idx)}
           />
+          <p className="mobile-home__swipe-hint">{t('home.mobileSwipeHint', atual)}</p>
         </div>
         <a className="mobile-home__cta" href={activeMobileCover?.href ?? '/covers/'}>
           {t('home.mobileCta', atual).replace(

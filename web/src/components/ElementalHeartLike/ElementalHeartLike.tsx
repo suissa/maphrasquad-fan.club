@@ -319,6 +319,19 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
       return;
     }
 
+    if (renderer.getContext().isContextLost()) {
+      renderer.dispose();
+      setWebglReady(false);
+      return;
+    }
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglReady(false);
+      releaseContext(instanceId);
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(stagePx, stagePx, false);
@@ -375,6 +388,7 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
     drawFrame(0);
 
     return () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost, false);
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -390,7 +404,7 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
       cameraRef.current = null;
       materialRef.current = null;
     };
-  }, [shouldReduceMotion, hasContext, stagePx, drawFrame]);
+  }, [shouldReduceMotion, hasContext, stagePx, drawFrame, instanceId]);
 
   // Live-update color tokens without rebuilding WebGL context
   useEffect(() => {
