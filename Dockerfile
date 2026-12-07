@@ -16,6 +16,10 @@ COPY tsconfig.json ./
 COPY server ./server
 COPY scripts ./scripts
 COPY src ./src
+# artigos do blog (Markdown): `web/scripts/export-blog.mjs` gera
+# `web/data/blog-articles.json` a partir deles, e a rota /blog/ do app consome
+# esse JSON. Sem a pasta, o export grava uma lista vazia.
+COPY blog ./blog
 COPY images/gallery ./images/gallery
 COPY data ./data
 
@@ -24,6 +28,9 @@ RUN npx tsc -p tsconfig.json \
 
 # app React (`web/`): build proprio, sai em web/dist. So o bundle do app entra na
 # imagem (`web/dist/app`); as paginas geradas continuam vindo de scripts/build-site.mjs.
+# Os dados do blog (`web/data/blog-articles.json`) sao gerados a partir de
+# `blog/*.md` (copiado acima), entao o texto dos artigos e sempre o do build;
+# `web/data` do host nao e usado.
 COPY web ./web
 RUN cd web && npm install --no-audit --no-fund && npm run build
 

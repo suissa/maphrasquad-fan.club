@@ -7,13 +7,15 @@
  */
 
 export const SEO = {
-  origin: (process.env['SITE_URL'] ?? 'https://maphrasquad.fan.club').replace(/\/+$/, ''),
+  // dominio publicado de verdade (com hifen); sem isso canonical, sitemap e
+  // robots apontavam para `maphrasquad.fan.club`, que nao resolve
+  origin: (process.env['SITE_URL'] ?? 'https://maphrasquad-fan.club').replace(/\/+$/, ''),
   siteName: 'maphrasquad',
   artist: 'MAPHRA',
   channelUrl: 'https://www.youtube.com/@maphra',
   channelId: 'UCaUbhZHASlYW9TlrKt1rLYg',
   locale: 'pt-BR',
-  contactEmail: 'contato@maphrasquad.fan.club',
+  contactEmail: 'contato@maphrasquad-fan.club',
   buildYear: new Date().getFullYear(),
 };
 

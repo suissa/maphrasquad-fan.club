@@ -417,8 +417,9 @@ body.gal-lb-open {
   left: 0;
   right: 0;
   top: 100%;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 8px clamp(12px, 4vw, 28px) 16px;
   background: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
@@ -427,6 +428,17 @@ body.gal-lb-open {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   animation: menu-drawer-in 0.28s var(--ease) both;
   z-index: 59;
+}
+
+/*
+ * Espaco no fim da lista: a barra do navegador no celular (`100vh` conta a
+ * area que ela cobre) e a `env(safe-area-inset-bottom)` do iPhone cortavam os
+ * ultimos links (MAPHRA LIKE, Forum). O `scroll-padding` mantem o mesmo
+ * respiro quando a gaveta rola.
+ */
+.menu-drawer {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 /* `display: block` no mobile anularia o atributo `hidden` do React, que e

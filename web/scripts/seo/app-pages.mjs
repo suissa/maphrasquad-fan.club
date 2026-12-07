@@ -21,6 +21,10 @@ function appAssets() {
   // qual CSS esse HTML carrega. `dist/app/assets` acumula TODOS os builds (o
   // build nao limpa o diretorio), e ordenar por mtime escolhia um bundle antigo
   // quando um arquivo velho era tocado depois do build novo.
+  // o build do app nao limpa `web/dist/app/assets` (acumula TODOS os builds).
+  // O manifesto e a fonte; sem ele, a escolha por mtime podia pegar um bundle
+  // antigo que tinha sido tocado por ultimo (o caso do coracao novo do cover,
+  // que nao aparecia na rota servida). Nesse caso o arquivo e regenerado.
   const manifesto = join(OUT, 'app', '.vite', 'manifest.json');
   if (existsSync(manifesto)) {
     try {

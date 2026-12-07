@@ -6,7 +6,8 @@
   "description": "Front do maphrasquad recriado em Vite + TypeScript (strict). Nao substitui src/assets nem dist/.",
   "scripts": {
     "dev": "vite",
-    "content": "node scripts/extract-content.mjs",
+    "content": "node scripts/extract-content.mjs && node scripts/export-blog.mjs",
+    "blog": "node scripts/export-blog.mjs",
     "generate": "node scripts/seo/generate.mjs",
     "assets": "node scripts/copy-assets.mjs",
     "app": "tsc --noEmit && vite build",
