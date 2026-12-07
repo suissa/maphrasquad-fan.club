@@ -8,6 +8,7 @@
  */
 import { ElementalHeartLike } from '../components/ElementalHeartLike/index.js';
 import { useHeart, type HeartScope } from '../features/heart.js';
+import { CountUpNumber } from './CountUpNumber.js';
 
 export interface HeartLikeProps {
   /** Escopo aceito pela API: cover (song), reação, galeria ou blog. */
@@ -38,9 +39,7 @@ export function HeartLike({ scope, target, label, size = 44, hideCount = false, 
         className="heart-like__button"
       />
       {hideCount ? null : (
-        <span className="heart-like__count" aria-hidden="true">
-          {hearts.count}
-        </span>
+        <CountUpNumber className="heart-like__count" value={hearts.count} />
       )}
       {error === null ? null : (
         <span className="heart-like__error" role="status">

@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
 import { visitorId } from '../lib/storage.js';
 import type { OfficialLike } from '../types/domain.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 
 type LoadState =
   | { readonly kind: 'loading' }
@@ -136,7 +137,7 @@ export function OfficialLikesPage(): ReactElement {
                       <a href={like.proofUrl} target="_blank" rel="noopener noreferrer external">{t('officialLikes.openProof', lang)}</a>
                       {' · '}{t('officialLikes.sentAt', lang)} {dateLabel(like.createdAt, lang)}
                       {like.reviewedAt !== null ? ` · ${t('officialLikes.reviewedAt', lang)} ${dateLabel(like.reviewedAt, lang)}` : ''}
-                      {like.status === 'approved' && like.rewardPoints > 0 ? ` · +${like.rewardPoints} ${t('officialLikes.points', lang)}` : ''}
+                      {like.status === 'approved' && like.rewardPoints > 0 ? (<> · +<CountUpNumber value={like.rewardPoints} /> {t('officialLikes.points', lang)}</>) : null}
                     </p>
                     {like.note.length > 0 ? <p className="community-entry__meta">{like.note}</p> : null}
                   </div>

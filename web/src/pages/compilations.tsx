@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { loadGeneratedJson } from '../lib/api.js';
 import { t, useLang } from '../lib/i18n.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 import type { ReactionCompilation } from '../types/domain.js';
 
 type LoadState =
@@ -65,7 +66,7 @@ export function CompilationsPage(): ReactElement {
       {state.kind === 'ready' ? (
         <>
           <p className="community-page__count" aria-live="polite">
-            {t('compilations.count', lang).replace('{n}', String(filtered.length))}
+            <><CountUpNumber value={filtered.length} /> {t('compilations.count', lang).replace('{n}', '').trim()}</>
           </p>
           {filtered.length === 0 ? (
             <p className="empty">{t(query.trim() ? 'compilations.noMatches' : 'compilations.empty', lang)}</p>

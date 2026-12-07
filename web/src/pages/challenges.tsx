@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
 import { visitorId } from '../lib/storage.js';
 import type { Challenge, ChallengeEntry } from '../types/domain.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 
 type LoadState =
   | { readonly kind: 'loading' }
@@ -37,9 +38,7 @@ function ChallengeEntryRow({
   readonly onVote: (entry: ChallengeEntry, stars: number) => void;
   readonly busy: boolean;
 }): ReactElement {
-  const score = entry.votes > 0
-    ? `${entry.average.toFixed(1)} ★ · ${entry.votes} ${t(entry.votes === 1 ? 'challenge.vote.one' : 'challenge.vote.many', lang)}`
-    : t('challenge.noVotes', lang);
+
   const winner = challenge.winnerEntryId === entry.id;
 
   return (
@@ -51,7 +50,14 @@ function ChallengeEntryRow({
           {winner ? <span className="community-page__badge">{t('challenge.winner', lang)}</span> : null}
         </p>
         <p className="community-entry__meta">
-          {score}
+          {entry.votes > 0 ? (
+            <>
+              <CountUpNumber value={entry.average} decimalPlaces={1} /> ★ · <CountUpNumber value={entry.votes} />{' '}
+              {t(entry.votes === 1 ? 'challenge.vote.one' : 'challenge.vote.many', lang)}
+            </>
+          ) : (
+            t('challenge.noVotes', lang)
+          )}
           {entry.status !== 'approved' ? ` · ${t(`challenge.entry.${entry.status}`, lang)}` : ''}
         </p>
       </div>
