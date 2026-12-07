@@ -90,8 +90,12 @@ export function AccountMenu({ path }: { readonly path: string }): ReactElement {
         href="/account/"
         className={path === '/account/' ? 'nav-account-link is-active' : 'nav-account-link'}
         aria-current={path === '/account/' ? 'page' : undefined}
+        aria-label={t('nav.account', atual)}
+        title={t('nav.account', atual)}
       >
-        {t('nav.account', atual)}
+        {/* Ícone de perfil no lugar do texto "Conta": o rótulo continua no
+            aria-label/title, então leitor de tela e hover não perdem nada. */}
+        <img className="nav-account-link__icon" src="/assets/profile-icon.png" alt="" width={300} height={300} />
       </a>
     );
   }

@@ -30,9 +30,12 @@ test('menu agrupado exibe 4 itens principais, submenus e Conta', async () => {
       navLabels.map((s) => s.replace(/⌄/g, '').trim().toUpperCase()),
       ['MAPHRA', 'CONTEÚDOS', 'MAPHRAGROWTHZ', 'FÓRUM'],
     );
+    // botão de conta: ícone de perfil no lugar do texto (o rótulo vive no aria-label)
     const contaLink = page.locator('.header-right a.nav-account-link');
     assert.equal(await contaLink.count(), 1);
-    assert.equal((await contaLink.innerText()).trim(), 'Conta');
+    assert.equal((await contaLink.innerText()).trim(), '', 'o botão de conta não deve ter texto');
+    assert.equal(await contaLink.getAttribute('aria-label'), 'Conta');
+    assert.match((await contaLink.locator('img').getAttribute('src')) ?? '', /profile-icon\.png$/);
 
     await page.locator('header.site-header > nav.nav summary', { hasText: 'Conteúdos' }).click();
     const contentLinks = (
