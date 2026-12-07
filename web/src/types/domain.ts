@@ -571,6 +571,12 @@ export interface TwoFaPasskeyVerifyResponse {
   readonly user: SessionUser | null;
 }
 
+export interface TwoFaCodeRequestResponse {
+  readonly ok: boolean;
+  readonly sent: boolean;
+  readonly expiresAt?: string;
+}
+
 export interface OnboardingInput {
   readonly alias: UserAlias;
   readonly country: CountryCode;

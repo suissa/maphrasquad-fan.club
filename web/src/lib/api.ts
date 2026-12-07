@@ -38,6 +38,7 @@ import type {
   TwoFaRequestResponse,
   TwoFaPasskeyOptionsResponse,
   TwoFaPasskeyVerifyResponse,
+  TwoFaCodeRequestResponse,
   WebAuthnCredentialPayload,
   OnboardingInput,
   OnboardingResponse,
@@ -234,6 +235,23 @@ export const api = {
 
   profileOnboarding(input: OnboardingInput): Promise<Result<OnboardingResponse>> {
     return request<OnboardingResponse>('/api/profile/onboarding', { method: 'POST', body: input });
+  },
+
+  twoFaCodeRequest(token: MagicLinkToken): Promise<Result<TwoFaCodeRequestResponse>> {
+    return request<TwoFaCodeRequestResponse>('/api/2fa/code/request', {
+      method: 'POST',
+      body: { token },
+    });
+  },
+
+  twoFaCodeVerify(input: {
+    readonly token: MagicLinkToken;
+    readonly code: string;
+  }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
+    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/code/verify', {
+      method: 'POST',
+      body: input,
+    });
   },
 
   countries(signal?: AbortSignal): Promise<Result<readonly Country[]>> {

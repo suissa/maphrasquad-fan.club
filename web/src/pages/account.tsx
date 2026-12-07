@@ -25,9 +25,23 @@ import {
   runPasskeyCeremony,
   type TwoFaErrorCode,
 } from '../features/twofa.js';
-import type { Country, MagicLinkToken, SessionUser } from '../types/domain.js';
+import type { Country, MagicLinkToken, SessionUser, TwoFaPasskeyMode, TwoFaPasskeyVerifyResponse, WebAuthnCreationOptionsJSON, WebAuthnRequestOptionsJSON } from '../types/domain.js';
 
 type Step = 'phone' | 'passkey' | 'alias';
+
+/** Desafio WebAuthn já buscado, para o clique no CONFIRM abrir o prompt na hora. */
+interface PrefetchedOptions {
+  readonly mode: TwoFaPasskeyMode;
+  readonly options: WebAuthnCreationOptionsJSON | WebAuthnRequestOptionsJSON;
+  readonly at: number;
+}
+
+/**
+ * O navegador exige ativação do usuário para abrir o prompt da passkey. Buscar
+ * as options dentro do clique gasta essa janela na rede: com rede lenta o
+ * prompt nunca aparece (o erro chega como "cancelada"). Prefetch curto resolve.
+ */
+const PREFETCH_TTL_MS = 2 * 60 * 1000;
 
 /** Idioma fixo desta tela: o login e sempre em ingles. */
 const LANG = 'en' as const;
@@ -72,10 +86,28 @@ export function AccountPage(): ReactElement {
   const [tokenInput, setTokenInput] = useState('');
   const [devLink, setDevLink] = useState<string | null>(null);
   const [aliasRaw, setAliasRaw] = useState('');
+  const [prefetched, setPrefetched] = useState<PrefetchedOptions | null>(null);
+  const [codeSent, setCodeSent] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (token === null) {
+      setPrefetched(null);
+      return;
+    }
+    let cancelled = false;
+    void api.twoFaPasskeyOptions(token).then((res) => {
+      if (cancelled || !res.ok) return;
+      setPrefetched({ mode: res.value.mode, options: res.value.options, at: Date.now() });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
     const initialToken = consumeTokenFromLocation();
@@ -164,11 +196,34 @@ export function AccountPage(): ReactElement {
     setStatusMsg(t('account.tokenReady', LANG));
   };
 
+  /** Passos comuns depois de um login por passkey ou por código. */
+  const finishLogin = async (payload: TwoFaPasskeyVerifyResponse): Promise<void> => {
+    if (payload.country !== undefined) {
+      setCountryRaw(payload.country);
+    }
+    if (payload.needsAlias) {
+      setBusy(false);
+      setStatusMsg(null);
+      setStep('alias');
+      return;
+    }
+    const meRes = await api.authMe();
+    setBusy(false);
+    if (!meRes.ok || meRes.value.user === null) {
+      setErrorMsg(t('account.err.session', LANG));
+      return;
+    }
+    setLoggedUser(meRes.value.user);
+    navigate('/timeline/');
+  };
+
+  const activeTokenNow = (): MagicLinkToken | null => token ?? extractMagicToken(tokenInput);
+
   const handleConfirmPasskey = async (): Promise<void> => {
     // o aviso "Link confirmed..." continua visivel junto do erro (layout aprovado)
     setErrorMsg(null);
 
-    const activeToken = token ?? extractMagicToken(tokenInput);
+    const activeToken = activeTokenNow();
     if (activeToken === null) {
       setErrorMsg(t('account.err.noToken', LANG));
       return;
@@ -176,19 +231,26 @@ export function AccountPage(): ReactElement {
     if (token === null) setToken(activeToken);
 
     setBusy(true);
-    const optsRes = await api.twoFaPasskeyOptions(activeToken);
-    if (!optsRes.ok) {
-      setBusy(false);
-      const code = classifyApiTwoFaError(optsRes.error.status, optsRes.error.message);
-      setErrorMsg(errorTextFor(code, optsRes.error.message));
-      return;
+    let chosen = prefetched !== null && Date.now() - prefetched.at < PREFETCH_TTL_MS ? prefetched : null;
+    if (chosen === null) {
+      const optsRes = await api.twoFaPasskeyOptions(activeToken);
+      if (!optsRes.ok) {
+        setBusy(false);
+        const code = classifyApiTwoFaError(optsRes.error.status, optsRes.error.message);
+        setErrorMsg(errorTextFor(code, optsRes.error.message));
+        return;
+      }
+      chosen = { mode: optsRes.value.mode, options: optsRes.value.options, at: Date.now() };
+      setPrefetched(chosen);
     }
 
     let credential;
     try {
-      credential = await runPasskeyCeremony(optsRes.value.mode, optsRes.value.options);
+      credential = await runPasskeyCeremony(chosen.mode, chosen.options);
     } catch (cause) {
       setBusy(false);
+      // o desafio pode ter sido consumido: o próximo clique busca outro
+      setPrefetched(null);
       if (cause instanceof PasskeyCeremonyError) {
         setErrorMsg(errorTextFor(cause.code, cause.message));
       } else {
@@ -200,30 +262,64 @@ export function AccountPage(): ReactElement {
     const verifyRes = await api.twoFaPasskeyVerify({ token: activeToken, credential });
     if (!verifyRes.ok) {
       setBusy(false);
+      setPrefetched(null);
       const code = classifyApiTwoFaError(verifyRes.error.status, verifyRes.error.message);
       setErrorMsg(errorTextFor(code, verifyRes.error.message));
       return;
     }
 
-    if (verifyRes.value.country) {
-      setCountryRaw(verifyRes.value.country);
-    }
+    await finishLogin(verifyRes.value);
+  };
 
-    if (verifyRes.value.needsAlias) {
-      setBusy(false);
-      setStatusMsg(null);
-      setStep('alias');
+  /** Alternativa à passkey: código de 6 dígitos na mesma conversa do WhatsApp. */
+  const handleRequestCode = async (): Promise<void> => {
+    setErrorMsg(null);
+    const activeToken = activeTokenNow();
+    if (activeToken === null) {
+      setErrorMsg(t('account.err.noToken', LANG));
       return;
     }
-
-    const meRes = await api.authMe();
+    setBusy(true);
+    const res = await api.twoFaCodeRequest(activeToken);
     setBusy(false);
-    if (!meRes.ok || meRes.value.user === null) {
-      setErrorMsg(t('account.err.session', LANG));
+    if (!res.ok) {
+      const code = classifyApiTwoFaError(res.error.status, res.error.message);
+      setErrorMsg(errorTextFor(code, res.error.message));
       return;
     }
-    setLoggedUser(meRes.value.user);
-    navigate('/timeline/');
+    setToken(activeToken);
+    setCodeSent(true);
+    setStatusMsg(t('account.code.sent', LANG));
+  };
+
+  const handleVerifyCode = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    setErrorMsg(null);
+    const activeToken = activeTokenNow();
+    if (activeToken === null) {
+      setErrorMsg(t('account.err.noToken', LANG));
+      return;
+    }
+    const digits = codeInput.replace(/\D/g, '');
+    if (digits.length !== 6) {
+      setErrorMsg(t('account.code.shape', LANG));
+      return;
+    }
+    setBusy(true);
+    const res = await api.twoFaCodeVerify({ token: activeToken, code: digits });
+    if (!res.ok) {
+      setBusy(false);
+      const linkCode = classifyApiTwoFaError(res.error.status, res.error.message);
+      if (res.error.status === 429) {
+        setErrorMsg(t('account.code.tooMany', LANG));
+      } else if (linkCode !== 'unknown') {
+        setErrorMsg(errorTextFor(linkCode, res.error.message));
+      } else {
+        setErrorMsg(t('account.code.wrong', LANG));
+      }
+      return;
+    }
+    await finishLogin(res.value);
   };
 
   const handleSaveAlias = async (event: FormEvent): Promise<void> => {
@@ -434,20 +530,57 @@ export function AccountPage(): ReactElement {
                 ) : null}
 
                 {token !== null ? (
-                  <button
-                    type="button"
-                    className="login__primary"
-                    data-testid="account-confirm-passkey"
-                    disabled={busy}
-                    onClick={() => void handleConfirmPasskey()}
-                  >
-                    <span className="login__label">{busy ? 'Waiting…' : 'Confirm'}</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="login__primary"
+                      data-testid="account-confirm-passkey"
+                      disabled={busy}
+                      onClick={() => void handleConfirmPasskey()}
+                    >
+                      <span className="login__label">{busy ? 'Waiting…' : 'Confirm'}</span>
+                    </button>
+                    {!codeSent ? (
+                      <button
+                        type="button"
+                        className="login__secondary"
+                        data-testid="account-request-code"
+                        disabled={busy}
+                        onClick={() => void handleRequestCode()}
+                      >
+                        {busy ? 'Sending code…' : 'Use a 6-digit code on WhatsApp'}
+                      </button>
+                    ) : (
+                      <form className="login__form" onSubmit={(e) => void handleVerifyCode(e)}>
+                        <label className="login__field">
+                          <span>Code from WhatsApp</span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            data-testid="account-code-input"
+                            placeholder="000000"
+                            value={codeInput}
+                            onChange={(e) => setCodeInput(e.target.value)}
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          className="login__primary"
+                          data-testid="account-verify-code"
+                          disabled={busy}
+                        >
+                          <span className="login__label">{busy ? 'Checking…' : 'Sign in with code'}</span>
+                        </button>
+                      </form>
+                    )}
+                  </>
                 ) : null}
 
                 <p className="login__hint">
-                  Open the link on WhatsApp and confirm with your passkey. If this is your first time, we create your
-                  account and ask for your alias.
+                  Open the link on WhatsApp and confirm with your passkey. If the prompt never appears in this browser,
+                  use the 6-digit code on the same WhatsApp. First time here creates your account and asks for your alias.
                 </p>
               </div>
             ) : null}
