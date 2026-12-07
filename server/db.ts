@@ -240,6 +240,15 @@ dbI.exec(`
     created_at TEXT NOT NULL,
     last_used_at TEXT
   );
+  CREATE TABLE IF NOT EXISTS auth_codes (
+    id         TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL,
+    code_hash  TEXT NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    used_at    TEXT,
+    created_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS sessions (
     token      TEXT PRIMARY KEY,
     user_id    TEXT NOT NULL,
@@ -415,6 +424,17 @@ export const stmtChallengeGet = dbI.prepare('SELECT * FROM auth_challenges WHERE
 /** Desafio exato que o navegador assinou (o mesmo token pode ter mais de um). */
 export const stmtChallengeByValue = dbI.prepare('SELECT * FROM auth_challenges WHERE token_hash = ? AND challenge = ?');
 export const stmtChallengePurge = dbI.prepare('DELETE FROM auth_challenges WHERE token_hash = ? AND expires_at < ?');
+/** Codigo de 6 digitos enviado no WhatsApp como alternativa a passkey. */
+export const stmtCodeInsert = dbI.prepare(`
+  INSERT INTO auth_codes (id, token_hash, code_hash, attempts, expires_at, used_at, created_at)
+  VALUES (?, ?, ?, 0, ?, NULL, ?)
+`);
+export const stmtCodeLatest = dbI.prepare(
+  'SELECT * FROM auth_codes WHERE token_hash = ? ORDER BY created_at DESC LIMIT 1'
+);
+export const stmtCodeAttempt = dbI.prepare('UPDATE auth_codes SET attempts = attempts + 1 WHERE id = ?');
+export const stmtCodeUse = dbI.prepare('UPDATE auth_codes SET used_at = ? WHERE id = ?');
+export const stmtCodePurge = dbI.prepare('DELETE FROM auth_codes WHERE token_hash = ? AND expires_at < ?');
 export const stmtPasskeyInsert = dbI.prepare(`
   INSERT INTO passkeys (credential_id, user_id, phone, public_key, counter, transports, created_at, last_used_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, NULL)

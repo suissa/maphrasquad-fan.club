@@ -281,10 +281,15 @@ export const PT: Dict = {
   'account.err.linkExpired': 'Este link expirou. Peça um novo link no WhatsApp.',
   'account.err.linkUsed': 'Este link já foi usado. Peça um novo link.',
   'account.err.linkInvalid': 'Link ou token inválido.',
-  'account.err.passkeyCancelled': 'Passkey cancelada ou tempo esgotado. Tente confirmar novamente.',
+  'account.err.passkeyCancelled':
+    'Passkey cancelada ou tempo esgotado. Se nenhum aviso apareceu, abra o link no Chrome ou Safari (não dentro do WhatsApp ou do Instagram).',
   'account.err.passkeyUnsupported': 'Este navegador não suporta passkeys (WebAuthn).',
   'account.err.alias': 'Alias inválido: use pelo menos 3 letras (sem números).',
   'account.err.session': 'Sessão não confirmada após o login. Tente novamente.',
+  'account.code.sent': 'Enviamos um código de 6 dígitos no seu WhatsApp. Ele vale 10 minutos.',
+  'account.code.shape': 'Digite os 6 dígitos do código.',
+  'account.code.wrong': 'Código incorreto. Confira a mensagem do WhatsApp e tente de novo.',
+  'account.code.tooMany': 'Muitas tentativas. Peça um código novo.',
 } as const;
 
 export const EN: Dict = {
@@ -555,10 +560,15 @@ export const EN: Dict = {
   'account.err.linkExpired': 'This link has expired. Request a new WhatsApp link.',
   'account.err.linkUsed': 'This link has already been used. Request a new one.',
   'account.err.linkInvalid': 'Invalid link or token.',
-  'account.err.passkeyCancelled': 'Passkey prompt was cancelled or timed out. Try confirming again.',
+  'account.err.passkeyCancelled':
+    'Passkey prompt was cancelled or timed out. If no prompt appeared, open the link in Chrome or Safari (not inside WhatsApp or Instagram).',
   'account.err.passkeyUnsupported': 'This browser does not support passkeys (WebAuthn).',
   'account.err.alias': 'Invalid alias: use at least 3 letters (no numbers).',
   'account.err.session': 'Session could not be confirmed after sign-in. Please try again.',
+  'account.code.sent': 'We sent a 6-digit code to your WhatsApp. It is valid for 10 minutes.',
+  'account.code.shape': 'Enter the 6 digits of the code.',
+  'account.code.wrong': 'Wrong code. Check the WhatsApp message and try again.',
+  'account.code.tooMany': 'Too many attempts. Request a new code.',
 } as const;
 
 const DICTS: Readonly<Record<Lang, Dict>> = { pt: PT, en: EN };

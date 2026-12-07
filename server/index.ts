@@ -20,7 +20,7 @@
  * Bancos: data/favorites.db e data/interactions.db (SQLite).
  */
 import http from 'node:http';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse,
   verifyRegistrationResponse
@@ -38,6 +38,7 @@ import {
   stmtArtDel, stmtArtGet, stmtArtGetAny,
   stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
   stmtChallengeByValue, stmtChallengeInsert, stmtChallengePurge, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
+  stmtCodeAttempt, stmtCodeInsert, stmtCodeLatest, stmtCodePurge, stmtCodeUse,
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
   stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
@@ -52,6 +53,9 @@ import {
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
 import { devLinkFor, magicLinkFor } from './magic-link.js';
+import {
+  CODE_TTL_MS, MAX_CODE_ATTEMPTS, cleanCodeInput, codeMessage, generateCode, hashCode, isValidCodeShape,
+} from './twofa-code.js';
 import { challengeFromClientData } from './webauthn.js';
 import {
   RankingError,
@@ -1442,13 +1446,22 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       let user: UserRow | null | undefined = stmtUserByPhone.get(link.phone) as UserRow | undefined;
       let created = false;
       if (challenge.mode === 'registration') {
-        const check = await verifyRegistrationResponse({
-          response: credential as unknown as RegistrationResponseJSON,
-          expectedChallenge: challenge.challenge,
-          expectedOrigin: expectedOrigin,
-          expectedRPID: expectedRPID
-        });
-        if (!check.verified || !check.registrationInfo) return sendJSON(res, 400, { error: 'passkey invalida' });
+        let check: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+        try {
+          check = await verifyRegistrationResponse({
+            response: credential as unknown as RegistrationResponseJSON,
+            expectedChallenge: challenge.challenge,
+            expectedOrigin: expectedOrigin,
+            expectedRPID: expectedRPID
+          });
+        } catch (e) {
+          console.warn('[2fa] registro recusado:', (e as Error).message);
+          return sendJSON(res, 400, { error: 'passkey recusada: ' + (e as Error).message });
+        }
+        if (!check.verified || !check.registrationInfo) {
+          console.warn('[2fa] registro nao verificado');
+          return sendJSON(res, 400, { error: 'passkey invalida' });
+        }
         const info = check.registrationInfo.credential;
         if (!user) {
           user = createUser2FA(link.phone, '', link.country || '');
@@ -1460,19 +1473,28 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       } else {
         const stored = stmtPasskeyById.get(String(credential.id)) as { credential_id: string; user_id: string; public_key: string; counter: number; transports: string | null } | undefined;
         if (!stored) return sendJSON(res, 404, { error: 'passkey nao encontrada' });
-        const check = await verifyAuthenticationResponse({
-          response: credential as unknown as AuthenticationResponseJSON,
-          expectedChallenge: challenge.challenge,
-          expectedOrigin: expectedOrigin,
-          expectedRPID: expectedRPID,
-          credential: {
-            id: stored.credential_id,
-            publicKey: new Uint8Array(Buffer.from(stored.public_key, 'base64url')),
-            counter: stored.counter,
-            transports: stored.transports ? (JSON.parse(stored.transports) as AuthenticatorTransport[]) : undefined
-          }
-        });
-        if (!check.verified) return sendJSON(res, 400, { error: 'passkey invalida' });
+        let check: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
+        try {
+          check = await verifyAuthenticationResponse({
+            response: credential as unknown as AuthenticationResponseJSON,
+            expectedChallenge: challenge.challenge,
+            expectedOrigin: expectedOrigin,
+            expectedRPID: expectedRPID,
+            credential: {
+              id: stored.credential_id,
+              publicKey: new Uint8Array(Buffer.from(stored.public_key, 'base64url')),
+              counter: stored.counter,
+              transports: stored.transports ? (JSON.parse(stored.transports) as AuthenticatorTransport[]) : undefined
+            }
+          });
+        } catch (e) {
+          console.warn('[2fa] login recusado:', (e as Error).message);
+          return sendJSON(res, 400, { error: 'passkey recusada: ' + (e as Error).message });
+        }
+        if (!check.verified) {
+          console.warn('[2fa] login nao verificado');
+          return sendJSON(res, 400, { error: 'passkey invalida' });
+        }
         stmtPasskeyTouch.run(check.authenticationInfo.newCounter, nowISO(), stored.credential_id);
         user = findUserById(stored.user_id);
       }
@@ -1488,6 +1510,76 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         country: link.country || undefined,
         user: pub ? Object.assign(pub, { nick }) : null
       }, { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
+    }
+
+    /* ---------- alternativa a passkey: codigo de 6 digitos no WhatsApp ---------- */
+    if (url.pathname === '/api/2fa/code/request' && req.method === 'POST') {
+      const body = await readBody(req);
+      const token = String(body.token || '');
+      const th = sha256Hex(token);
+      const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
+      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
+      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
+      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
+      const key = 'code:' + th;
+      if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'muitos codigos pedidos, aguarde alguns minutos' });
+      registerAttempt(key);
+      const code = generateCode();
+      const expires = new Date(Date.now() + CODE_TTL_MS);
+      stmtCodePurge.run(th, nowISO());
+      stmtCodeInsert.run(randomUUID(), th, hashCode(code, th), expires.toISOString(), nowISO());
+      try {
+        await sendWhatsApp(link.phone, codeMessage(code));
+      } catch (e) {
+        console.warn('[2fa] codigo nao enviado:', (e as Error).message);
+        return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
+      }
+      return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expires.toISOString() });
+    }
+
+    if (url.pathname === '/api/2fa/code/verify' && req.method === 'POST') {
+      const body = await readBody(req);
+      const token = String(body.token || '');
+      const th = sha256Hex(token);
+      const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
+      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
+      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
+      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
+      const digits = cleanCodeInput(String(body.code || ''));
+      if (!isValidCodeShape(digits)) return sendJSON(res, 400, { error: 'informe os 6 digitos do codigo' });
+      const checkKey = 'codecheck:' + th;
+      if (tooManyAttempts(checkKey)) return sendJSON(res, 429, { error: 'muitas tentativas, peca um codigo novo' });
+      const row = stmtCodeLatest.get(th) as
+        { id: string; code_hash: string; attempts: number; expires_at: string; used_at: string | null } | undefined;
+      if (!row) return sendJSON(res, 400, { error: 'codigo nao pedido — peca um codigo no WhatsApp' });
+      if (row.used_at) return sendJSON(res, 410, { error: 'codigo ja usado — peca um codigo novo' });
+      if (new Date(row.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'codigo expirado — peca um codigo novo' });
+      if (row.attempts >= MAX_CODE_ATTEMPTS) return sendJSON(res, 429, { error: 'muitas tentativas — peca um codigo novo' });
+      const expected = Buffer.from(row.code_hash, 'utf8');
+      const given = Buffer.from(hashCode(digits, th), 'utf8');
+      if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
+        stmtCodeAttempt.run(row.id);
+        registerAttempt(checkKey);
+        return sendJSON(res, 400, { error: 'codigo incorreto' });
+      }
+      let codeUser = findUserByPhone(link.phone);
+      let codeCreated = false;
+      if (!codeUser) {
+        codeUser = createUser2FA(link.phone, '', link.country || '');
+        codeCreated = true;
+      }
+      stmtCodeUse.run(nowISO(), row.id);
+      stmtLinkUse.run(nowISO(), th);
+      const codeSession = createSession(codeUser.id, ua);
+      const codeNick = ensureNick(codeUser.id, codeUser.email || '', codeUser.name || '');
+      const codePub = publicUser(codeUser);
+      return sendJSON(res, 200, {
+        ok: true,
+        created: codeCreated,
+        needsAlias: codeCreated || !codeNick,
+        country: link.country || undefined,
+        user: codePub ? Object.assign(codePub, { nick: codeNick }) : null
+      }, { 'Set-Cookie': sessionCookie(codeSession.token, 30 * 86400, secure) });
     }
 
     /* ---------- perfil publico por nick (sem login) ---------- */
