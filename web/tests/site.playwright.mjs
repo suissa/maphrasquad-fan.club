@@ -83,10 +83,12 @@ test('home gerada traz catalogo, canonical e dados estruturados', async () => {
   await page.goto(`${BASE}/`);
   await page.waitForSelector('.card', { timeout: 20_000 });
 
-  assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-bg.png');
-  const favicon = await page.request.get(`${BASE}/favicon-bg.png`);
-  assert.equal(favicon.status(), 200);
-  assert.match(favicon.headers()['content-type'] ?? '', /image\/png/);
+  assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-192.png');
+  for (const href of await page.$$eval('link[rel="icon"], link[rel="apple-touch-icon"]', (links) => links.map((link) => link.getAttribute('href')))) {
+    const icone = await page.request.get(`${BASE}${href}`);
+    assert.equal(icone.status(), 200, `${href} deveria existir`);
+    assert.match(icone.headers()['content-type'] ?? '', /^image\//, `${href} deveria ser imagem`);
+  }
 
   const cards = await page.locator('.card').count();
   assert.ok(cards >= 10, `esperava pelo menos 10 covers, achei ${cards}`);
@@ -165,7 +167,7 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
 
   await page.goto(`${BASE}/app/`);
   assert.equal(await page.title(), 'maphrasquad fan club');
-  assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-bg.png');
+  assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-192.png');
   // carrossel 3D: o conteudo vive no canvas (porte do carousel.js original),
   // nao em cards no DOM. O que se verifica sao os pontos montados.
   await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });

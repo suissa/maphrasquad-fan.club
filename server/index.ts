@@ -363,6 +363,28 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     return;
   }
 
+  // Favicons: sempre responde a imagem, mesmo quando o build nao copiou o
+  // arquivo para `dist/` (o deploy so leva `dist/app` e `dist/data` de
+  // `web/dist`). Sem isto o pedido caia no fallback HTML — text/html no lugar
+  // do PNG — e a aba ficava sem icone (ex.: /conta/).
+  const favicon = /^\/(favicon(?:-32|-192|-bg)?\.png|favicon\.ico|apple-touch-icon\.png)$/.exec(pathname);
+  if (favicon !== null) {
+    const nome = favicon[1];
+    const noDist = join(PUBLIC, nome);
+    const naOrigem = join(ROOT, 'web', 'public', nome);
+    const arquivo = existsSync(noDist) ? noDist : existsSync(naOrigem) ? naOrigem : null;
+    if (arquivo !== null) {
+      const buf = await readFile(arquivo);
+      res.writeHead(200, {
+        'Content-Type': extname(arquivo).toLowerCase() === '.ico' ? MIME['.ico'] : MIME['.png'],
+        'Content-Length': buf.length,
+        'Cache-Control': 'public, max-age=604800'
+      });
+      res.end(buf);
+      return;
+    }
+  }
+
   // app React na raiz (`/` e rotas sem prefixo /app, mantendo /app/* por compatibilidade)
   const cleanRoute = rel.endsWith('/') ? rel : rel + '/';
   const isReactRoute =
