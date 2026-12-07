@@ -347,9 +347,38 @@ function gatewayToken(link: string): string {
 }
 
 /* ==================== estatico ==================== */
+/**
+ * Rotas antigas em portugues -> nome canonico em ingles.
+ *
+ * A troca preserva link antigo, bookmark, link do WhatsApp ja enviado e o que
+ * estiver indexado: tudo responde 301 para a rota nova em vez de 404.
+ */
+const LEGACY_ROUTES: Record<string, string> = {
+  biografia: 'biography',
+  visao: 'vision',
+  galeria: 'gallery',
+  analises: 'analysis',
+  sugestoes: 'suggestions',
+  reacoes: 'reactions',
+  conta: 'account',
+  perfil: 'profile',
+  buscar: 'search',
+};
+
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+
+  // rota antiga (com ou sem barra final, e com subcaminho, ex.: /perfil/nick/)
+  const legado = /^\/([a-z-]+)(\/.*)?$/.exec(rel);
+  const nomeNovo = legado === null ? undefined : LEGACY_ROUTES[legado[1] ?? ''];
+  if (nomeNovo !== undefined) {
+    const sufixo = legado?.[2] ?? '';
+    const busca = new URL(req.url ?? '/', 'http://localhost').search;
+    res.writeHead(301, { Location: `/${nomeNovo}${sufixo === '' ? '/' : sufixo}${busca}` });
+    res.end();
+    return;
+  }
   const legalFile =
     rel === '/privacy-policy.html' || rel === '/privacy-policy' || rel === '/privacy-policy/'
       ? join(ROOT, 'web', 'privacy-policy.html')
@@ -366,7 +395,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // Favicons: sempre responde a imagem, mesmo quando o build nao copiou o
   // arquivo para `dist/` (o deploy so leva `dist/app` e `dist/data` de
   // `web/dist`). Sem isto o pedido caia no fallback HTML — text/html no lugar
-  // do PNG — e a aba ficava sem icone (ex.: /conta/).
+  // do PNG — e a aba ficava sem icone (ex.: /account/).
   const favicon = /^\/(favicon(?:-32|-192|-bg)?\.png|favicon\.ico|apple-touch-icon\.png)$/.exec(pathname);
   if (favicon !== null) {
     const nome = favicon[1];
@@ -392,8 +421,8 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     pathname === '' ||
     rel === '/app' ||
     rel.startsWith('/app/') ||
-    /^\/(covers|desktop|biografia|visao|galeria|analises|sugestoes|rankings|remixes|mashups|reacoes|conta|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
-    /^\/(cover|perfil)\/[^/]+\/$/.test(cleanRoute);
+    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
+    /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));

@@ -11,17 +11,17 @@ import { devLinkAllowed, devLinkFor, magicLinkFor } from '../server/dist/magic-l
 
 const LINK = 'https://maphrasquad-fan.club/conta.html#link=abc123';
 
-test('link do WhatsApp abre o app em /conta/ com o token no hash', () => {
+test('link do WhatsApp abre o app em /account/ com o token no hash', () => {
   assert.equal(
     magicLinkFor('https://maphrasquad-fan.club', 'abc123'),
-    'https://maphrasquad-fan.club/conta/#link=abc123',
+    'https://maphrasquad-fan.club/account/#link=abc123',
   );
 });
 
 test('link do WhatsApp nao duplica barra quando a origem termina em /', () => {
   assert.equal(
     magicLinkFor('https://maphrasquad-fan.club/', 'abc123'),
-    'https://maphrasquad-fan.club/conta/#link=abc123',
+    'https://maphrasquad-fan.club/account/#link=abc123',
   );
 });
 

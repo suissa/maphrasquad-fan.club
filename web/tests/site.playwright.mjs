@@ -175,8 +175,8 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   assert.equal(await page.locator('.carousel__index').textContent(), '01 / 10');
 
   await page.locator('header.site-header > nav.nav summary', { hasText: 'Maphra' }).first().click();
-  await page.locator('header.site-header > nav.nav a[href="/biografia/"]').click();
-  await page.waitForURL(/\/biografia\/$/);
+  await page.locator('header.site-header > nav.nav a[href="/biography/"]').click();
+  await page.waitForURL(/\/biography\/$/);
   // a transicao de pagina mantem a pagina antiga como camada por ~600ms:
   // espera o conteudo novo assumir antes de ler o titulo
   await page.waitForFunction(
@@ -187,8 +187,8 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   assert.match((await page.textContent('h1')) ?? '', /MAPHRA/);
   assert.ok((await page.locator('#referencias li').count()) > 0, 'biografia deve listar referencias');
 
-  await page.goto(`${BASE}/app/visao/`);
-  await page.waitForURL(/\/visao\/$/);
+  await page.goto(`${BASE}/app/vision/`);
+  await page.waitForURL(/\/vision\/$/);
   assert.match((await page.textContent('h1')) ?? '', /visão/i);
   await page.close();
 });
@@ -239,7 +239,7 @@ test('app: galeria lista fotos, filtra por album e abre o lightbox', async () =>
   const page = await browser.newPage();
   await mockApi(page);
 
-  await page.goto(`${BASE}/app/galeria/`);
+  await page.goto(`${BASE}/app/gallery/`);
   await page.waitForSelector('.photo');
 
   const total = await page.locator('.photo').count();
@@ -272,7 +272,7 @@ test('app: busca universal encontra cover no indice gerado', async () => {
   await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
 
   // a busca da pagina estatica usa o indice gerado
-  await page.goto(`${BASE}/buscar/`);
+  await page.goto(`${BASE}/search/`);
   const links = await page.locator('main ul li a').count();
   assert.ok(links >= 10, 'indice A-Z deve listar os covers');
   await page.close();
@@ -330,7 +330,7 @@ test('app: galeria tem coração, nota 1-5 e setas no lightbox', async () => {
   const page = await browser.newPage();
   await mockApi(page);
 
-  await page.goto(`${BASE}/app/galeria/`);
+  await page.goto(`${BASE}/app/gallery/`);
   await page.waitForSelector('.photo-card', { timeout: 20_000 });
 
   const cards = await page.locator('.photo-card').count();
@@ -475,8 +475,8 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   // navegar pelo menu fecha a gaveta
   await page.click('.menu-toggle');
   await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
-  await page.click('.menu-drawer .nav a[href="/galeria/"]');
-  await page.waitForURL(/\/galeria\/$/);
+  await page.click('.menu-drawer .nav a[href="/gallery/"]');
+  await page.waitForURL(/\/gallery\/$/);
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'rota nova fecha a gaveta');
   await page.close();

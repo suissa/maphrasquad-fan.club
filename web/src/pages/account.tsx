@@ -297,7 +297,7 @@ export function AccountPage(): ReactElement {
               <span className="login__label">Timeline</span>
             </a>
             {loggedUser.nick ? (
-              <a className="login__secondary" href={`/perfil/${loggedUser.nick}/`}>
+              <a className="login__secondary" href={`/profile/${loggedUser.nick}/`}>
                 Public profile
               </a>
             ) : null}

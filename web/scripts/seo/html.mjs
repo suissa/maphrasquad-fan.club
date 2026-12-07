@@ -92,9 +92,9 @@ export function renderFooter(extraLinks = []) {
   const links = [
     { href: '/', label: 'Início' },
     { href: '/covers/', label: 'Covers' },
-    { href: '/reacoes/', label: 'Reações' },
-    { href: '/analises/', label: 'Análises vocais' },
-    { href: '/sugestoes/', label: 'Músicas para cover' },
+    { href: '/reactions/', label: 'Reações' },
+    { href: '/analysis/', label: 'Análises vocais' },
+    { href: '/suggestions/', label: 'Músicas para cover' },
     { href: '/blog/', label: 'Blog' },
     { href: '/sitemap.xml', label: 'Sitemap' },
     { href: '/llms.txt', label: 'llms.txt' },
@@ -128,11 +128,11 @@ export function renderPage(options) {
       <a class="brand" href="/">${esc(SEO.siteName)}</a>
       <nav aria-label="Principal">
         <a href="/covers/">Covers</a> ·
-        <a href="/reacoes/">Reações</a> ·
-        <a href="/analises/">Análises</a> ·
-        <a href="/sugestoes/">Sugestões</a> ·
+        <a href="/reactions/">Reações</a> ·
+        <a href="/analysis/">Análises</a> ·
+        <a href="/suggestions/">Sugestões</a> ·
         <a href="/blog/">Blog</a> ·
-        <a href="/buscar/">Buscar</a>
+        <a href="/search/">Buscar</a>
       </nav>
     </header>
     <main id="conteudo" data-active="${esc(headerActive)}">

@@ -103,7 +103,7 @@ test('o rotulo do botao so aparece quando a Road Rage esta pronta', async () => 
     window.requestAnimationFrame(tick);
   });
 
-  await page.goto(`${BASE}/app/conta/`);
+  await page.goto(`${BASE}/app/account/`);
   await page.waitForFunction(() => document.documentElement.getAttribute('data-display-font') === 'ready', null, {
     timeout: 20_000,
   });

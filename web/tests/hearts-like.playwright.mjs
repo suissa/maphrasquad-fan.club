@@ -277,7 +277,7 @@ test('perfil: mostra a favorita que a API entrega e respeita perfil privado', as
     return;
   }
   const { context, page } = await newPage();
-  await page.goto(`${APP}/app/perfil/`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${APP}/app/profile/`, { waitUntil: 'domcontentloaded' });
 
   // Descobre um perfil que realmente tem favorita (o dado é do banco).
   const alvo = await page.evaluate(async (api) => {
@@ -296,7 +296,7 @@ test('perfil: mostra a favorita que a API entrega e respeita perfil privado', as
     return;
   }
 
-  await page.goto(`${APP}/app/perfil/${alvo.nick}/`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${APP}/app/profile/${alvo.nick}/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-profile]', { timeout: 20_000 });
   const bloco = page.locator('[data-profile-favorite]');
   await bloco.waitFor({ timeout: 10_000 });
@@ -310,7 +310,7 @@ test('perfil: mostra a favorita que a API entrega e respeita perfil privado', as
   assert.equal(resp.status(), 200, 'a imagem da capa precisa carregar');
 
   // Perfil privado: 404 vira mensagem, nunca o conteúdo.
-  await page.goto(`${APP}/app/perfil/mirahex/`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${APP}/app/profile/mirahex/`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2000);
   const erro = page.locator('[data-profile-error]');
   if ((await erro.count()) > 0) {

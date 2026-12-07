@@ -1,5 +1,5 @@
 /**
- * Perfil público no app (`/app/perfil/<nick>/`).
+ * Perfil público no app (`/app/profile/<nick>/`).
  *
  * Consome `GET /api/profiles/:nick`, que já traz tudo o que a tela mostra:
  * `profile`, `favorite`, `arts`, `moments`, `songs` e `ranking`. Perfil privado

@@ -46,14 +46,14 @@ test('menu agrupado exibe 4 itens principais, submenus e Conta', async () => {
   }
 });
 
-test('paginas /remixes/, /mashups/, /reacoes/, /conta/ e 4 abas em /rankings/', async () => {
+test('paginas /remixes/, /mashups/, /reactions/, /account/ e 4 abas em /rankings/', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     for (const [route, heading] of [
       ['/app/remixes/', 'Remixes'],
       ['/app/mashups/', 'Mashups'],
-      ['/app/reacoes/', 'Reações'],
-      ['/app/conta/', 'Sign in without a password'],
+      ['/app/reactions/', 'Reações'],
+      ['/app/account/', 'Sign in without a password'],
     ]) {
       await page.goto(`${APP}${route}`, { waitUntil: 'networkidle' });
       const h1 = await page.locator('main h1').first().innerText();

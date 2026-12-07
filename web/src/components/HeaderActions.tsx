@@ -87,9 +87,9 @@ export function AccountMenu({ path }: { readonly path: string }): ReactElement {
   if (loading || user === null) {
     return (
       <a
-        href="/conta/"
-        className={path === '/conta/' ? 'nav-account-link is-active' : 'nav-account-link'}
-        aria-current={path === '/conta/' ? 'page' : undefined}
+        href="/account/"
+        className={path === '/account/' ? 'nav-account-link is-active' : 'nav-account-link'}
+        aria-current={path === '/account/' ? 'page' : undefined}
       >
         {t('nav.account', atual)}
       </a>
@@ -99,7 +99,7 @@ export function AccountMenu({ path }: { readonly path: string }): ReactElement {
   const profileHref = user.nick ? `/u/${encodeURIComponent(user.nick)}/` : '/timeline/';
   const accountLinks: readonly Links[] = [
     { href: profileHref, label: t('nav.profile', atual) },
-    { href: '/conta/', label: t('nav.myAccount', atual) },
+    { href: '/account/', label: t('nav.myAccount', atual) },
     { href: '/invites/', label: t('nav.invites', atual) },
     { href: '/rankings/', label: t('nav.mySubmissions', atual) },
   ];
