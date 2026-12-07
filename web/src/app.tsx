@@ -105,17 +105,17 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
       ],
     },
     {
-      key: 'forum',
-      label: t('nav.forum', lang),
-      href: '/forum.html',
-    },
-    {
       key: 'maphragrowthz',
       label: t('nav.maphraGrowthz', lang),
       items: [
         { href: '/MaphraGrowthz/Index.html', label: t('nav.manual', lang) },
         { href: '/official-likes/', label: t('nav.officialLikes', lang) },
       ],
+    },
+    {
+      key: 'forum',
+      label: t('nav.forum', lang),
+      href: '/forum.html',
     },
   ];
 }
@@ -174,7 +174,12 @@ function Nav(): ReactElement {
             const active = group.items.some((item) => path === item.href);
             return (
               <details key={group.key} className={active ? 'nav-community is-active' : 'nav-community'}>
-                <summary>{group.label}</summary>
+                <summary>
+                  {group.label}
+                  <span className="nav-community__caret" aria-hidden="true">
+                    ⌄
+                  </span>
+                </summary>
                 <div className="nav-community__panel">
                   {group.items.map((link) => (
                     <a
