@@ -1113,7 +1113,13 @@ html[data-theme="goth"] .stat {
 }
 
 /* ======================= REVEAL ANIMATION =============================== */
-.reveal {
+/*
+ * O estado invisivel exige `html.js-reveal`, que o hook `useReveal` adiciona
+ * antes de observar. Sem JS (erro, bloqueio, bundle quebrado) nada fica
+ * transparente: o conteudo aparece normal, sem animacao. Era esse o risco de
+ * pagina "vazia" quando o observador nao rodava.
+ */
+.js-reveal .reveal {
   opacity: 0;
   transform: translateY(30px) scale(.985);
   will-change: opacity, transform;
@@ -1124,7 +1130,7 @@ html[data-theme="goth"] .stat {
   transition: opacity .85s var(--ease), transform .85s var(--ease);
   transition-delay: var(--d, 0s);
 }
-.fade-up {
+.js-reveal .fade-up {
   opacity: 0;
   transform: translateY(18px);
 }
@@ -1133,6 +1139,12 @@ html[data-theme="goth"] .stat {
   transform: none;
   transition: opacity .9s var(--ease), transform .9s var(--ease);
   transition-delay: var(--d, 0s);
+}
+
+/* Conteudo que ja estava na tela no primeiro paint: aparece direto, sem fade */
+.reveal--instant.in,
+.fade-up.reveal--instant.in {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

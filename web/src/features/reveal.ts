@@ -5,12 +5,22 @@
  * elemento recebe a classe `in`. Sem esse observador, as páginas ficavam visíveis
  * no DOM mas totalmente transparentes.
  *
- * Mesmo comportamento do original: `IntersectionObserver` com `threshold 0.03`,
- * `rootMargin 0 0 10% 0`, atraso escalonado em `--d` e remoção após o primeiro
- * cruzamento. Sem suporte a IO, revela tudo de uma vez.
+ * Regras que este hook garante:
+ *  - **nada fica invisível por acidente**: o estado `opacity: 0` só existe sob
+ *    `html.js-reveal`, marcado aqui. Se o hook não rodar (erro, bundle quebrado),
+ *    o conteúdo aparece normal, sem animação;
+ *  - **o que já está na tela no primeiro paint aparece na hora**, sem fade nem
+ *    atraso — era o que deixava o `h1` quase invisível no primeiro meio segundo;
+ *  - o resto entra por `IntersectionObserver` (threshold 0.03, rootMargin
+ *    `0 0 10% 0`), com atraso escalonado em `--d` para dar ritmo à lista.
  */
 import { useEffect } from 'react';
 import { useRouter } from '../lib/router.js';
+
+/** Marca a página como "com JS vivo": o CSS só esconde a partir daqui. */
+const CLASSE_JS = 'js-reveal';
+/** Revela sem transição (elemento que já estava visível na abertura). */
+const CLASSE_INSTANT = 'reveal--instant';
 
 export function useReveal(chave?: string): void {
   const { path } = useRouter();
@@ -18,8 +28,8 @@ export function useReveal(chave?: string): void {
 
   useEffect(() => {
     // O conteúdo das rotas pode montar depois deste efeito (dados carregados
-    // de forma assíncrona). Reobservamos no próximo frame para pegar o que
-    // apareceu e, se ainda não houver nada, saímos por conta própria.
+    // de forma assíncrona). Reobservamos após os dados, para pegar o que
+    // apareceu depois.
     let io: IntersectionObserver | null = null;
     let cancelado = false;
 
@@ -28,32 +38,41 @@ export function useReveal(chave?: string): void {
       const itens = Array.from(document.querySelectorAll('.reveal, .fade-up'));
       if (itens.length === 0) return;
 
-    if (!('IntersectionObserver' in window)) {
-      for (const item of itens) item.classList.add('in');
-      return;
-    }
+      document.documentElement.classList.add(CLASSE_JS);
 
-    const observador = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('in');
-          observador.unobserve(entry.target);
+      const semObservador = !('IntersectionObserver' in window);
+      const observador = semObservador
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                entry.target.classList.add('in');
+                observador?.unobserve(entry.target);
+              }
+            },
+            { threshold: 0.03, rootMargin: '0px 0px 10% 0px' },
+          );
+      io = observador;
+
+      itens.forEach((item, indice) => {
+        const elemento = item as HTMLElement;
+        if (elemento.classList.contains('in')) return;
+
+        const naTela = elemento.getBoundingClientRect().top < window.innerHeight;
+        if (naTela || observador === null) {
+          // Já visível: entra no mesmo frame, sem fade (nada de título apagado).
+          elemento.style.setProperty('--d', '0s');
+          elemento.classList.add(CLASSE_INSTANT, 'in');
+          return;
         }
-      },
-      { threshold: 0.03, rootMargin: '0px 0px 10% 0px' },
-    );
-    io = observador;
 
-    itens.forEach((item, indice) => {
-      const elemento = item as HTMLElement;
-      if (elemento.style.getPropertyValue('--d') === '') {
-        const atraso = Math.min(indice % 8, 7) * 0.07;
-        elemento.style.setProperty('--d', `${atraso.toFixed(2)}s`);
-      }
-      // Quem já está na tela entra no próximo frame; o observador cuida do resto.
-      observador.observe(elemento);
-    });
+        if (elemento.style.getPropertyValue('--d') === '') {
+          const atraso = Math.min(indice % 8, 7) * 0.07;
+          elemento.style.setProperty('--d', `${atraso.toFixed(2)}s`);
+        }
+        observador.observe(elemento);
+      });
     };
 
     // Tenta já, e de novo após os dados assíncronos da rota.
