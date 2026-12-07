@@ -231,7 +231,8 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
             <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
           </picture>
         </h1>
-        <div className="hero__stats hero__stats--glued fade-up">
+        <div className="hero__stats-wrap">
+          <div className="hero__stats hero__stats--glued fade-up">
           <div className="stat">
             <CountUpNumber as="b" value={catalog.songs.length} />
             <span>{t('stats.covers', atual)}</span>
@@ -243,6 +244,7 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
           <div className="stat">
             <CountUpNumber as="b" value={reactions} />
             <span>{t('stats.reactions', atual)}</span>
+          </div>
           </div>
         </div>
       </section>
