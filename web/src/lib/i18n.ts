@@ -533,7 +533,7 @@ export const EN: Dict = {
   'account.tokenLabel': 'Paste link or token (?token= or #link=)',
   'account.tokenPlaceholder': 'Paste the full link or token…',
   'account.applyToken': 'Apply link/token',
-  'account.tokenReady': 'Link confirmed. Click below to confirm your passkey.',
+  'account.tokenReady': 'Link confirmed. Now confirm your passkey below.',
   'account.confirmPasskey': 'Confirm with passkey',
   'account.confirmingPasskey': 'Waiting for passkey…',
   'account.stepAlias': '3. Choose your public alias',

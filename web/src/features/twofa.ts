@@ -116,7 +116,11 @@ export function consumeTokenFromLocation(): MagicLinkToken | null {
 }
 
 export function classifyApiTwoFaError(status: number | undefined, message: string): TwoFaErrorCode {
-  const lower = message.toLowerCase();
+  // sem acentos: o servidor responde em pt-BR ("Link inválido.")
+  const lower = message
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   if (lower.includes('expirado') || lower.includes('expired')) return 'link_expired';
   if (lower.includes('usado') || lower.includes('used')) return 'link_used';
   if (status === 404 || lower.includes('link invalido') || lower.includes('invalid link')) return 'link_invalid';

@@ -1,12 +1,16 @@
-﻿/**
+/**
  * Entrada 2FA passwordless (WhatsApp -> magic link -> passkey -> alias).
  *
  * Aceita token tanto de `?token=` (gateway) quanto de `#link=` (nativo),
  * guarda apenas o token em memoria e limpa a URL via `history.replaceState`.
+ *
+ * A tela segue o layout aprovado: cartao unico com o wordmark MAPHRASQUAD,
+ * caixas de aviso e um botao grande CONFIRM na fonte Road Rage. Os textos
+ * ficam em ingles em todos os passos (a tela e a mesma para qualquer idioma).
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
-import { t, useLang } from '../lib/i18n.js';
+import { t } from '../lib/i18n.js';
 import { PageLoader } from '../components/PageLoader.js';
 import { useRouter } from '../lib/router.js';
 import {
@@ -24,27 +28,34 @@ import type { Country, MagicLinkToken, SessionUser } from '../types/domain.js';
 
 type Step = 'phone' | 'passkey' | 'alias';
 
-function errorTextFor(code: TwoFaErrorCode, fallback: string, activeLang: 'pt' | 'en'): string {
+/** Idioma fixo desta tela: o login e sempre em ingles. */
+const LANG = 'en' as const;
+
+/** A tela e sempre em ingles: mensagem do servidor em pt-BR vira aviso generico. */
+function englishFallback(message: string): string {
+  return /[\u00c0-\u017f]/.test(message) ? t('common.error', LANG) : message;
+}
+
+function errorTextFor(code: TwoFaErrorCode, fallback: string): string {
   switch (code) {
     case 'no_token':
-      return t('account.err.noToken', activeLang);
+      return t('account.err.noToken', LANG);
     case 'link_expired':
-      return t('account.err.linkExpired', activeLang);
+      return t('account.err.linkExpired', LANG);
     case 'link_used':
-      return t('account.err.linkUsed', activeLang);
+      return t('account.err.linkUsed', LANG);
     case 'link_invalid':
-      return t('account.err.linkInvalid', activeLang);
+      return t('account.err.linkInvalid', LANG);
     case 'passkey_cancelled':
-      return t('account.err.passkeyCancelled', activeLang);
+      return t('account.err.passkeyCancelled', LANG);
     case 'passkey_unsupported':
-      return t('account.err.passkeyUnsupported', activeLang);
+      return t('account.err.passkeyUnsupported', LANG);
     case 'unknown':
-      return fallback;
+      return englishFallback(fallback);
   }
 }
 
 export function AccountPage(): ReactElement {
-  const activeLang = useLang();
   const { navigate } = useRouter();
 
   const [checkingSession, setCheckingSession] = useState(true);
@@ -68,7 +79,7 @@ export function AccountPage(): ReactElement {
     if (initialToken !== null) {
       setToken(initialToken);
       setStep('passkey');
-      setStatusMsg(t('account.tokenReady', activeLang));
+      setStatusMsg(t('account.tokenReady', LANG));
     }
 
     const controller = new AbortController();
@@ -93,12 +104,12 @@ export function AccountPage(): ReactElement {
 
     const country = parseCountryCode(countryRaw);
     if (country === null) {
-      setErrorMsg(t('account.err.country', activeLang));
+      setErrorMsg('Select your country.');
       return;
     }
     const phone = parsePhoneNumber(phoneRaw);
     if (phone === null) {
-      setErrorMsg(t('account.err.phone', activeLang));
+      setErrorMsg('Enter your WhatsApp number with the country code, digits only.');
       return;
     }
 
@@ -112,13 +123,16 @@ export function AccountPage(): ReactElement {
     }
 
     if (!res.value.sent && res.value.devLink === undefined) {
-      // produção não devolve link de teste: sem WhatsApp o pedido falhou de verdade
-      setErrorMsg(t('account.err.sendFailed', activeLang));
+      // producao nao devolve link de teste: sem WhatsApp o pedido falhou de verdade
+      setErrorMsg(t('account.err.sendFailed', LANG));
       return;
     }
+
     setDevLink(res.value.devLink ?? null);
     setStatusMsg(
-      res.value.sent ? t('account.sentWhatsapp', activeLang) : t('account.sentDev', activeLang),
+      res.value.sent
+        ? 'Link sent to your WhatsApp. Open it to confirm your passkey.'
+        : 'Link generated for local testing — open it below.',
     );
     setStep('passkey');
   };
@@ -127,11 +141,11 @@ export function AccountPage(): ReactElement {
     setErrorMsg(null);
     const parsed = extractMagicToken(tokenInput);
     if (parsed === null) {
-      setErrorMsg(t('account.err.linkInvalid', activeLang));
+      setErrorMsg(t('account.err.linkInvalid', LANG));
       return;
     }
     setToken(parsed);
-    setStatusMsg(t('account.tokenReady', activeLang));
+    setStatusMsg(t('account.tokenReady', LANG));
   };
 
   const handleUseDevLink = (): void => {
@@ -139,21 +153,21 @@ export function AccountPage(): ReactElement {
     setErrorMsg(null);
     const parsed = extractMagicToken(devLink);
     if (parsed === null) {
-      setErrorMsg(t('account.err.linkInvalid', activeLang));
+      setErrorMsg(t('account.err.linkInvalid', LANG));
       return;
     }
     setToken(parsed);
     setTokenInput(devLink);
-    setStatusMsg(t('account.tokenReady', activeLang));
+    setStatusMsg(t('account.tokenReady', LANG));
   };
 
   const handleConfirmPasskey = async (): Promise<void> => {
+    // o aviso "Link confirmed..." continua visivel junto do erro (layout aprovado)
     setErrorMsg(null);
-    setStatusMsg(null);
 
     const activeToken = token ?? extractMagicToken(tokenInput);
     if (activeToken === null) {
-      setErrorMsg(t('account.err.noToken', activeLang));
+      setErrorMsg(t('account.err.noToken', LANG));
       return;
     }
     if (token === null) setToken(activeToken);
@@ -163,7 +177,7 @@ export function AccountPage(): ReactElement {
     if (!optsRes.ok) {
       setBusy(false);
       const code = classifyApiTwoFaError(optsRes.error.status, optsRes.error.message);
-      setErrorMsg(errorTextFor(code, optsRes.error.message, activeLang));
+      setErrorMsg(errorTextFor(code, optsRes.error.message));
       return;
     }
 
@@ -173,9 +187,9 @@ export function AccountPage(): ReactElement {
     } catch (cause) {
       setBusy(false);
       if (cause instanceof PasskeyCeremonyError) {
-        setErrorMsg(errorTextFor(cause.code, cause.message, activeLang));
+        setErrorMsg(errorTextFor(cause.code, cause.message));
       } else {
-        setErrorMsg(t('common.error', activeLang));
+        setErrorMsg(t('common.error', LANG));
       }
       return;
     }
@@ -184,7 +198,7 @@ export function AccountPage(): ReactElement {
     if (!verifyRes.ok) {
       setBusy(false);
       const code = classifyApiTwoFaError(verifyRes.error.status, verifyRes.error.message);
-      setErrorMsg(errorTextFor(code, verifyRes.error.message, activeLang));
+      setErrorMsg(errorTextFor(code, verifyRes.error.message));
       return;
     }
 
@@ -194,6 +208,7 @@ export function AccountPage(): ReactElement {
 
     if (verifyRes.value.needsAlias) {
       setBusy(false);
+      setStatusMsg(null);
       setStep('alias');
       return;
     }
@@ -201,7 +216,7 @@ export function AccountPage(): ReactElement {
     const meRes = await api.authMe();
     setBusy(false);
     if (!meRes.ok || meRes.value.user === null) {
-      setErrorMsg(t('account.err.session', activeLang));
+      setErrorMsg(t('account.err.session', LANG));
       return;
     }
     setLoggedUser(meRes.value.user);
@@ -215,12 +230,12 @@ export function AccountPage(): ReactElement {
 
     const alias = parseUserAlias(aliasRaw);
     if (alias === null) {
-      setErrorMsg(t('account.err.alias', activeLang));
+      setErrorMsg(t('account.err.alias', LANG));
       return;
     }
     const country = parseCountryCode(countryRaw);
     if (country === null) {
-      setErrorMsg(t('account.err.country', activeLang));
+      setErrorMsg('Select your country.');
       return;
     }
 
@@ -235,7 +250,7 @@ export function AccountPage(): ReactElement {
     const meRes = await api.authMe();
     setBusy(false);
     if (!meRes.ok || meRes.value.user === null) {
-      setErrorMsg(t('account.err.session', activeLang));
+      setErrorMsg(t('account.err.session', LANG));
       return;
     }
     setLoggedUser(meRes.value.user);
@@ -256,225 +271,203 @@ export function AccountPage(): ReactElement {
   };
 
   return (
-    <section className="community-page account-page">
-      <header className="community-page__hero">
-        <p className="community-page__kicker">{t('account.kicker', activeLang)}</p>
-        <h1>{t('account.title', activeLang)}</h1>
-        <p className="lead">{t('account.lead', activeLang)}</p>
-      </header>
+    <section className="login" data-account-step={loggedUser !== null ? 'logged' : step}>
+      <div className="login__card">
+        <img
+          className="login__logo"
+          src="/assets/logo-mark-thrash-flat.png"
+          alt="maphrasquad"
+          width={1919}
+          height={488}
+        />
+        <h1 className="login__sub">Sign in without a password</h1>
 
-      {checkingSession ? (
-        <PageLoader />
-      ) : loggedUser !== null ? (
-        <article className="community-card account-card" data-account-state="logged">
-          <h2>{t('account.loggedTitle', activeLang)}</h2>
-          <p className="account-card__user">
-            {t('account.loggedUser', activeLang)}{' '}
-            <strong>{loggedUser.nick ?? loggedUser.phone ?? loggedUser.email ?? loggedUser.id}</strong>
-          </p>
-          <div className="account-actions">
-            <a className="btn-primary" href="/timeline/">
-              {t('account.goTimeline', activeLang)}
+        {checkingSession ? (
+          <PageLoader />
+        ) : loggedUser !== null ? (
+          <div className="login__form">
+            <p className="login__box" data-account-state="logged">
+              Signed in as{' '}
+              <strong>{loggedUser.nick ?? loggedUser.phone ?? loggedUser.email ?? loggedUser.id}</strong>
+            </p>
+            <a className="login__primary" href="/timeline/">
+              Timeline
             </a>
             {loggedUser.nick ? (
-              <a className="btn-secondary" href={`/perfil/${loggedUser.nick}/`}>
-                {t('account.goProfile', activeLang)}
+              <a className="login__secondary" href={`/perfil/${loggedUser.nick}/`}>
+                Public profile
               </a>
             ) : null}
             <button
               type="button"
-              className="btn-secondary"
+              className="login__secondary"
               data-testid="account-logout"
               disabled={busy}
               onClick={() => void handleLogout()}
             >
-              {t('account.logout', activeLang)}
+              Sign out
             </button>
           </div>
-        </article>
-      ) : (
-        <article className="community-card account-card" data-account-step={step}>
-          {step === 'phone' ? (
-            <form className="account-form" onSubmit={(e) => void handleRequestLink(e)}>
-              <h2>{t('account.stepPhone', activeLang)}</h2>
-              <label className="account-field">
-                <span>{t('account.country', activeLang)}</span>
-                <select
-                  data-testid="account-country"
-                  value={countryRaw}
-                  onChange={(e) => setCountryRaw(e.target.value)}
-                  required
-                >
-                  <option value="">{t('account.countryPlaceholder', activeLang)}</option>
-                  {countries.length > 0 ? (
-                    countries.map((c) => {
-                      const label = activeLang === 'en' ? (c.en ?? c.name) : (c.pt ?? c.name);
-                      return (
-                        <option key={c.code} value={c.code}>
-                          {c.flag ? `${c.flag} ` : ''}
-                          {label} ({c.code})
-                        </option>
-                      );
-                    })
-                  ) : (
-                    <option value="BR">🇧🇷 Brasil (BR)</option>
-                  )}
-                </select>
-              </label>
+        ) : (
+          <>
+            {errorMsg !== null ? (
+              <p className="login__box login__box--error" role="alert" data-testid="account-error">
+                {errorMsg}
+              </p>
+            ) : null}
 
-              <label className="account-field">
-                <span>{t('account.phone', activeLang)}</span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  data-testid="account-phone"
-                  placeholder={t('account.phonePlaceholder', activeLang)}
-                  value={phoneRaw}
-                  onChange={(e) => setPhoneRaw(e.target.value)}
-                  required
-                />
-              </label>
+            {statusMsg !== null ? (
+              <p className="login__box" role="status" data-testid="account-status">
+                {statusMsg}
+              </p>
+            ) : null}
 
-              <div className="account-actions">
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  data-testid="account-send-link"
-                  disabled={busy}
-                >
-                  {busy ? t('account.sendingLink', activeLang) : t('account.sendLink', activeLang)}
+            {step === 'phone' ? (
+              <form className="login__form" onSubmit={(e) => void handleRequestLink(e)}>
+                <label className="login__field">
+                  <span>Country</span>
+                  <select
+                    data-testid="account-country"
+                    value={countryRaw}
+                    onChange={(e) => setCountryRaw(e.target.value)}
+                    required
+                  >
+                    <option value="">Select your country</option>
+                    {countries.length > 0 ? (
+                      countries.map((c) => {
+                        const label = c.en ?? c.name;
+                        return (
+                          <option key={c.code} value={c.code}>
+                            {c.flag ? `${c.flag} ` : ''}
+                            {label} ({c.code})
+                          </option>
+                        );
+                      })
+                    ) : (
+                      <option value="BR">🇧🇷 Brazil (BR)</option>
+                    )}
+                  </select>
+                </label>
+                <p className="login__hint">Required. We use it to know where you are from.</p>
+
+                <label className="login__field">
+                  <span>WhatsApp</span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    data-testid="account-phone"
+                    placeholder="5511999999999"
+                    value={phoneRaw}
+                    onChange={(e) => setPhoneRaw(e.target.value)}
+                    required
+                  />
+                </label>
+                <p className="login__hint">With the country code, digits only. You get an access link.</p>
+
+                <button type="submit" className="login__primary" data-testid="account-send-link" disabled={busy}>
+                  {busy ? 'Sending…' : 'Send link'}
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="login__secondary"
                   data-testid="account-goto-passkey"
                   onClick={() => {
                     setErrorMsg(null);
                     setStep('passkey');
                   }}
                 >
-                  {t('account.stepPasskey', activeLang)}
+                  I already have a link
                 </button>
-              </div>
-            </form>
-          ) : null}
+              </form>
+            ) : null}
 
-          {step === 'passkey' ? (
-            <div className="account-form">
-              <h2>{t('account.stepPasskey', activeLang)}</h2>
-
-              <label className="account-field">
-                <span>{t('account.tokenLabel', activeLang)}</span>
-                <input
-                  type="text"
-                  data-testid="account-token-input"
-                  placeholder={t('account.tokenPlaceholder', activeLang)}
-                  value={tokenInput}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setTokenInput(next);
-                    const extracted = extractMagicToken(next);
-                    if (extracted !== null) {
-                      setToken(extracted);
-                    }
-                  }}
-                />
-              </label>
-
-              <div className="account-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  data-testid="account-apply-token"
-                  disabled={busy || tokenInput.trim().length === 0}
-                  onClick={handleApplyTokenInput}
-                >
-                  {t('account.applyToken', activeLang)}
-                </button>
-
-                {devLink !== null ? (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    data-testid="account-use-devlink"
-                    disabled={busy}
-                    onClick={handleUseDevLink}
-                  >
-                    {t('account.useDevLink', activeLang)}
-                  </button>
+            {step === 'passkey' ? (
+              <div className="login__form">
+                {token === null ? (
+                  <>
+                    <label className="login__field">
+                      <span>Magic link</span>
+                      <input
+                        type="text"
+                        data-testid="account-token-input"
+                        placeholder="Paste the link you received"
+                        value={tokenInput}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setTokenInput(next);
+                          const extracted = extractMagicToken(next);
+                          if (extracted !== null) {
+                            setToken(extracted);
+                          }
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="login__secondary"
+                      data-testid="account-apply-token"
+                      disabled={busy || tokenInput.trim().length === 0}
+                      onClick={handleApplyTokenInput}
+                    >
+                      Use this link
+                    </button>
+                    {devLink !== null ? (
+                      <button
+                        type="button"
+                        className="login__secondary"
+                        data-testid="account-use-devlink"
+                        disabled={busy}
+                        onClick={handleUseDevLink}
+                      >
+                        Open the local link
+                      </button>
+                    ) : null}
+                  </>
                 ) : null}
 
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="login__primary"
                   data-testid="account-confirm-passkey"
                   disabled={busy}
                   onClick={() => void handleConfirmPasskey()}
                 >
-                  {busy
-                    ? t('account.confirmingPasskey', activeLang)
-                    : t('account.confirmPasskey', activeLang)}
+                  {busy ? 'Waiting…' : 'Confirm'}
                 </button>
 
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    setErrorMsg(null);
-                    setStatusMsg(null);
-                    setStep('phone');
-                  }}
-                >
-                  {t('account.backToPhone', activeLang)}
-                </button>
+                <p className="login__hint">
+                  Open the link on WhatsApp and confirm with your passkey. If this is your first time, we create your
+                  account and ask for your alias.
+                </p>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {step === 'alias' ? (
-            <form className="account-form" onSubmit={(e) => void handleSaveAlias(e)}>
-              <h2>{t('account.stepAlias', activeLang)}</h2>
-              <p className="community-card__description">{t('account.aliasLead', activeLang)}</p>
-
-              <label className="account-field">
-                <span>{t('account.aliasLabel', activeLang)}</span>
-                <input
-                  type="text"
-                  data-testid="account-alias"
-                  placeholder={t('account.aliasPlaceholder', activeLang)}
-                  value={aliasRaw}
-                  onChange={(e) => setAliasRaw(e.target.value)}
-                  required
-                />
-              </label>
-
-              <div className="account-actions">
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  data-testid="account-save-alias"
-                  disabled={busy}
-                >
-                  {busy ? t('account.savingAlias', activeLang) : t('account.saveAlias', activeLang)}
+            {step === 'alias' ? (
+              <form className="login__form" onSubmit={(e) => void handleSaveAlias(e)}>
+                <p className="login__hint">First time here — choose the alias your profile will use.</p>
+                <label className="login__field">
+                  <span>Alias</span>
+                  <input
+                    type="text"
+                    data-testid="account-alias"
+                    placeholder="your alias"
+                    value={aliasRaw}
+                    onChange={(e) => setAliasRaw(e.target.value)}
+                    required
+                  />
+                </label>
+                <button type="submit" className="login__primary" data-testid="account-save-alias" disabled={busy}>
+                  {busy ? 'Saving…' : 'Save alias'}
                 </button>
-              </div>
-            </form>
-          ) : null}
+              </form>
+            ) : null}
+          </>
+        )}
 
-          {statusMsg !== null ? (
-            <p className="account-status" role="status" data-testid="account-status">
-              {statusMsg}
-            </p>
-          ) : null}
-
-          {errorMsg !== null ? (
-            <p className="account-error" role="alert" data-testid="account-error">
-              {errorMsg}
-            </p>
-          ) : null}
-        </article>
-      )}
+        <a className="login__back" href="/">
+          Back to site
+        </a>
+      </div>
     </section>
   );
 }

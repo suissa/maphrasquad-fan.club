@@ -7,10 +7,11 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 export interface RouterState {
   readonly path: string;
+  readonly direction: 'forward' | 'back';
   readonly navigate: (to: string) => void;
 }
 
-const RouterContext = createContext<RouterState>({ path: '/', navigate: () => undefined });
+const RouterContext = createContext<RouterState>({ path: '/', direction: 'forward', navigate: () => undefined });
 
 export function useRouter(): RouterState {
   return useContext(RouterContext);
@@ -28,9 +29,13 @@ export function normalize(path: string): string {
 
 export function RouterProvider({ children }: { children: ReactNode }): React.ReactElement {
   const [path, setPath] = useState(() => normalize(window.location.pathname));
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward');
 
   useEffect(() => {
-    const onPop = (): void => setPath(normalize(window.location.pathname));
+    const onPop = (): void => {
+      setDirection('back');
+      setPath(normalize(window.location.pathname));
+    };
     window.addEventListener('popstate', onPop);
 
     // delega cliques para navegacao sem recarregar
@@ -45,6 +50,7 @@ export function RouterProvider({ children }: { children: ReactNode }): React.Rea
       if (href.endsWith('.html') || href.endsWith('.xml') || href.endsWith('.txt') || href.startsWith('/data/')) return;
       event.preventDefault();
       window.history.pushState({}, '', `${BASE}${href}`);
+      setDirection('forward');
       setPath(normalize(href));
       window.scrollTo({ top: 0 });
     };
@@ -58,9 +64,10 @@ export function RouterProvider({ children }: { children: ReactNode }): React.Rea
 
   const navigate = (to: string): void => {
     window.history.pushState({}, '', `${BASE}${to}`);
+    setDirection('forward');
     setPath(normalize(to));
     window.scrollTo({ top: 0 });
   };
 
-  return <RouterContext.Provider value={{ path, navigate }}>{children}</RouterContext.Provider>;
+  return <RouterContext.Provider value={{ path, direction, navigate }}>{children}</RouterContext.Provider>;
 }

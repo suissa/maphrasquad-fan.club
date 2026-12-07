@@ -147,7 +147,6 @@ export function CoverFlow({
   });
   const [dragOffset, setDragOffset] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [playingId, setPlayingId] = useState<string | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(1200);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -155,7 +154,6 @@ export function CoverFlow({
   const isPointerDownRef = useRef<boolean>(false);
   const didDragRef = useRef<boolean>(false);
   const wheelLockRef = useRef<number>(0);
-  const iframeRefs = useRef<Record<string, HTMLIFrameElement | null>>({});
 
   const safeActiveIndex = total === 0 ? 0 : activeIndex % total;
   const effectiveWidth = Math.min(cardWidth, Math.max(260, containerWidth - 48));
@@ -182,7 +180,6 @@ export function CoverFlow({
     (nextIdx: number) => {
       if (total === 0) return;
       const normalized = ((nextIdx % total) + total) % total;
-      setPlayingId(null);
       setActiveIndex(normalized);
       const nextItem = normalizedItems[normalized];
       if (nextItem) {
@@ -191,22 +188,6 @@ export function CoverFlow({
     },
     [total, normalizedItems, onChange]
   );
-
-  // Pausa vídeos que saíram do centro para não tocar áudio sobreposto
-  useEffect(() => {
-    const currentItem = normalizedItems[safeActiveIndex];
-    for (const [id, iframe] of Object.entries(iframeRefs.current)) {
-      if (!iframe || id === currentItem?.id) continue;
-      try {
-        iframe.contentWindow?.postMessage(
-          JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
-          'https://www.youtube.com'
-        );
-      } catch {
-        // Ignora caso o iframe ainda esteja carregando
-      }
-    }
-  }, [safeActiveIndex, normalizedItems]);
 
   // Navegação por setas do teclado
   useEffect(() => {
@@ -355,73 +336,20 @@ export function CoverFlow({
                   background: '#000',
                 }}
               >
-                {isVisible && playingId === item.id ? (
-                  <iframe
-                    ref={(el) => {
-                      iframeRefs.current[item.id] = el;
-                    }}
-                    src={`https://www.youtube.com/embed/${item.videoId}?autoplay=1&enablejsapi=1&rel=0&modestbranding=1`}
-                    title={`${item.banda} - ${item.musica}`}
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      border: 0,
-                      display: 'block',
-                      pointerEvents: isActive && !isDragging ? 'auto' : 'none',
-                    }}
-                  />
-                ) : (
-                  <>
-                    <img
-                      src={`https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`}
-                      alt={`${item.banda} - ${item.musica}`}
-                      loading={isVisible ? 'eager' : 'lazy'}
-                      decoding="async"
-                      draggable={false}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        display: 'block',
-                        pointerEvents: 'none',
-                      }}
-                    />
-                    {isActive ? (
-                      <button
-                        type="button"
-                        aria-label={`Reproduzir ${item.banda} - ${item.musica}`}
-                        onClick={() => {
-                          if (!didDragRef.current) {
-                            setPlayingId(item.id);
-                          }
-                        }}
-                        style={{
-                          position: 'absolute',
-                          left: '50%',
-                          top: '50%',
-                          transform: 'translate(-50%, -50%)',
-                          width: '62px',
-                          height: '44px',
-                          borderRadius: '12px',
-                          border: '0',
-                          background: 'rgba(220, 20, 40, 0.92)',
-                          color: '#fff',
-                          display: 'grid',
-                          placeItems: 'center',
-                          cursor: 'pointer',
-                          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)',
-                        }}
-                      >
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                      </button>
-                    ) : null}
-                  </>
-                )}
+                <img
+                  src={`https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`}
+                  alt={`${item.banda} - ${item.musica}`}
+                  loading={isVisible ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable={false}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block',
+                    pointerEvents: 'none',
+                  }}
+                />
 
                 {(!isActive || isDragging) && (
                   <div

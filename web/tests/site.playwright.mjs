@@ -175,6 +175,13 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   await page.locator('header.site-header > nav.nav summary', { hasText: 'Maphra' }).first().click();
   await page.locator('header.site-header > nav.nav a[href="/biografia/"]').click();
   await page.waitForURL(/\/biografia\/$/);
+  // a transicao de pagina mantem a pagina antiga como camada por ~600ms:
+  // espera o conteudo novo assumir antes de ler o titulo
+  await page.waitForFunction(
+    () => (document.querySelector('h1')?.textContent ?? '').includes('MAPHRA'),
+    undefined,
+    { timeout: 10_000 },
+  );
   assert.match((await page.textContent('h1')) ?? '', /MAPHRA/);
   assert.ok((await page.locator('#referencias li').count()) > 0, 'biografia deve listar referencias');
 
@@ -553,18 +560,27 @@ test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagin
   assert.equal((await page.textContent('.watch__aside .chan__meta'))?.trim(), 'Kill or be Killed');
   assert.equal(await page.locator('.watch__stage .watch__aside .watch__emblem').count(), 0, 'emblema M removido');
   assert.equal(await page.locator('.watch__stage .watch__aside .candle').count(), 0, 'vela removida');
+  assert.equal(await page.locator('.watch__stage .watch__aside .watch__head').count(), 1, 'cabecalho banda/musica + favorita precisa existir');
+  assert.equal(await page.locator('.watch__stage .watch__aside .blurb').count(), 0, 'texto repetido do blurb removido');
   assert.equal(await page.locator('.watch__stage .watch__player .player iframe').count(), 1, 'player do cover precisa existir');
   const layout = await page.evaluate(() => {
     const player = document.querySelector('.watch__player')?.getBoundingClientRect();
     const aside = document.querySelector('.watch__aside')?.getBoundingClientRect();
     const title = document.querySelector('.watch__title');
-    const blurb = document.querySelector('.blurb');
+    const head = document.querySelector('.watch__head');
+    const chan = head?.querySelector('.chan');
+    const meta = head?.querySelector('.chan__meta');
+    const name = head?.querySelector('.chan__name');
+    const fav = head?.querySelector('.fav')?.getBoundingClientRect();
+    const chanBox = chan?.getBoundingClientRect();
     return {
       playerBottom: player ? player.top + player.height : 0,
       asideTop: aside ? aside.top : 0,
       titleFont: title ? getComputedStyle(title).fontFamily : '',
-      blurbFont: blurb ? getComputedStyle(blurb).fontFamily : '',
-      blurbColor: blurb ? getComputedStyle(blurb).color : '',
+      headFont: meta ? getComputedStyle(meta).fontFamily : '',
+      headColor: name ? getComputedStyle(name).color : '',
+      metaTop: chanBox && meta ? meta.getBoundingClientRect().top - chanBox.top : 0,
+      gapRight: chanBox && fav ? fav.left - chanBox.right : 0,
     };
   });
   assert.ok(
@@ -572,8 +588,10 @@ test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagin
     `card (.watch__aside) precisa ficar abaixo do video (asideTop=${layout.asideTop}, playerBottom=${layout.playerBottom})`,
   );
   assert.match(layout.titleFont, /Supernova/i, `titulo deve usar Supernova, veio ${layout.titleFont}`);
-  assert.match(layout.blurbFont, /Expletus Sans/i, `texto normal deve usar Expletus Sans, veio ${layout.blurbFont}`);
-  assert.equal(layout.blurbColor, 'rgb(204, 204, 204)', `texto normal deve usar cor #ccc, veio ${layout.blurbColor}`);
+  assert.match(layout.headFont, /Expletus Sans/i, `texto normal deve usar Expletus Sans, veio ${layout.headFont}`);
+  assert.equal(layout.headColor, 'rgb(204, 204, 204)', `texto normal deve usar cor #ccc, veio ${layout.headColor}`);
+  assert.ok(layout.metaTop < 24, `nome da musica deve ficar na mesma linha da banda, offset=${layout.metaTop}`);
+  assert.ok(layout.gapRight > 100, `favorita deve ficar do outro lado da mesma linha, distancia=${layout.gapRight}`);
   assert.equal(await page.locator('.count-hero__num').count(), 1, 'count-hero de reacoes precisa existir');
   assert.ok((await page.locator('#rx-grid .rx').count()) > 0, 'pagina do cover deve listar cards .rx de reacoes');
 

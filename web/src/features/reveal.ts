@@ -12,8 +12,9 @@
 import { useEffect } from 'react';
 import { useRouter } from '../lib/router.js';
 
-export function useReveal(): void {
+export function useReveal(chave?: string): void {
   const { path } = useRouter();
+  const alvo = chave ?? path;
 
   useEffect(() => {
     // O conteúdo das rotas pode montar depois deste efeito (dados carregados
@@ -67,5 +68,5 @@ export function useReveal(): void {
       io?.disconnect();
     };
     // Reexecuta a cada rota: o React monta elementos novos.
-  }, [path]);
+  }, [alvo]);
 }
