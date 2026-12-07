@@ -17,7 +17,6 @@ import { api } from '../lib/api.js';
 import { visitorId } from '../lib/storage.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
-import { CountUpNumber } from '../components/CountUpNumber.js';
 
 const KINDS: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', 'mashup'];
 const STARS: readonly number[] = [1, 2, 3, 4, 5];
@@ -211,9 +210,9 @@ export function RankingsPage(): ReactElement {
                     </a>
                     <p className="ranking__meta">
                       <span>{entry.author}</span>
-                      <span data-rank-average><CountUpNumber value={entry.average} decimalPlaces={1} /></span>
+                      <span data-rank-average>{entry.average.toFixed(1)}</span>
                       <span data-rank-reviews>
-                        <CountUpNumber value={entry.reviews} /> {t('rankings.reviews', lang)}
+                        {entry.reviews} {t('rankings.reviews', lang)}
                       </span>
                       {entry.hasConsensus ? null : (
                         <span className="ranking__badge" data-rank-few>
