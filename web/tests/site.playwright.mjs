@@ -174,12 +174,12 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
 
   await page.locator('header.site-header > nav.nav summary', { hasText: 'Maphra' }).first().click();
   await page.locator('header.site-header > nav.nav a[href="/biografia/"]').click();
-  await page.waitForURL(/\/app\/biografia\/$/);
+  await page.waitForURL(/\/biografia\/$/);
   assert.match((await page.textContent('h1')) ?? '', /MAPHRA/);
   assert.ok((await page.locator('#referencias li').count()) > 0, 'biografia deve listar referencias');
 
   await page.goto(`${BASE}/app/visao/`);
-  await page.waitForURL(/\/app\/visao\/$/);
+  await page.waitForURL(/\/visao\/$/);
   assert.match((await page.textContent('h1')) ?? '', /visão/i);
   await page.close();
 });
@@ -467,7 +467,7 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   await page.click('.menu-toggle');
   await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
   await page.click('.menu-drawer .nav a[href="/galeria/"]');
-  await page.waitForURL(/\/app\/galeria\/$/);
+  await page.waitForURL(/\/galeria\/$/);
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'rota nova fecha a gaveta');
   await page.close();
@@ -546,7 +546,7 @@ test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagin
 
   // clicar no CTA abre a pagina do cover certo (card abaixo do video, banda/musica e novas fontes)
   await page.click('#carousel-cta');
-  await page.waitForURL(/\/app\/cover\/jutes-kill_or_be_killed\/$/);
+  await page.waitForURL(/\/cover\/jutes-kill_or_be_killed\/$/);
   await page.waitForSelector('section.watch[data-cover="kill-or-be-killed"]', { timeout: 15_000 });
   assert.match((await page.textContent('section.watch .watch__title')) ?? '', /Kill or be Killed/i);
   assert.equal((await page.textContent('.watch__aside .chan__name'))?.trim(), 'Jutes');

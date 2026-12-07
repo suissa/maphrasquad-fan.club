@@ -361,20 +361,25 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     return;
   }
 
-  // app React: `/app/<rota>` e rota do cliente. O bundle vive em `dist/app` e o
-  // shell (com os assets com hash) em `dist/app/index.html`; rotas como
-  // `/app/conta/` ou `/app/timeline/` nao existem como arquivo e precisam do shell.
-  if (rel === '/app' || rel.startsWith('/app/')) {
+  // app React na raiz (`/` e rotas sem prefixo /app, mantendo /app/* por compatibilidade)
+  const cleanRoute = rel.endsWith('/') ? rel : rel + '/';
+  const isReactRoute =
+    pathname === '/' ||
+    pathname === '' ||
+    rel === '/app' ||
+    rel.startsWith('/app/') ||
+    /^\/(covers|biografia|visao|galeria|analises|sugestoes|rankings|remixes|mashups|reacoes|conta|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
+    /^\/(cover|perfil)\/[^/]+\/$/.test(cleanRoute);
+  if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));
-    const isFile = existsSync(candidate) && (await stat(candidate)).isFile();
-    if (!isFile && extname(rel) === '' && existsSync(shell)) {
+    const isFile = rel !== '/index.html' && existsSync(candidate) && (await stat(candidate)).isFile();
+    if (!isFile && (pathname === '/' || pathname === '' || extname(rel) === '') && existsSync(shell)) {
       const html = await readFile(shell);
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
       return;
     }
-
   }
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');

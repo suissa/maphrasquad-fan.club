@@ -256,7 +256,7 @@ test('invites: lets guests claim, limits code creation to a session, and display
   assert.equal(await member.locator('[data-own-invite] code').textContent(), 'SAFE1234');
   const shareUrl = new URL(await member.locator('[data-own-invite] input').inputValue());
   assert.equal(shareUrl.origin, new URL(APP).origin);
-  assert.equal(shareUrl.pathname, '/app/invites/');
+  assert.equal(shareUrl.pathname, '/invites/');
   assert.equal(shareUrl.searchParams.get('convite'), 'SAFE1234');
   assert.ok(memberCalls.some((call) => call.path === '/api/invites' && call.method === 'POST'));
   await member.close();
