@@ -72,6 +72,10 @@ function emitRoute(path, html) {
   <head>
     <meta charset="utf-8" />
     <title>Redirecionando…</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href="${SEO.origin}${target}" />
     <meta http-equiv="refresh" content="0; url=${target}" />
     <meta name="robots" content="noindex, follow" />
@@ -222,7 +226,7 @@ function main() {
 
   write(
     '404.html',
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" type="image/png" href="/favicon-bg.png"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/buscar/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
+    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/buscar/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
   );
 
   const sitemapUrls = pages.map((page) => ({

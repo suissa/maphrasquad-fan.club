@@ -7,6 +7,7 @@ function technicalAnalysisRedirect() {
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="refresh" content="0; url=analise-vocal.html" />
+<link rel="icon" href="${FAVICON}" />
 <link rel="canonical" href="analise-vocal.html" />
 <title>Análise vocal — maphrasquad</title>
 </head>

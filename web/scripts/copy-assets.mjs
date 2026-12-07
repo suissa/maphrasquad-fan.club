@@ -31,6 +31,12 @@ const DIRS = [
 /** Arquivos soltos reaproveitados pelo site (logo, imagem da galeria). */
 const FILES = [
   { from: join(WEB_ROOT, 'public', 'favicon-bg.png'), to: join(OUT_DIR, 'favicon-bg.png') },
+  // versões leves: o PNG de 1254px (862 KB) demorava a carregar e a aba do
+  // navegador ficava com o ícone genérico ate o download terminar
+  { from: join(WEB_ROOT, 'public', 'favicon-32.png'), to: join(OUT_DIR, 'favicon-32.png') },
+  { from: join(WEB_ROOT, 'public', 'favicon-192.png'), to: join(OUT_DIR, 'favicon-192.png') },
+  { from: join(WEB_ROOT, 'public', 'apple-touch-icon.png'), to: join(OUT_DIR, 'apple-touch-icon.png') },
+  { from: join(WEB_ROOT, 'public', 'favicon.ico'), to: join(OUT_DIR, 'favicon.ico') },
   { from: join(WEB_ROOT, 'privacy-policy.html'), to: join(OUT_DIR, 'privacy-policy.html') },
   { from: join(WEB_ROOT, 'privacy-policy.html'), to: join(OUT_DIR, 'privacy-policy', 'index.html') },
   { from: join(WEB_ROOT, 'terms-of-service.html'), to: join(OUT_DIR, 'terms-of-service.html') },
