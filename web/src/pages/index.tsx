@@ -17,6 +17,7 @@ import { coverPath } from '../lib/coverUrl.js';
 import { formatNumber, t, useLang } from '../lib/i18n.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
+import { CoverFlow, type CoverFlowVideoInput } from '../components/CoverFlow.js';
 import { useInteractions } from '../features/interactions.js';
 
 /* ------------------------------- comuns ---------------------------------- */
@@ -180,6 +181,30 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
       })),
     [catalog.songs],
   );
+  const [mobileIndex, setMobileIndex] = useState(0);
+  const [isMobileLayout, setIsMobileLayout] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 768px)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const sync = (): void => setIsMobileLayout(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  const coverFlowItems = useMemo<readonly CoverFlowVideoInput[]>(
+    () =>
+      catalog.songs.map((song) => ({
+        url: song.url,
+        banda: song.artist,
+        musica: song.song,
+      })),
+    [catalog.songs],
+  );
+  const activeMobileCover = covers[mobileIndex] ?? covers[0];
   const views = catalog.songs.reduce((total, song) => total + song.views, 0);
   const reactions = catalog.songs.reduce((total, song) => total + song.totalReactions, 0);
 
@@ -215,6 +240,39 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
         </div>
       </section>
       <CoversCarousel covers={covers} />
+      {isMobileLayout ? (
+      <section className="mobile-home" aria-label={t('nav.home', atual)}>
+        <div className="mobile-home__stats">
+          <div className="stat mobile-home__stat mobile-home__stat--views">
+            <b>{formatNumber(views, atual)}</b>
+            <span>{t('stats.views', atual)}</span>
+          </div>
+          <div className="mobile-home__stats-row">
+            <div className="stat mobile-home__stat">
+              <b>{catalog.songs.length}</b>
+              <span>{t('stats.covers', atual)}</span>
+            </div>
+            <div className="stat mobile-home__stat">
+              <b>{formatNumber(reactions, atual)}</b>
+              <span>{t('stats.reactions', atual)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="mobile-home__carousel">
+          <CoverFlow
+            items={coverFlowItems}
+            cardWidth={340}
+            onChange={(idx) => setMobileIndex(idx)}
+          />
+        </div>
+        <a className="mobile-home__cta" href={activeMobileCover?.href ?? '/covers/'}>
+          {t('home.mobileCta', atual).replace(
+            '{n}',
+            formatNumber(activeMobileCover?.reactions ?? reactions, atual),
+          )}
+        </a>
+      </section>
+      ) : null}
     </>
   );
 }

@@ -3467,3 +3467,113 @@ body.gal-lb-open { overflow: hidden; }
 .creator-ranking__score{white-space:nowrap;font-size:14px}
 .creator-ranking__note{max-width:900px;margin-top:14px}
 @media(max-width:520px){.creator-ranking__item{gap:8px;padding:10px}.creator-ranking__position{width:26px;flex-basis:26px}.creator-ranking__avatar{width:36px;height:36px}.creator-ranking__score{font-size:12px}}
+/* Mobile-only home layout (oculto no desktop) */
+.mobile-home {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  body.page-fixed .hero--bare,
+  body.page-fixed main.index > .carousel {
+    display: none;
+  }
+
+  body.page-fixed .site-header {
+    justify-content: space-between;
+  }
+
+  body.page-fixed .site-header .brand {
+    display: flex;
+  }
+
+  body.page-fixed main.index {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .mobile-home {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    padding-top: 12px;
+    overflow: hidden;
+  }
+
+  .mobile-home__stats {
+    width: 90vw;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+
+  .mobile-home__stat {
+    min-width: 0;
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .mobile-home__stat--views {
+    width: 100%;
+  }
+
+  .mobile-home__stat--views b {
+    font-size: 3rem;
+    line-height: 1.05;
+  }
+
+  .mobile-home__stats-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .mobile-home__stats-row .mobile-home__stat {
+    width: 48%;
+    flex: 0 0 48%;
+  }
+
+  .mobile-home__stats-row .mobile-home__stat b {
+    font-size: 1.75rem;
+    line-height: 1.1;
+  }
+
+  .mobile-home__carousel {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .mobile-home__cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 80px;
+    flex: 0 0 80px;
+    background: #171719;
+    color: #ffffff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  button,
+  a {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+}
