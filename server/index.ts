@@ -55,6 +55,7 @@ import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavo
 import { devLinkFor, magicLinkFor } from './magic-link.js';
 import {
   CODE_TTL_MS, MAX_CODE_ATTEMPTS, cleanCodeInput, codeMessage, generateCode, hashCode, isValidCodeShape,
+  phoneKey,
 } from './twofa-code.js';
 import { challengeFromClientData } from './webauthn.js';
 import {
@@ -1592,6 +1593,74 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         country: link.country || undefined,
         user: pub ? Object.assign(pub, { nick }) : null
       }, { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
+    }
+
+    /* ---------- login so com codigo: sem link, so o codigo no WhatsApp ---------- */
+    if (url.pathname === '/api/2fa/code/send' && req.method === 'POST') {
+      const body = await readBody(req);
+      const phone = normalizePhone(String(body.phone || ''));
+      if (!phone) return sendJSON(res, 400, { error: 'informe seu WhatsApp com DDI (ex.: 5511999999999)' });
+      const country = String(body.country || '').trim().toUpperCase();
+      if (!countryExists(country)) return sendJSON(res, 400, { error: 'escolha seu país de origem' });
+      const remote = String(req.socket.remoteAddress || '');
+      const limite = 'codesend:' + phone + ':' + remote;
+      if (tooManyAttempts(limite)) return sendJSON(res, 429, { error: 'muitos codigos pedidos, aguarde alguns minutos' });
+      registerAttempt(limite);
+      const chave = sha256Hex(phoneKey(phone));
+      const codigo = generateCode();
+      const expira = new Date(Date.now() + CODE_TTL_MS);
+      stmtCodePurge.run(chave, nowISO());
+      stmtCodeInsert.run(randomUUID(), chave, hashCode(codigo, chave), expira.toISOString(), nowISO());
+      try {
+        await sendWhatsApp(phone, codeMessage(codigo));
+      } catch (e) {
+        console.warn('[2fa] codigo nao enviado:', (e as Error).message);
+        return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
+      }
+      return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expira.toISOString() });
+    }
+
+    if (url.pathname === '/api/2fa/code/enter' && req.method === 'POST') {
+      const body = await readBody(req);
+      const phone = normalizePhone(String(body.phone || ''));
+      if (!phone) return sendJSON(res, 400, { error: 'informe seu WhatsApp com DDI (ex.: 5511999999999)' });
+      const country = String(body.country || '').trim().toUpperCase();
+      const digits = cleanCodeInput(String(body.code || ''));
+      if (!isValidCodeShape(digits)) return sendJSON(res, 400, { error: 'informe os 6 digitos do codigo' });
+      const remote = String(req.socket.remoteAddress || '');
+      const limite = 'codeenter:' + phone + ':' + remote;
+      if (tooManyAttempts(limite)) return sendJSON(res, 429, { error: 'muitas tentativas, peca um codigo novo' });
+      const chave = sha256Hex(phoneKey(phone));
+      const row = stmtCodeLatest.get(chave) as
+        { id: string; code_hash: string; attempts: number; expires_at: string; used_at: string | null } | undefined;
+      if (!row) return sendJSON(res, 400, { error: 'codigo nao pedido — peca um codigo no WhatsApp' });
+      if (row.used_at) return sendJSON(res, 410, { error: 'codigo ja usado — peca um codigo novo' });
+      if (new Date(row.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'codigo expirado — peca um codigo novo' });
+      if (row.attempts >= MAX_CODE_ATTEMPTS) return sendJSON(res, 429, { error: 'muitas tentativas — peca um codigo novo' });
+      const esperado = Buffer.from(row.code_hash, 'utf8');
+      const enviado = Buffer.from(hashCode(digits, chave), 'utf8');
+      if (esperado.length !== enviado.length || !timingSafeEqual(esperado, enviado)) {
+        stmtCodeAttempt.run(row.id);
+        registerAttempt(limite);
+        return sendJSON(res, 400, { error: 'codigo incorreto' });
+      }
+      let usuario = findUserByPhone(phone);
+      let criado = false;
+      if (!usuario) {
+        usuario = createUser2FA(phone, '', countryExists(country) ? country : '');
+        criado = true;
+      }
+      stmtCodeUse.run(nowISO(), row.id);
+      const sessao = createSession(usuario.id, ua);
+      const apelido = ensureNick(usuario.id, usuario.email || '', usuario.name || '');
+      const pub = publicUser(usuario);
+      return sendJSON(res, 200, {
+        ok: true,
+        created: criado,
+        needsAlias: criado || !apelido,
+        country: countryExists(country) ? country : undefined,
+        user: pub ? Object.assign(pub, { nick: apelido }) : null
+      }, { 'Set-Cookie': sessionCookie(sessao.token, 30 * 86400, secure) });
     }
 
     /* ---------- alternativa a passkey: codigo de 6 digitos no WhatsApp ---------- */
