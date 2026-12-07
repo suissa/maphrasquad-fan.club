@@ -15,6 +15,13 @@ export interface ElementalParticle {
   vRot: number;
 }
 
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  if (value <= 0) return 0;
+  if (value >= 1) return 1;
+  return value;
+}
+
 /**
  * Lightweight physics-driven particle system for secondary & ambient motion layers:
  * - Sparks: radial hype burst at ignition
@@ -44,7 +51,7 @@ export class ElementalParticleSystem {
         y: tipY + (Math.random() - 0.5) * heartSize * 0.08,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - heartSize * 0.25,
-        size: Math.max(1.5, heartSize * (0.022 + Math.random() * 0.022)),
+        size: Math.max(1.5, heartSize * (0.024 + Math.random() * 0.024)),
         life: 0,
         maxLife: 0.34 + Math.random() * 0.26,
         phase: Math.random() * Math.PI * 2,
@@ -56,10 +63,10 @@ export class ElementalParticleSystem {
   }
 
   spawnEmber(cx: number, cy: number, heartSize: number, normalizedHeight: number): void {
-    // Heart width narrows near tip and widens near lobes
-    const widthFactor = 0.18 + Math.sin(Math.min(1, Math.max(0, normalizedHeight)) * Math.PI * 0.85) * 0.42;
+    const clampedH = clamp01(normalizedHeight);
+    const widthFactor = 0.18 + Math.sin(clampedH * Math.PI * 0.85) * 0.42;
     const x = cx + (Math.random() - 0.5) * heartSize * widthFactor * 2;
-    const y = cy + heartSize * (0.45 - normalizedHeight * 0.92);
+    const y = cy + heartSize * (0.45 - clampedH * 0.92);
 
     this.particles.push({
       kind: 'ember',
@@ -67,7 +74,7 @@ export class ElementalParticleSystem {
       y,
       vx: (Math.random() - 0.5) * heartSize * 0.42,
       vy: -heartSize * (0.85 + Math.random() * 0.95),
-      size: Math.max(1.4, heartSize * (0.018 + Math.random() * 0.028)),
+      size: Math.max(1.5, heartSize * (0.02 + Math.random() * 0.028)),
       life: 0,
       maxLife: 0.45 + Math.random() * 0.45,
       phase: Math.random() * Math.PI * 2,
@@ -88,7 +95,7 @@ export class ElementalParticleSystem {
         y: cy + Math.sin(angle) * radius * 0.92,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed + heartSize * 0.14,
-        size: Math.max(2.2, heartSize * (0.032 + Math.random() * 0.034)),
+        size: Math.max(2.4, heartSize * (0.036 + Math.random() * 0.036)),
         life: 0,
         maxLife: 0.55 + Math.random() * 0.42,
         phase: Math.random() * Math.PI * 2,
@@ -100,7 +107,6 @@ export class ElementalParticleSystem {
   }
 
   spawnMeltDrop(cx: number, cy: number, heartSize: number): void {
-    // Drops detach from the lower curve and bottom tip of the heart
     const spread = (Math.random() - 0.5) * heartSize * 0.34;
     const tipOffset = Math.abs(spread) * 0.45;
     this.particles.push({
@@ -109,7 +115,7 @@ export class ElementalParticleSystem {
       y: cy + heartSize * 0.44 - tipOffset,
       vx: spread * 0.12,
       vy: heartSize * (0.28 + Math.random() * 0.25),
-      size: Math.max(3.0, heartSize * (0.052 + Math.random() * 0.032)),
+      size: Math.max(3.1, heartSize * (0.056 + Math.random() * 0.032)),
       life: 0,
       maxLife: 0.48 + Math.random() * 0.26,
       phase: 0,
@@ -119,7 +125,10 @@ export class ElementalParticleSystem {
     });
   }
 
-  update(dt: number, heartSize: number): void {
+  update(rawDt: number, heartSize: number): void {
+    const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(rawDt, 0.05)) : 0;
+    if (dt === 0) return;
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       if (p === undefined) continue;
@@ -132,7 +141,7 @@ export class ElementalParticleSystem {
       if (p.kind === 'spark') {
         p.vx *= Math.pow(0.18, dt);
         p.vy *= Math.pow(0.28, dt);
-        p.vy -= heartSize * 0.45 * dt; // thermal lift
+        p.vy -= heartSize * 0.45 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
       } else if (p.kind === 'ember') {
@@ -142,12 +151,12 @@ export class ElementalParticleSystem {
         p.vy *= Math.pow(0.62, dt);
       } else if (p.kind === 'frost') {
         p.vx *= Math.pow(0.24, dt);
-        p.vy += heartSize * 0.22 * dt; // cold mist sinks gently
+        p.vy += heartSize * 0.22 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rotation += p.vRot * dt;
       } else if (p.kind === 'drop') {
-        p.vy += heartSize * 4.4 * dt; // crisp gravity acceleration
+        p.vy += heartSize * 4.4 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
       }
@@ -159,36 +168,36 @@ export class ElementalParticleSystem {
     if (this.particles.length === 0) return;
 
     for (const p of this.particles) {
-      const progress = p.life / p.maxLife;
-      const fadeIn = Math.min(1, progress / 0.14);
-      const fadeOut = 1 - Math.pow(progress, 1.7);
-      const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+      const progress = clamp01(p.life / Math.max(p.maxLife, 0.001));
+      const fadeIn = clamp01(progress / 0.14);
+      const fadeOut = clamp01(1 - Math.pow(progress, 1.7));
+      const alpha = clamp01(fadeIn * fadeOut);
+      if (alpha <= 0.002) continue;
 
       ctx.save();
       if (p.kind === 'spark' || p.kind === 'ember') {
         ctx.globalCompositeOperation = 'lighter';
-        const radius = p.size * (1 - progress * 0.45);
+        const radius = Math.max(0.5, p.size * (1 - progress * 0.45));
         const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius * 2.6);
         if (p.kind === 'spark') {
-          grad.addColorStop(0, `rgba(255, 252, 232, ${alpha})`);
-          grad.addColorStop(0.38, `rgba(255, 200, 62, ${alpha * 0.88})`);
-          grad.addColorStop(1, `rgba(255, 92, 0, 0)`);
+          grad.addColorStop(0, `rgba(255, 252, 232, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.38, `rgba(255, 200, 62, ${(alpha * 0.88).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 92, 0, 0)');
         } else {
-          grad.addColorStop(0, `rgba(255, 240, 175, ${alpha})`);
-          grad.addColorStop(0.42, `rgba(255, 132, 28, ${alpha * 0.8})`);
-          grad.addColorStop(1, `rgba(255, 45, 10, 0)`);
+          grad.addColorStop(0, `rgba(255, 240, 175, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.42, `rgba(255, 132, 28, ${(alpha * 0.8).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 45, 10, 0)');
         }
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(p.x, p.y, radius * 2.6, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.kind === 'frost') {
-        // 4-point crystalline sparkle
-        const s = p.size * (0.55 + Math.sin(progress * Math.PI) * 0.65);
+        const s = Math.max(0.8, p.size * (0.55 + Math.sin(progress * Math.PI) * 0.65));
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rotation);
-        ctx.fillStyle = `rgba(224, 244, 255, ${alpha * 0.95})`;
-        ctx.shadowColor = `rgba(56, 189, 248, ${alpha * 0.85})`;
+        ctx.fillStyle = `rgba(224, 244, 255, ${(alpha * 0.95).toFixed(3)})`;
+        ctx.shadowColor = `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
         ctx.shadowBlur = s * 1.4;
         ctx.beginPath();
         for (let k = 0; k < 4; k++) {
@@ -205,9 +214,8 @@ export class ElementalParticleSystem {
         ctx.closePath();
         ctx.fill();
       } else if (p.kind === 'drop') {
-        // Elongated translucent teardrop water droplet
         const stretch = 1 + Math.min(0.85, progress * 1.1);
-        const r = p.size * (1 - progress * 0.22);
+        const r = Math.max(0.8, p.size * (1 - progress * 0.22));
         ctx.translate(p.x, p.y);
 
         ctx.beginPath();
@@ -217,13 +225,13 @@ export class ElementalParticleSystem {
         ctx.closePath();
 
         const dropGrad = ctx.createRadialGradient(-r * 0.25, r * 0.15, r * 0.1, 0, 0, r * 1.4);
-        dropGrad.addColorStop(0, `rgba(245, 252, 255, ${alpha * 0.92})`);
-        dropGrad.addColorStop(0.55, `rgba(125, 211, 252, ${alpha * 0.72})`);
-        dropGrad.addColorStop(1, `rgba(14, 165, 233, ${alpha * 0.38})`);
+        dropGrad.addColorStop(0, `rgba(245, 252, 255, ${(alpha * 0.92).toFixed(3)})`);
+        dropGrad.addColorStop(0.55, `rgba(125, 211, 252, ${(alpha * 0.72).toFixed(3)})`);
+        dropGrad.addColorStop(1, `rgba(14, 165, 233, ${(alpha * 0.38).toFixed(3)})`);
         ctx.fillStyle = dropGrad;
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.55})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.55).toFixed(3)})`;
         ctx.lineWidth = Math.max(0.75, r * 0.16);
         ctx.stroke();
       }
