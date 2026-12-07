@@ -51,6 +51,7 @@ import {
   ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
+import { devLinkFor } from './magic-link.js';
 import {
   RankingError,
   createRankingStore,
@@ -1262,11 +1263,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           const link = String(d.link || '');
           const token = gatewayToken(link);
           if (token) gatewayStates.set(token, { phone: phone, country: country });
-          return sendJSON(res, 200, {
-            ok: true,
-            sent: d.sentViaWhatsapp !== false,
-            devLink: link
-          });
+          const sent = d.sentViaWhatsapp !== false;
+          const devLink = devLinkFor(link);
+          if (!sent && devLink === undefined) {
+            return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do link; tente de novo em instantes' });
+          }
+          return sendJSON(res, 200, { ok: true, sent: sent, devLink: devLink });
         } catch (e) {
           return sendJSON(res, 502, { error: (e as Error).message || 'gateway indisponivel' });
         }
@@ -1287,7 +1289,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       } catch (e) {
         sent = false;
       }
-      const devLink = (!sent || process.env.MAGIC_LINK_DEV === '1') ? link : undefined;
+      // producao nunca devolve o link: sem WhatsApp o login falha com 502, nao entrega o token
+      const devLink = devLinkFor(link);
+      if (!sent && devLink === undefined) {
+        return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do link; tente de novo em instantes' });
+      }
       return sendJSON(res, 200, { ok: true, expiresAt: expires.toISOString(), sent: sent, devLink: devLink });
     }
 

@@ -111,6 +111,11 @@ export function AccountPage(): ReactElement {
       return;
     }
 
+    if (!res.value.sent && res.value.devLink === undefined) {
+      // produção não devolve link de teste: sem WhatsApp o pedido falhou de verdade
+      setErrorMsg(t('account.err.sendFailed', activeLang));
+      return;
+    }
     setDevLink(res.value.devLink ?? null);
     setStatusMsg(
       res.value.sent ? t('account.sentWhatsapp', activeLang) : t('account.sentDev', activeLang),
