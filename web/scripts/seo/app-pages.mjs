@@ -71,9 +71,16 @@ function mountPage({ title, description, path }) {
     <meta name="robots" content="noindex, follow" />
     <link rel="alternate" type="text/html" href="${SEO.origin}/" title="Versão estática" />
     ${css}
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; }
+      .boot-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+      .boot-loader__spinner { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: #f4f4f5; animation: boot-spin 0.8s linear infinite; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .boot-loader__spinner { animation-duration: 2.4s; } }
+    </style>
   </head>
   <body>
-    <div id="root"><main><p>Carregando… <a href="/">ver a versão estática</a></p></main></div>
+    <div id="root"><div class="boot-loader" role="status" aria-label="Carregando"><span class="boot-loader__spinner" aria-hidden="true"></span></div></div>
     <script type="module" src="/app/assets/${assets.js}"></script>
   </body>
 </html>

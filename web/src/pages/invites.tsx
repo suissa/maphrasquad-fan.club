@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { t, useLang } from '../lib/i18n.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
+import { PageLoader } from '../components/PageLoader.js';
 import { visitorId } from '../lib/storage.js';
 import type { Invite, InviteSummary } from '../types/domain.js';
 
@@ -128,7 +129,7 @@ export function InvitesPage(): ReactElement {
         </form>
       </section>
 
-      {session === 'loading' ? <p className="empty">{t('invites.checking', lang)}</p> : null}
+      {session === 'loading' ? <PageLoader /> : null}
       {session === 'error' ? (
         <p className="community-page__notice" role="alert">{t('invites.sessionError', lang)}</p>
       ) : null}
