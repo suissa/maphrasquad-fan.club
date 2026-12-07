@@ -31,6 +31,8 @@ const DIRS = [
 /** Arquivos soltos reaproveitados pelo site (logo, imagem da galeria). */
 const FILES = [
   { from: join(WEB_ROOT, 'public', 'favicon-bg.png'), to: join(OUT_DIR, 'favicon-bg.png') },
+  // ícone do botão de conta no cabeçalho (substitui o texto "Conta")
+  { from: join(REPO_ROOT, 'src', 'assets', 'profile-icon.png'), to: join(OUT_DIR, 'assets', 'profile-icon.png') },
   // versões leves: o PNG de 1254px (862 KB) demorava a carregar e a aba do
   // navegador ficava com o ícone genérico ate o download terminar
   { from: join(WEB_ROOT, 'public', 'favicon-32.png'), to: join(OUT_DIR, 'favicon-32.png') },
