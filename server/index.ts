@@ -371,9 +371,43 @@ const LEGACY_ROUTES: Record<string, string> = {
   buscar: 'search',
 };
 
+/** Build do app (`web/dist`): fonte dos estáticos que o deploy não copia. */
+const WEB_DIST = normalize(join(ROOT, 'web', 'dist'));
+
+/** Caminho de um estático que existe em `dist/` ou, na falta, em `web/dist/`. */
+function resolveArquivo(alvo: string): string | null {
+  const noDist = normalize(join(PUBLIC, alvo));
+  if (!noDist.startsWith(PUBLIC)) return null;
+  if (existsSync(noDist)) return noDist;
+  const noWebDist = normalize(join(WEB_DIST, alvo));
+  if (noWebDist.startsWith(WEB_DIST) && existsSync(noWebDist)) return noWebDist;
+  return null;
+}
+
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+
+  // `/index.html` era a home antiga do site gerado: manda para o app em `/`.
+  if (pathname === '/index.html') {
+    const busca = new URL(req.url ?? '/', 'http://localhost').search;
+    res.writeHead(301, { Location: '/' + busca });
+    res.end();
+    return;
+  }
+
+  // URL com `.html` cai na rota limpa: o canonical e o sitemap usam `/rota/`,
+  // entao `/rota.html` vira 301 e nao uma segunda copia indexavel do conteudo.
+  if (rel !== '/index.html' && !rel.startsWith('/app/') && extname(rel) === '.html') {
+    const semExtensao = rel.slice(0, -'.html'.length);
+    const dir = resolveArquivo(semExtensao + '/index.html');
+    if (dir !== null || resolveArquivo(semExtensao + '.html') !== null) {
+      const busca = new URL(req.url ?? '/', 'http://localhost').search;
+      res.writeHead(301, { Location: semExtensao + '/' + busca });
+      res.end();
+      return;
+    }
+  }
 
   // rota antiga (com ou sem barra final, e com subcaminho, ex.: /perfil/nick/)
   const legado = /^\/([a-z-]+)(\/.*)?$/.exec(rel);
@@ -427,7 +461,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     pathname === '' ||
     rel === '/app' ||
     rel.startsWith('/app/') ||
-    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
+    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp|forum)\/$/.test(cleanRoute) ||
     /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
@@ -456,14 +490,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // SEO gerado pelo build do app (sitemap, robots, llms, feed) mora em `web/dist`:
   // o deploy copia so `dist/app` e `dist/data`, entao sem este fallback o
   // /sitemap.xml caia no index.html com text/html.
-  const WEB_DIST = normalize(join(ROOT, 'web', 'dist'));
-  const noWebDist = normalize(join(WEB_DIST, rel));
-  const arquivo =
-    existsSync(filePath)
-      ? filePath
-      : noWebDist.startsWith(WEB_DIST) && existsSync(noWebDist)
-        ? noWebDist
-        : null;
+  const arquivo = resolveArquivo(rel);
   if (arquivo === null) {
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
@@ -476,9 +503,18 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   }
   const info = await stat(arquivo);
   if (info.isDirectory()) {
-    res.writeHead(302, { Location: rel.replace(/\/$/, '') + '/index.html' });
-    res.end();
-    return;
+    // `/rota/` serve o proprio conteudo (`rota.html`), que e o que o canonical
+    // declara; `rota/index.html` e so o stub de compatibilidade.
+    const semBarra = rel.replace(/\/$/, '');
+    const conteudo = semBarra === '' ? null : resolveArquivo(semBarra + '.html');
+    const alvo = conteudo ?? resolveArquivo(semBarra + '/index.html');
+    if (alvo !== null) {
+      const html = await readFile(alvo);
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404); res.end('Not found'); return;
   }
   const ext = extname(arquivo).toLowerCase();
   const buf = await readFile(arquivo);
