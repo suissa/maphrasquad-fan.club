@@ -716,6 +716,7 @@ html[data-theme="cyberpunk"] .nav .nav-community > summary::after {
 
 /* CONFIRM / SEND LINK / SAVE ALIAS: placa metalica com a fonte Road Rage */
 .login__primary {
+  position: relative;
   width: 100%;
   min-height: 62px;
   display: grid;
@@ -737,6 +738,43 @@ html[data-theme="cyberpunk"] .nav .nav-community > summary::after {
     inset 0 -2px 6px rgba(0, 0, 0, .18),
     0 10px 26px rgba(0, 0, 0, .55);
   transition: transform .15s var(--ease, ease), filter .15s var(--ease, ease);
+}
+
+/* A Road Rage e display e pesada: ate ela chegar, o rotulo do botao apareceria
+   na fonte de fallback e ficaria feio. O rotulo nasce invisivel (mantendo a
+   altura do botao) e a placa pulsa no lugar ate `data-display-font="ready"`,
+   marcado por useDisplayFontReady (ver features/display-font.ts). Se a fonte
+   falhar, o texto e liberado depois de um limite de seguranca. */
+/* `color: transparent` (em vez de visibility) mantem o rotulo na arvore de
+   acessibilidade e na altura do botao, so esconde o desenho da fonte. */
+.login__label { color: transparent; }
+html[data-display-font='ready'] .login__label { color: inherit; }
+
+html:not([data-display-font='ready']) .login__primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(58%, 168px);
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(10, 10, 10, .05) 0%,
+    rgba(10, 10, 10, .34) 45%,
+    rgba(10, 10, 10, .05) 100%
+  );
+  background-size: 220% 100%;
+  animation: login-label-wait 1.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-display-font='ready']) .login__primary::after { animation: none; }
+}
+
+@keyframes login-label-wait {
+  from { background-position: 210% 0; }
+  to { background-position: -110% 0; }
 }
 
 .login__primary:hover { filter: brightness(1.05); }
