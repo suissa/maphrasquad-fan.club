@@ -17,11 +17,11 @@ export function useRouter(): RouterState {
 }
 
 /** O app e servido em /app/; a rota de conteudo e o que vem depois disso. */
-const BASE = '/app';
+const BASE = '';
 
 export function normalize(path: string): string {
   const clean = path.split('?')[0]?.split('#')[0] ?? '/';
-  const withoutBase = clean === BASE || clean === `${BASE}/` ? '/' : clean.startsWith(`${BASE}/`) ? clean.slice(BASE.length) : clean;
+  const withoutBase = clean === '/app' || clean === '/app/' ? '/' : clean.startsWith('/app/') ? clean.slice(4) : clean;
   if (withoutBase === '/' || withoutBase === '') return '/';
   return withoutBase.endsWith('/') ? withoutBase : `${withoutBase}/`;
 }

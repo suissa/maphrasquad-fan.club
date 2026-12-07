@@ -94,7 +94,7 @@ function serveRepoAssets(): Plugin {
       server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
         const url = req.url ?? '';
         const pathname = decodeURIComponent(url.split('?')[0] ?? '');
-        if (pathname !== '/app' && !pathname.startsWith('/app/')) {
+        if (extname(pathname) !== '' || pathname.startsWith('/api/') || pathname.startsWith('/data/') || pathname.startsWith('/images/') || pathname.startsWith('/assets/') || pathname.startsWith('/@') || pathname.startsWith('/src/') || pathname.startsWith('/node_modules/')) {
           next();
           return;
         }
