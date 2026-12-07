@@ -160,15 +160,15 @@ export const HEART_FRAGMENT_SHADER = /* glsl */ `
 
     float d = sdHeart(hp);
 
-    // Fast O(1) early-out for empty outer canvas pixels when no shockwave is active
+    // Fast O(1) early-out for empty outer canvas pixels
     if (d > 0.65 && uShockwave < 0.001) {
       gl_FragColor = vec4(0.0);
       return;
     }
 
-    float aa = max(3.04 / max(uResolution, 64.0) * 1.35, 0.006);
+    float aa = max(3.04 / max(uResolution, 64.0) * 1.35, 0.007);
     float insideMask = 1.0 - smoothstep(-aa, aa, d);
-    float strokeHalf = 0.036;
+    float strokeHalf = 0.040;
     float borderMask = 1.0 - smoothstep(strokeHalf - aa, strokeHalf + aa, abs(d));
 
     // Normalized vertical axis along heart (0 = bottom tip, 1 = top lobes)
@@ -279,24 +279,24 @@ export const HEART_FRAGMENT_SHADER = /* glsl */ `
     }
 
     // -------------------------------------------------------------------------
-    // 5. IGNITION SPARK & HYPE SHOCKWAVE RING
+    // 5. IGNITION SPARK & HEART-SHAPED OUTER EMBER PULSE (never a center circle)
     // -------------------------------------------------------------------------
     if (uSparkFlash > 0.001 && d < 0.45) {
       float sparkDist = length(hp - vec2(0.0, 0.04));
-      float sparkCore = exp(-sparkDist * 10.5) * uSparkFlash;
-      float sparkHalo = exp(-sparkDist * 4.0) * uSparkFlash * 0.6;
-      vec3 sparkCol = mix(vec3(1.0, 0.54, 0.08), vec3(1.0, 0.98, 0.90), clamp(sparkCore * 1.4, 0.0, 1.0));
+      float sparkCore = exp(-sparkDist * 11.5) * uSparkFlash;
+      float sparkHalo = exp(-sparkDist * 4.4) * uSparkFlash * 0.55;
+      vec3 sparkCol = mix(vec3(1.0, 0.48, 0.06), vec3(1.0, 0.96, 0.86), clamp(sparkCore * 1.35, 0.0, 1.0));
       color = over(vec4(sparkCol, clamp(sparkCore + sparkHalo, 0.0, 1.0)), color);
     }
 
-    if (uShockwave > 0.001 && uShockwave < 0.999) {
-      float ringDist = length(hp - vec2(0.0, 0.48));
-      float targetRadius = mix(0.14, 1.15, uShockwave);
-      float ringWidth = mix(0.06, 0.014, uShockwave);
-      float ring = 1.0 - smoothstep(0.0, ringWidth, abs(ringDist - targetRadius));
-      float fade = (1.0 - uShockwave) * smoothstep(0.0, 0.12, uShockwave);
-      vec3 ringCol = mix(vec3(1.0, 0.86, 0.34), vec3(1.0, 0.24, 0.32), uShockwave);
-      color = over(vec4(ringCol, ring * fade * 0.78), color);
+    if (uShockwave > 0.001 && uShockwave < 0.999 && d > 0.0) {
+      // Expands strictly OUTSIDE the heart contour in the exact heart silhouette
+      float waveOffset = mix(0.02, 0.44, uShockwave);
+      float waveWidth = mix(0.055, 0.014, uShockwave);
+      float wave = 1.0 - smoothstep(0.0, waveWidth, abs(d - waveOffset));
+      float fade = (1.0 - uShockwave) * smoothstep(0.0, 0.14, uShockwave);
+      vec3 waveCol = mix(vec3(1.0, 0.58, 0.14), vec3(0.95, 0.14, 0.28), uShockwave);
+      color = over(vec4(waveCol, wave * fade * 0.65), color);
     }
 
     // -------------------------------------------------------------------------

@@ -81,6 +81,20 @@ function parseHexToVec3(colorStr: string, fallback: string): THREE.Vector3 {
   return new THREE.Vector3(c.r, c.g, c.b);
 }
 
+function resetAnimStateToIdle(s: ShaderAnimState, liked: boolean): void {
+  s.redFill = liked ? 1 : 0;
+  s.sparkFlash = 0;
+  s.shockwave = 0;
+  s.fireRise = liked ? 1.46 : -0.22;
+  s.fireTail = liked ? 1.65 : -0.35;
+  s.fireIntensity = 0;
+  s.iceFlash = 0;
+  s.iceProgress = 0;
+  s.iceOpacity = 0;
+  s.meltFront = 1.35;
+  s.meltActive = 0;
+}
+
 export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
   liked: controlledLiked,
   defaultLiked = false,
@@ -123,22 +137,26 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
 
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const rafRef = useRef<number | null>(null);
-  const lastFrameRef = useRef<number>(0);
+  const lastFrameRef = useRef<number | null>(null);
   const elapsedRef = useRef<number>(0);
   const isAnimatingRef = useRef<boolean>(false);
   const isHoveredRef = useRef<boolean>(false);
   const prevLikedRef = useRef<boolean>(isLiked);
+  const isLikedRef = useRef<boolean>(isLiked);
+  const pendingTransitionRef = useRef<'like' | 'unlike' | null>(null);
   const emberAccRef = useRef<number>(0);
   const dropAccRef = useRef<number>(0);
   const timeScaleRef = useRef<number>(timeScale);
   const onPhaseChangeRef = useRef(onPhaseChange);
+
+  isLikedRef.current = isLiked;
 
   const animStateRef = useRef<ShaderAnimState>({
     hover: 0,
     redFill: isLiked ? 1 : 0,
     sparkFlash: 0,
     shockwave: 0,
-    fireRise: isLiked ? 1.45 : -0.25,
+    fireRise: isLiked ? 1.46 : -0.22,
     fireTail: isLiked ? 1.65 : -0.35,
     fireIntensity: 0,
     iceFlash: 0,
@@ -186,8 +204,13 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
       const s = animStateRef.current;
 
       if (!renderer || !scene || !camera || !material) return;
+      if (renderer.getContext().isContextLost()) {
+        setWebglReady(false);
+        return;
+      }
 
-      const scaledDt = dt * timeScaleRef.current;
+      const safeDt = Number.isFinite(dt) ? Math.max(0, Math.min(dt, 0.05)) : 0;
+      const scaledDt = safeDt * timeScaleRef.current;
       elapsedRef.current += scaledDt;
 
       // Sync uniforms from GSAP-driven state
@@ -255,167 +278,39 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
   // Smart on-demand rAF loop (0% GPU/CPU usage when completely at rest)
   const wakeLoop = useCallback(() => {
     if (rafRef.current !== null) return;
-    lastFrameRef.current = performance.now();
+    // Never seed lastFrameRef with performance.now(): rAF's vsync timestamp `now`
+    // can be slightly earlier than performance.now(), producing negative dt!
+    lastFrameRef.current = null;
 
     const tick = (now: number) => {
-      const rawDt = Math.min((now - lastFrameRef.current) / 1000, 0.05);
+      // Clear rafRef before drawing so an unexpected exception can never deadlock wakeLoop
+      rafRef.current = null;
+      const prev = lastFrameRef.current;
       lastFrameRef.current = now;
+      const rawDt = prev === null ? 0 : Math.max(0, Math.min((now - prev) / 1000, 0.05));
 
       drawFrame(rawDt);
 
+      const s = animStateRef.current;
       const keepRunning =
         isAnimatingRef.current ||
         particlesRef.current.activeCount > 0 ||
-        animStateRef.current.fireIntensity > 0.002 ||
-        animStateRef.current.iceOpacity > 0.002 ||
-        animStateRef.current.meltActive > 0.002 ||
-        animStateRef.current.shockwave > 0.002;
+        s.fireIntensity > 0.002 ||
+        s.iceOpacity > 0.002 ||
+        s.meltActive > 0.002 ||
+        s.shockwave > 0.002 ||
+        s.sparkFlash > 0.002 ||
+        s.iceFlash > 0.002;
 
       if (keepRunning) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
-        rafRef.current = null;
+        lastFrameRef.current = null;
       }
     };
 
     rafRef.current = requestAnimationFrame(tick);
   }, [drawFrame]);
-
-  // Reserva o contexto WebGL (ver contextBudget) antes de inicializar o renderer
-  useEffect(() => {
-    if (shouldReduceMotion) return;
-    // `unmounted` corta a fila de espera: sem isso o componente desmontado
-    // ficaria reservando um contexto que nunca usa.
-    let unmounted = false;
-    const took = acquireContext(instanceId, () => {
-      if (!unmounted) setHasContext(true);
-    });
-    setHasContext(took);
-    return () => {
-      unmounted = true;
-      releaseContext(instanceId);
-    };
-  }, [instanceId, shouldReduceMotion]);
-
-  // Initialize Three.js WebGL context & shader plane
-  useEffect(() => {
-    if (shouldReduceMotion || !hasContext) return;
-
-    const canvas = glCanvasRef.current;
-    const pCanvas = particleCanvasRef.current;
-    if (!canvas) return;
-
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: true,
-        premultipliedAlpha: false,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      setWebglReady(false);
-      return;
-    }
-
-    if (renderer.getContext().isContextLost()) {
-      renderer.dispose();
-      setWebglReady(false);
-      return;
-    }
-
-    const handleContextLost = (event: Event) => {
-      event.preventDefault();
-      setWebglReady(false);
-      releaseContext(instanceId);
-    };
-    canvas.addEventListener('webglcontextlost', handleContextLost, false);
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(stagePx, stagePx, false);
-    renderer.setClearColor(0x000000, 0);
-
-    if (pCanvas) {
-      pCanvas.width = Math.round(stagePx * dpr);
-      pCanvas.height = Math.round(stagePx * dpr);
-      pCanvas.style.width = `${stagePx}px`;
-      pCanvas.style.height = `${stagePx}px`;
-    }
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-
-    const s = animStateRef.current;
-    const material = new THREE.ShaderMaterial({
-      vertexShader: HEART_VERTEX_SHADER,
-      fragmentShader: HEART_FRAGMENT_SHADER,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: elapsedRef.current },
-        uResolution: { value: stagePx * dpr },
-        uBorderColor: { value: parseHexToVec3(borderColor, '#9CA3AF') },
-        uLikedColor: { value: parseHexToVec3(likedColor, '#E11D48') },
-        uHover: { value: s.hover },
-        uRedFill: { value: s.redFill },
-        uSparkFlash: { value: s.sparkFlash },
-        uShockwave: { value: s.shockwave },
-        uFireRise: { value: s.fireRise },
-        uFireTail: { value: s.fireTail },
-        uFireIntensity: { value: s.fireIntensity },
-        uIceFlash: { value: s.iceFlash },
-        uIceProgress: { value: s.iceProgress },
-        uIceOpacity: { value: s.iceOpacity },
-        uMeltFront: { value: s.meltFront },
-        uMeltActive: { value: s.meltActive },
-      },
-    });
-
-    const geometry = new THREE.PlaneGeometry(2, 2);
-    const mesh = new THREE.Mesh(geometry, material);
-    scene.add(mesh);
-
-    rendererRef.current = renderer;
-    sceneRef.current = scene;
-    cameraRef.current = camera;
-    materialRef.current = material;
-    setWebglReady(true);
-
-    // Draw initial crisp frame immediately
-    drawFrame(0);
-
-    return () => {
-      canvas.removeEventListener('webglcontextlost', handleContextLost, false);
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      tlRef.current?.kill();
-      tlRef.current = null;
-      geometry.dispose();
-      material.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      rendererRef.current = null;
-      sceneRef.current = null;
-      cameraRef.current = null;
-      materialRef.current = null;
-    };
-  }, [shouldReduceMotion, hasContext, stagePx, drawFrame, instanceId]);
-
-  // Live-update color tokens without rebuilding WebGL context
-  useEffect(() => {
-    const mat = materialRef.current;
-    if (!mat) return;
-    const border = mat.uniforms['uBorderColor'];
-    const liked = mat.uniforms['uLikedColor'];
-    if (border !== undefined) border.value = parseHexToVec3(borderColor, '#9CA3AF');
-    if (liked !== undefined) liked.value = parseHexToVec3(likedColor, '#E11D48');
-    drawFrame(0);
-  }, [borderColor, likedColor, drawFrame]);
 
   // ---------------------------------------------------------------------------
   // Choreography 1: Unliked -> Liked (Hype Spark + Bottom-to-Top Fire -> Red)
@@ -442,7 +337,9 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
 
     const tl = gsap.timeline({
       onComplete: () => {
+        resetAnimStateToIdle(s, true);
         isAnimatingRef.current = false;
+        drawFrame(0);
         emitPhase('idle-liked');
       },
     });
@@ -480,10 +377,10 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
 
     // 1. Tactile Hype Squash -> Elastic Ignition Punch (Primary body physics)
     if (stageEl) {
-      tl['killTweensOf'](stageEl);
+      gsap.killTweensOf(stageEl);
       tl.fromTo(
         stageEl,
-        { scale: 0.85, x: 0, rotation: 0 },
+        { scale: 0.85, x: 0, y: 0, rotation: 0 },
         { scale: 1.15, rotation: -3.5, duration: 0.16, ease: 'back.out(2.6)' },
         0
       )
@@ -491,11 +388,11 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
         .to(stageEl, { scale: 1.0, rotation: 0, duration: 0.32, ease: 'power3.out' }, 0.4);
     }
 
-    // 2. Bottom Tip Ignition Spark & Expanding Hype Shockwave Ring
+    // 2. Bottom Tip Ignition Spark & Heart-Shaped Outer Ember Pulse
     tl.to(s, { sparkFlash: 1, duration: 0.08, ease: 'power2.out' }, 0)
-      .to(s, { sparkFlash: 0, duration: 0.26, ease: 'power2.in' }, 0.08)
-      .to(s, { shockwave: 1, duration: 0.44, ease: 'expo.out' }, 0.02)
-      .set(s, { shockwave: 0 }, 0.48);
+      .to(s, { sparkFlash: 0, duration: 0.24, ease: 'power2.in' }, 0.08)
+      .to(s, { shockwave: 1, duration: 0.42, ease: 'expo.out' }, 0.02)
+      .set(s, { shockwave: 0 }, 0.46);
 
     // 3. Fire Engulfment Sweep (bottom -> completely across top lobes)
     tl.to(s, { fireIntensity: 1, duration: 0.16, ease: 'power2.out' }, 0.04)
@@ -551,7 +448,7 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
     }
 
     wakeLoop();
-  }, [emitPhase, size, wakeLoop]);
+  }, [drawFrame, emitPhase, size, wakeLoop]);
 
   // ---------------------------------------------------------------------------
   // Choreography 2: Liked -> Unliked (Freeze -> Crystal Hold -> Gravity Melt -> Clear)
@@ -566,12 +463,9 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
 
     const tl = gsap.timeline({
       onComplete: () => {
-        s.redFill = 0;
-        s.iceOpacity = 0;
-        s.iceProgress = 0;
-        s.meltActive = 0;
-        s.meltFront = 1.35;
+        resetAnimStateToIdle(s, false);
         isAnimatingRef.current = false;
+        drawFrame(0);
         emitPhase('idle-unliked');
       },
     });
@@ -599,7 +493,7 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
       s.shockwave = 0;
     }
 
-    s.redFill = Math.max(s.redFill, 0.85);
+    s.redFill = Math.max(s.redFill, 0.9);
     s.iceProgress = 0;
     s.iceOpacity = 0;
     s.iceFlash = 0;
@@ -608,8 +502,8 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
 
     // 1. Cryogenic Snap & Rigid Glass Micro-Shiver (0% bounce — cold brittle material)
     if (stageEl) {
-      tl['killTweensOf'](stageEl);
-      tl.to(stageEl, { scale: 0.93, rotation: 0, duration: 0.1, ease: 'power3.out' }, 0)
+      gsap.killTweensOf(stageEl);
+      tl.to(stageEl, { scale: 0.93, rotation: 0, y: 0, duration: 0.1, ease: 'power3.out' }, 0)
         .to(stageEl, { x: -2.6, duration: 0.04, ease: 'power1.inOut' }, 0.07)
         .to(stageEl, { x: 2.4, duration: 0.045, ease: 'power1.inOut' }, 0.11)
         .to(stageEl, { x: -1.4, duration: 0.045, ease: 'power1.inOut' }, 0.155)
@@ -674,7 +568,178 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
     }
 
     wakeLoop();
-  }, [emitPhase, size, wakeLoop]);
+  }, [drawFrame, emitPhase, size, wakeLoop]);
+
+  // Reserva o contexto WebGL (ver contextBudget) antes de inicializar o renderer
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setHasContext(false);
+      return;
+    }
+    let unmounted = false;
+    const took = acquireContext(
+      instanceId,
+      () => {
+        if (!unmounted) setHasContext(true);
+      },
+      () => {
+        if (!unmounted) setHasContext(false);
+      }
+    );
+    setHasContext(took);
+    return () => {
+      unmounted = true;
+      releaseContext(instanceId);
+    };
+  }, [instanceId, shouldReduceMotion]);
+
+  // Initialize Three.js WebGL context & shader plane
+  useEffect(() => {
+    if (shouldReduceMotion || !hasContext) return;
+
+    const canvas = glCanvasRef.current;
+    const pCanvas = particleCanvasRef.current;
+    if (!canvas) return;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        premultipliedAlpha: false,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglReady(false);
+      return;
+    }
+
+    if (renderer.getContext().isContextLost()) {
+      renderer.dispose();
+      setWebglReady(false);
+      return;
+    }
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglReady(false);
+      releaseContext(instanceId);
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(stagePx, stagePx, false);
+    renderer.setClearColor(0x000000, 0);
+
+    if (pCanvas) {
+      pCanvas.width = Math.round(stagePx * dpr);
+      pCanvas.height = Math.round(stagePx * dpr);
+      pCanvas.style.width = `${stagePx}px`;
+      pCanvas.style.height = `${stagePx}px`;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const s = animStateRef.current;
+    const pending = pendingTransitionRef.current;
+    if (pending === null) {
+      resetAnimStateToIdle(s, isLikedRef.current);
+    } else {
+      resetAnimStateToIdle(s, pending === 'unlike');
+    }
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: HEART_VERTEX_SHADER,
+      fragmentShader: HEART_FRAGMENT_SHADER,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: elapsedRef.current },
+        uResolution: { value: stagePx * dpr },
+        uBorderColor: { value: parseHexToVec3(borderColor, '#9CA3AF') },
+        uLikedColor: { value: parseHexToVec3(likedColor, '#E11D48') },
+        uHover: { value: s.hover },
+        uRedFill: { value: s.redFill },
+        uSparkFlash: { value: s.sparkFlash },
+        uShockwave: { value: s.shockwave },
+        uFireRise: { value: s.fireRise },
+        uFireTail: { value: s.fireTail },
+        uFireIntensity: { value: s.fireIntensity },
+        uIceFlash: { value: s.iceFlash },
+        uIceProgress: { value: s.iceProgress },
+        uIceOpacity: { value: s.iceOpacity },
+        uMeltFront: { value: s.meltFront },
+        uMeltActive: { value: s.meltActive },
+      },
+    });
+
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+
+    rendererRef.current = renderer;
+    sceneRef.current = scene;
+    cameraRef.current = camera;
+    materialRef.current = material;
+    setWebglReady(true);
+
+    // Draw initial crisp frame immediately
+    drawFrame(0);
+
+    // If the user clicked an out-of-budget heart, play its queued transition now
+    if (pending !== null) {
+      pendingTransitionRef.current = null;
+      if (pending === 'like') {
+        playIgniteToLiked();
+      } else {
+        playFreezeAndMeltToUnliked();
+      }
+    }
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost, false);
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      lastFrameRef.current = null;
+      isAnimatingRef.current = false;
+      particlesRef.current.clear();
+      tlRef.current?.kill();
+      tlRef.current = null;
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      rendererRef.current = null;
+      sceneRef.current = null;
+      cameraRef.current = null;
+      materialRef.current = null;
+    };
+  }, [
+    shouldReduceMotion,
+    hasContext,
+    stagePx,
+    drawFrame,
+    instanceId,
+    playIgniteToLiked,
+    playFreezeAndMeltToUnliked,
+  ]);
+
+  // Live-update color tokens without rebuilding WebGL context
+  useEffect(() => {
+    const mat = materialRef.current;
+    if (!mat) return;
+    const border = mat.uniforms['uBorderColor'];
+    const liked = mat.uniforms['uLikedColor'];
+    if (border !== undefined) border.value = parseHexToVec3(borderColor, '#9CA3AF');
+    if (liked !== undefined) liked.value = parseHexToVec3(likedColor, '#E11D48');
+    drawFrame(0);
+  }, [borderColor, likedColor, drawFrame]);
 
   // Trigger transitions whenever `isLiked` changes
   useEffect(() => {
@@ -682,21 +747,40 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
     prevLikedRef.current = isLiked;
 
     if (shouldReduceMotion || !webglReady) {
+      resetAnimStateToIdle(animStateRef.current, isLiked);
       emitPhase(isLiked ? 'idle-liked' : 'idle-unliked');
       return;
     }
 
+    // If renderer isn't mounted yet (e.g. out-of-budget heart), keep idle state synced
+    if (!hasContext || rendererRef.current === null) {
+      if (pendingTransitionRef.current === null) {
+        resetAnimStateToIdle(animStateRef.current, isLiked);
+        emitPhase(isLiked ? 'idle-liked' : 'idle-unliked');
+      }
+      return;
+    }
+
+    pendingTransitionRef.current = null;
     if (isLiked) {
       playIgniteToLiked();
     } else {
       playFreezeAndMeltToUnliked();
     }
-  }, [isLiked, shouldReduceMotion, webglReady, playIgniteToLiked, playFreezeAndMeltToUnliked, emitPhase]);
+  }, [
+    isLiked,
+    shouldReduceMotion,
+    webglReady,
+    hasContext,
+    playIgniteToLiked,
+    playFreezeAndMeltToUnliked,
+    emitPhase,
+  ]);
 
   // Hover uniform feedback (pointer fine only)
   const handlePointerEnter = useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (disabled || e.pointerType !== 'mouse' || shouldReduceMotion || !webglReady) return;
+      if (disabled || e.pointerType !== 'mouse' || shouldReduceMotion || !webglReady || !hasContext) return;
       isHoveredRef.current = true;
       gsap.to(animStateRef.current, {
         hover: 1,
@@ -705,7 +789,7 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
         onUpdate: () => drawFrame(0),
       });
     },
-    [disabled, shouldReduceMotion, webglReady, drawFrame]
+    [disabled, shouldReduceMotion, webglReady, hasContext, drawFrame]
   );
 
   const handlePointerLeave = useCallback(() => {
@@ -721,17 +805,18 @@ export const ElementalHeartLike: React.FC<ElementalHeartLikeProps> = ({
 
   const handleToggle = useCallback(() => {
     if (disabled) return;
+    const next = !isLiked;
     // interagir fora do orcamento da prioridade a este coracao
-    if (!shouldReduceMotion && !hasContext) {
-      preferContext(instanceId);
+    if (!shouldReduceMotion && webglReady && !hasContext) {
+      pendingTransitionRef.current = next ? 'like' : 'unlike';
+      preferContext(instanceId, () => setHasContext(false));
       setHasContext(true);
     }
-    const next = !isLiked;
     if (!isControlled) {
       setUncontrolledLiked(next);
     }
     onChange?.(next);
-  }, [disabled, isControlled, isLiked, onChange, shouldReduceMotion, hasContext, instanceId]);
+  }, [disabled, isControlled, isLiked, onChange, shouldReduceMotion, webglReady, hasContext, instanceId]);
 
   const resolvedAriaLabel =
     ariaLabel ?? (isLiked ? 'Remover curtida' : 'Curtir');

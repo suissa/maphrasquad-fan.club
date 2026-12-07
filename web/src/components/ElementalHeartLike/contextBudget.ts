@@ -9,58 +9,89 @@
  * Regra: no máximo `MAX_CONTEXTS` animam de verdade. Os demais usam o fallback
  * SVG do componente (mesmo visual parado, `aria-pressed` e toggle continuam).
  * Quem fica com o contexto são os primeiros montados e, quando alguém interage
- * fora do orçamento, ele pede o contexto e cede o de outro.
+ * fora do orçamento, ele pede o contexto e cede o do mais antigo de verdade
+ * (notificando `onEvict` para que o renderer antigo seja descartado).
  */
 
 const MAX_CONTEXTS = 6;
 
-const owners = new Set<string>();
+const owners = new Map<string, (() => void) | undefined>();
 /** Contadores de diagnóstico: reservas indevidas e liberações. */
 let acquired = 0;
 let denied = 0;
-const waiters = new Map<string, () => void>();
+const waiters = new Map<string, { onAvailable: (() => void) | undefined; onEvict: (() => void) | undefined }>();
 
 function keyOf(id: string): string {
   return id;
 }
 
 /** Reserva um contexto para `id`; devolve false quando o orçamento está cheio. */
-export function acquireContext(id: string, onAvailable?: () => void): boolean {
-  if (owners.has(keyOf(id))) return true;
+export function acquireContext(
+  id: string,
+  onAvailable?: () => void,
+  onEvict?: () => void,
+): boolean {
+  const key = keyOf(id);
+  if (owners.has(key)) {
+    owners.set(key, onEvict);
+    return true;
+  }
   if (owners.size < MAX_CONTEXTS) {
-    owners.add(keyOf(id));
+    owners.set(key, onEvict);
     acquired += 1;
     return true;
   }
   denied += 1;
-  if (onAvailable !== undefined) waiters.set(keyOf(id), onAvailable);
+  waiters.set(key, { onAvailable, onEvict });
   return false;
 }
 
 /** Libera o contexto de `id`; entrega a vez ao próximo interessado, se houver. */
 export function releaseContext(id: string): void {
-  owners.delete(keyOf(id));
-  for (const [waiterId, notify] of waiters) {
+  const key = keyOf(id);
+  waiters.delete(key);
+  if (!owners.delete(key)) return;
+  for (const [waiterId, entry] of waiters) {
     if (owners.size >= MAX_CONTEXTS) return;
-    owners.add(waiterId);
+    owners.set(waiterId, entry.onEvict);
     waiters.delete(waiterId);
-    notify();
+    acquired += 1;
+    entry.onAvailable?.();
     return;
   }
 }
 
 /**
- * Pede prioridade para `id` (ex.: o usuário clicou): libera o contexto mais
- * antigo de outro coração para abrir espaço.
+ * Pede prioridade para `id` (ex.: o usuário clicou): despeja o contexto mais
+ * antigo (disparando `onEvict` para liberar o WebGLRenderer real) e entrega o
+ * slot diretamente para `id`, sem acordar outro waiter na fila.
  */
-export function preferContext(id: string): void {
-  if (owners.has(keyOf(id))) return;
-  const oldest = owners.values().next();
-  if (!oldest.done && oldest.value !== undefined) releaseContext(oldest.value);
-  acquireContext(id);
+export function preferContext(id: string, onEvict?: () => void): boolean {
+  const key = keyOf(id);
+  waiters.delete(key);
+  if (owners.has(key)) {
+    owners.set(key, onEvict);
+    return true;
+  }
+  if (owners.size >= MAX_CONTEXTS) {
+    const oldest = owners.entries().next();
+    if (!oldest.done && oldest.value !== undefined) {
+      const [oldestId, oldestEvict] = oldest.value;
+      owners.delete(oldestId);
+      oldestEvict?.();
+    }
+  }
+  owners.set(key, onEvict);
+  acquired += 1;
+  return true;
 }
 
 /** Diagnóstico para os testes. */
-export function contextStats(): { readonly active: number; readonly waiting: number; readonly acquired: number; readonly denied: number } {
+export function contextStats(): {
+  readonly active: number;
+  readonly waiting: number;
+  readonly acquired: number;
+  readonly denied: number;
+} {
   return { active: owners.size, waiting: waiters.size, acquired, denied };
 }
