@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { loadGeneratedJson } from '../lib/api.js';
 import { t, useLang } from '../lib/i18n.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
+import { PageLoader } from '../components/PageLoader.js';
 import type { ReactionCompilation } from '../types/domain.js';
 
 type LoadState =
@@ -61,7 +62,7 @@ export function CompilationsPage(): ReactElement {
         />
       </label>
 
-      {state.kind === 'loading' ? <p className="empty">{t('compilations.loading', lang)}</p> : null}
+      {state.kind === 'loading' ? <PageLoader /> : null}
       {state.kind === 'error' ? <p className="community-page__notice" role="alert">{state.message}</p> : null}
       {state.kind === 'ready' ? (
         <>

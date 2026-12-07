@@ -13,6 +13,7 @@
  *  - conteúdo moderado/oculto não aparece.
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
+import { PageLoader } from '../components/PageLoader.js';
 import { api } from '../lib/api.js';
 import { visitorId } from '../lib/storage.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
@@ -184,7 +185,7 @@ export function RankingsPage(): ReactElement {
         ))}
       </nav>
 
-      {state.kind === 'loading' ? <p className="empty">{t('rankings.loading', lang)}</p> : null}
+      {state.kind === 'loading' ? <PageLoader /> : null}
       {state.kind === 'error' ? <p className="empty">{state.message}</p> : null}
 
       {state.kind === 'ready' ? (

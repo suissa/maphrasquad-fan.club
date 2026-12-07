@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { HeartLike } from '../components/HeartLike.js';
 import { ProfileFavorite } from '../components/ProfileFavorite.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
+import { PageLoader } from '../components/PageLoader.js';
 import { api } from '../lib/api.js';
 import type { ProfileFavorite as Favorite } from '../types/domain.js';
 
@@ -105,7 +106,7 @@ export function ProfilePage({ nick }: { nick: string }): React.ReactElement {
     return () => controller.abort();
   }, [nick]);
 
-  if (estado.kind === 'loading') return <p className="empty">Carregando perfil…</p>;
+  if (estado.kind === 'loading') return <PageLoader />;
   if (estado.kind === 'erro') {
     return (
       <article>

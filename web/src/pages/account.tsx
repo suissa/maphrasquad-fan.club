@@ -7,6 +7,7 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { t, useLang } from '../lib/i18n.js';
+import { PageLoader } from '../components/PageLoader.js';
 import { useRouter } from '../lib/router.js';
 import {
   classifyApiTwoFaError,
@@ -258,7 +259,7 @@ export function AccountPage(): ReactElement {
       </header>
 
       {checkingSession ? (
-        <p className="community-card">{t('community.loading', activeLang)}</p>
+        <PageLoader />
       ) : loggedUser !== null ? (
         <article className="community-card account-card" data-account-state="logged">
           <h2>{t('account.loggedTitle', activeLang)}</h2>

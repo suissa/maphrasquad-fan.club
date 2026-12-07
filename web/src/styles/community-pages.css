@@ -687,3 +687,42 @@ html[data-theme="cyberpunk"] .nav .nav-community > summary::after {
   color: #ffd0d5;
   background: rgba(85, 18, 28, 0.4);
 }
+
+.page-loader {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  padding: 2rem;
+}
+
+.page-loader__spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--amethyst-bright, #c7384d);
+  border-radius: 50%;
+  animation: page-loader-spin 0.75s linear infinite;
+}
+
+@keyframes page-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+html[data-theme] [data-count-to],
+html[data-theme] .stat b,
+html[data-theme] .stat strong,
+html[data-theme] .count-hero__num,
+html[data-theme] .carousel__index,
+html[data-theme] .rx__rank,
+html[data-theme] .ranking__pos,
+html[data-theme] .ranking__score,
+html[data-theme] .creator-ranking__position,
+html[data-theme] .creator-ranking__score,
+html[data-theme] .vision__band-rank,
+html[data-theme] .heart-like__count,
+html[data-theme] .coverflow__index {
+  font-family: 'Audiowide', sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}

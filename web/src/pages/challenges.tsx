@@ -4,6 +4,7 @@ import { t, useLang, type Lang } from '../lib/i18n.js';
 import { visitorId } from '../lib/storage.js';
 import type { Challenge, ChallengeEntry } from '../types/domain.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
+import { PageLoader } from '../components/PageLoader.js';
 
 type LoadState =
   | { readonly kind: 'loading' }
@@ -176,7 +177,7 @@ export function ChallengesPage(): ReactElement {
       {session === 'error' ? <p className="community-page__notice">{t('challenge.sessionError', lang)}</p> : null}
 
       {notice === null ? null : <p className="community-page__status" role="status">{notice}</p>}
-      {state.kind === 'loading' ? <p className="empty">{t('challenge.loading', lang)}</p> : null}
+      {state.kind === 'loading' ? <PageLoader /> : null}
       {state.kind === 'error' ? <p className="community-page__notice" role="alert">{state.message}</p> : null}
       {state.kind === 'ready' ? (
         state.challenges.length === 0 ? (

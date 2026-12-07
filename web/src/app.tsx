@@ -28,6 +28,7 @@ import { AccountPage } from './pages/account.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { SessionBox } from './components/SessionBox.js';
+import { PageLoader } from './components/PageLoader.js';
 import { t, useLang } from './lib/i18n.js';
 import { useReveal } from './features/reveal.js';
 import { useEmbers } from './features/embers.js';
@@ -250,25 +251,25 @@ function Routes(): ReactElement {
   if (path === '/visao/') return <VisionPage content={content} />;
   if (path === '/galeria/')
     return (
-      <Suspense fallback={<p>Carregando galeria…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <GalleryPage content={content} />
       </Suspense>
     );
   if (path === '/analises/')
     return (
-      <Suspense fallback={<p>Carregando análises…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <AnalysesPage content={content} />
       </Suspense>
     );
   if (path === '/mcp/')
     return (
-      <Suspense fallback={<p>Carregando MCP…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <McpPanel />
       </Suspense>
     );
   if (path === '/sugestoes/')
     return (
-      <Suspense fallback={<p>Carregando sugestões…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <SuggestionsPage content={content} />
       </Suspense>
     );
@@ -306,7 +307,7 @@ function Routes(): ReactElement {
 
   if (path === '/timeline/')
     return (
-      <Suspense fallback={<p>Carregando posts…</p>}>
+      <Suspense fallback={<PageLoader />}>
         <TimelinePage catalog={catalog} />
       </Suspense>
     );
