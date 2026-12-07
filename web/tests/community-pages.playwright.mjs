@@ -180,6 +180,7 @@ test('compilations: filters catalog data and links externally without embedding 
     return;
   }
   const page = await browser.newPage();
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   await mockApi(page);
   await page.goto(`${APP}/app/compilations/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-compilations] [data-compilation-id="hU897jKyi4Q"]', { timeout: 20_000 });
@@ -201,6 +202,7 @@ test('challenges: guest guidance, entry rights, voting, and closed voting state'
     return;
   }
   const page = await browser.newPage();
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   const calls = await mockApi(page);
   await page.goto(`${APP}/app/challenges/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector(`[data-challenge-id="${OPEN_CHALLENGE}"]`, { timeout: 20_000 });
@@ -236,6 +238,7 @@ test('invites: lets guests claim, limits code creation to a session, and display
     return;
   }
   const guest = await browser.newPage();
+  await guest.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   const guestCalls = await mockApi(guest);
   await guest.goto(`${APP}/app/invites/?convite=ABCD2345`, { waitUntil: 'domcontentloaded' });
   await guest.getByRole('heading', { name: 'Convites pessoais' }).waitFor();
@@ -247,6 +250,7 @@ test('invites: lets guests claim, limits code creation to a session, and display
   await guest.close();
 
   const member = await browser.newPage();
+  await member.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   const memberCalls = await mockApi(member, { user: { id: 'test-user' } });
   await member.goto(`${APP}/app/invites/`, { waitUntil: 'domcontentloaded' });
   await member.getByRole('button', { name: 'Gerar convite' }).waitFor();
@@ -298,6 +302,7 @@ test('MAPHRA LIKE: shows personal review statuses and reports duplicate submissi
     },
   ];
   const page = await browser.newPage();
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   const calls = await mockApi(page, { likes });
   await page.goto(`${APP}/app/official-likes/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-official-likes] [data-official-like="like-pending"]', { timeout: 20_000 });
@@ -323,7 +328,7 @@ test('community screens provide English titles when the saved language is Englis
     return;
   }
   const page = await browser.newPage();
-  await page.addInitScript(() => window.localStorage.setItem('maphra-lang', 'en'));
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'en'));
   await mockApi(page);
 
   for (const [path, title] of [
@@ -344,6 +349,7 @@ test('menu and universal search link to all new community routes', async (t) => 
     return;
   }
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   await mockApi(page);
   await page.goto(`${APP}/app/compilations/`, { waitUntil: 'domcontentloaded' });
 

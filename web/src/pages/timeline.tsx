@@ -12,6 +12,7 @@ import { SessionBox } from '../components/SessionBox.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { PageLoader } from '../components/PageLoader.js';
 import { api } from '../lib/api.js';
+import { useLang } from '../lib/i18n.js';
 import type { Catalog } from '../features/catalog.js';
 import type { TimelinePost } from '../types/domain.js';
 
@@ -21,6 +22,8 @@ type LoadState =
   | { readonly kind: 'error'; readonly message: string };
 
 export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElement {
+  const atual = useLang();
+  const en = atual === 'en';
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [aviso, setAviso] = useState<string | null>(null);
   const [recarregar, setRecarregar] = useState(0);
@@ -33,14 +36,14 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
   async function compartilhar(post: TimelinePost): Promise<void> {
     const kit = await api.shareTimeline(post.id);
     if (!kit.ok) {
-      setAviso('não foi possível preparar o compartilhamento agora');
+      setAviso(en ? 'could not prepare the share right now' : 'não foi possível preparar o compartilhamento agora');
       return;
     }
     try {
       await navigator.clipboard.writeText(kit.value.caption);
-      setAviso('legenda copiada — cole no Instagram ou TikTok');
+      setAviso(en ? 'caption copied — paste it on Instagram or TikTok' : 'legenda copiada — cole no Instagram ou TikTok');
     } catch {
-      setAviso('seu navegador bloqueou a cópia; abra a página do post');
+      setAviso(en ? 'your browser blocked the copy; open the post page' : 'seu navegador bloqueou a cópia; abra a página do post');
     }
   }
 
@@ -106,8 +109,12 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
       setState({
         kind: 'error',
         message: semSessao
-          ? 'Entre na conta para ver seus posts e o feed de amigos. Enquanto isso, a busca pública encontra posts pelo texto.'
-          : 'Não foi possível carregar os posts agora.',
+          ? en
+            ? 'Sign in to see your posts and your friends feed. Meanwhile, the public search finds posts by their text.'
+            : 'Entre na conta para ver seus posts e o feed de amigos. Enquanto isso, a busca pública encontra posts pelo texto.'
+          : en
+            ? 'Could not load the posts right now.'
+            : 'Não foi possível carregar os posts agora.',
       });
     }
 
@@ -119,9 +126,13 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
 
   return (
     <article className="timeline">
-      <h1>Posts da comunidade</h1>
+      <h1>{en ? 'Community posts' : 'Posts da comunidade'}</h1>
       <p className="lead">
-        {state.kind === 'ready' ? (<><CountUpNumber value={total} /> post(s) publicados por usuários.</>) : null}
+        {state.kind === 'ready' ? (
+          <>
+            <CountUpNumber value={total} /> {en ? 'post(s) published by users.' : 'post(s) publicados por usuários.'}
+          </>
+        ) : null}
       </p>
 
       <SessionBox onLogged={() => setRecarregar((n) => n + 1)} />
@@ -135,7 +146,7 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
       ) : null}
 
       {state.kind === 'ready' && state.posts.length === 0 ? (
-        <p className="empty">Nada publicado ainda.</p>
+        <p className="empty">{en ? 'Nothing published yet.' : 'Nada publicado ainda.'}</p>
       ) : null}
 
       {aviso === null ? null : (

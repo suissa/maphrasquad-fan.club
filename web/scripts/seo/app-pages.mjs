@@ -60,10 +60,11 @@ function mountPage({ title, description, path }) {
 
   const css = assets.css === null ? '' : `<link rel="stylesheet" href="/app/assets/${assets.css}" />`;
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preload" href="/assets/fonts/MaphraSquad.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/Road_Rage.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

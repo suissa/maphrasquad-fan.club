@@ -15,6 +15,7 @@ import { ProfileFavorite } from '../components/ProfileFavorite.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { PageLoader } from '../components/PageLoader.js';
 import { api } from '../lib/api.js';
+import { useLang } from '../lib/i18n.js';
 import type { ProfileFavorite as Favorite } from '../types/domain.js';
 
 interface ArtRow {
@@ -77,6 +78,7 @@ function extrairPerfil(value: unknown): PerfilPayload | null {
 }
 
 export function ProfilePage({ nick }: { nick: string }): React.ReactElement {
+  const atual = useLang();
   const [estado, setEstado] = useState<Estado>({ kind: 'loading' });
 
   useEffect(() => {
@@ -132,7 +134,7 @@ export function ProfilePage({ nick }: { nick: string }): React.ReactElement {
 
       {songs === undefined || songs.length === 0 ? null : (
         <section>
-          <h2>Músicas deste perfil</h2>
+          <h2>{atual === 'en' ? 'Songs on this profile' : 'Músicas deste perfil'}</h2>
           <ul>
             {songs.map((song) => (
               <li key={song.key}>

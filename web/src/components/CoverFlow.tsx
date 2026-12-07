@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useLang } from '../lib/i18n.js';
 import type {
   CSSProperties,
   PointerEvent as ReactPointerEvent,
@@ -122,6 +123,7 @@ export function CoverFlow({
   showControls = true,
   onChange,
 }: CoverFlowProps) {
+  const atual = useLang();
   const normalizedItems = useMemo<CoverFlowItem[]>(() => {
     return items.map((entry, idx) => {
       const videoId = extractYouTubeId(entry.url);
@@ -434,7 +436,7 @@ export function CoverFlow({
             type="button"
             onClick={() => goTo(safeActiveIndex - 1)}
             style={btnStyle}
-            aria-label="Vídeo anterior"
+            aria-label={atual === 'en' ? 'Previous video' : 'Vídeo anterior'}
           >
             ←
           </button>
@@ -453,7 +455,7 @@ export function CoverFlow({
             type="button"
             onClick={() => goTo(safeActiveIndex + 1)}
             style={btnStyle}
-            aria-label="Próximo vídeo"
+            aria-label={atual === 'en' ? 'Next video' : 'Próximo vídeo'}
           >
             →
           </button>

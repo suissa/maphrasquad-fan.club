@@ -67,6 +67,7 @@ async function newPage() {
   await page.addInitScript((id) => {
     if (localStorage.getItem('maphra-visitor') === null) localStorage.setItem('maphra-visitor', id);
   }, visitor);
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   return { context, page, visitor };
 }
 

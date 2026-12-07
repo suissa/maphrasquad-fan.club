@@ -10,6 +10,7 @@
  */
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { CountUpNumber } from '../components/CountUpNumber.js';
+import { useLang } from '../lib/i18n.js';
 
 export interface McpToolProperty {
   readonly type?: string;
@@ -62,6 +63,7 @@ function fieldDefault(property: McpToolProperty): string {
 }
 
 export function McpPanel(): ReactElement {
+  const atual = useLang();
   const [tools, setTools] = useState<readonly McpTool[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -128,8 +130,9 @@ export function McpPanel(): ReactElement {
       <article>
         <h1>MCP (HTTP)</h1>
         <p className="empty">
-          Servidor MCP indisponível em <code>{MCP_BASE.length > 0 ? MCP_BASE : window.location.origin}</code>. Suba com{' '}
-          <code>npm run mcp</code> em <code>web/</code>.
+          {atual === 'en' ? 'MCP server unavailable at' : 'Servidor MCP indisponível em'}{' '}
+          <code>{MCP_BASE.length > 0 ? MCP_BASE : window.location.origin}</code>.{' '}
+          {atual === 'en' ? 'Start it with' : 'Suba com'} <code>npm run mcp</code> {atual === 'en' ? 'in' : 'em'} <code>web/</code>.
         </p>
       </article>
     );

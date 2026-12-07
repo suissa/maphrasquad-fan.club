@@ -35,11 +35,22 @@ function Empty({ message }: { message: string }): React.ReactElement {
 /* ------------------------------ BIOGRAFIA -------------------------------- */
 
 export function BiographyPage({ content }: { content: SiteContent }): React.ReactElement {
+  const atual = useLang();
   const bio = content.biography;
-  if (bio === null) return <Empty message="Biografia indisponível — rode `npm run content`." />;
+  if (bio === null) {
+    return (
+      <Empty message={atual === 'en' ? 'Biography unavailable — run `npm run content`.' : 'Biografia indisponível — rode `npm run content`.'} />
+    );
+  }
 
   return (
     <article className="bio">
+      {/*
+       * Hero da biografia com os MESMOS componentes da home (`hero__stats-wrap`
+       * + `hero__stats hero__stats--glued` + `.stat`), para as duas telas terem
+       * a mesma linha de números. O nome usa a fonte da marca (MaphraSquad) e
+       * entra maior que o resto da tipografia.
+       */}
       <header className="bio__hero">
         <p className="bio__eyebrow fade-up">{bio.eyebrow}</p>
         <h1 className="bio__title fade-up">{bio.title}</h1>
@@ -47,19 +58,21 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
         <p className="bio__lead fade-up">
           <RichText html={bio.lead} />
         </p>
-        <ul className="bio__stats fade-up">
-          {bio.stats.map((stat) => {
-            const digits = stat.value.replace(/[^0-9]/g, '');
-            const isPureInt = /^[0-9.,\s]+$/.test(stat.value.trim()) && digits.length > 0;
-            const parsed = isPureInt ? Number(digits) : Number.NaN;
-            return (
-              <li className="stat" key={stat.value}>
-                {Number.isFinite(parsed) ? <CountUpNumber as="b" value={parsed} /> : <b>{stat.value}</b>}{' '}
-                <span>{stat.label}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="hero__stats-wrap">
+          <div className="hero__stats bio__stats hero__stats--glued fade-up">
+            {bio.stats.map((stat) => {
+              const digits = stat.value.replace(/[^0-9]/g, '');
+              const isPureInt = /^[0-9.,\s]+$/.test(stat.value.trim()) && digits.length > 0;
+              const parsed = isPureInt ? Number(digits) : Number.NaN;
+              return (
+                <div className="stat" key={stat.value}>
+                  {Number.isFinite(parsed) ? <CountUpNumber as="b" value={parsed} /> : <b>{stat.value}</b>}
+                  <span>{stat.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </header>
       <div className="bio__body">
 
@@ -73,7 +86,7 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
           ))}
           {entry.href !== null && entry.href !== undefined ? (
             <a href={entry.href} rel="noopener">
-              Ver fonte
+              {atual === 'en' ? 'View source' : 'Ver fonte'}
             </a>
           ) : null}
         </section>
@@ -82,7 +95,7 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
       <section className="bio__card bio__wiki reveal">
         <div className="bio__wiki-head">
           <h2 className="bio__h2">{bio.wiki.title}</h2>
-          <span className="bio__tag">Wikipédia</span>
+          <span className="bio__tag">{atual === 'en' ? 'Wikipedia' : 'Wikipédia'}</span>
         </div>
         {bio.wiki.paragraphs.map((paragraph, index) => (
           <p key={index}>
@@ -117,7 +130,7 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
 
       {bio.references.length > 0 ? (
         <section className="bio__card reveal" id="referencias">
-          <h2 className="bio__h2">Referências</h2>
+          <h2 className="bio__h2">{atual === 'en' ? 'References' : 'Referências'}</h2>
           <ol>
             {bio.references.map((reference, index) => (
               <li key={index}>
@@ -141,12 +154,17 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
 /* -------------------------------- VISÃO ---------------------------------- */
 
 export function VisionPage({ content }: { content: SiteContent }): React.ReactElement {
+  const atual = useLang();
   const vision = content.vision;
-  if (vision === null) return <Empty message="Manifesto indisponível — rode `npm run content`." />;
+  if (vision === null) {
+    return (
+      <Empty message={atual === 'en' ? 'Manifesto unavailable — run `npm run content`.' : 'Manifesto indisponível — rode `npm run content`.'} />
+    );
+  }
 
   return (
     <article className="vision">
-      <h1 className="vision__title fade-up">{vision.title}</h1>
+      <h1 className="vision__title fade-up">{atual === 'en' ? 'My vision' : vision.title}</h1>
       {vision.blocks.map((block, index) => (
         <section key={index} className="vision__block reveal">
           {block.title.length > 0 ? <h2 className="vision__h2">{block.title}</h2> : null}
@@ -220,19 +238,12 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
   return (
     <>
       {/*
-       * Home: o logo grande do hero aparece a partir de 721px (desktop e tablet)
-       * e some no celular, onde o logo da marca ja esta no cabecalho e a tela
-       * precisa caber inteira. A barra horizontal (`.hero__rule`) fica fora nos
-       * dois casos e o carrossel cola nas estatisticas.
+       * Home sem logo no hero: a marca fica so no cabecalho (o logo do topo),
+       * como pedido. O <h1> continua no DOM, oculto, para SEO e leitor de tela;
+       * as estatisticas sobem e colam no carrossel.
        */}
       <section className="hero hero--compact hero--bare">
-        <h1 className="hero__title fade-up">
-          <span className="hero__title--sr">maphrasquad</span>
-          <picture className="hero__logo">
-            <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
-            <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
-          </picture>
-        </h1>
+        <h1 className="hero__title hero__title--sr">maphrasquad</h1>
         <div className="hero__stats-wrap">
           <div className="hero__stats hero__stats--glued fade-up">
           <div className="stat">
@@ -326,13 +337,7 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
   return (
     <>
       <section className="hero hero--compact hero--bare">
-        <h1 className="hero__title fade-up">
-          <span className="hero__title--sr">maphrasquad</span>
-          <picture className="hero__logo">
-            <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
-            <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
-          </picture>
-        </h1>
+        <h1 className="hero__title hero__title--sr">maphrasquad</h1>
         <div className="hero__stats-wrap">
           <div className="hero__stats hero__stats--glued fade-up">
             <div className="stat">
@@ -436,6 +441,7 @@ function PhotoRating({
 }
 
 export function GalleryPage({ content }: { content: SiteContent }): React.ReactElement {
+  const atual = useLang();
   const gallery = content.gallery;
   const [album, setAlbum] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
@@ -484,20 +490,25 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
     return () => document.removeEventListener('keydown', onKey);
   }, [foto, andar]);
 
-  if (gallery === null) return <Empty message="Galeria indisponível — rode `npm run content`." />;
+  if (gallery === null) {
+    return (
+      <Empty message={atual === 'en' ? 'Gallery unavailable — run `npm run content`.' : 'Galeria indisponível — rode `npm run content`.'} />
+    );
+  }
 
   const albums = album === null ? gallery.albums : gallery.albums.filter((item) => item.id === album);
 
   return (
     <article>
-      <h1 className="analysis__title fade-up">{gallery.title}</h1>
+      <h1 className="analysis__title fade-up">{atual === 'en' ? 'Gallery' : gallery.title}</h1>
       <p className="analysis__lead fade-up">
-        <CountUpNumber value={gallery.photos.length} /> fotos em <CountUpNumber value={gallery.albums.length} /> álbuns.
+        <CountUpNumber value={gallery.photos.length} /> {atual === 'en' ? 'photos across' : 'fotos em'}{' '}
+        <CountUpNumber value={gallery.albums.length} /> {atual === 'en' ? 'albums' : 'álbuns'}.
       </p>
 
-      <nav className="gal-albums album-tabs" aria-label="Álbuns">
+      <nav className="gal-albums album-tabs" aria-label={atual === 'en' ? 'Albums' : 'Álbuns'}>
         <button type="button" onClick={() => setAlbum(null)} aria-pressed={album === null}>
-          Todos
+          {atual === 'en' ? 'All' : 'Todos'}
         </button>
         {gallery.albums.map((item) => (
           <button key={item.id} type="button" onClick={() => setAlbum(item.id)} aria-pressed={album === item.id}>
@@ -556,7 +567,7 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
           <button
             type="button"
             className="gal-lb__nav gal-lb__nav--next lightbox__nav lightbox__nav--next"
-            aria-label="Próxima foto"
+            aria-label={atual === 'en' ? 'Next photo' : 'Próxima foto'}
             data-next
             onClick={(event) => {
               event.stopPropagation();
@@ -587,14 +598,18 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
 /* ------------------------- ANALISES E SUGESTOES -------------------------- */
 
 export function AnalysesPage({ content }: { content: SiteContent }): React.ReactElement {
+  const atual = useLang();
   const groups = content.analysis;
-  if (groups.length === 0) return <Empty message="Nenhuma análise encontrada." />;
+  if (groups.length === 0) {
+    return <Empty message={atual === 'en' ? 'No analyses found.' : 'Nenhuma análise encontrada.'} />;
+  }
 
   return (
     <article className="analysis">
-      <h1 className="analysis__title fade-up">Análises vocais</h1>
+      <h1 className="analysis__title fade-up">{atual === 'en' ? 'Vocal analyses' : 'Análises vocais'}</h1>
       <p className="analysis__lead fade-up">
-        <CountUpNumber value={groups.reduce((total, group) => total + group.entries.length, 0)} /> vídeos de análise da voz da MAPHRA.
+        <CountUpNumber value={groups.reduce((total, group) => total + group.entries.length, 0)} />{' '}
+        {atual === 'en' ? "videos analysing MAPHRA's voice." : 'vídeos de análise da voz da MAPHRA.'}
       </p>
       {groups.map((group) => (
         <section key={group.songKey} className="analysis-group reveal">
@@ -613,13 +628,18 @@ export function AnalysesPage({ content }: { content: SiteContent }): React.React
 }
 
 export function SuggestionsPage({ content }: { content: SiteContent }): React.ReactElement {
+  const atual = useLang();
   const items = content.suggestions;
-  if (items.length === 0) return <Empty message="Nenhuma sugestão encontrada." />;
+  if (items.length === 0) {
+    return <Empty message={atual === 'en' ? 'No suggestions found.' : 'Nenhuma sugestão encontrada.'} />;
+  }
 
   return (
     <article className="suggestions">
-      <h1 className="analysis__title fade-up">Músicas para a MAPHRA cover</h1>
-      <p className="analysis__lead fade-up"><CountUpNumber value={items.length} /> músicas que combinam com a voz da MAPHRA.</p>
+      <h1 className="analysis__title fade-up">{atual === 'en' ? 'Songs for MAPHRA to cover' : 'Músicas para a MAPHRA cover'}</h1>
+      <p className="analysis__lead fade-up">
+        <CountUpNumber value={items.length} /> {atual === 'en' ? "songs that match MAPHRA's voice." : 'músicas que combinam com a voz da MAPHRA.'}
+      </p>
       <div className="grid">
         {items.map((item) => (
           <article className="sug reveal" key={item.id}>

@@ -21,6 +21,7 @@ after(async () => {
 
 test('menu agrupado exibe 4 itens principais, submenus e Conta', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   try {
     await page.goto(`${APP}/app/covers/`, { waitUntil: 'networkidle' });
     const navLabels = await page
@@ -51,6 +52,7 @@ test('menu agrupado exibe 4 itens principais, submenus e Conta', async () => {
 
 test('paginas /remixes/, /mashups/, /reactions/, /account/ e 4 abas em /rankings/', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'pt'));
   try {
     for (const [route, heading] of [
       ['/app/remixes/', 'Remixes'],

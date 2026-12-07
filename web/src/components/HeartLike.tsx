@@ -8,6 +8,7 @@
  */
 import { ElementalHeartLike } from '../components/ElementalHeartLike/index.js';
 import { useHeart, type HeartScope } from '../features/heart.js';
+import { useLang } from '../lib/i18n.js';
 import { CountUpNumber } from './CountUpNumber.js';
 
 export interface HeartLikeProps {
@@ -25,9 +26,12 @@ export interface HeartLikeProps {
 }
 
 export function HeartLike({ scope, target, label, size = 44, hideCount = false, className }: HeartLikeProps): React.ReactElement {
+  const atual = useLang();
+  const en = atual === 'en';
   const { hearts, toggle, error } = useHeart(scope, target);
-  const acao = hearts.mine ? 'Remover curtida de' : 'Curtir';
-  const pessoas = hearts.count === 1 ? '1 curtida' : `${hearts.count} curtidas`;
+  const acao = hearts.mine ? (en ? 'Remove like from' : 'Remover curtida de') : en ? 'Like' : 'Curtir';
+  const pessoas =
+    hearts.count === 1 ? (en ? '1 like' : '1 curtida') : `${hearts.count} ${en ? 'likes' : 'curtidas'}`;
 
   return (
     <span className={`heart-like${className === undefined ? '' : ` ${className}`}`} data-heart-scope={scope} data-heart-target={target}>
@@ -43,7 +47,7 @@ export function HeartLike({ scope, target, label, size = 44, hideCount = false, 
       )}
       {error === null ? null : (
         <span className="heart-like__error" role="status">
-          não foi possível curtir agora
+          {en ? 'could not like right now' : 'não foi possível curtir agora'}
         </span>
       )}
     </span>

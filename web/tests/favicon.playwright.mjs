@@ -22,8 +22,6 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = resolve(HERE, '..');
 const DIST = join(WEB_ROOT, 'dist');
-/** `dist/` da raiz: paginas legadas (login, perfil) e o build do site antigo. */
-const LEGACY_DIST = resolve(WEB_ROOT, '..', 'dist');
 const PORT = 4797;
 const BASE = `http://127.0.0.1:${PORT}`;
 
@@ -127,22 +125,31 @@ test('todas as rotas HTML geradas em web/dist declaram o favicon', () => {
   );
 });
 
-test('paginas legadas (login, perfil, blog, admin) declaram o favicon', (t) => {
-  if (!existsSync(LEGACY_DIST)) {
-    t.skip('dist/ da raiz nao foi construido (`npm run build` na raiz)');
-    return;
-  }
+test('paginas legadas (login, perfil, blog, admin) declaram o favicon', () => {
+  // Fonte, nao artefato: `dist/` e versionado mas costuma estar defasado; o que
+  // importa e o template de onde o build copia cada pagina.
+  const templates = [
+    'src/assets/conta.html',
+    'src/assets/perfil.html',
+    'src/assets/perfil-public.html',
+    'src/assets/blog.html',
+    'src/MaphraGrowthz/Index.html',
+    'server/admin.html',
+    'web/privacy-policy.html',
+    'web/terms-of-service.html',
+  ];
 
-  const paginas = ['conta.html', 'conta/index.html', 'perfil.html', 'perfil-public.html', 'blog.html', 'MaphraGrowthz/Index.html']
-    .map((nome) => join(LEGACY_DIST, nome))
-    .filter((arquivo) => existsSync(arquivo));
+  const faltando = templates.filter((rel) => !existsSync(join(WEB_ROOT, '..', rel)));
+  assert.deepEqual(faltando, [], 'template legado sumiu do repositorio');
 
-  assert.ok(paginas.length >= 4, 'esperava as paginas legadas no dist/ da raiz');
-
-  for (const arquivo of paginas) {
-    const html = readFileSync(arquivo, 'utf8');
-    assert.match(html, /<link[^>]+rel="(?:icon|apple-touch-icon)"/, `${arquivo} sem link de favicon`);
-    assert.match(html, /href="\/favicon-(?:32|192)\.png"|href="\/favicon\.ico"|data:image\/svg/, `${arquivo} aponta para um icone inexistente`);
+  for (const rel of templates) {
+    const html = readFileSync(join(WEB_ROOT, '..', rel), 'utf8');
+    assert.match(html, /<link[^>]+rel="(?:icon|apple-touch-icon)"/, `${rel} sem link de favicon`);
+    assert.match(
+      html,
+      /href="\/favicon-(?:32|192)\.png"|href="\/favicon\.ico"|data:image\/svg/,
+      `${rel} aponta para um icone inexistente`,
+    );
   }
 });
 
