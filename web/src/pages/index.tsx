@@ -17,6 +17,7 @@ import { coverPath } from '../lib/coverUrl.js';
 import { formatNumber, t, useLang } from '../lib/i18n.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
+import { CoverFlow, type CoverFlowVideoInput } from '../components/CoverFlow.js';
 import { useInteractions } from '../features/interactions.js';
 
 /* ------------------------------- comuns ---------------------------------- */
@@ -180,29 +181,50 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
       })),
     [catalog.songs],
   );
+  const [mobileIndex, setMobileIndex] = useState(0);
+  const [isMobileLayout, setIsMobileLayout] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 768px)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const sync = (): void => setIsMobileLayout(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  const coverFlowItems = useMemo<readonly CoverFlowVideoInput[]>(
+    () =>
+      catalog.songs.map((song) => ({
+        url: song.url,
+        banda: song.artist,
+        musica: song.song,
+      })),
+    [catalog.songs],
+  );
+  const activeMobileCover = covers[mobileIndex] ?? covers[0];
   const views = catalog.songs.reduce((total, song) => total + song.views, 0);
   const reactions = catalog.songs.reduce((total, song) => total + song.totalReactions, 0);
 
   return (
     <>
-      <section className="hero hero--compact">
+      {/*
+       * Home: o logo grande do hero aparece a partir de 721px (desktop e tablet)
+       * e some no celular, onde o logo da marca ja esta no cabecalho e a tela
+       * precisa caber inteira. A barra horizontal (`.hero__rule`) fica fora nos
+       * dois casos e o carrossel cola nas estatisticas.
+       */}
+      <section className="hero hero--compact hero--bare">
         <h1 className="hero__title fade-up">
+          <span className="hero__title--sr">maphrasquad</span>
           <picture className="hero__logo">
             <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
             <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
           </picture>
-          <span className="hero__wordmark">
-            maphra<em>squad</em>-br
-          </span>
         </h1>
-        <div className="hero__rule fade-up" style={{ ['--d' as string]: '.16s' }}>
-          <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-            <path d="M2 12h16M42 12h16" />
-            <path d="M30 3l4 9-4 9-4-9z" />
-            <path d="M22 12l4-3M38 12l-4-3M22 12l4 3M38 12l-4 3" />
-          </svg>
-        </div>
-        <div className="hero__stats fade-up" style={{ ['--d' as string]: '.18s' }}>
+        <div className="hero__stats hero__stats--glued fade-up">
           <div className="stat">
             <b data-count-to={catalog.songs.length}>{catalog.songs.length}</b>
             <span>{t('stats.covers', atual)}</span>
@@ -218,6 +240,39 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
         </div>
       </section>
       <CoversCarousel covers={covers} />
+      {isMobileLayout ? (
+      <section className="mobile-home" aria-label={t('nav.home', atual)}>
+        <div className="mobile-home__stats">
+          <div className="stat mobile-home__stat mobile-home__stat--views">
+            <b>{formatNumber(views, atual)}</b>
+            <span>{t('stats.views', atual)}</span>
+          </div>
+          <div className="mobile-home__stats-row">
+            <div className="stat mobile-home__stat">
+              <b>{catalog.songs.length}</b>
+              <span>{t('stats.covers', atual)}</span>
+            </div>
+            <div className="stat mobile-home__stat">
+              <b>{formatNumber(reactions, atual)}</b>
+              <span>{t('stats.reactions', atual)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="mobile-home__carousel">
+          <CoverFlow
+            items={coverFlowItems}
+            cardWidth={340}
+            onChange={(idx) => setMobileIndex(idx)}
+          />
+        </div>
+        <a className="mobile-home__cta" href={activeMobileCover?.href ?? '/covers/'}>
+          {t('home.mobileCta', atual).replace(
+            '{n}',
+            formatNumber(activeMobileCover?.reactions ?? reactions, atual),
+          )}
+        </a>
+      </section>
+      ) : null}
     </>
   );
 }
