@@ -3577,3 +3577,15 @@ body.gal-lb-open { overflow: hidden; }
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 }
+
+/* Wrapper dos cards de estatisticas no desktop: mesma largura ate os botoes do carrossel (720px) e centralizado */
+.hero__stats-wrap {
+  width: 720px;
+  max-width: 100%;
+  margin: clamp(4px, 1vh, 10px) auto 0;
+}
+
+.hero__stats-wrap .hero__stats {
+  width: 100%;
+  margin-top: 0;
+}
