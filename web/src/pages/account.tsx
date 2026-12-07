@@ -8,7 +8,7 @@
  * caixas de aviso e um botao grande CONFIRM na fonte Road Rage. Os textos
  * ficam em ingles em todos os passos (a tela e a mesma para qualquer idioma).
  */
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { t } from '../lib/i18n.js';
 import { PageLoader } from '../components/PageLoader.js';
@@ -89,6 +89,8 @@ export function AccountPage(): ReactElement {
   const [prefetched, setPrefetched] = useState<PrefetchedOptions | null>(null);
   const [codeSent, setCodeSent] = useState(false);
   const [codeInput, setCodeInput] = useState('');
+  /** Cerimônia em andamento: trocar para o código aborta o prompt pendurado. */
+  const cerimonia = useRef<AbortController | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -244,19 +246,27 @@ export function AccountPage(): ReactElement {
       setPrefetched(chosen);
     }
 
+    const controller = new AbortController();
+    cerimonia.current = controller;
     let credential;
     try {
-      credential = await runPasskeyCeremony(chosen.mode, chosen.options);
+      credential = await runPasskeyCeremony(chosen.mode, chosen.options, controller.signal);
     } catch (cause) {
       setBusy(false);
       // o desafio pode ter sido consumido: o próximo clique busca outro
       setPrefetched(null);
+      if (controller.signal.aborted) {
+        // a pessoa trocou para o código de propósito: sem mensagem de erro
+        return;
+      }
       if (cause instanceof PasskeyCeremonyError) {
         setErrorMsg(errorTextFor(cause.code, cause.message));
       } else {
         setErrorMsg(t('common.error', LANG));
       }
       return;
+    } finally {
+      cerimonia.current = null;
     }
 
     const verifyRes = await api.twoFaPasskeyVerify({ token: activeToken, credential });
@@ -274,6 +284,9 @@ export function AccountPage(): ReactElement {
   /** Alternativa à passkey: código de 6 dígitos na mesma conversa do WhatsApp. */
   const handleRequestCode = async (): Promise<void> => {
     setErrorMsg(null);
+    // se a passkey ficou pendurada (prompt que nunca abre), libera a tela
+    cerimonia.current?.abort();
+    cerimonia.current = null;
     const activeToken = activeTokenNow();
     if (activeToken === null) {
       setErrorMsg(t('account.err.noToken', LANG));
@@ -545,7 +558,6 @@ export function AccountPage(): ReactElement {
                         type="button"
                         className="login__secondary"
                         data-testid="account-request-code"
-                        disabled={busy}
                         onClick={() => void handleRequestCode()}
                       >
                         {busy ? 'Sending code…' : 'Use a 6-digit code on WhatsApp'}
@@ -579,8 +591,9 @@ export function AccountPage(): ReactElement {
                 ) : null}
 
                 <p className="login__hint">
-                  Open the link on WhatsApp and confirm with your passkey. If the prompt never appears in this browser,
-                  use the 6-digit code on the same WhatsApp. First time here creates your account and asks for your alias.
+                  Open the link on WhatsApp and confirm with your passkey. If no prompt appears — or it stays on
+                  {' '}“Waiting…” — use the 6-digit code on the same WhatsApp. First time here creates your account and
+                  asks for your alias.
                 </p>
               </div>
             ) : null}

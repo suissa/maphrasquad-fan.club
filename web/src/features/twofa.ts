@@ -37,6 +37,9 @@ export class PasskeyCeremonyError extends Error {
 }
 
 const TOKEN_RE = /^[A-Za-z0-9._-]{8,512}$/;
+
+/** Teto da cerimônia: sem isso o botão pode ficar em "Waiting…" para sempre. */
+export const DEFAULT_CEREMONY_TIMEOUT_MS = 45_000;
 const HASH_LINK_RE = /(?:^|[#&])link=([A-Za-z0-9._-]+)/;
 const QUERY_TOKEN_RE = /[?&]token=([A-Za-z0-9._-]+)/;
 const ALIAS_RE = /^[a-z]{3,32}$/;
@@ -208,6 +211,7 @@ function authenticationToJson(cred: PublicKeyCredential): WebAuthnCredentialPayl
 export async function runPasskeyCeremony(
   mode: TwoFaPasskeyMode,
   options: WebAuthnCreationOptionsJSON | WebAuthnRequestOptionsJSON,
+  signal?: AbortSignal,
 ): Promise<WebAuthnCredentialPayload> {
   if (!isWebAuthnSupported()) {
     throw new PasskeyCeremonyError('passkey_unsupported', 'WebAuthn unsupported');
@@ -233,7 +237,12 @@ export async function runPasskeyCeremony(
       if (createOpts.authenticatorSelection !== undefined) {
         publicKey.authenticatorSelection = createOpts.authenticatorSelection;
       }
-      credential = await navigator.credentials.create({ publicKey });
+      // sem timeout o navegador pode ficar esperando um autenticador que nunca
+      // aparece (webview, desktop sem Windows Hello) e a tela fica em "Waiting…"
+      if (publicKey.timeout === undefined) publicKey.timeout = DEFAULT_CEREMONY_TIMEOUT_MS;
+      const init: CredentialCreationOptions = { publicKey };
+      if (signal !== undefined) init.signal = signal;
+      credential = await navigator.credentials.create(init);
     } else {
       const reqOpts = options as WebAuthnRequestOptionsJSON;
       const publicKey: PublicKeyCredentialRequestOptions = {
@@ -243,7 +252,10 @@ export async function runPasskeyCeremony(
       if (reqOpts.rpId !== undefined) publicKey.rpId = reqOpts.rpId;
       if (reqOpts.timeout !== undefined) publicKey.timeout = reqOpts.timeout;
       if (reqOpts.userVerification !== undefined) publicKey.userVerification = reqOpts.userVerification;
-      credential = await navigator.credentials.get({ publicKey });
+      if (publicKey.timeout === undefined) publicKey.timeout = DEFAULT_CEREMONY_TIMEOUT_MS;
+      const init: CredentialRequestOptions = { publicKey };
+      if (signal !== undefined) init.signal = signal;
+      credential = await navigator.credentials.get(init);
     }
   } catch (cause) {
     if (cause instanceof DOMException && (cause.name === 'NotAllowedError' || cause.name === 'AbortError')) {
