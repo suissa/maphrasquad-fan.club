@@ -143,7 +143,9 @@ const MIME: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2'
+  '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
 function sendJSON(res: ServerResponse, code: number, payload: unknown, headers?: Record<string, string>): void {
@@ -451,7 +453,18 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   }
   const filePath = normalize(join(PUBLIC, rel));
   if (!filePath.startsWith(PUBLIC)) { res.writeHead(403); res.end('Forbidden'); return; }
-  if (!existsSync(filePath)) {
+  // SEO gerado pelo build do app (sitemap, robots, llms, feed) mora em `web/dist`:
+  // o deploy copia so `dist/app` e `dist/data`, entao sem este fallback o
+  // /sitemap.xml caia no index.html com text/html.
+  const WEB_DIST = normalize(join(ROOT, 'web', 'dist'));
+  const noWebDist = normalize(join(WEB_DIST, rel));
+  const arquivo =
+    existsSync(filePath)
+      ? filePath
+      : noWebDist.startsWith(WEB_DIST) && existsSync(noWebDist)
+        ? noWebDist
+        : null;
+  if (arquivo === null) {
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
       const html = await readFile(fallback);
@@ -461,14 +474,14 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     }
     res.writeHead(404); res.end('Not found'); return;
   }
-  const info = await stat(filePath);
+  const info = await stat(arquivo);
   if (info.isDirectory()) {
     res.writeHead(302, { Location: rel.replace(/\/$/, '') + '/index.html' });
     res.end();
     return;
   }
-  const ext = extname(filePath).toLowerCase();
-  const buf = await readFile(filePath);
+  const ext = extname(arquivo).toLowerCase();
+  const buf = await readFile(arquivo);
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Content-Length': buf.length,
