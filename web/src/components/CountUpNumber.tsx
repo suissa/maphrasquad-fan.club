@@ -49,6 +49,10 @@ export function CountUpNumber({
     if (el === null) return;
 
     const safeValue = Number.isFinite(value) ? value : 0;
+    if (safeValue === 0) {
+      el.textContent = '0';
+      return;
+    }
     const options: CountUpOptions = {
       startVal: 0,
       decimalPlaces,
@@ -65,7 +69,7 @@ export function CountUpNumber({
 
     const instance = new CountUp(el, safeValue, options);
     return () => {
-      instance.unobserve();
+      instance.onDestroy();
     };
   }, [value, decimalPlaces, duration, resolvedLang, prefix, suffix, formattingFn]);
 

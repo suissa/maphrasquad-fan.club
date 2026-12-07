@@ -43,6 +43,7 @@ RUN groupadd --system maphra \
 COPY --from=build --chown=maphra:maphra /app/node_modules ./node_modules
 COPY --from=build --chown=maphra:maphra /app/dist ./dist
 COPY --from=build --chown=maphra:maphra /app/web/dist/app ./dist/app
+COPY --from=build --chown=maphra:maphra /app/web/dist/data ./dist/data
 COPY --from=build --chown=maphra:maphra /app/server/dist ./server/dist
 COPY --from=build --chown=maphra:maphra /app/data/site.json ./site.json
 COPY --from=build --chown=maphra:maphra /app/data/countries.json ./countries.json
