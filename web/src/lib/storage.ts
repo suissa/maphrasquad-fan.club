@@ -19,7 +19,10 @@ export type StorageError =
 export const KEYS = {
   visitor: 'maphra-visitor',
   theme: 'maphra-theme',
-  lang: 'maphra-lang',
+  // v2: o site passou a abrir em INGLES por padrao; a chave nova ignora a
+  // preferencia antiga (quem tinha 'pt' salvo continua vendo o site em ingles
+  // ate escolher PT de novo no seletor do topo).
+  lang: 'maphra-lang-v2',
   favorites: 'maphra-favorites',
   galleryLocal: 'maphra-gallery-local',
   prefs: 'maphra-prefs',

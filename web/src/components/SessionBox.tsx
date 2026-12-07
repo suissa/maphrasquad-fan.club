@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { useLang } from '../lib/i18n.js';
 import { PageLoader } from './PageLoader.js';
 
 export interface SessionUser {
@@ -84,6 +85,8 @@ export interface SessionBoxProps {
 
 /** Formulário de entrada/saída e de publicação de post. */
 export function SessionBox({ onLogged, compact = false }: SessionBoxProps): React.ReactElement {
+  const atual = useLang();
+  const en = atual === 'en';
   const { user, loading, login, logout } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -117,7 +120,7 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
         }}
       >
         <label>
-          E-mail
+          {en ? 'Email' : 'E-mail'}
           <input
             type="email"
             autoComplete="username"
@@ -127,7 +130,7 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
           />
         </label>
         <label>
-          Senha
+          {en ? 'Password' : 'Senha'}
           <input
             type="password"
             autoComplete="current-password"
@@ -137,7 +140,7 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
           />
         </label>
         <button type="submit" disabled={enviando}>
-          {enviando ? 'Entrando…' : 'Entrar'}
+          {enviando ? (en ? 'Signing in…' : 'Entrando…') : en ? 'Sign in' : 'Entrar'}
         </button>
         {erro === null ? null : (
           <p className="session__erro" role="alert">
@@ -151,12 +154,12 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
   return (
     <section className="session" data-session="logged">
       <p className="session__user">
-        Sessão de <strong>{user.name}</strong>
+        {en ? 'Session of' : 'Sessão de'} <strong>{user.name}</strong>
         {compact ? null : (
           <>
             {' '}
             <button type="button" onClick={() => void logout()}>
-              Sair
+              {en ? 'Sign out' : 'Sair'}
             </button>
           </>
         )}
@@ -174,7 +177,7 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
             setEnviando(false);
             if (result.ok) {
               setTexto('');
-              setAviso('post publicado');
+              setAviso(en ? 'post published' : 'post publicado');
               onLogged?.();
               return;
             }
@@ -183,25 +186,25 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
         }}
       >
         <label>
-          Publicar
+          {en ? 'Post' : 'Publicar'}
           <textarea
             value={texto}
             onChange={(event) => setTexto(event.target.value)}
             rows={3}
-            placeholder="Escreva seu post (#hashtags funcionam)"
+            placeholder={en ? 'Write your post (#hashtags work)' : 'Escreva seu post (#hashtags funcionam)'}
             maxLength={2000}
           />
         </label>
         <label>
-          Visibilidade
+          {en ? 'Visibility' : 'Visibilidade'}
           <select value={visibilidade} onChange={(event) => setVisibilidade(event.target.value as 'public' | 'friends' | 'private')}>
-            <option value="public">Público</option>
-            <option value="friends">Somente amigos</option>
-            <option value="private">Só eu</option>
+            <option value="public">{en ? 'Public' : 'Público'}</option>
+            <option value="friends">{en ? 'Friends only' : 'Somente amigos'}</option>
+            <option value="private">{en ? 'Only me' : 'Só eu'}</option>
           </select>
         </label>
         <button type="submit" disabled={enviando || texto.trim().length === 0}>
-          {enviando ? 'Publicando…' : 'Publicar'}
+          {enviando ? (en ? 'Posting…' : 'Publicando…') : en ? 'Post' : 'Publicar'}
         </button>
       </form>
 

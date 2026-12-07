@@ -576,10 +576,11 @@ const DICTS: Readonly<Record<Lang, Dict>> = { pt: PT, en: EN };
 const listeners = new Set<() => void>();
 
 function detectLang(): Lang {
+  // Preferencia salva manda; sem ela o site abre em INGLES (padrao do site).
   const stored = readString(KEYS.lang);
   if (stored === 'pt' || stored === 'en') return stored;
-  const fromHtml = typeof document !== 'undefined' ? document.documentElement.lang : 'pt-BR';
-  return fromHtml.startsWith('en') ? 'en' : 'pt';
+  const fromHtml = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
+  return fromHtml.startsWith('pt') ? 'pt' : 'en';
 }
 
 let current: Lang = detectLang();
@@ -600,7 +601,7 @@ export function subscribeLang(listener: () => void): () => void {
 
 /** Hook React reativo ao idioma atual. */
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribeLang, lang, () => 'pt');
+  return useSyncExternalStore(subscribeLang, lang, () => 'en');
 }
 
 /** Traduz uma chave; chave desconhecida devolve o proprio id (nunca texto vazio). */

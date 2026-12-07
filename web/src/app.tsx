@@ -221,19 +221,19 @@ function Nav(): ReactElement {
 function NotFound({ path }: { path: string }): ReactElement {
   return (
     <article>
-      <h1>Página não encontrada</h1>
+      <h1>Page not found</h1>
       <p className="lead">
-        A rota <code>{path}</code> não existe neste app. Os links do menu levam ao conteúdo disponível.
+        The route <code>{path}</code> does not exist in this app. The menu links lead to the available content.
       </p>
       <ul>
         <li>
           <a href="/covers/">Covers</a>
         </li>
         <li>
-          <a href="/biography/">Biografia</a>
+          <a href="/biography/">Biography</a>
         </li>
         <li>
-          <a href="/gallery/">Galeria</a>
+          <a href="/gallery/">Gallery</a>
         </li>
       </ul>
     </article>
@@ -307,13 +307,13 @@ function Routes({ path }: { readonly path: string }): ReactElement {
   if (detail !== null) {
     return (
       <article>
-        <h1>Conteúdo gerado</h1>
+        <h1>Generated content</h1>
         <p className="lead">
-          Esta rota é servida pelo HTML estático gerado. Abra o arquivo correspondente para ver a página completa com
-          reações e player.
+          This route is served by the generated static HTML. Open the corresponding file to see the full page with
+          reactions and player.
         </p>
         <p>
-          <a href={`/${detail[1]}/${detail[2]}.html`}>Abrir versão estática</a>
+          <a href={`/${detail[1]}/${detail[2]}.html`}>Open static version</a>
         </p>
       </article>
     );
@@ -433,7 +433,17 @@ function Casca(): ReactElement {
           [classes.main, saindo !== null ? 'pt-main' : ''].filter((valor) => valor !== '').join(' ') || undefined
         }
       >
-        <Routes path={displayPath} />
+        {/*
+         * A home ocupa a tela inteira (hero + carrossel); todas as outras
+         * páginas vão dentro de `.page-shell`, que limita a largura e centraliza.
+         * Sem isso rankings/timeline/galeria/cover ficavam colados na borda
+         * esquerda em telas largas.
+         */}
+        {classes.main === 'index' ? <Routes path={displayPath} /> : (
+          <div className="page-shell">
+            <Routes path={displayPath} />
+          </div>
+        )}
       </main>
       {saindo !== null ? (
         <div key="pt-exit" className={`pt__exit pt__exit--${saindo.direction}`} aria-hidden="true">

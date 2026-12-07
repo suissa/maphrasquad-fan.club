@@ -189,7 +189,8 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
 
   await page.goto(`${BASE}/app/vision/`);
   await page.waitForURL(/\/vision\/$/);
-  assert.match((await page.textContent('h1')) ?? '', /visão/i);
+  // o site abre em ingles; o titulo vem do content.json em PT so na versao PT
+  assert.match((await page.textContent('h1')) ?? '', /vision/i);
   await page.close();
 });
 
@@ -505,28 +506,28 @@ test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async
   assert.ok(flags.ptW > 0, `brazil-flag.png nao carregou (naturalWidth=${flags.ptW})`);
   assert.ok(flags.enW > 0, `eua-flag.png nao carregou (naturalWidth=${flags.enW})`);
 
-  // estado inicial PT: textos visiveis em portugues
-  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Visualiza/i);
-  assert.match((await page.textContent('.mobile-home__cta')) ?? '', /ver as \d+ reações/i);
-
-  // clicar na bandeira dos EUA traduz de fato a UI inteira
-  await page.click('.lang-toggle button[data-lang="en"]');
-  await page.waitForTimeout(250);
+  // estado inicial EN: o site abre em ingles por padrao
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
-  assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang')), 'en');
-  assert.equal(await page.locator('.lang-toggle button[data-lang="en"]').getAttribute('aria-pressed'), 'true');
-  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Views/i, 'stats deve traduzir para Views');
-  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Reactions/i, 'stats deve traduzir para Reactions');
-  assert.match((await page.textContent('.mobile-home__cta')) ?? '', /see the \d+ reactions/i, 'CTA mobile deve traduzir');
-  assert.match((await page.getAttribute('#q', 'placeholder')) ?? '', /Search/i, 'placeholder da busca deve traduzir');
+  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Views/i);
+  assert.match((await page.textContent('.mobile-home__cta')) ?? '', /see the \d+ reactions/i);
 
-  // clicar na bandeira do Brasil volta para PT
+  // clicar na bandeira do Brasil traduz a UI inteira para PT
   await page.click('.lang-toggle button[data-lang="pt"]');
   await page.waitForTimeout(250);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'pt-BR');
-  assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang')), 'pt');
-  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i, 'hero stats deve voltar para Visualizacoes');
-  assert.match((await page.textContent('#carousel-cta')) ?? '', /Ver as \d+ reações/i, 'CTA deve voltar para PT');
+  assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang-v2')), 'pt');
+  assert.equal(await page.locator('.lang-toggle button[data-lang="pt"]').getAttribute('aria-pressed'), 'true');
+  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Visualiza/i, 'stats deve traduzir para Visualizacoes');
+  assert.match((await page.textContent('.mobile-home__cta')) ?? '', /ver as \d+ reações/i, 'CTA mobile deve traduzir');
+  assert.match((await page.getAttribute('#q', 'placeholder')) ?? '', /Buscar/i, 'placeholder da busca deve traduzir');
+
+  // clicar na bandeira dos EUA volta para EN
+  await page.click('.lang-toggle button[data-lang="en"]');
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang-v2')), 'en');
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Views/i, 'hero stats deve voltar para Views');
+  assert.match((await page.textContent('#carousel-cta')) ?? '', /See all \d+ reactions/i, 'CTA deve voltar para EN');
   await page.close();
 });
 
@@ -607,26 +608,29 @@ test('app: botao do carrossel aponta para /cover/{banda}-{musica} e abre a pagin
 /* -------------------- paridade visual com o site original ---------------- */
 
 /**
- * O app precisa montar a home igual ao HTML gerado: logo em imagem, 3 stats e
- * o carrossel 3D. Sem esta checagem o app "passava" com o hero em texto puro e
- * um carrossel de cards que nao existia no site.
+ * O app precisa montar a home como o site: 3 stats, carrossel 3D e a marca
+ * apenas na barra do topo (o logo grande do hero foi removido a pedido), com o
+ * <h1> ainda no DOM para SEO/leitor de tela.
  */
 test('app: home monta o hero e o carrossel como o site original', async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await mockApi(page);
   await page.goto(`${BASE}/app/`);
 
-  // logo em <picture>, com a imagem realmente carregada
-  await page.waitForSelector('.hero__logo img');
-  const logo = await page.evaluate(() => {
-    const img = document.querySelector('.hero__logo img');
-    return img === null ? null : { w: img.naturalWidth, src: img.currentSrc };
+  // marca so no cabecalho: nenhum logo grande no hero
+  await page.waitForSelector('header.site-header .brand__logo img');
+  assert.equal(await page.locator('.hero__logo').count(), 0, 'o hero nao deve ter logo grande');
+  const logoTopo = await page.evaluate(() => {
+    const img = document.querySelector('header.site-header .brand__logo img');
+    return img === null ? null : img.naturalWidth;
   });
-  assert.ok(logo !== null && logo.w > 0, `logo do hero precisa carregar (naturalWidth=${logo?.w})`);
+  assert.ok((logoTopo ?? 0) > 0, 'logo do cabecalho precisa carregar');
+  // o titulo continua no DOM (oculto), para SEO e leitor de tela
+  assert.equal((await page.textContent('.hero__title'))?.trim(), 'maphrasquad');
 
   // tres stats, com views
   assert.equal(await page.locator('.hero__stats .stat').count(), 3);
-  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i);
+  assert.match((await page.textContent('.hero__stats')) ?? '', /Views/i);
 
   // carrossel 3D: canvas presente e classe is-ready do CSS original
   await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
