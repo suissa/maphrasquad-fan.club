@@ -48,7 +48,7 @@ export function destinoNoApp(url: string): string {
   if (caminho === 'blog.html') {
     // O app não tem página de blog: manda para a versão gerada (conteúdo completo).
     const artigo = new URLSearchParams(consulta ?? '').get('article');
-    return artigo === null ? '/blog.html' : `/blog/${encodeURIComponent(artigo)}/`;
+    return artigo === null ? '/blog/' : `/blog/${encodeURIComponent(artigo)}/`;
   }
   if (caminho === 'galeria.html') return '/app/gallery/';
   if (caminho === 'perfil.html') return '/app/timeline/';

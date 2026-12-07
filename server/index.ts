@@ -400,8 +400,12 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // entao `/rota.html` vira 301 e nao uma segunda copia indexavel do conteudo.
   if (rel !== '/index.html' && !rel.startsWith('/app/') && extname(rel) === '.html') {
     const semExtensao = rel.slice(0, -'.html'.length);
+    // Só redireciona quando existe a rota limpa (`/rota/index.html`). O teste
+    // antigo também aceitava o próprio `.html`, o que era sempre verdadeiro e
+    // mandava páginas legadas (forum.html, MaphraGrowthz/Index.html) para
+    // rotas que não existem.
     const dir = resolveArquivo(semExtensao + '/index.html');
-    if (dir !== null || resolveArquivo(semExtensao + '.html') !== null) {
+    if (dir !== null) {
       const busca = new URL(req.url ?? '/', 'http://localhost').search;
       res.writeHead(301, { Location: semExtensao + '/' + busca });
       res.end();
