@@ -25,6 +25,7 @@ import { InvitesPage } from './pages/invites.js';
 import { OfficialLikesPage } from './pages/official-likes.js';
 import { CommunityCatalogPage } from './pages/community-catalog.js';
 import { AccountPage } from './pages/account.js';
+import { ForumPage } from './pages/forum.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { PageLoader } from './components/PageLoader.js';
@@ -39,6 +40,7 @@ import './styles/main.css';
 import './styles/pages.css';
 import './styles/rankings.css';
 import './styles/community-pages.css';
+import './styles/forum.css';
 import './styles/page-transition.css';
 
 const GalleryPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.GalleryPage })));
@@ -116,7 +118,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
     {
       key: 'forum',
       label: t('nav.forum', lang),
-      href: '/forum.html',
+      href: '/forum/',
     },
   ];
 }
@@ -294,6 +296,9 @@ function Routes({ path }: { readonly path: string }): ReactElement {
   if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
   if (path === '/invites/' || path === '/invites') return <InvitesPage />;
   if (path === '/official-likes/' || path === '/official-likes') return <OfficialLikesPage />;
+
+  // fórum: a discussão aberta vem na query (`?topic=<uuid>`), não em sub-rota
+  if (path === '/forum/' || path === '/forum') return <ForumPage />;
 
   if (path === '/timeline/')
     return (

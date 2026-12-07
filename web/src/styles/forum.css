@@ -1,0 +1,297 @@
+/*
+ * Fórum (React).
+ *
+ * A tipografia NÃO é redefinida aqui: o app já aplica Supernova nos títulos
+ * (`--font-title` / `--font-display`) e Expletus Sans no texto (`body`), o
+ * mesmo padrão da home. Este arquivo só dá forma aos blocos do fórum.
+ */
+
+.forum-status,
+.forum-count {
+  color: var(--silver-dim);
+  font-size: 0.9rem;
+}
+
+.forum-count {
+  margin: 1rem 0 0.6rem;
+}
+
+.forum-empty {
+  margin: 1.5rem 0;
+  color: var(--silver);
+}
+
+/* --- filtros ------------------------------------------------------------ */
+.forum-filters {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(200px, 2fr) minmax(150px, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+  margin: 1.5rem 0 1rem;
+}
+
+.forum-filters label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--silver-dim);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.community-page textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--bone);
+  font: inherit;
+  resize: vertical;
+}
+
+/* --- lista de discussões ------------------------------------------------ */
+.forum-topics {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forum-topic h2 {
+  margin: 0.35em 0;
+}
+
+.forum-topic h2 a {
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.forum-topic h2 a:hover {
+  text-decoration: underline;
+}
+
+.forum-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--silver);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.forum-meta {
+  margin: 0.35rem 0;
+  color: var(--silver-dim);
+  font-size: 0.85rem;
+}
+
+.forum-topic__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  margin-top: 0.75rem;
+  color: var(--silver-dim);
+  font-size: 0.85rem;
+}
+
+/* --- votos -------------------------------------------------------------- */
+.forum-votes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.community-page .forum-vote {
+  width: 2rem;
+  min-height: 0;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--silver);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.community-page .forum-vote[aria-pressed='true'] {
+  border-color: var(--silver);
+  color: var(--bone);
+}
+
+.forum-votes__score {
+  min-width: 1.4rem;
+  color: var(--bone);
+  text-align: center;
+}
+
+/* --- denúncia ----------------------------------------------------------- */
+.forum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.community-page .forum-report__open {
+  min-height: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--silver-dim);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.community-page .forum-report__open:hover {
+  background: transparent;
+  color: var(--bone);
+}
+
+.forum-report__form {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 32rem);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--glass-bg, rgba(18, 18, 22, 0.65));
+}
+
+.forum-report__form label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--silver);
+  font-size: 0.85rem;
+}
+
+.forum-report__title {
+  margin: 0;
+  color: var(--bone);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.forum-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.community-page .forum-report__cancel {
+  border-color: var(--line);
+  color: var(--silver);
+}
+
+/* --- discussão ---------------------------------------------------------- */
+.forum-detail__hero {
+  margin-bottom: 1rem;
+}
+
+.forum-back {
+  margin-bottom: 1.25rem;
+}
+
+.forum-body {
+  color: var(--silver);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.forum-body--topic {
+  max-width: 78ch;
+}
+
+.forum-section h2 {
+  margin: 2rem 0 0.6rem;
+  color: var(--bone);
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+}
+
+.forum-replies {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0.75rem 0;
+}
+
+.forum-reply {
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--glass-bg, rgba(18, 18, 22, 0.65));
+}
+
+.forum-replies__nested {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0.85rem 0 0.2rem 1.1rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--line);
+}
+
+/* --- formulários -------------------------------------------------------- */
+.forum-form {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--glass-bg, rgba(18, 18, 22, 0.65));
+}
+
+.forum-form h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+}
+
+.forum-form label {
+  font-size: 0.85rem;
+}
+
+/* --- paginação ---------------------------------------------------------- */
+.forum-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.75rem 0;
+  color: var(--silver-dim);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .forum-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .forum-filters label:nth-child(2) {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .forum-replies__nested {
+    margin-left: 0.4rem;
+    padding-left: 0.7rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .forum-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .forum-filters label:nth-child(2) {
+    grid-column: auto;
+  }
+}

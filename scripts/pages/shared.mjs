@@ -102,7 +102,7 @@ export function header(active, filterFor, filterPhKey, opts) {
     <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
     <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
-    <a href="forum.html" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
+    <a href="/app/forum/" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
     <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
     <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
     <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}">Desafios</a>
@@ -167,7 +167,7 @@ export function footer() {
     <span class="footer__sep">·</span>
     <a href="novidades.html">Novidades / Updates</a>
     <span class="footer__sep">·</span>
-    <a href="forum.html" data-i18n="nav.forum">Fórum</a>
+    <a href="/app/forum/" data-i18n="nav.forum">Fórum</a>
     <span class="footer__sep">·</span>
     <a href="desafios.html">Desafios</a>
     <span class="footer__sep">·</span>
