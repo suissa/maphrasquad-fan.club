@@ -23,6 +23,7 @@ import { CompilationsPage } from './pages/compilations.js';
 import { ChallengesPage } from './pages/challenges.js';
 import { InvitesPage } from './pages/invites.js';
 import { OfficialLikesPage } from './pages/official-likes.js';
+import { AccountPage } from './pages/account.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
 import { t, useLang } from './lib/i18n.js';
@@ -86,6 +87,7 @@ const PRIMARY_LINK_KEYS: readonly { readonly href: string; readonly key: string 
   { href: '/rankings/', key: 'nav.rankings' },
   { href: '/timeline/', key: 'nav.posts' },
   { href: '/mcp/', key: 'nav.mcp' },
+  { href: '/conta/', key: 'nav.account' },
 ];
 
 const COMMUNITY_LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
@@ -240,6 +242,7 @@ function Routes(): ReactElement {
   if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
   if (path === '/invites/' || path === '/invites') return <InvitesPage />;
   if (path === '/official-likes/' || path === '/official-likes') return <OfficialLikesPage />;
+  if (path === '/conta/' || path === '/conta') return <AccountPage />;
 
   if (path === '/timeline/')
     return (

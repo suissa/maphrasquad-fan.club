@@ -297,6 +297,8 @@ export interface Country {
   readonly code: string;
   readonly name: string;
   readonly flag?: string;
+  readonly pt?: string;
+  readonly en?: string;
 }
 
 /* -------------------------------- timeline ------------------------------- */
@@ -487,4 +489,99 @@ export interface CommunityRankingTopPayload {
   readonly kind: CommunityRankingKind;
   readonly signal: string;
   readonly top: readonly CommunityRankingEntry[];
+}
+
+/* ------------------------- 2FA passwordless / conta ---------------------- */
+
+export type MagicLinkToken = string & { readonly __brand: 'MagicLinkToken' };
+export type PhoneNumber = string & { readonly __brand: 'PhoneNumber' };
+export type CountryCode = string & { readonly __brand: 'CountryCode' };
+export type UserAlias = string & { readonly __brand: 'UserAlias' };
+
+export type TwoFaPasskeyMode = 'registration' | 'authentication';
+
+export interface TwoFaRequestInput {
+  readonly phone: PhoneNumber;
+  readonly country: CountryCode;
+}
+
+export interface TwoFaRequestResponse {
+  readonly ok: boolean;
+  readonly sent: boolean;
+  readonly expiresAt?: string;
+  readonly devLink?: string;
+}
+
+export interface WebAuthnDescriptorJSON {
+  readonly id: string;
+  readonly type?: PublicKeyCredentialType;
+  readonly transports?: readonly AuthenticatorTransport[];
+}
+
+export interface WebAuthnCreationOptionsJSON {
+  readonly challenge: string;
+  readonly rp: { readonly id: string; readonly name: string };
+  readonly user: { readonly id: string; readonly name: string; readonly displayName: string };
+  readonly pubKeyCredParams: readonly PublicKeyCredentialParameters[];
+  readonly timeout?: number;
+  readonly attestation?: AttestationConveyancePreference;
+  readonly excludeCredentials?: readonly WebAuthnDescriptorJSON[];
+  readonly authenticatorSelection?: AuthenticatorSelectionCriteria;
+}
+
+export interface WebAuthnRequestOptionsJSON {
+  readonly challenge: string;
+  readonly rpId?: string;
+  readonly allowCredentials?: readonly WebAuthnDescriptorJSON[];
+  readonly timeout?: number;
+  readonly userVerification?: UserVerificationRequirement;
+}
+
+export interface TwoFaPasskeyOptionsResponse {
+  readonly mode: TwoFaPasskeyMode;
+  readonly options: WebAuthnCreationOptionsJSON | WebAuthnRequestOptionsJSON;
+}
+
+export interface WebAuthnCredentialPayload {
+  readonly id: string;
+  readonly rawId: string;
+  readonly type: string;
+  readonly authenticatorAttachment: string | null;
+  readonly clientExtensionResults: AuthenticationExtensionsClientOutputs;
+  readonly response:
+    | {
+        readonly clientDataJSON: string;
+        readonly attestationObject: string;
+        readonly transports: readonly string[] | undefined;
+      }
+    | {
+        readonly clientDataJSON: string;
+        readonly authenticatorData: string;
+        readonly signature: string;
+        readonly userHandle: string | undefined;
+      };
+}
+
+export interface TwoFaPasskeyVerifyResponse {
+  readonly ok: boolean;
+  readonly created?: boolean;
+  readonly needsAlias: boolean;
+  readonly country?: string;
+  readonly user: SessionUser | null;
+}
+
+export interface OnboardingInput {
+  readonly alias: UserAlias;
+  readonly country: CountryCode;
+}
+
+export interface OnboardingResponse {
+  readonly ok: boolean;
+  readonly profile: {
+    readonly nick: string;
+    readonly displayName: string;
+    readonly country: string;
+    readonly isPrivate: boolean;
+  };
+  readonly route: string;
 }

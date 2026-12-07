@@ -156,7 +156,7 @@ export default defineConfig({
       // API Node/SQLite atual — container Docker `maphra-watch` (:8118)
       '/api': {
         target: process.env['MAPHRA_API_TARGET'] ?? 'http://127.0.0.1:8118',
-        changeOrigin: true,
+        changeOrigin: false,
       },
     },
   },

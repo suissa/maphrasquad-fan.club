@@ -33,6 +33,14 @@ import type {
   TimelineFeed,
   TimelinePost,
   Visibility,
+  MagicLinkToken,
+  TwoFaRequestInput,
+  TwoFaRequestResponse,
+  TwoFaPasskeyOptionsResponse,
+  TwoFaPasskeyVerifyResponse,
+  WebAuthnCredentialPayload,
+  OnboardingInput,
+  OnboardingResponse,
 } from '../types/domain.js';
 import type { AliasCheck } from '../types/domain.js';
 
@@ -189,6 +197,43 @@ export const api = {
 
   publicProfile(nick: string, signal?: AbortSignal): Promise<Result<PublicProfile>> {
     return request<PublicProfile>(`/api/profiles/${encodeURIComponent(nick)}`, withSignal(signal));
+  },
+
+  async countriesList(signal?: AbortSignal): Promise<Result<readonly Country[]>> {
+    const res = await request<{ readonly countries?: readonly Country[] } | readonly Country[]>(
+      '/api/countries',
+      withSignal(signal),
+    );
+    if (!res.ok) return res;
+    const payload = res.value;
+    if (Array.isArray(payload)) return ok(payload);
+    if ('countries' in payload && Array.isArray(payload.countries)) return ok(payload.countries);
+    return ok([]);
+  },
+
+  twoFaRequest(input: TwoFaRequestInput): Promise<Result<TwoFaRequestResponse>> {
+    return request<TwoFaRequestResponse>('/api/2fa/request', { method: 'POST', body: input });
+  },
+
+  twoFaPasskeyOptions(token: MagicLinkToken): Promise<Result<TwoFaPasskeyOptionsResponse>> {
+    return request<TwoFaPasskeyOptionsResponse>('/api/2fa/passkey/options', {
+      method: 'POST',
+      body: { token },
+    });
+  },
+
+  twoFaPasskeyVerify(input: {
+    readonly token: MagicLinkToken;
+    readonly credential: WebAuthnCredentialPayload;
+  }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
+    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/passkey/verify', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  profileOnboarding(input: OnboardingInput): Promise<Result<OnboardingResponse>> {
+    return request<OnboardingResponse>('/api/profile/onboarding', { method: 'POST', body: input });
   },
 
   countries(signal?: AbortSignal): Promise<Result<readonly Country[]>> {
