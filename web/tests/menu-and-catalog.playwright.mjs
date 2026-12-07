@@ -53,7 +53,7 @@ test('paginas /remixes/, /mashups/, /reacoes/, /conta/ e 4 abas em /rankings/', 
       ['/app/remixes/', 'Remixes'],
       ['/app/mashups/', 'Mashups'],
       ['/app/reacoes/', 'Reações'],
-      ['/app/conta/', 'Conta'],
+      ['/app/conta/', 'Entrar com passkey'],
     ]) {
       await page.goto(`${APP}${route}`, { waitUntil: 'networkidle' });
       const h1 = await page.locator('main h1').first().innerText();
