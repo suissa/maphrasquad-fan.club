@@ -8,7 +8,7 @@
  * As rotas sao as mesmas do gerador estatico, para o app ser um espelho
  * navegavel do HTML gerado — e nao um site paralelo.
  */
-import { Suspense, lazy, useEffect, useRef, useState, type ReactElement } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, useRouter } from './lib/router.js';
 import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js';
@@ -27,7 +27,6 @@ import { CommunityCatalogPage } from './pages/community-catalog.js';
 import { AccountPage } from './pages/account.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
-import { SessionBox } from './components/SessionBox.js';
 import { PageLoader } from './components/PageLoader.js';
 import { t, useLang } from './lib/i18n.js';
 import { useReveal } from './features/reveal.js';
@@ -40,6 +39,7 @@ import './styles/main.css';
 import './styles/pages.css';
 import './styles/rankings.css';
 import './styles/community-pages.css';
+import './styles/page-transition.css';
 
 const GalleryPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.GalleryPage })));
 const AnalysesPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.AnalysesPage })));
@@ -240,8 +240,7 @@ function NotFound({ path }: { path: string }): ReactElement {
   );
 }
 
-function Routes(): ReactElement {
-  const { path } = useRouter();
+function Routes({ path }: { readonly path: string }): ReactElement {
   const { catalog, content } = useLoaded();
   const site = asSiteCatalog(catalog);
 
@@ -290,16 +289,7 @@ function Routes(): ReactElement {
   if (path === '/remixes/' || path === '/remixes') return <CommunityCatalogPage kind="remix" />;
   if (path === '/mashups/' || path === '/mashups') return <CommunityCatalogPage kind="mashup" />;
   if (path === '/reacoes/' || path === '/reacoes') return <CommunityCatalogPage kind="reaction" />;
-  if (path === '/conta/' || path === '/conta') {
-    return (
-      <>
-        <AccountPage />
-        <section className="community-page account-page">
-          <SessionBox />
-        </section>
-      </>
-    );
-  }
+  if (path === '/conta/' || path === '/conta') return <AccountPage />;
   if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;
   if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
   if (path === '/invites/' || path === '/invites') return <InvitesPage />;
@@ -345,12 +335,25 @@ function classesDaRota(path: string): { body: string; main: string } {
   return { body: '', main: '' };
 }
 
+interface CamadaSaindo {
+  readonly html: string;
+  readonly mainClass: string | undefined;
+  readonly direction: 'forward' | 'back';
+}
+
 function Casca(): ReactElement {
-  const { path } = useRouter();
+  const { path, direction } = useRouter();
   const atual = useLang();
-  const classes = classesDaRota(path);
+  const [displayPath, setDisplayPath] = useState(path);
+  const [saindo, setSaindo] = useState<CamadaSaindo | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const animRef = useRef<Animation | null>(null);
+  const directionRef = useRef<'forward' | 'back'>(direction);
+  directionRef.current = direction;
+  const classes = classesDaRota(displayPath);
   // animação de entrada do CSS original (.reveal / .fade-up)
-  useReveal();
+  useReveal(displayPath);
   // atmosfera de vela atras do conteudo (canvas .embers do site original)
   useEmbers();
 
@@ -376,13 +379,68 @@ function Casca(): ReactElement {
     };
   }, [classes.body]);
 
+  // Transição entre rotas (preset `fadeFromRight` / `fadeFromLeft`).
+  useLayoutEffect(() => {
+    if (path === displayPath) return;
+    const el = mainRef.current;
+    const html = el?.innerHTML ?? '';
+    const dir = directionRef.current;
+    const antigas = classesDaRota(displayPath);
+    setSaindo({ html, mainClass: antigas.main === '' ? undefined : antigas.main, direction: dir });
+    setDisplayPath(path);
+
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (el !== null && html !== '' && !reduzido) {
+      animRef.current?.cancel();
+      const anim = el.animate(
+        [
+          { transform: dir === 'back' ? 'translateX(-100%)' : 'translateX(100%)' },
+          { transform: 'translateX(0)' },
+        ],
+        { duration: 600, easing: 'ease', fill: 'both' },
+      );
+      animRef.current = anim;
+      anim.onfinish = () => {
+        anim.cancel();
+        if (animRef.current === anim) animRef.current = null;
+      };
+      document.documentElement.classList.add('pt-running');
+    }
+
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setSaindo(null);
+      document.documentElement.classList.remove('pt-running');
+    }, 660);
+  }, [path, displayPath]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      document.documentElement.classList.remove('pt-running');
+    },
+    [],
+  );
+
   return (
     <>
-      <Nav />
-      <main className={classes.main === '' ? undefined : classes.main}>
-        <Routes />
+      <Nav key="nav" />
+      <main
+        key="conteudo"
+        ref={mainRef}
+        className={
+          [classes.main, saindo !== null ? 'pt-main' : ''].filter((valor) => valor !== '').join(' ') || undefined
+        }
+      >
+        <Routes path={displayPath} />
       </main>
-      <footer className="site-footer">
+      {saindo !== null ? (
+        <div key="pt-exit" className={`pt__exit pt__exit--${saindo.direction}`} aria-hidden="true">
+          <main className={saindo.mainClass} dangerouslySetInnerHTML={{ __html: saindo.html }} />
+        </div>
+      ) : null}
+      <footer key="rodape" className="site-footer">
         <svg className="crest" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
           <path d="M20 3l14 7v12c0 8-6 12-14 15C12 34 6 30 6 22V10z" />
           <path d="M14 27V13l6 8 6-8v14" />

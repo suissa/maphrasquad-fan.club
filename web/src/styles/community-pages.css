@@ -606,87 +606,170 @@ html[data-theme="cyberpunk"] .nav .nav-community > summary::after {
   opacity: 0.9;
 }
 
-﻿.account-card {
-  max-width: 560px;
-}
-
-.account-form {
-  display: grid;
-  gap: 1rem;
-}
-
-.account-field {
-  display: grid;
-  gap: 0.4rem;
-  color: var(--silver);
-  font-size: 0.92rem;
-}
-
-.account-field input,
-.account-field select {
-  width: 100%;
-  padding: 0.65rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(12, 12, 16, 0.85);
-  color: var(--bone);
-  font: inherit;
-}
-
-.account-actions {
+/* ============================ TELA DE LOGIN ================================
+   Cartao unico (wordmark + caixas de aviso + botao CONFIRM em Road Rage),
+   seguindo o layout aprovado. Todos os textos ficam em ingles.
+   ========================================================================== */
+.login {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 0.25rem;
+  justify-content: center;
+  padding: clamp(18px, 4vh, 44px) 16px 56px;
 }
 
-.account-actions .btn-primary,
-.account-actions .btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.6rem 1.05rem;
-  border-radius: 8px;
-  font: inherit;
-  font-weight: 600;
+.login__card {
+  width: 100%;
+  max-width: 344px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  align-content: start;
+  padding: 22px 18px 18px;
+  border: 1px solid #2f2f2f;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #161616, #101010);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, .72);
+}
+
+.login__logo {
+  width: min(238px, 86%);
+  height: auto;
+  display: block;
+  margin: 2px 0 2px;
+  filter: drop-shadow(0 0 18px rgba(255, 255, 255, .12));
+}
+
+.login__sub {
+  margin: 0 0 6px;
+  font-family: var(--font-body, 'Expletus Sans'), sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .01em;
+  color: #8f8f8f;
+  text-align: center;
+}
+
+.login__form {
+  width: 100%;
+  display: grid;
+  gap: 9px;
+}
+
+.login__box {
+  width: 100%;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid #3b3b3b;
+  border-radius: 10px;
+  background: #1b1b1b;
+  color: #dedede;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.login__box--error {
+  border-color: #555;
+  background: #202020;
+  color: #f1f1f1;
+}
+
+.login__field {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+}
+
+.login__field input,
+.login__field select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #3b3b3b;
+  border-radius: 10px;
+  background: #1b1b1b;
+  color: #ededed;
+  font-family: var(--font-body, 'Expletus Sans'), sans-serif;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.login__field input:focus,
+.login__field select:focus {
+  outline: none;
+  border-color: #6d6d6d;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .07);
+}
+
+.login__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8d8d8d;
+  text-align: center;
+}
+
+/* CONFIRM / SEND LINK / SAVE ALIAS: placa metalica com a fonte Road Rage */
+.login__primary {
+  width: 100%;
+  min-height: 62px;
+  display: grid;
+  place-items: center;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #e2e2e6 38%, #c2c2c9 72%, #b0b0b8 100%);
+  color: #0a0a0a;
+  font-family: 'Road Rage', var(--font-display), sans-serif;
+  font-size: 34px;
+  line-height: .95;
+  letter-spacing: .05em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 6px rgba(0, 0, 0, .18),
+    0 10px 26px rgba(0, 0, 0, .55);
+  transition: transform .15s var(--ease, ease), filter .15s var(--ease, ease);
 }
 
-.account-actions .btn-primary {
-  border: 1px solid var(--accent, #c7384d);
-  background: var(--accent, #c7384d);
-  color: #fff;
-}
+.login__primary:hover { filter: brightness(1.05); }
+.login__primary:active { transform: translateY(1px); }
+.login__primary:disabled { opacity: .6; cursor: not-allowed; filter: none; }
 
-.account-actions .btn-secondary {
-  border: 1px solid var(--line);
+.login__secondary {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
   background: transparent;
-  color: var(--silver);
+  color: #b9b9b9;
+  font-family: var(--font-body, 'Expletus Sans'), sans-serif;
+  font-size: 12.5px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .2s ease, color .2s ease;
 }
 
-.account-actions button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.login__secondary:hover { border-color: #5a5a5a; color: #ededed; }
+.login__secondary:disabled { opacity: .55; cursor: not-allowed; }
+
+.login__back {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #cfcfcf;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.account-status {
-  margin-top: 1rem;
-  padding: 0.65rem 0.85rem;
-  border: 1px solid rgba(110, 210, 150, 0.35);
-  border-radius: 8px;
-  color: #b7f5ce;
-  background: rgba(20, 60, 35, 0.35);
-}
-
-.account-error {
-  margin-top: 1rem;
-  padding: 0.65rem 0.85rem;
-  border: 1px solid rgba(235, 95, 110, 0.45);
-  border-radius: 8px;
-  color: #ffd0d5;
-  background: rgba(85, 18, 28, 0.4);
-}
+.login__back:hover { color: #ffffff; }
 
 .page-loader {
   display: grid;

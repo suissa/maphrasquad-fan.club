@@ -7,7 +7,7 @@
  *        `.community` (com o coração animado `HeartLike` + comentários),
  *        `.watch__stats` (`.pill`s)
  *      - `.watch__player` -> `.player` (embed do cover da MAPHRA)
- *  - `.watch__title` + `.blurb`
+ *  - `.watch__title` (oculto, so para SEO/leitor de tela)
  *  - `#watch-collections`:
  *      - `#analises` (`.section` + `.rx-grid` + `.rx`) quando houver análises
  *      - `#reacoes` (`.count-hero` + `.section__head` + `.rx-grid` + `.rx`)
@@ -51,9 +51,6 @@ function FavoriteButton({ songKey, atual }: { songKey: string; atual: Lang }): R
           <span className="fav__state" id="fav-state">
             {active ? t('fav.on', atual) : `${count} ${t('fav.off', atual)}`}
           </span>
-        </span>
-        <span className="fav__count" id="fav-count">
-          {count}
         </span>
       </button>
       {error === null ? null : (
@@ -350,19 +347,6 @@ export function CoverPage({
   return (
     <>
       <section className="watch" data-cover={song.key}>
-        <p
-          className="fade-up in"
-          style={{
-            fontSize: '12px',
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: 'var(--silver-dim)',
-            margin: '0 0 14px',
-          }}
-        >
-          <a href="/">{t('nav.gallery', atual)}</a> <span style={{ opacity: 0.5 }}>/</span> {song.artist} — {song.song}
-        </p>
-
         <div className="watch__stage fade-up in">
           <div className="watch__player">
             <div className="player" data-player>
@@ -377,22 +361,22 @@ export function CoverPage({
           </div>
 
           <aside className="watch__aside">
-            <div className="chan">
-              <span
-                className="chan__avatar"
-                style={{ display: 'grid', placeItems: 'center', fontFamily: 'var(--font-display)', color: 'var(--violet-soft)' }}
-              >
-                M
-              </span>
-              <div>
-                <div className="chan__name">{song.artist}</div>
-                <div className="chan__meta">{song.song}</div>
+            <div className="watch__head">
+              <div className="chan">
+                <span
+                  className="chan__avatar"
+                  style={{ display: 'grid', placeItems: 'center', fontFamily: 'var(--font-display)', color: 'var(--violet-soft)' }}
+                >
+                  M
+                </span>
+                <span className="chan__name">{song.artist}</span>
+                <span className="chan__meta">{song.song}</span>
               </div>
-            </div>
 
-            <div className="watch__actions">
-              <FavoriteButton songKey={song.key} atual={atual} />
-              <HeartLike scope="song" target={song.key} label={song.title} size={46} className="heart-like--cover" />
+              <div className="watch__actions">
+                <FavoriteButton songKey={song.key} atual={atual} />
+                <HeartLike scope="song" target={song.key} label={song.title} size={46} className="heart-like--cover" />
+              </div>
             </div>
 
             <SongCommunity song={song} atual={atual} />
@@ -417,21 +401,7 @@ export function CoverPage({
           </aside>
         </div>
 
-        <h1 className="watch__title fade-up in">{song.title}</h1>
-        <p className="blurb fade-up in">
-          {atual === 'en' ? (
-            <>
-              Vocal cover of <b>{song.song}</b> ({song.artist}), published on the MAPHRA channel. Below are{' '}
-              <b>the most watched YouTube reactions</b> to this cover — ordered from highest to lowest views.
-            </>
-          ) : (
-            <>
-              Cover vocal de <b>{song.song}</b> ({song.artist}), publicado no canal MAPHRA. Abaixo estão{' '}
-              <b>as reações mais acessadas do YouTube</b> para este cover — do mais visto para o menos visto. Cada item
-              é embutido e toca direto na página.
-            </>
-          )}
-        </p>
+        <h1 className="watch__title sr-only">{song.title}</h1>
       </section>
 
       <div id="watch-collections">

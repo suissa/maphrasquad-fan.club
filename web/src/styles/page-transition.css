@@ -1,0 +1,41 @@
+/* Transição de páginas — preset `fadeFromRight` / `fadeFromLeft`
+   (porta do react-page-transition de Steveeeie, sem dependências).
+   O deslize da página nova é feito com a Web Animations API no <main>;
+   aqui ficam só a camada da página antiga e o recorte horizontal. */
+
+.pt__exit {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--ink, #000);
+  animation: pt-exit-fade 600ms ease both;
+}
+
+.pt-main {
+  position: relative;
+  z-index: 1;
+  background: var(--ink, #000);
+}
+
+html.pt-running {
+  overflow-x: hidden;
+}
+
+/* O rodapé fica fora da área animada; some para não atravessar a página antiga. */
+html.pt-running .site-footer {
+  visibility: hidden;
+}
+
+@keyframes pt-exit-fade {
+  to {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt__exit {
+    animation: none;
+  }
+}
