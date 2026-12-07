@@ -348,6 +348,20 @@ function gatewayToken(link: string): string {
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  // app React: `/app/<rota>` e rota do cliente. O bundle vive em `dist/app` e o
+  // shell (com os assets com hash) em `dist/app/index.html`; rotas como
+  // `/app/conta/` ou `/app/timeline/` nao existem como arquivo e precisam do shell.
+  if (rel === '/app' || rel.startsWith('/app/')) {
+    const shell = join(PUBLIC, 'app', 'index.html');
+    const candidate = normalize(join(PUBLIC, rel));
+    const isFile = existsSync(candidate) && (await stat(candidate)).isFile();
+    if (!isFile && extname(rel) === '' && existsSync(shell)) {
+      const html = await readFile(shell);
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    }
+  }
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');
   if (!extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
