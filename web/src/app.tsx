@@ -24,6 +24,7 @@ import { ChallengesPage } from './pages/challenges.js';
 import { InvitesPage } from './pages/invites.js';
 import { OfficialLikesPage } from './pages/official-likes.js';
 import { CommunityCatalogPage } from './pages/community-catalog.js';
+import { AccountPage } from './pages/account.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { SessionBox } from './components/SessionBox.js';
@@ -284,11 +285,12 @@ function Routes(): ReactElement {
   if (path === '/reacoes/' || path === '/reacoes') return <CommunityCatalogPage kind="reaction" />;
   if (path === '/conta/' || path === '/conta') {
     return (
-      <section className="account-page">
-        <h1>Conta</h1>
-        <p className="lead">Entre na sua conta para acessar perfil, convites e sugestões vinculadas ao MaphraGrowthz.</p>
-        <SessionBox />
-      </section>
+      <>
+        <AccountPage />
+        <section className="community-page account-page">
+          <SessionBox />
+        </section>
+      </>
     );
   }
   if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;

@@ -542,3 +542,85 @@
   font-size: 0.88rem;
   opacity: 0.9;
 }
+
+﻿.account-card {
+  max-width: 560px;
+}
+
+.account-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.account-field {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--silver);
+  font-size: 0.92rem;
+}
+
+.account-field input,
+.account-field select {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(12, 12, 16, 0.85);
+  color: var(--bone);
+  font: inherit;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.account-actions .btn-primary,
+.account-actions .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.05rem;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-actions .btn-primary {
+  border: 1px solid var(--accent, #c7384d);
+  background: var(--accent, #c7384d);
+  color: #fff;
+}
+
+.account-actions .btn-secondary {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--silver);
+}
+
+.account-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-status {
+  margin-top: 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(110, 210, 150, 0.35);
+  border-radius: 8px;
+  color: #b7f5ce;
+  background: rgba(20, 60, 35, 0.35);
+}
+
+.account-error {
+  margin-top: 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(235, 95, 110, 0.45);
+  border-radius: 8px;
+  color: #ffd0d5;
+  background: rgba(85, 18, 28, 0.4);
+}

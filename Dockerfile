@@ -22,6 +22,11 @@ COPY data ./data
 RUN npx tsc -p tsconfig.json \
  && node scripts/build-site.mjs
 
+# app React (`web/`): build proprio, sai em web/dist. So o bundle do app entra na
+# imagem (`web/dist/app`); as paginas geradas continuam vindo de scripts/build-site.mjs.
+COPY web ./web
+RUN cd web && npm install --no-audit --no-fund && npm run build
+
 # ---------- 2. runtime: site + API + SQLite ----------
 FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production \
@@ -37,6 +42,8 @@ RUN groupadd --system maphra \
 
 COPY --from=build --chown=maphra:maphra /app/node_modules ./node_modules
 COPY --from=build --chown=maphra:maphra /app/dist ./dist
+COPY --from=build --chown=maphra:maphra /app/web/dist/app ./dist/app
+COPY --from=build --chown=maphra:maphra /app/web/dist/data ./dist/data
 COPY --from=build --chown=maphra:maphra /app/server/dist ./server/dist
 COPY --from=build --chown=maphra:maphra /app/data/site.json ./site.json
 COPY --from=build --chown=maphra:maphra /app/data/countries.json ./countries.json
