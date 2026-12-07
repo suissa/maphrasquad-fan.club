@@ -5,6 +5,11 @@
  * Exige interacao real do usuario no prompt do Windows Hello / security key.
  * Nao simula WebAuthn nem deixa o teste passar sem a passkey.
  *
+ * Nao roda no CI: precisa de usuario na frente do navegador e de um display. A
+ * suite `npm test` inclui `tests/*.playwright.mjs`, entao aqui a execucao e
+ * pulada quando `CI` esta definida ou quando nao ha display (Linux sem $DISPLAY).
+ * Para forcar mesmo assim: `PASSKEY_E2E=1`.
+ *
  * Uso:
  *   cd web
  *   MAPHRA_APP=http://localhost:5299 MAPHRA_API=http://localhost:8399 node tests/passwordless.playwright.mjs
@@ -15,6 +20,18 @@ import { chromium } from 'playwright';
 
 const APP = (process.env['MAPHRA_APP'] ?? 'http://localhost:5299').replace(/\/$/, '');
 const API = (process.env['MAPHRA_API'] ?? 'http://localhost:8399').replace(/\/$/, '');
+/** Ha display para abrir navegador visivel? (Linux sem XWayland/X11 nao tem) */
+const HAS_DISPLAY = process.platform !== 'linux' || Boolean(process.env['DISPLAY']);
+
+/** Forca a execucao interativa mesmo em CI/headless. */
+const FORCE_INTERACTIVE = process.env['PASSKEY_E2E'] === '1';
+
+/**
+ * O teste so faz sentido com alguem para aprovar a passkey: fora do CI e com
+ * display, salvo `PASSKEY_E2E=1`.
+ */
+const INTERACTIVE = FORCE_INTERACTIVE || (!process.env['CI'] && HAS_DISPLAY);
+
 const PASSKEY_TIMEOUT_MS = Math.max(180_000, Number(process.env['PASSKEY_TIMEOUT_MS'] ?? 180_000));
 const DEMO_WAIT_MS = Number(process.env['PASSKEY_DEMO_WAIT_MS'] ?? 0);
 const WAIT_MS = DEMO_WAIT_MS > 0 ? DEMO_WAIT_MS : PASSKEY_TIMEOUT_MS;
@@ -48,6 +65,7 @@ async function fetchAuthMe(page) {
 }
 
 before(async () => {
+  if (!INTERACTIVE) return;
   const launchOpts = { headless: false };
   if (process.env['PW_CHANNEL']) {
     launchOpts.channel = process.env['PW_CHANNEL'];
@@ -59,7 +77,10 @@ after(async () => {
   await browser?.close();
 });
 
-test('2FA passwordless: registro com passkey, onboarding, logout e autenticacao', { timeout: WAIT_MS * 2 + 60_000 }, async () => {
+test('2FA passwordless: registro com passkey, onboarding, logout e autenticacao', {
+  timeout: WAIT_MS * 2 + 60_000,
+  skip: INTERACTIVE ? false : 'precisa de navegador visivel e alguem para aprovar a passkey (rode local; PASSKEY_E2E=1 forca)'
+}, async () => {
   const health = await fetch(`${API}/api/countries`, { signal: AbortSignal.timeout(4000) }).catch(() => null);
   assert.ok(health && health.ok, `API local indisponivel em ${API} (inicie com PORT=8399 TWOFA_MODE=native MAGIC_LINK_DEV=1)`);
 
