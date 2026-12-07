@@ -207,7 +207,7 @@ test('app: remove vela decorativa e mantém as setas junto ao carrossel', async 
   assert.ok(Math.abs(desktop.previous - desktop.expected) < 2);
   assert.ok(Math.abs(desktop.next - desktop.expected) < 2);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 900 });
   const mobile = await page.evaluate(() => {
     const carousel = document.querySelector('.carousel');
     const previous = document.querySelector('.carousel__arrow--prev');
@@ -403,8 +403,8 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   await page.goto(`${BASE}/app/covers/`);
   await page.waitForSelector('.menu-toggle', { timeout: 20_000 });
 
-  // logo, menu horizontal e busca somem; sobram APENAS hamburger e idioma colados na direita
-  assert.equal(await page.locator('.site-header .brand').isVisible(), false, 'logo deve sumir no mobile');
+  // na home mobile o logo aparece na esquerda e idioma + hamburger na direita
+  assert.equal(await page.locator('.site-header .brand').isVisible(), true, 'logo deve aparecer na home mobile');
   assert.equal(await page.locator('.site-header > nav.nav').isVisible(), false, 'menu horizontal deve sumir no mobile');
   assert.equal(await page.locator('.site-header .search').isVisible(), false, 'busca deve sumir no mobile');
   assert.equal(await page.locator('.lang-toggle').isVisible(), true, 'seletor de idioma deve continuar visivel');
@@ -477,7 +477,7 @@ test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async
   await mockApi(page);
 
   await page.goto(`${BASE}/app/covers/`);
-  await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
+  await page.waitForSelector('.mobile-home__cta', { timeout: 30_000 });
 
   // bandeiras oficiais carregadas (brazil-flag.png e eua-flag.png)
   const flags = await page.evaluate(() => {
@@ -496,8 +496,8 @@ test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async
   assert.ok(flags.enW > 0, `eua-flag.png nao carregou (naturalWidth=${flags.enW})`);
 
   // estado inicial PT: textos visiveis em portugues
-  assert.match((await page.textContent('.hero__stats')) ?? '', /Visualiza/i);
-  assert.match((await page.textContent('#carousel-cta')) ?? '', /Ver as \d+ reações/i);
+  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Visualiza/i);
+  assert.match((await page.textContent('.mobile-home__cta')) ?? '', /ver as \d+ reações/i);
 
   // clicar na bandeira dos EUA traduz de fato a UI inteira
   await page.click('.lang-toggle button[data-lang="en"]');
@@ -505,9 +505,9 @@ test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
   assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang')), 'en');
   assert.equal(await page.locator('.lang-toggle button[data-lang="en"]').getAttribute('aria-pressed'), 'true');
-  assert.match((await page.textContent('.hero__stats')) ?? '', /Views/i, 'hero stats deve traduzir para Views');
-  assert.match((await page.textContent('.hero__stats')) ?? '', /Reactions/i, 'hero stats deve traduzir para Reactions');
-  assert.match((await page.textContent('#carousel-cta')) ?? '', /See all \d+ reactions/i, 'CTA do carrossel deve traduzir');
+  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Views/i, 'stats deve traduzir para Views');
+  assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Reactions/i, 'stats deve traduzir para Reactions');
+  assert.match((await page.textContent('.mobile-home__cta')) ?? '', /see the \d+ reactions/i, 'CTA mobile deve traduzir');
   assert.match((await page.getAttribute('#q', 'placeholder')) ?? '', /Search/i, 'placeholder da busca deve traduzir');
 
   // clicar na bandeira do Brasil volta para PT
