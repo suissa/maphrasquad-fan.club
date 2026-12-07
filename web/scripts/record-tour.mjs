@@ -122,17 +122,17 @@ async function main() {
   await pausa(1500);
 
   /* 4. Biografia */
-  await ir(page, '/app/biografia/', 'Biografia: marcos, discografia e 14 referências');
+  await ir(page, '/app/biography/', 'Biografia: marcos, discografia e 14 referências');
   await page.mouse.wheel(0, 900);
   await pausa(1200);
 
   /* 5. Minha visão */
-  await ir(page, '/app/visao/', 'Minha visão: manifesto completo');
+  await ir(page, '/app/vision/', 'Minha visão: manifesto completo');
   await page.mouse.wheel(0, 700);
   await pausa(1000);
 
   /* 6. Galeria: filtro por álbum + lightbox */
-  await ir(page, '/app/galeria/', 'Galeria: 23 fotos em 2 álbuns');
+  await ir(page, '/app/gallery/', 'Galeria: 23 fotos em 2 álbuns');
   const albuns = page.locator('.album-tabs button');
   const nAlbuns = await albuns.count();
   if (nAlbuns > 1) {
@@ -152,11 +152,11 @@ async function main() {
   }
 
   /* 7. Análises e Sugestões */
-  await ir(page, '/app/analises/', 'Análises vocais: 45 vídeos em 9 grupos');
+  await ir(page, '/app/analysis/', 'Análises vocais: 45 vídeos em 9 grupos');
   await page.mouse.wheel(0, 700);
   await pausa(1000);
 
-  await ir(page, '/app/sugestoes/', 'Sugestões de cover: 13 músicas');
+  await ir(page, '/app/suggestions/', 'Sugestões de cover: 13 músicas');
   await pausa(1000);
 
   /* 8. Posts: timeline, tipos de post, curtir, compartilhar */
@@ -211,7 +211,7 @@ async function main() {
   }
 
   /* 10. Perfil público com a favorita */
-  await ir(page, '/app/perfil/kaitomori/', 'Perfil público: favorita, músicas e artes');
+  await ir(page, '/app/profile/kaitomori/', 'Perfil público: favorita, músicas e artes');
   await pausa(1400);
 
   /* 11. MCP: executar uma tool */

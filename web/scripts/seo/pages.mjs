@@ -8,10 +8,10 @@
 import { SEO, absolute, compact, coverPath, datePt, duration, esc, isoDate, num } from './config.mjs';
 import { breadcrumbs, renderHead, renderPage, relatedLinks } from './html.mjs';
 
-const reactionPath = (songKey, id) => `/reacoes/${songKey}/${id}/`;
-const songReactionsPath = (songKey) => `/reacoes/${songKey}/`;
-const analysisPath = (id) => `/analises/${id}/`;
-const suggestionPath = (id) => `/sugestoes/${id}/`;
+const reactionPath = (songKey, id) => `/reactions/${songKey}/${id}/`;
+const songReactionsPath = (songKey) => `/reactions/${songKey}/`;
+const analysisPath = (id) => `/analysis/${id}/`;
+const suggestionPath = (id) => `/suggestions/${id}/`;
 const articlePath = (article) => (article.language === 'en' ? `/blog/en/${article.slug}/` : `/blog/${article.slug}/`);
 
 /** Ordena reacoes por views, igual ao site atual. */
@@ -49,7 +49,7 @@ export function homePage(data) {
       description: `Arquivo não oficial de fãs sobre os covers vocais de ${SEO.artist} no YouTube: ${songs.length} covers, ${num(totals.reactions)} reações catalogadas e ${num(totals.views)} visualizações somadas.`,
       potentialAction: {
         '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: `${absolute('/buscar/')}?q={search_term_string}` },
+        target: { '@type': 'EntryPoint', urlTemplate: `${absolute('/search/')}?q={search_term_string}` },
         'query-input': 'required name=search_term_string',
       },
     },
@@ -101,16 +101,16 @@ export function homePage(data) {
         Cada cover tem uma página própria com todas as reações do YouTube ordenadas por
         visualizações — o vídeo original, a duração e o total somado. Cada reação tem sua
         própria página com canal, data, duração, contagem de visualizações e o player
-        incorporado. Também há as <a href="/analises/">análises vocais</a> feitas por
-        professores e canais de canto e uma lista de <a href="/sugestoes/">músicas que
+        incorporado. Também há as <a href="/analysis/">análises vocais</a> feitas por
+        professores e canais de canto e uma lista de <a href="/suggestions/">músicas que
         combinam com a voz da ${esc(SEO.artist)}</a>.
       </p>
 
       ${relatedLinks('Navegar', [
         { href: '/covers/', label: 'Todos os covers' },
-        { href: '/reacoes/', label: 'Todas as reações' },
-        { href: '/analises/', label: 'Análises vocais' },
-        { href: '/sugestoes/', label: 'Músicas para cover' },
+        { href: '/reactions/', label: 'Todas as reações' },
+        { href: '/analysis/', label: 'Análises vocais' },
+        { href: '/suggestions/', label: 'Músicas para cover' },
         { href: '/blog/', label: 'Blog' },
       ])}`;
 
@@ -162,8 +162,8 @@ export function coversIndexPage(data) {
         </tbody>
       </table>
       ${relatedLinks('Veja também', [
-        { href: '/reacoes/', label: 'Todas as reações' },
-        { href: '/analises/', label: 'Análises vocais' },
+        { href: '/reactions/', label: 'Todas as reações' },
+        { href: '/analysis/', label: 'Análises vocais' },
       ])}`;
 
   return {
@@ -324,7 +324,7 @@ export function reactionsIndexPage(data) {
 
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Reações', path: '/reacoes/' },
+    { name: 'Reações', path: '/reactions/' },
   ]);
 
   const body = `
@@ -351,19 +351,19 @@ export function reactionsIndexPage(data) {
       </table>`;
 
   return {
-    path: '/reacoes/',
+    path: '/reactions/',
     html: renderPage({
       head: renderHead({
         title: `Todas as reações aos covers da MAPHRA (${rows.length}) | ${SEO.siteName}`,
         description: `Lista completa das ${rows.length} reações do YouTube aos covers vocais da MAPHRA, ordenadas por visualizações, com canal e link direto.`,
-        path: '/reacoes/',
+        path: '/reactions/',
         jsonLd: [
           breadcrumb.jsonLd,
           {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
             name: 'Reações aos covers da MAPHRA',
-            url: absolute('/reacoes/'),
+            url: absolute('/reactions/'),
             inLanguage: SEO.locale,
           },
         ],
@@ -377,7 +377,7 @@ export function reactionPage(data, song, reaction) {
   const siblings = sortedReactions(song).filter((other) => other.id !== reaction.id).slice(0, 6);
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Reações', path: '/reacoes/' },
+    { name: 'Reações', path: '/reactions/' },
     { name: song.song ?? song.title, path: songReactionsPath(song.key) },
     { name: reaction.channel, path: reactionPath(song.key, reaction.id) },
   ]);
@@ -451,7 +451,7 @@ export function analysesIndexPage(data) {
   const entries = [...data.analysis].sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Análises vocais', path: '/analises/' },
+    { name: 'Análises vocais', path: '/analysis/' },
   ]);
 
   const body = `
@@ -472,12 +472,12 @@ export function analysesIndexPage(data) {
       </div>`;
 
   return {
-    path: '/analises/',
+    path: '/analysis/',
     html: renderPage({
       head: renderHead({
         title: `Análises vocais da MAPHRA (${entries.length} vídeos) | ${SEO.siteName}`,
         description: `${entries.length} análises da voz da MAPHRA feitas por professores de canto e canais de canto, ordenadas por visualizações.`,
-        path: '/analises/',
+        path: '/analysis/',
         jsonLd: [breadcrumb.jsonLd],
       }),
       body,
@@ -489,7 +489,7 @@ export function analysisPage(data, entry) {
   const song = (data.site.songs ?? []).find((candidate) => candidate.key === entry.songKey);
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Análises vocais', path: '/analises/' },
+    { name: 'Análises vocais', path: '/analysis/' },
     { name: entry.channel, path: analysisPath(entry.id) },
   ]);
 
@@ -549,7 +549,7 @@ export function suggestionsIndexPage(data) {
   const items = data.suggestions ?? [];
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Músicas para cover', path: '/sugestoes/' },
+    { name: 'Músicas para cover', path: '/suggestions/' },
   ]);
 
   const body = `
@@ -570,12 +570,12 @@ export function suggestionsIndexPage(data) {
       </div>`;
 
   return {
-    path: '/sugestoes/',
+    path: '/suggestions/',
     html: renderPage({
       head: renderHead({
         title: `Músicas para a MAPHRA cover (${items.length} sugestões) | ${SEO.siteName}`,
         description: `${items.length} músicas sugeridas para a MAPHRA cover, com o vídeo oficial, tags de estilo e o motivo de cada indicação.`,
-        path: '/sugestoes/',
+        path: '/suggestions/',
         jsonLd: [breadcrumb.jsonLd],
       }),
       body,
@@ -586,7 +586,7 @@ export function suggestionsIndexPage(data) {
 export function suggestionPage(data, item) {
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Músicas para cover', path: '/sugestoes/' },
+    { name: 'Músicas para cover', path: '/suggestions/' },
     { name: item.song, path: suggestionPath(item.id) },
   ]);
 
@@ -805,14 +805,14 @@ export function searchPage(data) {
   const songs = data.site.songs ?? [];
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Buscar', path: '/buscar/' },
+    { name: 'Buscar', path: '/search/' },
   ]);
 
   const body = `
       ${breadcrumb.html}
       <h1>Buscar no ${esc(SEO.siteName)}</h1>
       <p class="lead">Índice completo de covers, reações, análises, sugestões e artigos.</p>
-      <form action="/buscar/" method="get" role="search">
+      <form action="/search/" method="get" role="search">
         <label for="q">O que você procura?</label>
         <input id="q" name="q" type="search" autocomplete="off" />
         <button type="submit">Buscar</button>
@@ -825,9 +825,9 @@ export function searchPage(data) {
           .join('\n        ')}
       </ul>
       ${relatedLinks('Atalhos', [
-        { href: '/reacoes/', label: 'Todas as reações' },
-        { href: '/analises/', label: 'Análises vocais' },
-        { href: '/sugestoes/', label: 'Músicas para cover' },
+        { href: '/reactions/', label: 'Todas as reações' },
+        { href: '/analysis/', label: 'Análises vocais' },
+        { href: '/suggestions/', label: 'Músicas para cover' },
         { href: '/blog/', label: 'Blog' },
       ])}
       <script>
@@ -840,12 +840,12 @@ export function searchPage(data) {
       </script>`;
 
   return {
-    path: '/buscar/',
+    path: '/search/',
     html: renderPage({
       head: renderHead({
         title: `Buscar no ${SEO.siteName} | ${SEO.siteName}`,
         description: 'Busque covers da MAPHRA, reações do YouTube, análises vocais, músicas para cover e artigos do blog.',
-        path: '/buscar/',
+        path: '/search/',
         jsonLd: [breadcrumb.jsonLd],
       }),
       body,
@@ -858,7 +858,7 @@ export function songReactionsPage(data, song) {
   const reactions = sortedReactions(song);
   const breadcrumb = breadcrumbs([
     { name: 'Início', path: '/' },
-    { name: 'Reações', path: '/reacoes/' },
+    { name: 'Reações', path: '/reactions/' },
     { name: song.song ?? song.title, path: songReactionsPath(song.key) },
   ]);
 

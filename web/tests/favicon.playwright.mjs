@@ -4,7 +4,7 @@
  * Historico: o link do icone existia no HTML do app, mas o arquivo
  * `/favicon-bg.png` nao era copiado para `dist/`, entao o pedido caia no
  * fallback do SPA e voltava `text/html` — o navegador ficava com o icone
- * generico na aba (relatado em `/conta/`). Este teste garante as duas metades:
+ * generico na aba (relatado em `/account/`). Este teste garante as duas metades:
  *
  *  1. todo HTML servido (app, SEO, login legado, perfil, admin, links legais)
  *     declara o icone;
@@ -146,8 +146,8 @@ test('paginas legadas (login, perfil, blog, admin) declaram o favicon', (t) => {
   }
 });
 
-test('o shell do app (/conta/, /rankings/, /cover/*) aponta para icones que existem', async () => {
-  // `/conta/` nao tem HTML proprio: o server entrega `dist/app/index.html`
+test('o shell do app (/account/, /rankings/, /cover/*) aponta para icones que existem', async () => {
+  // `/account/` nao tem HTML proprio: o server entrega `dist/app/index.html`
   // (mountPage em web/scripts/seo/app-pages.mjs). Era aqui que o link existia
   // mas o PNG nao vinha, e a aba ficava com o icone generico.
   const shell = readFileSync(join(DIST, 'app', 'index.html'), 'utf8');

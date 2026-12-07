@@ -418,7 +418,7 @@ export function CoverPage({
                 </span>
               </h2>
               <div className="section__aside">
-                <a className="analysis-group__link" href="/analises/">
+                <a className="analysis-group__link" href="/analysis/">
                   {atual === 'en' ? 'All analyses' : 'Todas as análises'}
                 </a>
                 <span className="pill pill--accent">

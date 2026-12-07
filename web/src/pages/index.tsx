@@ -602,7 +602,7 @@ export function AnalysesPage({ content }: { content: SiteContent }): React.React
           <ul>
             {group.entries.map((entry) => (
               <li key={entry.id}>
-                <a href={`/analises/${entry.id}/`}>{entry.title}</a> <span className="meta">— {entry.channel}, <CountUpNumber value={entry.views} formattingFn={compact} /> views</span>
+                <a href={`/analysis/${entry.id}/`}>{entry.title}</a> <span className="meta">— {entry.channel}, <CountUpNumber value={entry.views} formattingFn={compact} /> views</span>
               </li>
             ))}
           </ul>
@@ -624,7 +624,7 @@ export function SuggestionsPage({ content }: { content: SiteContent }): React.Re
         {items.map((item) => (
           <article className="sug reveal" key={item.id}>
             <h3>
-              <a href={`/sugestoes/${item.id}/`}>{item.title}</a>
+              <a href={`/suggestions/${item.id}/`}>{item.title}</a>
             </h3>
             <p className="meta">
               {item.artist} · {item.year}

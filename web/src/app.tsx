@@ -85,7 +85,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
       key: 'maphra',
       label: t('nav.maphra', lang),
       items: [
-        { href: '/biografia/', label: t('nav.bio', lang) },
+        { href: '/biography/', label: t('nav.bio', lang) },
         { href: '/covers/', label: t('nav.musics', lang) },
       ],
     },
@@ -96,10 +96,10 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
         { href: '/blog.html', label: t('nav.articles', lang) },
         { href: '/remixes/', label: t('nav.remixes', lang) },
         { href: '/mashups/', label: t('nav.mashups', lang) },
-        { href: '/analises/', label: t('nav.analysis', lang) },
-        { href: '/reacoes/', label: t('nav.reactions', lang) },
+        { href: '/analysis/', label: t('nav.analysis', lang) },
+        { href: '/reactions/', label: t('nav.reactions', lang) },
         { href: '/compilations/', label: t('nav.compilations', lang) },
-        { href: '/galeria/', label: t('nav.gallery', lang) },
+        { href: '/gallery/', label: t('nav.gallery', lang) },
         { href: '/timeline/', label: t('nav.news', lang) },
         { href: '/rankings/', label: t('nav.rankings', lang) },
         { href: '/challenges/', label: t('nav.challenges', lang) },
@@ -230,10 +230,10 @@ function NotFound({ path }: { path: string }): ReactElement {
           <a href="/covers/">Covers</a>
         </li>
         <li>
-          <a href="/biografia/">Biografia</a>
+          <a href="/biography/">Biografia</a>
         </li>
         <li>
-          <a href="/galeria/">Galeria</a>
+          <a href="/gallery/">Galeria</a>
         </li>
       </ul>
     </article>
@@ -246,15 +246,15 @@ function Routes({ path }: { readonly path: string }): ReactElement {
 
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
   if (path === '/desktop/') return <DesktopCoverFlowPage catalog={site} />;
-  if (path === '/biografia/') return <BiographyPage content={content} />;
-  if (path === '/visao/') return <VisionPage content={content} />;
-  if (path === '/galeria/')
+  if (path === '/biography/') return <BiographyPage content={content} />;
+  if (path === '/vision/') return <VisionPage content={content} />;
+  if (path === '/gallery/')
     return (
       <Suspense fallback={<PageLoader />}>
         <GalleryPage content={content} />
       </Suspense>
     );
-  if (path === '/analises/')
+  if (path === '/analysis/')
     return (
       <Suspense fallback={<PageLoader />}>
         <AnalysesPage content={content} />
@@ -266,7 +266,7 @@ function Routes({ path }: { readonly path: string }): ReactElement {
         <McpPanel />
       </Suspense>
     );
-  if (path === '/sugestoes/')
+  if (path === '/suggestions/')
     return (
       <Suspense fallback={<PageLoader />}>
         <SuggestionsPage content={content} />
@@ -280,7 +280,7 @@ function Routes({ path }: { readonly path: string }): ReactElement {
   }
 
   // perfil público: usa a favorita que a API já entrega no payload
-  const perfil = path.match(/^\/perfil\/([a-z0-9_-]{2,32})\/$/);
+  const perfil = path.match(/^\/profile\/([a-z0-9_-]{2,32})\/$/);
   if (perfil !== null && perfil[1] !== undefined) {
     return <ProfilePage nick={perfil[1]} />;
   }
@@ -288,8 +288,8 @@ function Routes({ path }: { readonly path: string }): ReactElement {
   if (path === '/rankings/' || path === '/rankings') return <RankingsPage />;
   if (path === '/remixes/' || path === '/remixes') return <CommunityCatalogPage kind="remix" />;
   if (path === '/mashups/' || path === '/mashups') return <CommunityCatalogPage kind="mashup" />;
-  if (path === '/reacoes/' || path === '/reacoes') return <CommunityCatalogPage kind="reaction" />;
-  if (path === '/conta/' || path === '/conta') return <AccountPage />;
+  if (path === '/reactions/') return <CommunityCatalogPage kind="reaction" />;
+  if (path === '/account/') return <AccountPage />;
   if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;
   if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
   if (path === '/invites/' || path === '/invites') return <InvitesPage />;
@@ -303,7 +303,7 @@ function Routes({ path }: { readonly path: string }): ReactElement {
     );
 
   // rotas de detalhe: o HTML gerado e o dono (SEO), o app informa e aponta
-  const detail = path.match(/^\/(covers|reacoes|analises|sugestoes|blog)\/([^/]+)\/$/);
+  const detail = path.match(/^\/(covers|reactions|analysis|suggestions|blog)\/([^/]+)\/$/);
   if (detail !== null) {
     return (
       <article>
@@ -446,9 +446,9 @@ function Casca(): ReactElement {
           <path d="M14 27V13l6 8 6-8v14" />
         </svg>
         <nav className="footer__nav">
-          <a href="/galeria/">{t('nav.gallery', atual)}</a>
+          <a href="/gallery/">{t('nav.gallery', atual)}</a>
           <span className="footer__sep">·</span>
-          <a href="/biografia/">{t('nav.bio', atual)}</a>
+          <a href="/biography/">{t('nav.bio', atual)}</a>
           <span className="footer__sep">·</span>
           <a href="/covers/">{t('nav.covers', atual)}</a>
         </nav>
