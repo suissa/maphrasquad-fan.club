@@ -348,6 +348,19 @@ function gatewayToken(link: string): string {
 async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  const legalFile =
+    rel === '/privacy-policy.html' || rel === '/privacy-policy' || rel === '/privacy-policy/'
+      ? join(ROOT, 'web', 'privacy-policy.html')
+      : rel === '/terms-of-service.html' || rel === '/terms-of-service' || rel === '/terms-of-service/'
+        ? join(ROOT, 'web', 'terms-of-service.html')
+        : null;
+  if (legalFile && existsSync(legalFile)) {
+    const html = await readFile(legalFile);
+    res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+    res.end(html);
+    return;
+  }
+
   // app React: `/app/<rota>` e rota do cliente. O bundle vive em `dist/app` e o
   // shell (com os assets com hash) em `dist/app/index.html`; rotas como
   // `/app/conta/` ou `/app/timeline/` nao existem como arquivo e precisam do shell.
@@ -361,6 +374,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
       res.end(html);
       return;
     }
+
   }
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');
@@ -644,8 +658,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { song: { key: song.key, title: song.title, artist: song.artist }, rankings: reactionCreatorRankings(song.reactions || []) });
     }
 
-    /* ---------- rankings da comunidade: analise tecnica, remix, mashup ---------- */
-    const rankingTopMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup)$/);
+    /* ---------- rankings da comunidade: analise tecnica, remix, mashup, reaction ---------- */
+    const rankingTopMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup|reaction)$/);
     if (rankingTopMatch) {
       const kind = rankingTopMatch[1];
       if (!isRankingKind(kind)) return sendJSON(res, 400, { error: 'categoria invalida' });
@@ -819,6 +833,39 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const body = await readBody(req, 4 * 1024);
         const who = 'u:' + session.user.id;
         const entry = rankings.rate(rankingRateMatch[1], who, body.stars);
+        if (entry.submittedByUserId) {
+          try {
+            if (Number(body.stars) >= 4) {
+              karma.award({
+                userId: entry.submittedByUserId,
+                eventType: 'received_rating',
+                sourceId: entry.id,
+                eventKey: `ranking:${entry.id}:rating:${session.user.id}`,
+                metadata: { kind: entry.kind, stars: Number(body.stars), raterId: session.user.id }
+              });
+            }
+            if (entry.reviews >= 5 && entry.average >= 4) {
+              karma.award({
+                userId: entry.submittedByUserId,
+                eventType: 'reaction_positive_5',
+                sourceId: entry.id,
+                eventKey: `ranking:${entry.id}:positive_5`,
+                metadata: { kind: entry.kind, average: entry.average, reviews: entry.reviews }
+              });
+            }
+            if (entry.reviews >= 10 && entry.average >= 4) {
+              karma.award({
+                userId: entry.submittedByUserId,
+                eventType: 'reaction_positive_10',
+                sourceId: entry.id,
+                eventKey: `ranking:${entry.id}:positive_10`,
+                metadata: { kind: entry.kind, average: entry.average, reviews: entry.reviews }
+              });
+            }
+          } catch {
+            // Pontuacao e idempotente; nao bloqueia a avaliacao se a regra estiver desativada.
+          }
+        }
         return sendJSON(res, 200, { ok: true, entry });
       } catch (err) {
         return sendRankingError(res, err);
@@ -2070,6 +2117,26 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         try {
           const body = await readBody(req, 4 * 1024);
           const entry = rankings.moderate(String(body.id || ''), body.action, 'u:' + session.user.id, body.reason);
+          if (body.action === 'approve' && entry.submittedByUserId) {
+            try {
+              karma.award({
+                userId: entry.submittedByUserId,
+                eventType: entry.kind === 'reaction' ? 'reaction_discovery_approved' : 'external_content_share',
+                sourceId: entry.id,
+                eventKey: `ranking:${entry.id}:approved`,
+                metadata: {
+                  kind: entry.kind,
+                  title: entry.title,
+                  url: entry.url,
+                  evidenceRef: `ranking:${entry.id}`,
+                  verificationMethod: 'admin_review',
+                  verifiedBy: session.user.id
+                }
+              });
+            } catch {
+              // Pontuacao idempotente; nao bloqueia a moderacao.
+            }
+          }
           return sendJSON(res, 200, { ok: true, entry });
         } catch (err) {
           return sendRankingError(res, err);

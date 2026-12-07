@@ -347,16 +347,15 @@ test('menu and universal search link to all new community routes', async (t) => 
   await mockApi(page);
   await page.goto(`${APP}/app/compilations/`, { waitUntil: 'domcontentloaded' });
 
-  const communityMenu = page.locator('.nav-community');
-  await communityMenu.locator('summary').click();
-  for (const [, route] of [
-    ['Compilações', '/app/compilations/'],
-    ['Desafios', '/app/challenges/'],
-    ['Convites', '/app/invites/'],
-    ['MAPHRA LIKE', '/app/official-likes/'],
-  ]) {
-    assert.equal(await communityMenu.locator(`a[href="${route.replace('/app', '')}"]`).count(), 1);
+  const contentsMenu = page.locator('header.site-header > nav.nav details', { has: page.locator('summary', { hasText: 'Conteúdos' }) });
+  await contentsMenu.locator('summary').click();
+  for (const route of ['/compilations/', '/challenges/']) {
+    assert.equal(await contentsMenu.locator(`a[href="${route}"]`).count(), 1);
   }
+
+  const growthMenu = page.locator('header.site-header > nav.nav details', { has: page.locator('summary', { hasText: 'MaphraGrowthz' }) });
+  await growthMenu.locator('summary').click();
+  assert.equal(await growthMenu.locator('a[href="/official-likes/"]').count(), 1);
 
   for (const [query, title, route] of [
     ['compilações', 'Compilações de reactions', '/app/compilations/'],

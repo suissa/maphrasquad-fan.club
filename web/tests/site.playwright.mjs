@@ -172,12 +172,13 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   assert.equal(await page.locator('.carousel__dot').count(), 10);
   assert.equal(await page.locator('.carousel__index').textContent(), '01 / 10');
 
-  await page.click('a[href="/biografia/"]');
+  await page.locator('header.site-header > nav.nav summary', { hasText: 'Maphra' }).first().click();
+  await page.locator('header.site-header > nav.nav a[href="/biografia/"]').click();
   await page.waitForURL(/\/app\/biografia\/$/);
   assert.match((await page.textContent('h1')) ?? '', /MAPHRA/);
   assert.ok((await page.locator('#referencias li').count()) > 0, 'biografia deve listar referencias');
 
-  await page.click('a[href="/visao/"]');
+  await page.goto(`${BASE}/app/visao/`);
   await page.waitForURL(/\/app\/visao\/$/);
   assert.match((await page.textContent('h1')) ?? '', /visão/i);
   await page.close();

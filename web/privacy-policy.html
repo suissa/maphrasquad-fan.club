@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy practices for the locally run MaphraSquad TikTok Content Publisher tool.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#080b10">
+  <title>Privacy Policy | MaphraSquad TikTok Content Publisher</title>
+  <style>
+:root{color-scheme:dark;--bg:#080b10;--surface:#111720;--text:#edf1f5;--muted:#a3afbd;--line:#293442;--accent:#c99a5b;--accent-soft:#241c13;--link:#e2b778}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at top,#17202c 0,#080b10 55%);color:var(--text);font:16px/1.75 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{width:min(940px,calc(100% - 32px));margin:44px auto}.sheet{background:rgba(17,23,32,.97);border:1px solid var(--line);border-radius:20px;padding:clamp(22px,5vw,56px);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}.mark{width:40px;height:40px;border:1px solid #705433;border-radius:12px;display:grid;place-items:center;color:var(--accent);font-weight:800;letter-spacing:-.05em}.eyebrow{color:var(--accent);font-size:.76rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.small,.meta{color:var(--muted);font-size:.9rem}
+h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.12;letter-spacing:-.04em;margin:.45rem 0 1rem}h2{font-size:1.18rem;letter-spacing:-.015em;margin:2rem 0 .45rem;line-height:1.35}h3{font-size:1rem;margin:1.2rem 0 .35rem}p,li{color:#c6d0da}p{margin:.68rem 0}ul,ol{padding-left:1.35rem}li{margin:.35rem 0}.notice{border:1px solid #665039;background:var(--accent-soft);padding:15px 18px;border-radius:13px;margin:23px 0;color:#e5cfb2}.notice strong{display:block;margin-bottom:4px}.warning{border-color:#714c37;background:#251812;color:#efd0b8}.nav{display:flex;flex-wrap:wrap;gap:18px;margin:18px 0 28px}.nav a,a{color:var(--link);text-underline-offset:4px}.contact{background:#0b1118;border:1px solid var(--line);padding:17px 19px;border-radius:13px;margin-top:18px}.contact p{margin:.35rem 0}.placeholder{color:#ffd49a;font-weight:700}.footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;color:var(--muted);font-size:.87rem}.footer a{margin-right:14px}code{color:#f0d4aa;background:#0b1017;padding:.12em .35em;border-radius:5px;overflow-wrap:anywhere}.section-note{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+  <main class="wrap"><article class="sheet">
+    <div class="brand"><div class="mark" aria-hidden="true">MS</div><div><div class="eyebrow">MaphraSquad</div><div class="small">TikTok Content Publisher · Legal information</div></div></div>
+    <div class="eyebrow">Legal document</div>
+    <h1>Privacy Policy</h1>
+    <p class="meta"><strong>Application:</strong> MaphraSquad TikTok Content Publisher<br><strong>Effective date:</strong> December 6, 2026<br><strong>Last reviewed:</strong> December 6, 2026</p>
+    <nav class="nav" aria-label="Related legal documents"><a href="./terms-of-service.html">Terms of Service</a><a href="https://maphrasquad-fan.club/" target="_blank" rel="noopener noreferrer">MaphraSquad website</a></nav>
+    
+<div class="notice"><strong>Scope of this notice</strong>This Privacy Policy describes only the local MaphraSquad TikTok Content Publisher script and the hosting of this legal page. It does not describe the separate MaphraSquad fan-community website, its accounts, comments, rankings, or other features. Those features require their own privacy disclosures.</div>
+<div class="notice warning"><strong>Current implementation</strong>The script runs on the operator’s computer, requests <code>video.upload</code>, and transfers a selected video to the TikTok inbox. It does not use the Direct Post scope <code>video.publish</code>, does not publish a public post on its own, and does not retrieve follower, viewer, or audience analytics.</div>
+
+<h2>1. Who is responsible</h2>
+<p>The person or legal entity operating the Application is responsible for the local processing described in this Policy, to the extent applicable data-protection law applies. The Application is currently operated as a local tool for the MaphraSquad publishing workflow.</p>
+<div class="contact">
+  <p><strong>Operator / data controller:</strong> <span class="placeholder">[INSERT FULL LEGAL NAME OR REGISTERED BUSINESS NAME]</span></p>
+  <p><strong>Privacy contact:</strong> <span class="placeholder">[INSERT A MONITORED PRIVACY EMAIL]</span></p>
+  <p><strong>Website:</strong> <a href="https://maphrasquad-fan.club/">https://maphrasquad-fan.club/</a></p>
+</div>
+
+<h2>2. Information processed by the local script</h2>
+<p>When the operator authorizes a TikTok account or uploads a video, the script may process the following information on the computer where it runs:</p>
+<ul>
+  <li><strong>TikTok authorization data:</strong> TikTok Open ID, permission scopes granted, access token, refresh token, and token expiration timestamps.</li>
+  <li><strong>Temporary OAuth security value:</strong> a randomly generated <code>state</code> value and its creation/expiration timestamps, used to match the OAuth callback with the authorization request.</li>
+  <li><strong>Selected file information:</strong> local file path, file size, file format, and SHA-256 checksum. The checksum is used to identify a file and help prevent accidental duplicate uploads.</li>
+  <li><strong>Upload history:</strong> TikTok <code>publish_id</code>, local upload date/time, file path, checksum, byte size, and the local status recorded by the script.</li>
+  <li><strong>Configuration and diagnostic information:</strong> TikTok client key, client secret, redirect URI, and error details needed to operate or troubleshoot the integration. The client secret is a credential and is stored in the local environment configuration, not intended for public disclosure.</li>
+</ul>
+<p>The script does not ask for or collect the TikTok account password. The account owner signs in directly on TikTok during OAuth and grants the requested permission there. The current script does not read followers, comments, viewers, contacts, or audience analytics.</p>
+<p>The selected video itself may contain personal data such as a person’s image, voice, name, or other identifying details. The script reads the selected file and transmits its video content to TikTok when the operator starts an upload.</p>
+
+<h2>3. Where information is stored</h2>
+<p>In the documented configuration, the script stores its token, OAuth state, and upload-history JSON files on the same computer where it runs, in the local <code>data</code> directory or in paths configured by the operator. It does not send these JSON files to a MaphraSquad-operated application server or remote database.</p>
+<p>The <code>.env</code> file contains the TikTok client credentials and redirect URI. The operator controls the computer, its backups, and access to these files and must protect them from other users. File permissions and protections depend in part on the operating system and the computer’s configuration.</p>
+
+<h2>4. Information sent to TikTok</h2>
+<p>During authorization, the browser communicates with TikTok’s OAuth pages. During an upload, the script sends the selected video file, the authorized access token, and technical upload details required by TikTok’s Content Posting API. TikTok also receives ordinary connection information associated with those requests, such as the connecting IP address.</p>
+<p>The current integration uses the <code>video.upload</code> scope and TikTok’s inbox-upload endpoint. The upload sends the video to TikTok but does not itself make the video public. The operator must open TikTok, review the uploaded content, and complete the publishing workflow there.</p>
+<p>TikTok processes information under its own <a href="https://www.tiktok.com/legal/page/row/privacy-policy/en" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and applicable terms. TikTok’s processing, retention, international transfers, and user-rights handling are controlled by TikTok, not by this local script.</p>
+
+<h2>5. Purposes and legal basis</h2>
+<p>The operator uses the information described in this Policy only to:</p>
+<ul>
+  <li>authorize the TikTok account through OAuth and maintain the granted authorization;</li>
+  <li>refresh an access token when TikTok permits and the script needs it;</li>
+  <li>transfer a video explicitly selected by the operator to the TikTok inbox;</li>
+  <li>record the technical upload identifier and local operation history;</li>
+  <li>identify a previously uploaded file and reduce accidental duplicate uploads; and</li>
+  <li>diagnose authorization, API, or transfer errors.</li>
+</ul>
+<p>Where data-protection law applies, the relevant legal basis depends on the circumstances of the processing and may include the steps requested by the account operator to use the integration, the permissions and authorization granted through TikTok OAuth, and the operator’s legitimate interests in maintaining local security and preventing duplicate operations, where those interests are lawful and do not override the data subject’s rights.</p>
+
+<h2>6. Sharing and service providers</h2>
+<p>The local script does not sell or rent personal information and does not transmit its local token or upload-history files to a MaphraSquad-operated server. Information is sent to TikTok when the operator authorizes the account or initiates a video upload.</p>
+<p>The public legal pages may be hosted by a website hosting provider. When someone visits these pages, the hosting provider may process standard server-log information such as IP address, requested URL, browser or user-agent details, and access date/time under its own terms and privacy notice. These HTML pages do not include advertising pixels or third-party analytics scripts.</p>
+<p>No other advertising or analytics provider is integrated into the described command-line upload workflow.</p>
+
+<h2>7. Retention</h2>
+<ul>
+  <li><strong>Access and refresh tokens:</strong> remain in the local token file until overwritten by a token refresh, expired, revoked, or manually deleted by the operator.</li>
+  <li><strong>OAuth state:</strong> the value is generated with a 10-minute validity period. The local state file may remain on disk after that period and until it is overwritten by a later authorization attempt or manually deleted.</li>
+  <li><strong>Upload history:</strong> remains in the local history file until the operator manually deletes it. The current script does not automatically prune old records.</li>
+  <li><strong>Original video:</strong> remains in its original location under the operator’s control. The script reads the file for transfer; the copy sent to TikTok is then subject to TikTok’s policies and controls.</li>
+  <li><strong>Legal-page server logs:</strong> any retention is controlled by the hosting provider under its applicable policies.</li>
+</ul>
+
+<h2>8. Deletion and revoking access</h2>
+<p>The operator can remove local Application data by stopping the script and deleting these files from the configured data directory:</p>
+<ul>
+  <li><code>data/tiktok-token.json</code> — deletes the locally stored access and refresh tokens;</li>
+  <li><code>data/tiktok-oauth-state.json</code> — deletes the local OAuth state value;</li>
+  <li><code>data/tiktok-upload-history.json</code> — deletes the local upload history.</li>
+</ul>
+<p>Deleting these local files does not delete the video from TikTok or revoke an authorization already granted to the Application. To revoke the Application’s access, use TikTok’s account settings for connected apps or services. To remove a video from the TikTok inbox, drafts, or profile, use TikTok’s own application and controls. Requests relating to information held by TikTok must be directed to TikTok through its official privacy channels.</p>
+<p>For a privacy request relating to local information handled by the operator, contact the privacy email listed in Section 1. The operator may need enough information to locate the relevant local records and verify the requester’s authority.</p>
+
+<h2>9. Security</h2>
+<p>The script is designed to keep OAuth tokens and upload history on the local computer. The operator should restrict access to the computer, protect the <code>.env</code> and <code>data</code> directory, avoid sharing token files, keep secrets out of Git repositories, and maintain appropriate backups and security updates. No storage or transmission method can be guaranteed to be completely secure.</p>
+
+<h2>10. International processing</h2>
+<p>TikTok may process authorization information, connection details, and uploaded video content in countries other than the operator’s country. The website hosting provider may also process server-log information in locations determined by that provider. Those providers’ own privacy notices and safeguards apply to their processing.</p>
+
+<h2>11. Privacy rights</h2>
+<p>Where applicable, including under Brazil’s General Data Protection Law (LGPD), data subjects may have rights such as confirmation of processing, access, correction, anonymization, blocking or deletion where applicable, information about sharing, portability where provided by law, and revocation of consent, subject to legal conditions and exceptions.</p>
+<p>Because the script does not maintain a remote user database, most script records are stored locally by the operator and can be reviewed or deleted directly from the computer. Requests about data independently processed by TikTok must be submitted to TikTok through TikTok’s own privacy channels. The operator will respond to requests concerning processing for which the operator is responsible, subject to applicable law.</p>
+
+<h2>12. Children’s privacy</h2>
+<p>The local publishing tool is not designed for children and does not provide public user registration. The operator must not use it to process children’s personal data or upload content involving children unless all applicable legal requirements, permissions, and platform rules have been met.</p>
+
+<h2>13. Changes to this Policy</h2>
+<p>This Policy may be updated when the script, TikTok API, hosting arrangement, or applicable legal requirements change. The “Last reviewed” date at the top of this page identifies the latest review.</p>
+
+<h2>14. Contact information</h2>
+<div class="contact">
+  <p><strong>Application:</strong> MaphraSquad TikTok Content Publisher</p>
+  <p><strong>Operator / data controller:</strong> <span class="placeholder">[INSERT FULL LEGAL NAME OR REGISTERED BUSINESS NAME]</span></p>
+  <p><strong>Privacy contact:</strong> <span class="placeholder">[INSERT A MONITORED PRIVACY EMAIL]</span></p>
+  <p><strong>Website:</strong> <a href="https://maphrasquad-fan.club/">https://maphrasquad-fan.club/</a></p>
+</div>
+<p class="section-note">Complete the legal name and monitored privacy email before publishing this page or submitting it for platform review. Do not leave bracketed placeholders in the public version.</p>
+
+    <footer class="footer">MaphraSquad TikTok Content Publisher · <a href="./terms-of-service.html">Terms of Service</a> · <a href="https://maphrasquad-fan.club/">MaphraSquad website</a></footer>
+  </article></main>
+</body>
+</html>

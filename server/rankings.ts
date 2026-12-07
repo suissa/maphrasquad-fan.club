@@ -20,7 +20,7 @@ import type BetterSqlite3 from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import { nowISO } from './db.js';
 
-export const RANKING_KINDS = ['technical_analysis', 'remix', 'mashup'] as const;
+export const RANKING_KINDS = ['technical_analysis', 'remix', 'mashup', 'reaction'] as const;
 export type RankingKind = (typeof RANKING_KINDS)[number];
 
 export const MIN_CONSENSUS = 3;
@@ -40,6 +40,7 @@ export const SONG_LIMITS: Readonly<Record<RankingKind, { readonly min: number; r
   technical_analysis: { min: 0, max: 4 },
   remix: { min: 0, max: 3 },
   mashup: { min: 0, max: 6 },
+  reaction: { min: 0, max: 3 },
 };
 
 export interface RankingMetadata {
@@ -89,6 +90,7 @@ export interface RankingEntry {
   average: number;
   hasConsensus: boolean;
   isMine: boolean;
+  submittedByUserId: string | null;
   myStars: number;
 }
 
@@ -155,7 +157,7 @@ export function isRankingKind(value: unknown): value is RankingKind {
   return typeof value === 'string' && (RANKING_KINDS as readonly string[]).includes(value);
 }
 
-const KINDS_SQL = "('technical_analysis','remix','mashup')";
+const KINDS_SQL = "('technical_analysis','remix','mashup','reaction')";
 
 function clean(value: unknown, max: number): string {
   return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -417,6 +419,52 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
   ] as const) {
     if (!columns.has(name)) db.exec(`ALTER TABLE ranking_content ADD COLUMN ${name} ${definition}`);
   }
+  const existingTable = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ranking_content'")
+    .get() as { sql?: string } | undefined;
+  if (existingTable?.sql && !existingTable.sql.includes("'reaction'")) {
+    db.exec(`
+      CREATE TABLE ranking_content_v2 (
+        id          TEXT PRIMARY KEY,
+        kind        TEXT NOT NULL CHECK(kind IN ${KINDS_SQL}),
+        title       TEXT NOT NULL,
+        author      TEXT NOT NULL,
+        url         TEXT NOT NULL,
+        normalized_url TEXT NOT NULL DEFAULT '',
+        platform    TEXT NOT NULL DEFAULT 'other',
+        external_id TEXT,
+        description TEXT NOT NULL DEFAULT '',
+        credits     TEXT NOT NULL DEFAULT '',
+        metadata    TEXT NOT NULL DEFAULT '{}',
+        presentation_image TEXT,
+        song_key    TEXT,
+        status      TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published','hidden')),
+        review_status TEXT NOT NULL DEFAULT 'approved' CHECK(review_status IN ('pending','approved','rejected')),
+        reviewed_at TEXT,
+        reviewed_by TEXT,
+        deleted_at  TEXT,
+        submitted_by TEXT NOT NULL,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT,
+        UNIQUE(kind, url)
+      );
+      INSERT INTO ranking_content_v2 (
+        id, kind, title, author, url, normalized_url, platform, external_id, description, credits, metadata,
+        presentation_image, song_key, status, review_status, reviewed_at, reviewed_by, deleted_at,
+        submitted_by, created_at, updated_at
+      )
+      SELECT
+        id, kind, title, author, url, normalized_url, platform, external_id, description, credits, metadata,
+        presentation_image, song_key, status, review_status, reviewed_at, reviewed_by, deleted_at,
+        submitted_by, created_at, updated_at
+      FROM ranking_content;
+      DROP TABLE ranking_content;
+      ALTER TABLE ranking_content_v2 RENAME TO ranking_content;
+      CREATE INDEX IF NOT EXISTS idx_ranking_content_kind ON ranking_content(kind, status, created_at);
+      CREATE INDEX IF NOT EXISTS idx_ranking_content_song ON ranking_content(song_key, kind, status);
+      CREATE INDEX IF NOT EXISTS idx_ranking_content_actor ON ranking_content(submitted_by, created_at);
+    `);
+  }
   const moderationEventColumns = new Set(
     (db.prepare('PRAGMA table_info(ranking_moderation_events)').all() as Array<{ name: string }>).map((column) => column.name),
   );
@@ -526,6 +574,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       average,
       hasConsensus: aggregate.n >= MIN_CONSENSUS,
       isMine: Boolean(who) && row.submitted_by === who,
+      submittedByUserId: row.submitted_by.startsWith('u:') ? row.submitted_by.slice(2) : null,
       myStars: mine ? mine.stars : 0
     };
   }
@@ -903,7 +952,8 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
     return {
       technical_analysis: top('technical_analysis', { songKey: key, who }),
       remix: top('remix', { songKey: key, who }),
-      mashup: top('mashup', { songKey: key, who })
+      mashup: top('mashup', { songKey: key, who }),
+      reaction: top('reaction', { songKey: key, who })
     };
   }
 

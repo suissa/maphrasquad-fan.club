@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { setLang, t, useLang, type Lang } from '../lib/i18n.js';
+import { useSession } from './SessionBox.js';
 
 export function LangSwitch(): ReactElement {
   const atual = useLang();
@@ -49,13 +50,97 @@ export interface Links {
   readonly label: string;
 }
 
+export interface NavGroup {
+  readonly key: string;
+  readonly label: string;
+  readonly href?: string;
+  readonly items?: readonly Links[];
+}
+
+export function AccountMenu({ path }: { readonly path: string }): ReactElement {
+  const atual = useLang();
+  const { user, loading, logout } = useSession();
+  const menuRef = useRef<HTMLDetailsElement | null>(null);
+
+  useEffect(() => {
+    menuRef.current?.removeAttribute('open');
+  }, [path]);
+
+  useEffect(() => {
+    const closeOutside = (event: MouseEvent): void => {
+      const target = event.target;
+      if (target instanceof Node && menuRef.current?.contains(target) !== true) {
+        menuRef.current?.removeAttribute('open');
+      }
+    };
+    const closeEsc = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') menuRef.current?.removeAttribute('open');
+    };
+    document.addEventListener('click', closeOutside);
+    document.addEventListener('keydown', closeEsc);
+    return () => {
+      document.removeEventListener('click', closeOutside);
+      document.removeEventListener('keydown', closeEsc);
+    };
+  }, []);
+
+  if (loading || user === null) {
+    return (
+      <a
+        href="/conta/"
+        className={path === '/conta/' ? 'nav-account-link is-active' : 'nav-account-link'}
+        aria-current={path === '/conta/' ? 'page' : undefined}
+      >
+        {t('nav.account', atual)}
+      </a>
+    );
+  }
+
+  const profileHref = user.nick ? `/u/${encodeURIComponent(user.nick)}/` : '/timeline/';
+  const accountLinks: readonly Links[] = [
+    { href: profileHref, label: t('nav.profile', atual) },
+    { href: '/conta/', label: t('nav.myAccount', atual) },
+    { href: '/invites/', label: t('nav.invites', atual) },
+    { href: '/rankings/', label: t('nav.mySubmissions', atual) },
+  ];
+  const accountActive = accountLinks.some((item) => path === item.href);
+
+  return (
+    <details ref={menuRef} className={accountActive ? 'nav-community nav-account is-active' : 'nav-community nav-account'}>
+      <summary>{user.nick ? `@${user.nick}` : t('nav.account', atual)}</summary>
+      <div className="nav-community__panel nav-account__panel">
+        {accountLinks.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            className={path === link.href ? 'is-active' : undefined}
+            aria-current={path === link.href ? 'page' : undefined}
+          >
+            {link.label}
+          </a>
+        ))}
+        <button
+          type="button"
+          className="nav-account__logout"
+          onClick={() => {
+            menuRef.current?.removeAttribute('open');
+            void logout();
+          }}
+        >
+          {t('nav.logout', atual)}
+        </button>
+      </div>
+    </details>
+  );
+}
+
 export interface MobileMenuProps {
-  readonly links: readonly Links[];
+  readonly groups: readonly NavGroup[];
   readonly path: string;
 }
 
-/** Hamburguer no mobile: abre uma gaveta com todos os links. */
-export function MobileMenu({ links, path }: MobileMenuProps): ReactElement {
+/** Hamburguer no mobile: abre uma gaveta com os grupos de navegação. */
+export function MobileMenu({ groups, path }: MobileMenuProps): ReactElement {
   const atual = useLang();
   const [aberto, setAberto] = useState(false);
   const painel = useRef<HTMLDivElement | null>(null);
@@ -97,16 +182,32 @@ export function MobileMenu({ links, path }: MobileMenuProps): ReactElement {
         hidden={!aberto}
       >
         <nav className="nav" aria-label="Principal (mobile)">
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className={path === link.href ? 'is-active' : undefined}
-              aria-current={path === link.href ? 'page' : undefined}
-            >
-              {link.label}
-            </a>
-          ))}
+          {groups.map((group) =>
+            group.items && group.items.length > 0 ? (
+              <div key={group.key} className="mobile-nav-group">
+                <span className="mobile-nav-group__title">{group.label}</span>
+                {group.items.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className={path === link.href ? 'is-active' : undefined}
+                    aria-current={path === link.href ? 'page' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            ) : group.href ? (
+              <a
+                key={group.key}
+                href={group.href}
+                className={path === group.href ? 'is-active' : undefined}
+                aria-current={path === group.href ? 'page' : undefined}
+              >
+                {group.label}
+              </a>
+            ) : null,
+          )}
         </nav>
       </div>
     </>

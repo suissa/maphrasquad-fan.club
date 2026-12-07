@@ -23,9 +23,11 @@ import { CompilationsPage } from './pages/compilations.js';
 import { ChallengesPage } from './pages/challenges.js';
 import { InvitesPage } from './pages/invites.js';
 import { OfficialLikesPage } from './pages/official-likes.js';
+import { CommunityCatalogPage } from './pages/community-catalog.js';
 import { AccountPage } from './pages/account.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
-import { LangSwitch, MobileMenu, type Links } from './components/HeaderActions.js';
+import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
+import { SessionBox } from './components/SessionBox.js';
 import { t, useLang } from './lib/i18n.js';
 import { useReveal } from './features/reveal.js';
 import { useEmbers } from './features/embers.js';
@@ -76,54 +78,86 @@ function asSiteCatalog(catalog: Catalog): SiteCatalog {
   };
 }
 
-const PRIMARY_LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
-  { href: '/', key: 'nav.home' },
-  { href: '/covers/', key: 'nav.covers' },
-  { href: '/biografia/', key: 'nav.bio' },
-  { href: '/visao/', key: 'nav.vision' },
-  { href: '/galeria/', key: 'nav.gallery' },
-  { href: '/analises/', key: 'nav.analysis' },
-  { href: '/sugestoes/', key: 'nav.suggestions' },
-  { href: '/rankings/', key: 'nav.rankings' },
-  { href: '/timeline/', key: 'nav.posts' },
-  { href: '/mcp/', key: 'nav.mcp' },
-  { href: '/conta/', key: 'nav.account' },
-];
-
-const COMMUNITY_LINK_KEYS: readonly { readonly href: string; readonly key: string }[] = [
-  { href: '/compilations/', key: 'nav.compilations' },
-  { href: '/challenges/', key: 'nav.challenges' },
-  { href: '/invites/', key: 'nav.invites' },
-  { href: '/official-likes/', key: 'nav.officialLikes' },
-];
-
-const LINK_KEYS = [...PRIMARY_LINK_KEYS, ...COMMUNITY_LINK_KEYS];
+function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
+  return [
+    {
+      key: 'maphra',
+      label: t('nav.maphra', lang),
+      items: [
+        { href: '/biografia/', label: t('nav.bio', lang) },
+        { href: '/covers/', label: t('nav.musics', lang) },
+      ],
+    },
+    {
+      key: 'contents',
+      label: t('nav.contents', lang),
+      items: [
+        { href: '/blog.html', label: t('nav.articles', lang) },
+        { href: '/remixes/', label: t('nav.remixes', lang) },
+        { href: '/mashups/', label: t('nav.mashups', lang) },
+        { href: '/analises/', label: t('nav.analysis', lang) },
+        { href: '/reacoes/', label: t('nav.reactions', lang) },
+        { href: '/compilations/', label: t('nav.compilations', lang) },
+        { href: '/galeria/', label: t('nav.gallery', lang) },
+        { href: '/timeline/', label: t('nav.news', lang) },
+        { href: '/rankings/', label: t('nav.rankings', lang) },
+        { href: '/challenges/', label: t('nav.challenges', lang) },
+      ],
+    },
+    {
+      key: 'forum',
+      label: t('nav.forum', lang),
+      href: '/forum.html',
+    },
+    {
+      key: 'maphragrowthz',
+      label: t('nav.maphraGrowthz', lang),
+      items: [
+        { href: '/MaphraGrowthz/Index.html', label: t('nav.manual', lang) },
+        { href: '/official-likes/', label: t('nav.officialLikes', lang) },
+      ],
+    },
+  ];
+}
 
 function Nav(): ReactElement {
   const { path } = useRouter();
   const atual = useLang();
-  const communityMenuRef = useRef<HTMLDetailsElement | null>(null);
-  const links: readonly Links[] = LINK_KEYS.map((item) => ({
-    href: item.href,
-    label: t(item.key, atual),
-  }));
-  const primaryLinks = links.slice(0, PRIMARY_LINK_KEYS.length);
-  const communityLinks = links.slice(PRIMARY_LINK_KEYS.length);
-  const communityActive = COMMUNITY_LINK_KEYS.some((item) => path === item.href);
+  const navRef = useRef<HTMLElement | null>(null);
+  const groups = buildNavGroups(atual);
+
   useEffect(() => {
-    const closeOutside = (event: MouseEvent): void => {
+    navRef.current?.querySelectorAll('details[open]').forEach((el) => el.removeAttribute('open'));
+  }, [path]);
+
+  useEffect(() => {
+    const closeOthers = (active: HTMLDetailsElement | null): void => {
+      navRef.current?.querySelectorAll('details[open]').forEach((el) => {
+        if (el !== active) el.removeAttribute('open');
+      });
+    };
+    const onDocClick = (event: MouseEvent): void => {
       const target = event.target;
-      if (target instanceof Node && communityMenuRef.current?.contains(target) !== true) {
-        communityMenuRef.current?.removeAttribute('open');
+      if (!(target instanceof Node)) return;
+      const summary = (target as HTMLElement).closest?.('summary');
+      const owner = summary?.closest('details') as HTMLDetailsElement | null;
+      if (owner && navRef.current?.contains(owner)) {
+        closeOthers(owner);
+      } else if (navRef.current?.contains(target) !== true) {
+        closeOthers(null);
       }
     };
-    document.addEventListener('click', closeOutside);
-    return () => document.removeEventListener('click', closeOutside);
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') closeOthers(null);
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
-  // Mesma estrutura de `site-header` do HTML gerado: brand + nav + header-right.
-  // Assim tipografia, hover e `is-active` vem de styles/site.css.
-  // No mobile (`<= 860px`) `.brand` e `.nav` somem e so ficam o hamburger
-  // com todos os links e o seletor de idioma.
+
   return (
     <header className="site-header">
       <a className="brand" href="/" aria-label="maphrasquad">
@@ -134,37 +168,45 @@ function Nav(): ReactElement {
           maphrasquad
         </span>
       </a>
-      <nav className="nav" aria-label="Principal">
-        {primaryLinks.map((link) => (
-          <a
-            key={link.href}
-            href={link.href}
-            className={path === link.href ? 'is-active' : undefined}
-            aria-current={path === link.href ? 'page' : undefined}
-          >
-            {link.label}
-          </a>
-        ))}
-        <details ref={communityMenuRef} className={communityActive ? 'nav-community is-active' : 'nav-community'}>
-          <summary>{t('nav.community', atual)}</summary>
-          <div className="nav-community__panel">
-            {communityLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className={path === link.href ? 'is-active' : undefined}
-                aria-current={path === link.href ? 'page' : undefined}
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </details>
+      <nav ref={navRef} className="nav" aria-label="Principal">
+        {groups.map((group) => {
+          if (group.items && group.items.length > 0) {
+            const active = group.items.some((item) => path === item.href);
+            return (
+              <details key={group.key} className={active ? 'nav-community is-active' : 'nav-community'}>
+                <summary>{group.label}</summary>
+                <div className="nav-community__panel">
+                  {group.items.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className={path === link.href ? 'is-active' : undefined}
+                      aria-current={path === link.href ? 'page' : undefined}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              </details>
+            );
+          }
+          return (
+            <a
+              key={group.key}
+              href={group.href}
+              className={path === group.href ? 'is-active' : undefined}
+              aria-current={path === group.href ? 'page' : undefined}
+            >
+              {group.label}
+            </a>
+          );
+        })}
       </nav>
       <div className="header-right">
         <UniversalSearch />
+        <AccountMenu path={path} />
         <LangSwitch />
-        <MobileMenu links={links} path={path} />
+        <MobileMenu groups={groups} path={path} />
       </div>
     </header>
   );
@@ -238,11 +280,23 @@ function Routes(): ReactElement {
   }
 
   if (path === '/rankings/' || path === '/rankings') return <RankingsPage />;
+  if (path === '/remixes/' || path === '/remixes') return <CommunityCatalogPage kind="remix" />;
+  if (path === '/mashups/' || path === '/mashups') return <CommunityCatalogPage kind="mashup" />;
+  if (path === '/reacoes/' || path === '/reacoes') return <CommunityCatalogPage kind="reaction" />;
+  if (path === '/conta/' || path === '/conta') {
+    return (
+      <>
+        <AccountPage />
+        <section className="community-page account-page">
+          <SessionBox />
+        </section>
+      </>
+    );
+  }
   if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;
   if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
   if (path === '/invites/' || path === '/invites') return <InvitesPage />;
   if (path === '/official-likes/' || path === '/official-likes') return <OfficialLikesPage />;
-  if (path === '/conta/' || path === '/conta') return <AccountPage />;
 
   if (path === '/timeline/')
     return (

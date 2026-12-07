@@ -470,3 +470,37 @@ test('erros carregam codigo estavel para o cliente', () => {
     [409, 'duplicate']
   ]);
 });
+
+test('categoria reaction funciona com migracao de tabela antiga e expoe submittedByUserId', () => {
+  const db = new Database(':memory:');
+  db.exec(`
+    CREATE TABLE ranking_content (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL CHECK(kind IN ('technical_analysis','remix','mashup')),
+      title TEXT NOT NULL,
+      author TEXT NOT NULL,
+      url TEXT NOT NULL,
+      song_key TEXT,
+      status TEXT NOT NULL DEFAULT 'published',
+      submitted_by TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+  `);
+  const rankings = createRankingStore(db);
+  const entry = rankings.submit({
+    kind: 'reaction',
+    title: 'React incrível ao cover',
+    author: 'Canal React',
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    description: 'Reação detalhada com comentários sobre técnica vocal.',
+    songKey: 'cancao-teste',
+    actorId: 'u:sugestor-1',
+  });
+  assert.equal(entry.kind, 'reaction');
+  assert.equal(entry.submittedByUserId, 'sugestor-1');
+  const approved = rankings.moderate(entry.id, 'approve', 'u:admin-1');
+  assert.equal(approved.reviewStatus, 'approved');
+  const bySong = rankings.listBySong('cancao-teste');
+  assert.equal(bySong.reaction.length, 1);
+  assert.equal(bySong.reaction[0].id, entry.id);
+});
