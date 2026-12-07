@@ -102,11 +102,18 @@ test('cover: curtir grava na API e continua curtido ao reabrir', async (t) => {
   await heart.click();
   await page.waitForFunction(() => document.querySelector('.heart-like--cover button')?.getAttribute('aria-pressed') === 'true', { timeout: 15_000 });
 
-  const remote = await page.evaluate(async (api) => {
-    const visitor = encodeURIComponent(localStorage.getItem('maphra-visitor') ?? '');
-    const response = await fetch(`${api}/api/community?scope=song&target=silence&visitorId=${visitor}`);
-    return response.json();
-  }, API);
+  const ler = () =>
+    page.evaluate(async (api) => {
+      const visitor = encodeURIComponent(localStorage.getItem('maphra-visitor') ?? '');
+      const response = await fetch(`${api}/api/community?scope=song&target=silence&visitorId=${visitor}`);
+      return response.json();
+    }, API);
+  // a escrita é otimista: espera o servidor confirmar antes de checar
+  let remote = await ler();
+  for (let tentativa = 0; tentativa < 40 && remote.hearts.mine !== true; tentativa += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    remote = await ler();
+  }
   assert.equal(remote.hearts.mine, true, 'a curtida precisa persistir na API');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -145,7 +152,11 @@ test('favorita: só uma por vez — favoritar outra troca o voto', async (t) => 
 
   // A interface NUNCA mostra duas favoritas, e a API concorda.
   assert.equal(await page.locator('[data-fav-key][aria-pressed="true"]').count(), 1);
-  const remoto = await estado(visitor);
+  let remoto = await estado(visitor);
+  for (let tentativa = 0; tentativa < 40 && remoto.favoriteId !== 'silence'; tentativa += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    remoto = await estado(visitor);
+  }
   assert.equal(remoto.favoriteId, 'silence', 'a API precisa ter trocado a favorita, não somado');
 
   await context.close();
@@ -201,22 +212,36 @@ test('favorita: clicar na favorita atual desmarca', async (t) => {
   await page.goto(`${APP}/app/covers/doomed/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-fav-key="doomed"]', { timeout: 20_000 });
 
+  const ler = () =>
+    page.evaluate(
+      async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
+      [API, visitor],
+    );
+  const base = await ler();
+
   await page.locator('[data-fav-key="doomed"]').click();
   await page.waitForFunction(() => document.querySelector('[data-fav-key="doomed"]')?.getAttribute('aria-pressed') === 'true', { timeout: 10_000 });
-
-  const antes = await page.evaluate(
-    async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
-    [API, visitor],
-  );
+  // a escrita é otimista: espera o servidor confirmar o voto
+  let antes = await ler();
+  for (let tentativa = 0; tentativa < 40 && antes.favoriteId !== 'doomed'; tentativa += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    antes = await ler();
+  }
   await page.locator('[data-fav-key="doomed"]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-fav-key][aria-pressed="true"]').length === 0, { timeout: 10_000 });
 
-  const depois = await page.evaluate(
-    async ([api, v]) => (await (await fetch(`${api}/api/favorites?visitorId=${encodeURIComponent(v)}`)).json()),
-    [API, visitor],
+  let depois = await ler();
+  for (let tentativa = 0; tentativa < 40 && depois.favoriteId !== null; tentativa += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    depois = await ler();
+  }
+  const depoisFinal = depois;
+  assert.equal(depoisFinal.favoriteId, null, 'desmarcar precisa zerar a favorita da pessoa');
+  assert.equal(
+    depoisFinal.votes['doomed'] ?? 0,
+    base.votes['doomed'] ?? 0,
+    'o voto do cover precisa voltar à contagem de antes da pessoa',
   );
-  assert.equal(depois.favoriteId, null, 'desmarcar precisa zerar a favorita da pessoa');
-  assert.ok((depois.votes['doomed'] ?? 0) < (antes.votes['doomed'] ?? 0), 'o voto do cover precisa cair em 1');
 
   await context.close();
 });
@@ -325,6 +350,102 @@ test('favorita: id de vídeo do YouTube não é identidade de cover', async (t) 
   assert.equal(resultado.videoId.status, 400, 'id de vídeo precisa ser recusado como cover');
   assert.equal(resultado.campoAntigo.status, 400, 'o campo antigo `videoId` não existe mais');
   assert.equal(resultado.certo.status, 200, 'a chave do cover é aceita');
+
+  await context.close();
+});
+
+test('cover: coração é único por visitante — curtir outro cover tira a do anterior', async (t) => {
+  if (!(await appUp())) {
+    t.skip(`app nao esta em ${APP}`);
+    return;
+  }
+  const { context, page, visitor } = await newPage();
+  const estado = (alvo) =>
+    page.evaluate(
+      async ([api, who, target]) => {
+        const url = `${api}/api/community?scope=song&target=${encodeURIComponent(target)}&visitorId=${encodeURIComponent(who)}`;
+        return (await (await fetch(url)).json()).hearts;
+      },
+      [API, visitor, alvo],
+    );
+  const curtir = async (cover) => {
+    await page.goto(`${APP}/app/covers/${cover}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.heart-like--cover .elemental-heart-button', { timeout: 20_000 });
+    await page.locator('.heart-like--cover .elemental-heart-button').first().click();
+    await page.waitForFunction(
+      () => document.querySelector('.heart-like--cover button')?.getAttribute('aria-pressed') === 'true',
+      { timeout: 15_000 },
+    );
+  };
+
+  const esperar = async (alvo, mine) => {
+    for (let tentativa = 0; tentativa < 40; tentativa += 1) {
+      const atual = await estado(alvo);
+      if (atual.mine === mine) return atual;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return estado(alvo);
+  };
+
+  // contagem de base do banco de desenvolvimento (outros testes já curtiram)
+  const base = { doomed: (await estado('doomed')).count, silence: (await estado('silence')).count };
+
+  await curtir('doomed');
+  const depoisDoPrimeiro = await esperar('doomed', true);
+  assert.equal(depoisDoPrimeiro.mine, true, 'o primeiro cover fica curtido');
+  assert.equal(depoisDoPrimeiro.count, base.doomed + 1);
+
+  await curtir('silence');
+  const silence = await esperar('silence', true);
+  const doomed = await esperar('doomed', false);
+
+  assert.equal(silence.mine, true, 'o cover novo recebe a curtida');
+  assert.equal(silence.count, base.silence + 1, 'a curtida foi para o cover novo');
+  assert.equal(doomed.mine, false, 'a curtida saiu do cover anterior');
+  assert.equal(doomed.count, base.doomed, 'o cover anterior volta à contagem de antes');
+
+  // desfaz para não deixar curtida no banco de desenvolvimento
+  await page.locator('.heart-like--cover .elemental-heart-button').first().click();
+  await context.close();
+});
+
+test('cover: clicar de novo no coração remove a curtida', async (t) => {
+  if (!(await appUp())) {
+    t.skip(`app nao esta em ${APP}`);
+    return;
+  }
+  const { context, page, visitor } = await newPage();
+  await page.goto(`${APP}/app/covers/end-of-you/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.heart-like--cover .elemental-heart-button', { timeout: 20_000 });
+
+  const estado = () =>
+    page.evaluate(
+      async ([api, who]) => {
+        const url = `${api}/api/community?scope=song&target=end-of-you&visitorId=${encodeURIComponent(who)}`;
+        return (await (await fetch(url)).json()).hearts;
+      },
+      [API, visitor],
+    );
+  const botao = page.locator('.heart-like--cover .elemental-heart-button').first();
+  const antes = await estado();
+
+  await botao.click();
+  await page.waitForFunction(
+    () => document.querySelector('.heart-like--cover button')?.getAttribute('aria-pressed') === 'true',
+    { timeout: 15_000 },
+  );
+  const curtido = await estado();
+  assert.equal(curtido.mine, true);
+  assert.equal(curtido.count, antes.count + 1);
+
+  await botao.click();
+  await page.waitForFunction(
+    () => document.querySelector('.heart-like--cover button')?.getAttribute('aria-pressed') === 'false',
+    { timeout: 15_000 },
+  );
+  const descurtido = await estado();
+  assert.equal(descurtido.mine, false, 'o deslike precisa remover a curtida');
+  assert.equal(descurtido.count, antes.count, 'a contagem volta ao valor anterior');
 
   await context.close();
 });

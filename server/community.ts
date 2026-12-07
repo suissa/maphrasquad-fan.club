@@ -12,9 +12,10 @@
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { DATA_DIR, nowISO } from './db.js';
+import { createHeartStore, type HeartScope, type HeartState } from './hearts.js';
 import type { CommunityComment, CommunityCounts, RatingSummary } from './types.js';
 
-export type Scope = 'song' | 'reaction' | 'gallery' | 'blog';
+export type Scope = HeartScope;
 
 export const dbC = new Database(join(DATA_DIR, 'community.db'), { timeout: 5000 });
 dbC.pragma('journal_mode = WAL');
@@ -32,14 +33,6 @@ dbC.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(scope, target_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_comments_user ON comments(user_id);
-  CREATE TABLE IF NOT EXISTS hearts (
-    who        TEXT NOT NULL,
-    scope      TEXT NOT NULL,
-    target_id  TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    PRIMARY KEY (who, scope, target_id)
-  );
-  CREATE INDEX IF NOT EXISTS idx_hearts_target ON hearts(scope, target_id);
   CREATE TABLE IF NOT EXISTS ratings (
     who        TEXT NOT NULL,
     scope      TEXT NOT NULL,
@@ -150,9 +143,9 @@ export function ratePurge(): void {
 }
 
 /* ---------- leituras ---------- */
-const stmtHeartCount = dbC.prepare('SELECT COUNT(*) AS n FROM hearts WHERE scope = ? AND target_id = ?');
-const stmtHeartMine = dbC.prepare('SELECT 1 AS x FROM hearts WHERE who = ? AND scope = ? AND target_id = ?');
-const stmtHeartAll = dbC.prepare('SELECT target_id, COUNT(*) AS n FROM hearts WHERE scope = ? GROUP BY target_id');
+const heartStore = createHeartStore(dbC);
+// estado antigo (antes da regra "um cover por visitante") fica consistente
+heartStore.pruneExclusive();
 const stmtCommentCount = dbC.prepare(
   'SELECT COUNT(*) AS n FROM comments WHERE scope = ? AND target_id = ? AND deleted_at IS NULL'
 );
@@ -165,12 +158,11 @@ const stmtComments = dbC.prepare(
 );
 
 export function heartCount(scope: Scope, target: string): number {
-  return (stmtHeartCount.get(scope, target) as { n: number }).n;
+  return heartStore.count(scope, target);
 }
 
 export function heartMine(who: string, scope: Scope, target: string): boolean {
-  if (!who) return false;
-  return Boolean(stmtHeartMine.get(who, scope, target));
+  return heartStore.mine(who, scope, target);
 }
 
 export function commentCount(scope: Scope, target: string): number {
@@ -180,7 +172,7 @@ export function commentCount(scope: Scope, target: string): number {
 /** Contagens em lote: uma request devolve os contadores de N alvos. */
 export function countsFor(scope: Scope, targets: string[], who = ''): CommunityCounts {
   const hearts: Record<string, number> = {}, comments: Record<string, number> = {}, ratings: Record<string, RatingSummary> = {};
-  const h = stmtHeartAll.all(scope) as Array<{ target_id: string; n: number }>;
+  const h = [...heartStore.counts(scope)].map(([target_id, n]) => ({ target_id, n }));
   const c = stmtCommentAll.all(scope) as Array<{ target_id: string; n: number }>;
   const r = stmtRateAll.all(scope) as Array<{ target_id: string; avg: number; count: number }>;
   const mine = who ? stmtRateMineAll.all(who, scope) as Array<{ target_id: string; rating: number }> : [];
@@ -235,24 +227,19 @@ export function commentsFor(scope: Scope, target: string, who: string, limit = 5
 }
 
 /* ---------- escritas ---------- */
-const stmtHeartAdd = dbC.prepare(
-  'INSERT INTO hearts (who, scope, target_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING'
-);
-const stmtHeartDel = dbC.prepare('DELETE FROM hearts WHERE who = ? AND scope = ? AND target_id = ?');
 const stmtCommentIns = dbC.prepare(
   `INSERT INTO comments (scope, target_id, author, body, visitor_id, user_id, created_at)
    VALUES (?, ?, ?, ?, ?, ?, ?)`
 );
 
+/**
+ * Curtida de um alvo. Em `song` (cover) o coração é exclusivo por identidade:
+ * curtir outro cover move a curtida e o anterior perde 1 na contagem.
+ */
 export function toggleHeart(
   who: string, scope: Scope, target: string, on?: boolean
-): { count: number; mine: boolean } {
-  if (!who) return { count: heartCount(scope, target), mine: false };
-  const has = heartMine(who, scope, target);
-  const want = typeof on === 'boolean' ? on : !has;
-  if (want && !has) stmtHeartAdd.run(who, scope, target, nowISO());
-  if (!want && has) stmtHeartDel.run(who, scope, target);
-  return { count: heartCount(scope, target), mine: want };
+): HeartState {
+  return heartStore.toggle(who, scope, target, on);
 }
 
 /* ---------- avaliacoes (1..5 estrelas) ---------- */
@@ -268,7 +255,6 @@ const stmtRateAll = dbC.prepare(
   'SELECT target_id, ROUND(AVG(rating), 2) AS avg, COUNT(*) AS count FROM ratings WHERE scope = ? GROUP BY target_id'
 );
 const stmtRateMineAll = dbC.prepare('SELECT target_id, rating FROM ratings WHERE who = ? AND scope = ?');
-const stmtHeartMineAll = dbC.prepare('SELECT target_id FROM hearts WHERE who = ? AND scope = ?');
 
 export function ratingSummary(scope: Scope, target: string, who: string): RatingSummary {
   const row = stmtRateSummary.get(scope, target) as { avg: number | null; count: number };
@@ -295,11 +281,9 @@ export function galleryStateFor(
 } {
   const hearts: Record<string, { count: number; mine: boolean }> = {};
   const ratings: Record<string, RatingSummary> = {};
-  const hCounts = new Map(
-    (stmtHeartAll.all('gallery') as Array<{ target_id: string; n: number }>).map((r) => [r.target_id, r.n])
-  );
+  const hCounts = heartStore.counts('gallery');
   const hMine = new Set(
-    who ? (stmtHeartMineAll.all(who, 'gallery') as Array<{ target_id: string }>).map((r) => r.target_id) : []
+    heartStore.mineAll(who, 'gallery')
   );
   const rCounts = new Map(
     (stmtRateAll.all('gallery') as Array<{ target_id: string; avg: number; count: number }>)

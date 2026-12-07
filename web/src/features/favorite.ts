@@ -11,6 +11,11 @@
  *
  * A API (`/api/favorites`) é a fonte da verdade quando responde; o espelho em
  * localStorage vale na hospedagem estática.
+ *
+ * Clique durante uma requisição em voo **não é descartado**: a intenção mais
+ * recente entra numa fila e é enviada em seguida. Antes o segundo toque
+ * (desmarcar a favorita) era ignorado enquanto a requisição anterior não
+ * terminava, e o botão continuava ligado.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
@@ -24,6 +29,11 @@ export interface UseFavorite {
   readonly toggle: (coverId: string) => void;
   readonly pending: boolean;
   readonly error: string | null;
+}
+
+interface FavoriteIntent {
+  readonly coverId: string;
+  readonly on: boolean;
 }
 
 function isFavoriteState(value: unknown): value is FavoriteState {
@@ -41,7 +51,16 @@ export function useFavorite(): UseFavorite {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const aliveRef = useRef(true);
-  const busyRef = useRef(false);
+  /** Estado mais recente sem depender do render (dois toques no mesmo tick). */
+  const stateRef = useRef<FavoriteState>(state);
+  const queuedRef = useRef<FavoriteIntent | null>(null);
+  const sendingRef = useRef(false);
+
+  const apply = useCallback((next: FavoriteState) => {
+    stateRef.current = next;
+    setState(next);
+    saveFavorites(next);
+  }, []);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -57,16 +76,45 @@ export function useFavorite(): UseFavorite {
       if (!aliveRef.current || controller.signal.aborted) return;
       if (!result.ok) return;
       if (isFavoriteState(result.value)) {
-        const remote: FavoriteState = {
-          favoriteId: result.value.favoriteId,
-          votes: result.value.votes,
-        };
-        setState(remote);
-        saveFavorites(remote);
+        apply({ favoriteId: result.value.favoriteId, votes: result.value.votes });
       }
     });
     return () => controller.abort();
-  }, []);
+  }, [apply]);
+
+  /** Envia as intenções em ordem, sem perder o toque que chegou no meio. */
+  const flush = useCallback(async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setPending(true);
+    try {
+      while (queuedRef.current !== null) {
+        const intent = queuedRef.current;
+        queuedRef.current = null;
+        const result = await api.setFavorite({
+          coverId: intent.coverId,
+          visitorId: visitorId(),
+          on: intent.on,
+        });
+        if (!aliveRef.current) return;
+        if (result.ok && isFavoriteState(result.value)) {
+          apply({ favoriteId: result.value.favoriteId, votes: result.value.votes });
+          continue;
+        }
+        setError(result.ok ? 'nao foi possivel confirmar a favorita' : result.error.message);
+        const fresh = await api.favorite(visitorId());
+        if (!aliveRef.current) return;
+        if (fresh.ok && isFavoriteState(fresh.value)) {
+          apply({ favoriteId: fresh.value.favoriteId, votes: fresh.value.votes });
+        }
+      }
+    } finally {
+      sendingRef.current = false;
+      if (aliveRef.current) setPending(false);
+      // chegou outro toque entre o último envio e o finally
+      if (queuedRef.current !== null) void flush();
+    }
+  }, [apply]);
 
   /**
    * Favorita é **uma por identidade** (conta ou visitante): o servidor guarda o
@@ -74,41 +122,13 @@ export function useFavorite(): UseFavorite {
    * `on` explícito evita ambiguidade: `true` marca, `false` remove.
    */
   const toggle = useCallback((coverId: string) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setPending(true);
     setError(null);
-
-    const atual = state.favoriteId;
-    const marcar = atual !== coverId;
-
+    const marcar = stateRef.current.favoriteId !== coverId;
     // otimista, com a mesma regra do servidor
-    setState((current) => {
-      const next = toggleFavorite(current, coverId);
-      saveFavorites(next);
-      return next;
-    });
-
-    void api
-      .setFavorite({ coverId, visitorId: visitorId(), on: marcar })
-      .then((result) => {
-        if (!aliveRef.current) return;
-        if (!result.ok) {
-          setError(result.error.message);
-          return;
-        }
-        const remote: unknown = result.value;
-        if (isFavoriteState(remote)) {
-          const authoritative: FavoriteState = { favoriteId: remote.favoriteId, votes: remote.votes };
-          setState(authoritative);
-          saveFavorites(authoritative);
-        }
-      })
-      .finally(() => {
-        busyRef.current = false;
-        if (aliveRef.current) setPending(false);
-      });
-  }, [state.favoriteId]);
+    apply(toggleFavorite(stateRef.current, coverId));
+    queuedRef.current = { coverId, on: marcar };
+    void flush();
+  }, [apply, flush]);
 
   const isFavorite = useCallback((coverId: string) => state.favoriteId === coverId, [state.favoriteId]);
   const votesFor = useCallback((coverId: string) => state.votes[coverId] ?? 0, [state.votes]);
