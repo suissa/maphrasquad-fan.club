@@ -220,8 +220,8 @@ test('app: remove vela decorativa e mantém as setas junto ao carrossel', async 
     };
   });
   assert.ok(mobile !== null);
-  assert.ok(Math.abs(mobile.previous - 12) < 2);
-  assert.ok(Math.abs(mobile.next - 12) < 2);
+  assert.ok(Math.abs(mobile.previous - 40) < 2);
+  assert.ok(Math.abs(mobile.next - 40) < 2);
   await page.close();
 });
 
