@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { PageLoader } from './PageLoader.js';
 
 export interface SessionUser {
   readonly id: string;
@@ -93,7 +94,7 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
   const [visibilidade, setVisibilidade] = useState<'public' | 'friends' | 'private'>('public');
   const [aviso, setAviso] = useState<string | null>(null);
 
-  if (loading) return <p className="empty">Verificando sessão…</p>;
+  if (loading) return <PageLoader />;
 
   if (user === null) {
     return (
