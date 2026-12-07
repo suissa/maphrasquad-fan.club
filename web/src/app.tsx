@@ -15,7 +15,7 @@ import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js'
 import { loadContent } from './features/content.js';
 import { EMPTY_CONTENT, type SiteContent } from './types/content.js';
 import type { SiteCatalog } from './types/domain.js';
-import { BiographyPage, CoversPage, VisionPage } from './pages/index.js';
+import { BiographyPage, CoversPage, DesktopCoverFlowPage, VisionPage } from './pages/index.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { RankingsPage } from './pages/rankings.js';
@@ -245,6 +245,7 @@ function Routes(): ReactElement {
   const site = asSiteCatalog(catalog);
 
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
+  if (path === '/desktop/') return <DesktopCoverFlowPage catalog={site} />;
   if (path === '/biografia/') return <BiographyPage content={content} />;
   if (path === '/visao/') return <VisionPage content={content} />;
   if (path === '/galeria/')
@@ -339,7 +340,7 @@ function Routes(): ReactElement {
  * aparecia vazia, mesmo com o CSS certo carregado.
  */
 function classesDaRota(path: string): { body: string; main: string } {
-  if (path === '/' || path === '/covers/') return { body: 'page-fixed', main: 'index' };
+  if (path === '/' || path === '/covers/' || path === '/desktop/') return { body: 'page-fixed', main: 'index' };
   return { body: '', main: '' };
 }
 

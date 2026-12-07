@@ -368,7 +368,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     pathname === '' ||
     rel === '/app' ||
     rel.startsWith('/app/') ||
-    /^\/(covers|biografia|visao|galeria|analises|sugestoes|rankings|remixes|mashups|reacoes|conta|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
+    /^\/(covers|desktop|biografia|visao|galeria|analises|sugestoes|rankings|remixes|mashups|reacoes|conta|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
     /^\/(cover|perfil)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');

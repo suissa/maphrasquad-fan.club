@@ -3589,3 +3589,21 @@ body.gal-lb-open { overflow: hidden; }
   width: 100%;
   margin-top: 0;
 }
+
+.desktop-coverflow {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 0;
+  padding-bottom: 18px;
+}
+
+@media screen and (max-width: 768px) {
+  .desktop-coverflow {
+    display: none;
+  }
+}
