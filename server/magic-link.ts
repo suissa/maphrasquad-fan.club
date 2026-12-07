@@ -24,6 +24,17 @@ export function devLinkAllowed(env: MagicLinkEnv = process.env): boolean {
   return env.MAGIC_LINK_DEV === '1' && env.NODE_ENV !== 'production';
 }
 
+/**
+ * URL que vai na mensagem do WhatsApp.
+ *
+ * Aponta para o app (`/conta/`), não para a página legada `/conta.html`: o app
+ * lê `#link=` e já abre a tela de confirmação da passkey com o token carregado.
+ */
+export function magicLinkFor(origin: string, token: string): string {
+  const base = origin.replace(/\/+$/, '');
+  return `${base}/conta/#link=${token}`;
+}
+
 /** Link a devolver no corpo da resposta: só em desenvolvimento, nunca em produção. */
 export function devLinkFor(link: string, env: MagicLinkEnv = process.env): string | undefined {
   return devLinkAllowed(env) ? link : undefined;

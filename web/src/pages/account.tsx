@@ -384,6 +384,11 @@ export function AccountPage(): ReactElement {
             {step === 'passkey' ? (
               <div className="login__form">
                 {token === null ? (
+                  <p className="login__box">
+                    Open the access link we sent you on WhatsApp. It signs you in here automatically.
+                  </p>
+                ) : null}
+                {token === null ? (
                   <>
                     <label className="login__field">
                       <span>Magic link</span>
@@ -425,15 +430,17 @@ export function AccountPage(): ReactElement {
                   </>
                 ) : null}
 
-                <button
-                  type="button"
-                  className="login__primary"
-                  data-testid="account-confirm-passkey"
-                  disabled={busy}
-                  onClick={() => void handleConfirmPasskey()}
-                >
-                  {busy ? 'Waiting…' : 'Confirm'}
-                </button>
+                {token !== null ? (
+                  <button
+                    type="button"
+                    className="login__primary"
+                    data-testid="account-confirm-passkey"
+                    disabled={busy}
+                    onClick={() => void handleConfirmPasskey()}
+                  >
+                    {busy ? 'Waiting…' : 'Confirm'}
+                  </button>
+                ) : null}
 
                 <p className="login__hint">
                   Open the link on WhatsApp and confirm with your passkey. If this is your first time, we create your

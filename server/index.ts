@@ -51,7 +51,7 @@ import {
   ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
-import { devLinkFor } from './magic-link.js';
+import { devLinkFor, magicLinkFor } from './magic-link.js';
 import { challengeFromClientData } from './webauthn.js';
 import {
   RankingError,
@@ -1281,7 +1281,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const token = randomBytes(24).toString('hex');
       const expires = new Date(Date.now() + 10 * 60 * 1000);
       stmtLinkInsert.run(sha256Hex(token), phone, country, expires.toISOString(), nowISO());
-      const link = requestOrigin(req) + '/conta.html#link=' + token;
+      const link = magicLinkFor(requestOrigin(req), token);
       const text = 'Seu acesso ao maphrasquad: ' + link;
       let sent = false;
       try {

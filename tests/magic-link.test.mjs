@@ -7,9 +7,23 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { devLinkAllowed, devLinkFor } from '../server/dist/magic-link.js';
+import { devLinkAllowed, devLinkFor, magicLinkFor } from '../server/dist/magic-link.js';
 
 const LINK = 'https://maphrasquad-fan.club/conta.html#link=abc123';
+
+test('link do WhatsApp abre o app em /conta/ com o token no hash', () => {
+  assert.equal(
+    magicLinkFor('https://maphrasquad-fan.club', 'abc123'),
+    'https://maphrasquad-fan.club/conta/#link=abc123',
+  );
+});
+
+test('link do WhatsApp nao duplica barra quando a origem termina em /', () => {
+  assert.equal(
+    magicLinkFor('https://maphrasquad-fan.club/', 'abc123'),
+    'https://maphrasquad-fan.club/conta/#link=abc123',
+  );
+});
 
 test('producao nunca devolve o link, mesmo com MAGIC_LINK_DEV=1', () => {
   const env = { MAGIC_LINK_DEV: '1', NODE_ENV: 'production' };
