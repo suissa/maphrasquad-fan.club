@@ -37,7 +37,7 @@ import {
   readState, savePrefs, RESERVED_NICKS, countryExists, ensureNick, getCountries, isValidNick,
   stmtArtDel, stmtArtGet, stmtArtGetAny,
   stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
-  stmtChallengeGet, stmtChallengeInsert, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
+  stmtChallengeByValue, stmtChallengeInsert, stmtChallengePurge, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
   stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
@@ -52,6 +52,7 @@ import {
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
 import { devLinkFor } from './magic-link.js';
+import { challengeFromClientData } from './webauthn.js';
 import {
   RankingError,
   createRankingStore,
@@ -1355,6 +1356,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         userOpt.id = Buffer.from(rawUserId).toString('base64url');
       }
       const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      // desafio vencido nao serve mais; guardar varios e o que permite repetir `options`
+      stmtChallengePurge.run(sha256Hex(token), nowISO());
       stmtChallengeInsert.run(randomUUID(), sha256Hex(token), mode, user ? user.id : null,
         options.challenge, JSON.stringify(options), expires, nowISO());
       return sendJSON(res, 200, { mode: mode, options: clientOptions });
@@ -1401,7 +1404,13 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!link) return sendJSON(res, 404, { error: 'link invalido' });
       if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
       if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
-      const challenge = stmtChallengeGet.get(th) as { mode: string; challenge: string; expires_at: string } | undefined;
+      // o desafio que vale é o que o navegador assinou: pedir `options` duas vezes
+      // (pre-carregar + clicar) gera dois desafios e o antigo continua valido
+      const signedChallenge = challengeFromClientData(body.credential);
+      const challenge = (signedChallenge === null
+        ? undefined
+        : stmtChallengeByValue.get(th, signedChallenge)) as
+        { mode: string; challenge: string; expires_at: string } | undefined;
       if (!challenge) return sendJSON(res, 400, { error: 'desafio expirado — peça um novo link' });
       if (new Date(challenge.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'desafio expirado — peça um novo link' });
       const credential = body.credential as Record<string, unknown>;

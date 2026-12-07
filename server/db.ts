@@ -412,6 +412,9 @@ export const stmtChallengeInsert = dbI.prepare(`
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 `);
 export const stmtChallengeGet = dbI.prepare('SELECT * FROM auth_challenges WHERE token_hash = ?');
+/** Desafio exato que o navegador assinou (o mesmo token pode ter mais de um). */
+export const stmtChallengeByValue = dbI.prepare('SELECT * FROM auth_challenges WHERE token_hash = ? AND challenge = ?');
+export const stmtChallengePurge = dbI.prepare('DELETE FROM auth_challenges WHERE token_hash = ? AND expires_at < ?');
 export const stmtPasskeyInsert = dbI.prepare(`
   INSERT INTO passkeys (credential_id, user_id, phone, public_key, counter, transports, created_at, last_used_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
