@@ -27,7 +27,7 @@ import {
 } from '../features/twofa.js';
 import type { Country, MagicLinkToken, SessionUser, TwoFaPasskeyMode, TwoFaPasskeyVerifyResponse, WebAuthnCreationOptionsJSON, WebAuthnRequestOptionsJSON } from '../types/domain.js';
 
-type Step = 'phone' | 'passkey' | 'alias';
+type Step = 'phone' | 'code' | 'passkey' | 'alias';
 
 /** Desafio WebAuthn já buscado, para o clique no CONFIRM abrir o prompt na hora. */
 interface PrefetchedOptions {
@@ -89,6 +89,8 @@ export function AccountPage(): ReactElement {
   const [prefetched, setPrefetched] = useState<PrefetchedOptions | null>(null);
   const [codeSent, setCodeSent] = useState(false);
   const [codeInput, setCodeInput] = useState('');
+  /** Codigo do login sem link: chega no WhatsApp do telefone digitado. */
+  const [smsCode, setSmsCode] = useState('');
   /** Cerimônia em andamento: trocar para o código aborta o prompt pendurado. */
   const cerimonia = useRef<AbortController | null>(null);
 
@@ -133,6 +135,63 @@ export function AccountPage(): ReactElement {
 
     return () => controller.abort();
   }, []);
+
+  /** Login padrao: so o codigo de 6 digitos vai para o WhatsApp do numero. */
+  const handleSendCode = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    setErrorMsg(null);
+    setStatusMsg(null);
+
+    const country = parseCountryCode(countryRaw);
+    if (country === null) {
+      setErrorMsg('Select your country.');
+      return;
+    }
+    const phone = parsePhoneNumber(phoneRaw);
+    if (phone === null) {
+      setErrorMsg('Enter your WhatsApp number with the country code, digits only.');
+      return;
+    }
+
+    setBusy(true);
+    const res = await api.twoFaCodeSend({ phone, country });
+    setBusy(false);
+
+    if (!res.ok) {
+      setErrorMsg(res.error.status === 502 ? t('account.err.sendFailed', LANG) : englishFallback(res.error.message));
+      return;
+    }
+
+    setSmsCode('');
+    setStatusMsg(t('account.code.sent', LANG));
+    setStep('code');
+  };
+
+  const handleEnterCode = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    setErrorMsg(null);
+    const country = parseCountryCode(countryRaw);
+    const phone = parsePhoneNumber(phoneRaw);
+    if (country === null || phone === null) {
+      setErrorMsg('Enter your WhatsApp number with the country code, digits only.');
+      return;
+    }
+    const digits = smsCode.replace(/\D/g, '');
+    if (digits.length !== 6) {
+      setErrorMsg(t('account.code.shape', LANG));
+      return;
+    }
+    setBusy(true);
+    const res = await api.twoFaCodeEnter({ phone, country, code: digits });
+    if (!res.ok) {
+      setBusy(false);
+      if (res.error.status === 429) setErrorMsg(t('account.code.tooMany', LANG));
+      else if (res.error.status === 410) setErrorMsg(t('account.err.linkUsed', LANG));
+      else setErrorMsg(t('account.code.wrong', LANG));
+      return;
+    }
+    await finishLogin(res.value);
+  };
 
   const handleRequestLink = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -378,6 +437,7 @@ export function AccountPage(): ReactElement {
     setTokenInput('');
     setDevLink(null);
     setStep('phone');
+    setSmsCode('');
     setStatusMsg(null);
     setErrorMsg(null);
   };
@@ -435,7 +495,7 @@ export function AccountPage(): ReactElement {
             ) : null}
 
             {step === 'phone' ? (
-              <form className="login__form" onSubmit={(e) => void handleRequestLink(e)}>
+              <form className="login__form" onSubmit={(e) => void handleSendCode(e)}>
                 <label className="login__field">
                   <span>Country</span>
                   <select
@@ -474,10 +534,10 @@ export function AccountPage(): ReactElement {
                     required
                   />
                 </label>
-                <p className="login__hint">With the country code, digits only. You get an access link.</p>
+                <p className="login__hint">With the country code, digits only. You get a 6-digit code on WhatsApp.</p>
 
                 <button type="submit" className="login__primary" data-testid="account-send-link" disabled={busy}>
-                  <span className="login__label">{busy ? 'Sending…' : 'Send link'}</span>
+                  <span className="login__label">{busy ? 'Sending…' : 'Send code'}</span>
                 </button>
                 <button
                   type="button"
@@ -489,6 +549,58 @@ export function AccountPage(): ReactElement {
                   }}
                 >
                   I already have a link
+                </button>
+              </form>
+            ) : null}
+
+            {step === 'code' ? (
+              <form className="login__form" onSubmit={(e) => void handleEnterCode(e)}>
+                <label className="login__field">
+                  <span>Code from WhatsApp</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    data-testid="account-sms-code"
+                    placeholder="000000"
+                    value={smsCode}
+                    onChange={(e) => setSmsCode(e.target.value)}
+                    required
+                  />
+                </label>
+                <button type="submit" className="login__primary" data-testid="account-enter-code" disabled={busy}>
+                  <span className="login__label">{busy ? 'Checking…' : 'Sign in'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="login__secondary"
+                  data-testid="account-resend-code"
+                  disabled={busy}
+                  onClick={(e) => void handleSendCode(e)}
+                >
+                  Send a new code
+                </button>
+                <button
+                  type="button"
+                  className="login__secondary"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setStatusMsg(null);
+                    setStep('phone');
+                  }}
+                >
+                  Change number
+                </button>
+                <p className="login__hint">
+                  The code is valid for 10 minutes. Prefer your passkey? Ask for a link by WhatsApp instead.
+                </p>
+                <button
+                  type="button"
+                  className="login__secondary"
+                  onClick={() => void handleRequestLink(new Event('submit') as unknown as FormEvent)}
+                >
+                  Use a passkey with a link instead
                 </button>
               </form>
             ) : null}

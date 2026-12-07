@@ -17,6 +17,7 @@ import {
   generateCode,
   hashCode,
   isValidCodeShape,
+  phoneKey,
 } from '../server/dist/twofa-code.js';
 
 test('codigo tem 6 digitos e preserva o zero a esquerda', () => {
@@ -62,6 +63,14 @@ test('mensagem do WhatsApp leva o codigo e o prazo', () => {
   const text = codeMessage('123456');
   assert.match(text, /123456/);
   assert.match(text, /10 minutos/);
+});
+
+test('login sem link amarra o codigo ao telefone, nao a um token', () => {
+  assert.equal(phoneKey('5515991957645'), 'tel:5515991957645');
+  assert.notEqual(
+    hashCode('123456', phoneKey('5515991957645')),
+    hashCode('123456', phoneKey('5515991957646')),
+  );
 });
 
 test('prazo e tentativas do codigo sao os documentados', () => {
