@@ -186,13 +186,19 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
   return (
     <>
       {/*
-       * Home sem o logo grande: o logo do hero e a barra horizontal foram
-       * removidos de proposito (o logo da marca ja esta no cabecalho), para o
-       * carrossel colar direto nas estatisticas e a tela caber inteira no
-       * mobile. O bloco `.hero--bare` desliga o espaco que sobrou no CSS.
+       * Home: o logo grande do hero aparece a partir de 721px (desktop e tablet)
+       * e some no celular, onde o logo da marca ja esta no cabecalho e a tela
+       * precisa caber inteira. A barra horizontal (`.hero__rule`) fica fora nos
+       * dois casos e o carrossel cola nas estatisticas.
        */}
       <section className="hero hero--compact hero--bare">
-        <h1 className="hero__title hero__title--sr">maphrasquad</h1>
+        <h1 className="hero__title fade-up">
+          <span className="hero__title--sr">maphrasquad</span>
+          <picture className="hero__logo">
+            <source media="(max-width: 1200px)" srcSet="/assets/logo-mark-thrash-flat.png" />
+            <img src="/assets/logo-desktop-thrash-flat.png" alt="maphrasquad" width={1952} height={806} />
+          </picture>
+        </h1>
         <div className="hero__stats hero__stats--glued fade-up">
           <div className="stat">
             <b data-count-to={catalog.songs.length}>{catalog.songs.length}</b>
