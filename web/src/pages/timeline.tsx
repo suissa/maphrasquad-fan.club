@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { UserPost } from '../components/UserPost.js';
 import { SessionBox } from '../components/SessionBox.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 import { api } from '../lib/api.js';
 import type { Catalog } from '../features/catalog.js';
 import type { TimelinePost } from '../types/domain.js';
@@ -119,7 +120,7 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
     <article className="timeline">
       <h1>Posts da comunidade</h1>
       <p className="lead">
-        {state.kind === 'ready' ? `${total} post(s) publicados por usuários.` : 'Carregando os posts…'}
+        {state.kind === 'ready' ? (<><CountUpNumber value={total} /> post(s) publicados por usuários.</>) : 'Carregando os posts…'}
       </p>
 
       <SessionBox onLogged={() => setRecarregar((n) => n + 1)} />

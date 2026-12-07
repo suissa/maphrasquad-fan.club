@@ -12,6 +12,7 @@
 import { useEffect, useState } from 'react';
 import { HeartLike } from '../components/HeartLike.js';
 import { ProfileFavorite } from '../components/ProfileFavorite.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 import { api } from '../lib/api.js';
 import type { ProfileFavorite as Favorite } from '../types/domain.js';
 
@@ -144,7 +145,7 @@ export function ProfilePage({ nick }: { nick: string }): React.ReactElement {
 
       {arts === undefined || arts.length === 0 ? null : (
         <section>
-          <h2>Artes ({arts.length})</h2>
+          <h2>Artes (<CountUpNumber value={arts.length} />)</h2>
           <div className="grid">
             {arts.map((art) => (
               <figure key={art.id} className="card">

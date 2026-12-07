@@ -9,6 +9,7 @@
  * entao um tool novo no servidor aparece sozinho na tela.
  */
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 
 export interface McpToolProperty {
   readonly type?: string;
@@ -139,7 +140,7 @@ export function McpPanel(): ReactElement {
       <h1>MCP (HTTP)</h1>
       <p className="lead">
         O servidor MCP social roda por HTTP ({' '}
-        <code>{MCP_BASE}/mcp</code>, SSE em <code>{MCP_BASE}/sse</code>) e expõe {tools.length} tools — os mesmos do
+        <code>{MCP_BASE}/mcp</code>, SSE em <code>{MCP_BASE}/sse</code>) e expõe <CountUpNumber value={tools.length} /> tools — os mesmos do
         transporte stdio. A interface chama <code>{MCP_BASE}/api/mcp/call</code>.
       </p>
 

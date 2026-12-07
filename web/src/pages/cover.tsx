@@ -14,12 +14,13 @@
  */
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { HeartLike } from '../components/HeartLike.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 import { useFavorite } from '../features/favorite.js';
 import { api } from '../lib/api.js';
 import { visitorId } from '../lib/storage.js';
 import { compact, datePt, duration } from '../lib/format.js';
 import { findSongByParam } from '../lib/coverUrl.js';
-import { formatNumber, t, useLang, type Lang } from '../lib/i18n.js';
+import { t, useLang, type Lang } from '../lib/i18n.js';
 import type { SiteContent } from '../types/content.js';
 import type { Comment, CommunityRankingEntry, CommunityRankingKind, Reaction, SiteCatalog, Song } from '../types/domain.js';
 
@@ -119,7 +120,7 @@ function SongCommunity({ song, atual }: { song: Song; atual: Lang }): ReactEleme
       <div className="community__head">
         <h3 className="community__title">
           {atual === 'en' ? 'Comments' : 'Comentários'}
-          <span className="community__count">{comments.length}</span>
+          <CountUpNumber className="community__count" value={comments.length} />
         </h3>
       </div>
 
@@ -221,7 +222,7 @@ function SongRankings({ song, atual }: { song: Song; atual: Lang }): ReactElemen
               {entries.map((entry) => (
                 <li key={entry.id}>
                   <a href={entry.url} target="_blank" rel="noopener noreferrer external">{entry.title}</a>
-                  <span>{entry.author} · ★ {entry.average.toFixed(1)} ({entry.reviews})</span>
+                  <span>{entry.author} · ★ <CountUpNumber value={entry.average} decimalPlaces={1} /> (<CountUpNumber value={entry.reviews} />)</span>
                 </li>
               ))}
             </ul>
@@ -294,7 +295,7 @@ function ReactionCard({
         </div>
         <p className="rx__stats">
           <span>
-            {compact(item.views)} {atual === 'en' ? 'views' : 'visualizações'}
+            <CountUpNumber value={item.views} formattingFn={compact} /> {atual === 'en' ? 'views' : 'visualizações'}
           </span>
           <span className="dot">·</span>
           <span>{datePt(item.published)}</span>
@@ -398,7 +399,7 @@ export function CoverPage({
 
             <div className="watch__stats">
               <span className="pill">
-                {formatNumber(song.views, atual)} {atual === 'en' ? 'views' : 'visualizações'}
+                <CountUpNumber value={song.views} /> {atual === 'en' ? 'views' : 'visualizações'}
               </span>
               <span className="pill">{datePt(song.publish)}</span>
               <span className="pill">
@@ -451,7 +452,7 @@ export function CoverPage({
                   {atual === 'en' ? 'All analyses' : 'Todas as análises'}
                 </a>
                 <span className="pill pill--accent">
-                  {analyses.length} {atual === 'en' ? 'analyses' : 'análises'}
+                  <CountUpNumber value={analyses.length} /> {atual === 'en' ? 'analyses' : 'análises'}
                 </span>
               </div>
             </div>
@@ -471,9 +472,7 @@ export function CoverPage({
 
         <section className="section" id="reacoes">
           <div className="count-hero reveal in">
-            <div className="count-hero__num" data-count-to={song.totalReactions}>
-              {song.totalReactions}
-            </div>
+            <CountUpNumber as="div" className="count-hero__num" value={song.totalReactions} />
             <div className="count-hero__label">
               <span>{t('cover.reactionsHeading', atual)}</span>
               <small>

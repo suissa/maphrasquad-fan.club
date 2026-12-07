@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { t, useLang } from '../lib/i18n.js';
+import { CountUpNumber } from '../components/CountUpNumber.js';
 import { visitorId } from '../lib/storage.js';
 import type { Invite, InviteSummary } from '../types/domain.js';
 
@@ -143,11 +144,11 @@ export function InvitesPage(): ReactElement {
           <h2>{t('invites.mineTitle', lang)}</h2>
           {summary === null ? <p className="community-page__notice">{t('invites.summaryUnavailable', lang)}</p> : (
             <dl className="community-summary">
-              <div><dt>{t('invites.countInvites', lang)}</dt><dd>{summary.invites}</dd></div>
-              <div><dt>{t('invites.countUsers', lang)}</dt><dd>{summary.users}</dd></div>
-              <div><dt>{t('invites.pending', lang)}</dt><dd>{summary.claims.pending}</dd></div>
-              <div><dt>{t('invites.approved', lang)}</dt><dd>{summary.claims.approved}</dd></div>
-              <div><dt>{t('invites.rejected', lang)}</dt><dd>{summary.claims.rejected}</dd></div>
+              <div><dt>{t('invites.countInvites', lang)}</dt><dd><CountUpNumber value={summary.invites} /></dd></div>
+              <div><dt>{t('invites.countUsers', lang)}</dt><dd><CountUpNumber value={summary.users} /></dd></div>
+              <div><dt>{t('invites.pending', lang)}</dt><dd><CountUpNumber value={summary.claims.pending} /></dd></div>
+              <div><dt>{t('invites.approved', lang)}</dt><dd><CountUpNumber value={summary.claims.approved} /></dd></div>
+              <div><dt>{t('invites.rejected', lang)}</dt><dd><CountUpNumber value={summary.claims.rejected} /></dd></div>
             </dl>
           )}
           <p className="community-card__description">{t('invites.approvalNote', lang)}</p>
