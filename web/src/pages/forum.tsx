@@ -544,8 +544,7 @@ export function ForumPage(): ReactElement {
   /* -------------------------------- lista -------------------------------- */
   return (
     <article className="community-page forum-page">
-      <header className="community-page__hero">
-        <p className="community-page__kicker">{t('forum.kicker', lang)}</p>
+      <header className="community-page__hero forum-list__hero">
         <h1>{t('forum.title', lang)}</h1>
         <p className="lead">{t('forum.intro', lang)}</p>
       </header>

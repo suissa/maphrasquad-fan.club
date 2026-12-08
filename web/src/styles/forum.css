@@ -295,3 +295,83 @@
     grid-column: auto;
   }
 }
+
+/* --- topo da tela ------------------------------------------------------- */
+/*
+ * Sem o "community" acima do titulo: o container `community-page` trazia
+ * clamp(2.5rem, 7vh, 5rem) de respiro no topo e o h1 somava 0.3em de margem.
+ * O unico espaco que sobra e o do `.page-shell` (que cobre o cabecalho sticky).
+ */
+.community-page.forum-page {
+  padding-top: 0;
+}
+
+.community-page.forum-page .community-page__hero h1 {
+  margin-top: 0;
+}
+
+.community-page.forum-page .forum-list__hero {
+  margin-bottom: 1.25rem;
+}
+
+/*
+ * Celular: barra de topo igual a da home — logo da marca a esquerda, acoes a
+ * direita. `main.css` esconde `.brand` no mobile em todas as telas; aqui ele
+ * volta so no forum, pela classe `body.page-forum` (definida em app.tsx).
+ */
+@media (max-width: 860px) {
+  body.page-forum .site-header {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+
+  body.page-forum .site-header .brand {
+    display: inline-flex;
+    flex: 0 0 auto;
+    min-height: 0;
+    line-height: 0;
+  }
+
+  body.page-forum .site-header .brand__logo img {
+    height: 28px;
+  }
+
+  body.page-forum .header-right {
+    width: auto;
+    flex: 0 1 auto;
+    margin-left: auto;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  body.page-forum .lang-toggle button img {
+    width: 18px;
+    height: 18px;
+  }
+
+  body.page-forum .menu-toggle {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/*
+ * `site.css` troca TODO `a`/`button` por system-ui ate 768px (ajuste da home
+ * mobile). No forum isso derrubava a tipografia do app nos titulos dos topicos
+ * e nos botoes; aqui a fonte volta ao padrao (Supernova / Expletus Sans).
+ */
+@media (max-width: 768px) {
+  body.page-forum .forum-page a,
+  body.page-forum .forum-page button {
+    font-family: var(--font-body, 'Expletus Sans', sans-serif);
+  }
+
+  body.page-forum .forum-topic h2 a,
+  body.page-forum .forum-section h2 a,
+  body.page-forum .community-card h2 a,
+  body.page-forum .community-card h3 a {
+    font-family: var(--font-title, 'Supernova', sans-serif);
+  }
+}

@@ -337,6 +337,9 @@ function Routes({ path }: { readonly path: string }): ReactElement {
  */
 function classesDaRota(path: string): { body: string; main: string } {
   if (path === '/' || path === '/covers/' || path === '/desktop/') return { body: 'page-fixed', main: 'index' };
+  // O forum tem cabecalho proprio: no celular ele mostra o logo da marca,
+  // como a home. A classe existe so para o CSS mirar essa rota.
+  if (path === '/forum/') return { body: 'page-forum', main: '' };
   return { body: '', main: '' };
 }
 
