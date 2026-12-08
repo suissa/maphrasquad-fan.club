@@ -202,7 +202,7 @@ function handler(req, res) {
 
   // 4) app React: /app/<rota> e rota do cliente, sempre serve o shell do app
 
-  if (pathname === '/app' || pathname.startsWith('/app/')) {
+  if (pathname === '/app' || pathname.startsWith('/app/') || pathname === '/forum' || pathname === '/forum/') {
     const shell = join(ROOT, 'app', 'index.html');
     if (existsSync(shell)) {
       serveFile(req, res, shell, { noindex: true });
