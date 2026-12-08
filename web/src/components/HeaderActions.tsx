@@ -100,7 +100,10 @@ export function AccountMenu({ path }: { readonly path: string }): ReactElement {
     );
   }
 
-  const profileHref = user.nick ? `/u/${encodeURIComponent(user.nick)}/` : '/timeline/';
+  // `/profile/<nick>/` e a rota que o app renderiza (o `RouteView` conhece esse
+  // padrao). O menu chegou a apontar para `/u/<nick>/`, que nao existe, e o dono
+  // do site caia no "Page not found" ao clicar no proprio perfil.
+  const profileHref = user.nick ? `/profile/${encodeURIComponent(user.nick)}/` : '/timeline/';
   const accountLinks: readonly Links[] = [
     { href: profileHref, label: t('nav.profile', atual) },
     { href: '/account/', label: t('nav.myAccount', atual) },

@@ -632,12 +632,24 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // so responde quando nao existe `dist/<rota>.html` nem `dist/<rota>/index.html`.
   const nickEhPagina =
     resolveArquivo(nickPath + '.html') !== null || resolveArquivo(nickPath + '/index.html') !== null;
+  // `/u/<nick>/` foi o endereco que o menu do app usou por um tempo.
+  if (/^\/u\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
+    const busca = new URL(req.url ?? '/', 'http://localhost').search;
+    res.writeHead(301, { Location: '/profile' + nickPath.slice(2) + '/' + busca });
+    res.end();
+    return;
+  }
   if (!extname(nickPath) && !nickEhPagina && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
-    const page = join(PUBLIC, 'perfil-public.html');
-    if (existsSync(page)) {
-      const html = comBase(await readFile(page, 'utf8'));
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-      res.end(html);
+    // O site em React nao gera mais `perfil-public.html`: o perfil e uma rota do
+    // app (`/profile/<nick>/`). Link antigo `/<nick>/` (o que o dono divulgou)
+    // vira 301 para a rota nova quando o nick existe, e 404 quando nao existe —
+    // antes o servidor devolvia a home com 200 e o Google indexava como perfil.
+    const nick = nickPath.slice(1);
+    const dono = stmtNickOwner.get(nick) as { user_id: string } | undefined;
+    if (dono !== undefined) {
+      const busca = new URL(req.url ?? '/', 'http://localhost').search;
+      res.writeHead(301, { Location: '/profile/' + nick + '/' + busca });
+      res.end();
       return;
     }
   }
