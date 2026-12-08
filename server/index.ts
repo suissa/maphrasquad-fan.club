@@ -321,9 +321,9 @@ function clientOptions(options: unknown): Record<string, unknown> {
  * Envio de mensagem pelo WhatsApp (evolution-go).
  *
  * O limite de tempo e generoso de proposito: no primeiro envio para um numero
- * novo a evolution-go valida o contato e troca o JID pelo LID, e isso ja levou
- * 7,6s em producao. Com 5s a requisicao era abortada com a mensagem ja entregue
- * no celular, e a tela dizia que o envio falhou.
+ * novo a evolution-go valida o contato e troca o JID pelo LID antes de mandar,
+ * e isso ja levou 7,6s em producao. Com 5s a requisicao era abortada com a
+ * mensagem ja entregue no celular, e a tela dizia que o envio falhou.
  */
 async function sendWhatsApp(phone: string, text: string): Promise<void> {
   const base = process.env.EVOLUTION_GO_URL || 'http://localhost:24000';
@@ -604,11 +604,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));
     const isFile = rel !== '/index.html' && existsSync(candidate) && (await stat(candidate)).isFile();
-    // A pagina prerenderizada da rota ganha do shell: esse arquivo e o HTML do
-    // React com o conteudo da rota, nao a casca vazia.
-    const prerender = rel === '/index.html' ? candidate : normalize(join(PUBLIC, rel, 'index.html'));
-    const temPrerender = prerender.startsWith(PUBLIC) && existsSync(prerender) && (await stat(prerender)).isFile();
-    if (!isFile && !temPrerender && (pathname === '/' || pathname === '' || extname(rel) === '') && existsSync(shell)) {
+    if (!isFile && (pathname === '/' || pathname === '' || extname(rel) === '') && existsSync(shell)) {
       const html = await readFile(shell);
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
@@ -638,15 +634,6 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   const irmaoHtml = rel.endsWith('/') && rel !== '/' ? resolveArquivo(rel.slice(0, -1) + '.html') : null;
   const arquivo = resolveArquivo(rel) ?? irmaoHtml;
   if (arquivo === null) {
-    // Rota que nao existe nao vira a home com status 200 (soft 404): devolve a
-    // pagina de erro com 404 de verdade.
-    const naoEncontrado = join(PUBLIC, '404.html');
-    if (existsSync(naoEncontrado)) {
-      const html = comBase(await readFile(naoEncontrado, 'utf8'));
-      res.writeHead(404, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-      res.end(html);
-      return;
-    }
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
       const html = comBase(await readFile(fallback, 'utf8'));
