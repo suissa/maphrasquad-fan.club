@@ -541,7 +541,6 @@ export interface CommunityRankingTopPayload {
 
 /* ------------------------- 2FA passwordless / conta ---------------------- */
 
-export type MagicLinkToken = string & { readonly __brand: 'MagicLinkToken' };
 export type PhoneNumber = string & { readonly __brand: 'PhoneNumber' };
 export type CountryCode = string & { readonly __brand: 'CountryCode' };
 export type UserAlias = string & { readonly __brand: 'UserAlias' };
@@ -553,12 +552,6 @@ export interface TwoFaRequestInput {
   readonly country: CountryCode;
 }
 
-export interface TwoFaRequestResponse {
-  readonly ok: boolean;
-  readonly sent: boolean;
-  readonly expiresAt?: string;
-  readonly devLink?: string;
-}
 
 export interface WebAuthnDescriptorJSON {
   readonly id: string;

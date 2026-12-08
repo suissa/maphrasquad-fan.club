@@ -38,9 +38,6 @@ import type {
   TimelineFeed,
   TimelinePost,
   Visibility,
-  MagicLinkToken,
-  TwoFaRequestInput,
-  TwoFaRequestResponse,
   TwoFaPasskeyOptionsResponse,
   TwoFaPasskeyVerifyResponse,
   TwoFaCodeRequestResponse,
@@ -217,22 +214,37 @@ export const api = {
     return ok([]);
   },
 
-  twoFaRequest(input: TwoFaRequestInput): Promise<Result<TwoFaRequestResponse>> {
-    return request<TwoFaRequestResponse>('/api/2fa/request', { method: 'POST', body: input });
-  },
-
-  twoFaPasskeyOptions(token: MagicLinkToken): Promise<Result<TwoFaPasskeyOptionsResponse>> {
-    return request<TwoFaPasskeyOptionsResponse>('/api/2fa/passkey/options', {
+  /**
+   * Passkey sem link: o cadastro usa a sessão criada pelo código de 6 dígitos e
+   * o login descobre a credencial no próprio navegador (`allowCredentials` vazio).
+   */
+  passkeyRegisterOptions(): Promise<Result<TwoFaPasskeyOptionsResponse>> {
+    return request<TwoFaPasskeyOptionsResponse>('/api/2fa/passkey/register/options', {
       method: 'POST',
-      body: { token },
+      body: {},
     });
   },
 
-  twoFaPasskeyVerify(input: {
-    readonly token: MagicLinkToken;
+  passkeyRegisterVerify(input: {
     readonly credential: WebAuthnCredentialPayload;
   }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
-    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/passkey/verify', {
+    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/passkey/register/verify', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  passkeyLoginOptions(): Promise<Result<TwoFaPasskeyOptionsResponse>> {
+    return request<TwoFaPasskeyOptionsResponse>('/api/2fa/passkey/login/options', {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  passkeyLoginVerify(input: {
+    readonly credential: WebAuthnCredentialPayload;
+  }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
+    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/passkey/login/verify', {
       method: 'POST',
       body: input,
     });
@@ -258,23 +270,6 @@ export const api = {
     readonly code: string;
   }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
     return request<TwoFaPasskeyVerifyResponse>('/api/2fa/code/enter', {
-      method: 'POST',
-      body: input,
-    });
-  },
-
-  twoFaCodeRequest(token: MagicLinkToken): Promise<Result<TwoFaCodeRequestResponse>> {
-    return request<TwoFaCodeRequestResponse>('/api/2fa/code/request', {
-      method: 'POST',
-      body: { token },
-    });
-  },
-
-  twoFaCodeVerify(input: {
-    readonly token: MagicLinkToken;
-    readonly code: string;
-  }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
-    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/code/verify', {
       method: 'POST',
       body: input,
     });
