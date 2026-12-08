@@ -61,7 +61,9 @@ test('rankings page switches categories, renders scores and rates content', asyn
 
   await page.goto(base + '/rankings.html');
 
+  // O site abre em ingles; a escolha do seletor do topo vale para a pagina toda.
   await page.waitForSelector('.rankings-card__title', { timeout: 15000 });
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
   const firstTitle = page.locator('.rankings-card__title');
   assert.equal(await firstTitle.first().textContent(), 'Analise da performance');
   assert.match(await page.locator('.rankings-card__score').first().textContent(), /4[.,]8/);
@@ -77,5 +79,11 @@ test('rankings page switches categories, renders scores and rates content', asyn
 
   await page.locator('[data-rankings-tabs] [data-kind="mashup"]').click();
   await page.waitForSelector('.rankings-empty', { timeout: 15000 });
+  assert.match(await page.locator('.rankings-empty').textContent(), /No rated content/);
+
+  // bandeira do Brasil: a mesma mensagem sai em portugues
+  await page.locator('.lang-toggle button[data-lang="pt"]').click();
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'pt');
   assert.match(await page.locator('.rankings-empty').textContent(), /Nenhum conteúdo avaliado/);
 });
