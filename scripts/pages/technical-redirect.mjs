@@ -3,7 +3,7 @@ const { ROOT, OUT, data, sugPath, suggestions, analysisPath, analysis, compilati
 export function generateTechnicalRedirect() {
 function technicalAnalysisRedirect() {
   return `<!DOCTYPE html>
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="refresh" content="0; url=analise-vocal.html" />

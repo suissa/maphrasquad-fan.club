@@ -19,6 +19,7 @@ import { HeartLike } from '../components/HeartLike.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
 import { CoverFlow, MAPHRA_VIDEOS, type CoverFlowVideoInput } from '../components/CoverFlow.js';
+import { translate } from '../features/content.js';
 import { useInteractions } from '../features/interactions.js';
 import { useContentReady } from '../features/contentStatus.js';
 
@@ -74,6 +75,41 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
     );
   }
 
+  /**
+   * Texto da biografia no idioma ativo.
+   *
+   * O conteudo extraido do HTML antigo e so portugues; o dicionario `i18n` do
+   * `content.json` ja traz as mesmas 57 chaves `bio.*` em pt e en. Sem isto a
+   * tela ficava em PT mesmo com o site em ingles (padrao).
+   * `{n}`, `{views}` e `{rx}` sao substituidos pelos numeros do momento.
+   */
+  const tr = (key: string, fallback: string, vars?: Readonly<Record<string, string>>): string => {
+    const bruto = translate(content, key, atual, fallback);
+    if (vars === undefined) return bruto;
+    return bruto.replace(/\{(\w+)\}/g, (trecho, nome: string) => vars[nome] ?? trecho);
+  };
+  const semDigitos = (valor: string): number => Number(valor.replace(/[^0-9]/g, ''));
+  const numeros = {
+    n: formatNumber(semDigitos(bio.stats[0]?.value ?? '0'), atual),
+    views: formatNumber(semDigitos(bio.stats[1]?.value ?? '0'), atual),
+    rx: formatNumber(semDigitos(bio.stats[2]?.value ?? '0'), atual),
+  };
+  /** Chaves de cada marco da linha do tempo, na ordem do HTML antigo. */
+  const CHAVES_DO_MARCO: Readonly<Record<string, readonly string[]>> = {
+    patamar: ['bio.milestone.title', 'bio.milestone.p1', 'bio.milestone.p2'],
+    'kill-or-be-killed': ['bio.jutes.title', 'bio.jutes.p1', 'bio.jutes.p2'],
+    'chapter-1': ['bio.last.title', 'bio.last.p1', 'bio.last.p2'],
+  };
+  const CHAVES_DA_WIKI = [
+    'bio.wiki.intro',
+    'bio.wiki.hist1',
+    'bio.wiki.hist2',
+    'bio.wiki.hist3',
+    'bio.wiki.hist4',
+    'bio.wiki.hist5',
+  ];
+  const CHAVES_DOS_NUMEROS = ['hero.stat.covers', 'hero.stat.views', 'hero.stat.reactions'];
+
   return (
     <article className="bio">
       {/*
@@ -83,22 +119,22 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
        * entra maior que o resto da tipografia.
        */}
       <header className="bio__hero">
-        <p className="bio__eyebrow fade-up">{bio.eyebrow}</p>
+        <p className="bio__eyebrow fade-up">{tr('bio.eyebrow', bio.eyebrow)}</p>
         <h1 className="bio__title fade-up">{bio.title}</h1>
         <p className="hero__rule fade-up" />
         <p className="bio__lead fade-up">
-          <RichText html={bio.lead} />
+          <RichText html={tr('bio.lead', bio.lead)} />
         </p>
         <div className="hero__stats-wrap">
           <div className="hero__stats bio__stats hero__stats--glued fade-up">
-            {bio.stats.map((stat) => {
+            {bio.stats.map((stat, posicao) => {
               const digits = stat.value.replace(/[^0-9]/g, '');
               const isPureInt = /^[0-9.,\s]+$/.test(stat.value.trim()) && digits.length > 0;
               const parsed = isPureInt ? Number(digits) : Number.NaN;
               return (
                 <div className="stat" key={stat.value}>
                   {Number.isFinite(parsed) ? <CountUpNumber as="b" value={parsed} /> : <b>{stat.value}</b>}
-                  <span>{stat.label}</span>
+                  <span>{tr(CHAVES_DOS_NUMEROS[posicao] ?? '', stat.label)}</span>
                 </div>
               );
             })}
@@ -107,12 +143,14 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
       </header>
       <div className="bio__body">
 
-      {bio.timeline.map((entry) => (
+      {bio.timeline.map((entry) => {
+        const chaves = CHAVES_DO_MARCO[entry.id];
+        return (
         <section key={entry.id} id={entry.id} className="bio__card bio__card--milestone reveal">
-          <h2>{entry.title}</h2>
+          <h2>{tr(chaves?.[0] ?? '', entry.title)}</h2>
           {entry.paragraphs.map((paragraph, index) => (
             <p key={index}>
-              <RichText html={paragraph} />
+              <RichText html={tr(chaves?.[index + 1] ?? '', paragraph, numeros)} />
             </p>
           ))}
           {entry.href !== null && entry.href !== undefined ? (
@@ -121,21 +159,22 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
             </a>
           ) : null}
         </section>
-      ))}
+        );
+      })}
 
       <section className="bio__card bio__wiki reveal">
         <div className="bio__wiki-head">
-          <h2 className="bio__h2">{bio.wiki.title}</h2>
+          <h2 className="bio__h2">{tr('bio.wiki.title', bio.wiki.title)}</h2>
           <span className="bio__tag">{atual === 'en' ? 'Wikipedia' : 'Wikipédia'}</span>
         </div>
         {bio.wiki.paragraphs.map((paragraph, index) => (
           <p key={index}>
-            <RichText html={paragraph} />
+            <RichText html={tr(CHAVES_DA_WIKI[index] ?? '', paragraph)} />
           </p>
         ))}
         {bio.wiki.discography.length > 0 ? (
           <>
-            <h3>Discografia</h3>
+            <h3>{tr('bio.wiki.discTitle', 'Discografia')}</h3>
             <ul>
               {bio.wiki.discography.map((item, index) => (
                 <li key={index}>{item}</li>
@@ -145,7 +184,7 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
         ) : null}
         {bio.wiki.externalLinks.length > 0 ? (
           <>
-            <h3>Links externos</h3>
+            <h3>{tr('bio.wiki.extTitle', 'Links externos')}</h3>
             <ul>
               {bio.wiki.externalLinks.map((link, index) => (
                 <li key={index}>
@@ -161,7 +200,7 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
 
       {bio.references.length > 0 ? (
         <section className="bio__card reveal" id="referencias">
-          <h2 className="bio__h2">{atual === 'en' ? 'References' : 'Referências'}</h2>
+          <h2 className="bio__h2">{tr('bio.refs.title', 'Referências')}</h2>
           <ol>
             {bio.references.map((reference, index) => (
               <li key={index}>

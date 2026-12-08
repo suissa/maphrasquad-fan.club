@@ -5,6 +5,8 @@
   var I18N = {
     pt: {
       'lang.name': 'Português',
+      'nav.blog': 'Blog',
+      'gallery.back': 'Voltar',
       'nav.gallery': 'Galeria',
       'nav.bio': 'Biografia',
       'nav.forum': 'Fórum',
@@ -54,6 +56,11 @@
       'nav.analysis': 'Análise',
       'nav.analysisVoice': 'Análise vocal',
       'nav.techAnalysis': 'Análises Técnicas',
+      'nav.compilations': 'Compilações',
+      'nav.news': 'Novidades / Updates',
+      'nav.challenges': 'Desafios',
+      'nav.invites': 'Convites',
+      'search.all': 'Buscar tudo ou #hashtag...',
       'nav.suggest': 'Sugestões',
       'nav.suggestVoice': 'Músicas para cover',
       'nav.searchPhSug': 'Buscar músicas...',
@@ -217,6 +224,8 @@
     },
     en: {
       'lang.name': 'English',
+      'nav.blog': 'Articles',
+      'gallery.back': 'Back',
       'nav.gallery': 'Gallery',
       'nav.bio': 'Biography',
       'nav.forum': 'Forum',
@@ -266,6 +275,11 @@
       'nav.analysis': 'Analysis',
       'nav.analysisVoice': 'Vocal analysis',
       'nav.techAnalysis': 'Technical Analyses',
+      'nav.compilations': 'Compilations',
+      'nav.news': 'News / Updates',
+      'nav.challenges': 'Challenges',
+      'nav.invites': 'Invites',
+      'search.all': 'Search everything or #hashtag...',
       'nav.suggest': 'Suggestions',
       'nav.suggestVoice': 'Songs to cover',
       'nav.searchPhSug': 'Search songs...',
@@ -602,10 +616,11 @@
   }
 
   function setLang(lang) {
-    document.documentElement.setAttribute('lang', lang);
-    try { localStorage.setItem('maphara-lang', lang); } catch (e) {}
+    var alvo = lang === 'pt' ? 'pt' : 'en';
+    document.documentElement.setAttribute('lang', alvo);
+    try { localStorage.setItem('maphra-lang-v2', alvo); } catch (e) {}
     applyI18n();
-    document.dispatchEvent(new CustomEvent('langchange', { detail: { lang: lang } }));
+    document.dispatchEvent(new CustomEvent('langchange', { detail: { lang: alvo } }));
   }
 
   /* ---------- sessao (login do visitante) ---------- */
@@ -981,8 +996,11 @@
   /* ---------- boot ---------- */
   function boot() {
     var saved = null;
-    try { saved = localStorage.getItem('maphra-lang'); } catch (e) {}
-    if (saved === 'pt' || saved === 'en') document.documentElement.setAttribute('lang', saved);
+    try { saved = localStorage.getItem('maphra-lang-v2'); } catch (e) {}
+    /* O site abre em INGLES por padrao. So volta para PT quando o visitante
+     * escolhe PT no seletor do topo — mesma chave do app React, entao a
+     * escolha vale nas paginas antigas e nas novas. */
+    document.documentElement.setAttribute('lang', saved === 'pt' ? 'pt' : 'en');
 
     applyI18n();
     initTheme();
