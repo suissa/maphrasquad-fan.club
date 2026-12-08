@@ -22,8 +22,13 @@ const OUT = join(WEB_ROOT, 'dist');
 
 const ORIGIN = 'https://maphrasquad-fan.club';
 
-function readJson(path) {
-  return JSON.parse(readFileSync(path, 'utf8'));
+function readJson(path, fallback) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    if (fallback === undefined) throw new Error(`[prerender] nao consegui ler ${path}`);
+    return fallback;
+  }
 }
 
 const site = readJson(join(REPO_ROOT, 'data', 'site.json'));
