@@ -74,6 +74,15 @@ const datePt = (iso) => {
   if (isNaN(d.getTime())) return '—';
   return `${d.getDate()} de ${MONTHS_PT[d.getMonth()]} de ${d.getFullYear()}`;
 };
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dateEn = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '—';
+  return `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+};
+/** Data do artigo no idioma da pagina: PT na versao PT, EN na versao EN. */
+const dateLocale = (iso, pt) => (pt ? datePt(iso) : dateEn(iso));
 
 /* ---------- shared chrome ---------- */
 const HEART_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9A5.6 5.6 0 0 1 12 5.6 5.6 5.6 0 0 1 21.6 12c-2.1 4.3-9.6 9-9.6 9z"/></svg>';
@@ -99,14 +108,14 @@ function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
-    <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
+    <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}" data-i18n="nav.compilations">Compilações</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
-    <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
+    <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}" data-i18n="nav.news">Novidades / Updates</a>
     <a href="/app/forum/" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
     <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
     <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
-    <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}">Desafios</a>
-    <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}">Convites</a>
+    <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}" data-i18n="nav.challenges">Desafios</a>
+    <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}" data-i18n="nav.invites">Convites</a>
     <a href="maphra-like.html" class="${active === 'maphra-like' ? 'is-active' : ''}">MAPHRA LIKE</a>
   </nav>
   <div class="header-right">
@@ -159,19 +168,21 @@ function footer() {
     <span class="footer__sep">·</span>
     <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
     <span class="footer__sep">·</span>
+    <!-- Link de "Minha visão" fora do ar por enquanto (pedido do dono do site).
     <a href="visao.html" data-i18n="nav.vision">Minha visão</a>
     <span class="footer__sep">·</span>
+    -->
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
     <span class="footer__sep">·</span>
-    <a href="blog.html">Blog</a>
+    <a href="blog.html" data-i18n="nav.blog">Blog</a>
     <span class="footer__sep">·</span>
-    <a href="novidades.html">Novidades / Updates</a>
+    <a href="novidades.html" data-i18n="nav.news">Novidades / Updates</a>
     <span class="footer__sep">·</span>
     <a href="/app/forum/" data-i18n="nav.forum">Fórum</a>
     <span class="footer__sep">·</span>
-    <a href="desafios.html">Desafios</a>
+    <a href="desafios.html" data-i18n="nav.challenges">Desafios</a>
     <span class="footer__sep">·</span>
-    <a href="convites.html">Convites</a>
+    <a href="convites.html" data-i18n="nav.invites">Convites</a>
     <span class="footer__sep">·</span>
     <a href="maphra-like.html">MAPHRA LIKE</a>
     <span class="footer__sep">·</span>
@@ -183,9 +194,9 @@ function footer() {
 </footer>`;
 }
 
-function head(title, desc, bodyClass, htmlClass, extraHead) {
+function head(title, desc, bodyClass, htmlClass, extraHead, lang = 'en') {
   return `<!DOCTYPE html>
-<html lang="pt" class="${htmlClass || ''}" data-theme="thrash">
+<html lang="${lang}" class="${htmlClass || ''}" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -733,7 +744,7 @@ function rankingsPage() {
 /* ---------- redirect legado: analises-tecnicas.html -> analise-vocal.html ---------- */
 function technicalAnalysisRedirect() {
   return `<!DOCTYPE html>
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="refresh" content="0; url=analise-vocal.html" />
@@ -1094,7 +1105,7 @@ function absoluteAssets(html) {
     .replace(/(href|src)="favicons?\//g, '$1="/');
 }
 
-const BLOG_SITE_NAV = `<a href="https://maphrasquad-fan.club/galeria/">Galeria</a><a href="/blog/" class="is-active">Blog</a><a href="/app/forum/">Fórum</a>`;
+const BLOG_SITE_NAV = `<a href="https://maphrasquad-fan.club/galeria/" data-i18n="nav.gallery">Galeria</a><a href="/blog/" class="is-active" data-i18n="nav.blog">Blog</a><a href="/app/forum/" data-i18n="nav.forum">Fórum</a>`;
 
 /**
  * Markdown do blog no mesmo subconjunto do `blog.js`: titulos 1..3, listas
@@ -1148,14 +1159,14 @@ function blogPage(lang) {
   const rows = blogArticles.filter((a) => a.language === (pt ? 'pt-BR' : 'en')).sort((a, b) => b.date.localeCompare(a.date));
   const cards = rows.length
     ? rows.map((a) => `<li class="blog-card">
-    <p class="blog-date">${esc(a.date ? datePt(a.date) : '')}</p>
+    <p class="blog-date">${esc(a.date ? dateLocale(a.date, pt) : '')}</p>
     <h2><a href="${blogPath(a)}">${esc(a.title)}</a></h2>
     <p class="blog-excerpt">${esc(a.excerpt)}</p>
     <div class="blog-card__foot">${(a.tags || []).map((t) => `<span>#${esc(t)}</span>`).join('')}<a class="blog-read" href="${blogPath(a)}">${pt ? 'Ler artigo' : 'Read article'} →</a></div>
   </li>`).join('\n')
     : `<li class="blog-empty">${pt ? 'Ainda não há artigos publicados.' : 'No articles published yet.'}</li>`;
 
-  return absoluteAssets(`${head(pt ? 'Blog — MAPHRA SQUAD' : 'Blog — MAPHRA SQUAD (EN)', pt ? 'Artigos, histórias e análises da comunidade MAPHRA SQUAD.' : 'Articles, stories and analyses from the MAPHRA SQUAD community.')}
+  return absoluteAssets(`${head(pt ? 'Blog — MAPHRA SQUAD' : 'Blog — MAPHRA SQUAD (EN)', pt ? 'Artigos, histórias e análises da comunidade MAPHRA SQUAD.' : 'Articles, stories and analyses from the MAPHRA SQUAD community.', undefined, undefined, undefined, pt ? 'pt-BR' : 'en')}
 <header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="${pt ? 'Buscar tudo ou #hashtag...' : 'Search everything or #hashtag...'}" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
 <main class="blog-page blog-page--list">
   <ul class="blog-list">
@@ -1181,12 +1192,12 @@ function blogArticlePage(a) {
   const alternates = [ptFile ? `<link rel="alternate" hreflang="pt-BR" href="${'https://maphrasquad-fan.club' + blogPath(ptFile)}" />` : '',
     enFile ? `<link rel="alternate" hreflang="en" href="${'https://maphrasquad-fan.club' + blogPath(enFile)}" />` : ''].join('');
 
-  return absoluteAssets(`${head(esc(a.title), esc(a.excerpt)).replace('</head>', `${alternates}<link rel="canonical" href="https://maphrasquad-fan.club${blogPath(a)}" /></head>`)}
+  return absoluteAssets(`${head(esc(a.title), esc(a.excerpt), undefined, undefined, undefined, pt ? 'pt-BR' : 'en').replace('</head>', `${alternates}<link rel="canonical" href="https://maphrasquad-fan.club${blogPath(a)}" /></head>`)}
 <header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="${pt ? 'Buscar tudo ou #hashtag...' : 'Search everything or #hashtag...'}" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
 <main class="blog-page blog-page--article">
   <article class="blog-article" data-blog-article="${esc(a.slug)}">
     <a class="blog-back" href="/blog/">← ${pt ? 'Todos os artigos' : 'All articles'}</a>
-    <p class="blog-date">${esc(a.date ? datePt(a.date) : '')}</p>
+    <p class="blog-date">${esc(a.date ? dateLocale(a.date, pt) : '')}</p>
     <h1>${esc(a.title)}</h1>
     <p class="blog-excerpt">${esc(a.excerpt)}</p>
     <div class="blog-content">${blogMarkdown(a.body)}</div>
@@ -1225,7 +1236,7 @@ function forumPage() {
   // O fórum agora é React (`/app/forum/`). Este arquivo só existe para os
   // links antigos (`forum.html`) não quebrarem: redireciona para a rota do app.
   return `<!DOCTYPE html>
-<html lang="pt-BR" data-theme="thrash">
+<html lang="en" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

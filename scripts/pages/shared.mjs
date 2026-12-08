@@ -99,14 +99,14 @@ export function header(active, filterFor, filterPhKey, opts) {
     <a href="biografia.html" class="${active === 'bio' ? 'is-active' : ''}" data-i18n="nav.bio">Biografia</a>
     <a href="index.html#reacoes" class="${active === 'reactions' ? 'is-active' : ''}" data-i18n="nav.reactions">Reações</a>
     <a href="analise-vocal.html" class="${active === 'analysis' ? 'is-active' : ''}" data-i18n="nav.analysis">Análise</a>
-    <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}">Compilações</a>
+    <a href="reaction-compilations.html" class="${active === 'compilations' ? 'is-active' : ''}" data-i18n="nav.compilations">Compilações</a>
     <a href="blog.html" class="${active === 'blog' ? 'is-active' : ''}" data-i18n="nav.blog">Blog</a>
-    <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}">Novidades / Updates</a>
+    <a href="novidades.html" class="${active === 'updates' ? 'is-active' : ''}" data-i18n="nav.news">Novidades / Updates</a>
     <a href="/app/forum/" class="${active === 'forum' ? 'is-active' : ''}" data-i18n="nav.forum">Fórum</a>
     <a href="MaphraGrowthz/Index.html">MaphraGrowthz</a>
     <a href="rankings.html" class="${active === 'rankings' ? 'is-active' : ''}" data-i18n="nav.rankings">Rankings</a>
-    <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}">Desafios</a>
-    <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}">Convites</a>
+    <a href="desafios.html" class="${active === 'challenges' ? 'is-active' : ''}" data-i18n="nav.challenges">Desafios</a>
+    <a href="convites.html" class="${active === 'invites' ? 'is-active' : ''}" data-i18n="nav.invites">Convites</a>
     <a href="maphra-like.html" class="${active === 'maphra-like' ? 'is-active' : ''}">MAPHRA LIKE</a>
   </nav>
   <div class="header-right">
@@ -159,19 +159,21 @@ export function footer() {
     <span class="footer__sep">·</span>
     <a href="index.html#reacoes" data-i18n="nav.reactions">Reações</a>
     <span class="footer__sep">·</span>
+    <!-- Link de "Minha visão" fora do ar por enquanto (pedido do dono do site).
     <a href="visao.html" data-i18n="nav.vision">Minha visão</a>
     <span class="footer__sep">·</span>
+    -->
     <a href="analise-vocal.html" data-i18n="nav.analysisVoice">Análise vocal</a>
     <span class="footer__sep">·</span>
-    <a href="blog.html">Blog</a>
+    <a href="blog.html" data-i18n="nav.blog">Blog</a>
     <span class="footer__sep">·</span>
-    <a href="novidades.html">Novidades / Updates</a>
+    <a href="novidades.html" data-i18n="nav.news">Novidades / Updates</a>
     <span class="footer__sep">·</span>
     <a href="/app/forum/" data-i18n="nav.forum">Fórum</a>
     <span class="footer__sep">·</span>
-    <a href="desafios.html">Desafios</a>
+    <a href="desafios.html" data-i18n="nav.challenges">Desafios</a>
     <span class="footer__sep">·</span>
-    <a href="convites.html">Convites</a>
+    <a href="convites.html" data-i18n="nav.invites">Convites</a>
     <span class="footer__sep">·</span>
     <a href="maphra-like.html">MAPHRA LIKE</a>
     <span class="footer__sep">·</span>
@@ -185,7 +187,7 @@ export function footer() {
 
 export function head(title, desc, bodyClass, htmlClass, extraHead) {
   return `<!DOCTYPE html>
-<html lang="pt" class="${htmlClass || ''}" data-theme="thrash">
+<html lang="en" class="${htmlClass || ''}" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

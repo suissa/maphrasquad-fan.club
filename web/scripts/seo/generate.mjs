@@ -68,10 +68,10 @@ function emitRoute(path, html) {
   write(
     `${clean}/index.html`,
     `<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Redirecionando…</title>
+    <title>Redirecting…</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -81,7 +81,7 @@ function emitRoute(path, html) {
     <meta name="robots" content="noindex, follow" />
   </head>
   <body>
-    <p><a href="${target}">Ir para ${target}</a></p>
+    <p><a href="${target}">Go to ${target}</a></p>
   </body>
 </html>
 `,
@@ -226,7 +226,7 @@ function main() {
 
   write(
     '404.html',
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Não encontrado | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — página não encontrada</h1><p><a href="/">Voltar ao início</a> · <a href="/search/">Buscar</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Not found | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — page not found</h1><p><a href="/">Back to the top</a> · <a href="/search/">Search</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
   );
 
   const sitemapUrls = pages.map((page) => ({
