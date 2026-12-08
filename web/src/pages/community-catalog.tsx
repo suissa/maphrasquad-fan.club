@@ -12,7 +12,7 @@ import { loadCatalog } from '../features/catalog.js';
 import { visitorId } from '../lib/storage.js';
 import { useLang } from '../lib/i18n.js';
 import { PageLoader } from '../components/PageLoader.js';
-import { useSession } from '../components/SessionBox.js';
+import { sessionHandle, useSession } from '../components/SessionBox.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
 
 export interface CommunityCatalogPageProps {
@@ -194,8 +194,8 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
           <p className="form-note">
             {user
               ? lang === 'pt'
-                ? `Sugestão vinculada à sua conta (@${user.nick ?? user.name}) para pontuação no MaphraGrowthz.`
-                : `Linked to your account (@${user.nick ?? user.name}) for MaphraGrowthz points.`
+                ? `Sugestão vinculada à sua conta (@${sessionHandle(user)}) para pontuação no MaphraGrowthz.`
+                : `Linked to your account (@${sessionHandle(user)}) for MaphraGrowthz points.`
               : lang === 'pt'
                 ? 'Dica: entre na sua Conta para vincular esta sugestão ao seu perfil e ganhar pontos.'
                 : 'Tip: sign in to your Account to link this suggestion to your profile and earn points.'}

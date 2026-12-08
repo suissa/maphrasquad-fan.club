@@ -37,7 +37,7 @@ import {
   readState, savePrefs, RESERVED_NICKS, countryExists, ensureNick, getCountries, isValidNick,
   stmtArtDel, stmtArtGet, stmtArtGetAny,
   stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
-  stmtChallengeByValue, stmtChallengeInsert, stmtChallengePurge, stmtLinkGet, stmtLinkInsert, stmtLinkUse,
+  stmtChallengeByValue, stmtChallengeInsert, stmtChallengePurge,
   stmtCodeAttempt, stmtCodeInsert, stmtCodeLatest, stmtCodePurge, stmtCodeUse,
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
@@ -52,7 +52,6 @@ import {
   ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
-import { devLinkFor, magicLinkFor } from './magic-link.js';
 import {
   CODE_TTL_MS, MAX_CODE_ATTEMPTS, cleanCodeInput, codeMessage, generateCode, hashCode, isValidCodeShape,
   phoneKey,
@@ -304,23 +303,53 @@ function requestRpId(req: IncomingMessage): string {
   return host.split(':')[0];
 }
 
-/** Envio do magic-link pelo WhatsApp (evolution-go). */
+/** Chave do desafio WebAuthn na tabela `auth_challenges`. */
+function passkeyKey(momento: 'register' | 'login', userId?: string): string {
+  return sha256Hex('passkey:' + momento + (userId === undefined ? '' : ':' + userId));
+}
+
+/** WebAuthn devolve `user.id` como Uint8Array; o navegador espera base64url. */
+function clientOptions(options: unknown): Record<string, unknown> {
+  const copia = JSON.parse(JSON.stringify(options)) as Record<string, unknown>;
+  const alvo = copia.user as { id?: unknown } | undefined;
+  const cru = (options as { user?: { id?: unknown } }).user?.id;
+  if (alvo && alvo.id && cru instanceof Uint8Array) alvo.id = Buffer.from(cru).toString('base64url');
+  return copia;
+}
+
+/**
+ * Envio de mensagem pelo WhatsApp (evolution-go).
+ *
+ * O limite de tempo e generoso de proposito: no primeiro envio para um numero
+ * novo a evolution-go valida o contato e troca o JID pelo LID, e isso ja levou
+ * 7,6s em producao. Com 5s a requisicao era abortada com a mensagem ja entregue
+ * no celular, e a tela dizia que o envio falhou.
+ */
 async function sendWhatsApp(phone: string, text: string): Promise<void> {
   const base = process.env.EVOLUTION_GO_URL || 'http://localhost:24000';
   const apiKey = process.env.EVOLUTION_GO_API_KEY || '';
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey) headers.apikey = apiKey;
-  const res = await fetch(base.replace(/\/$/, '') + '/send/text', {
-    method: 'POST',
-    headers: headers,
-    body: JSON.stringify({ number: phone, text: text }),
-    signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 5000))
-  });
+  let res: Awaited<ReturnType<typeof fetch>>;
+  try {
+    res = await fetch(base.replace(/\/$/, '') + '/send/text', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ number: phone, text: text }),
+      signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 25000))
+    });
+  } catch (e) {
+    const nome = (e as Error).name;
+    if (nome === 'TimeoutError' || nome === 'AbortError') throw new Error('whatsapp sem resposta');
+    throw e;
+  }
   if (!res.ok) {
     // a evolution-go responde 500 com o motivo no corpo; "not registered" e o
     // caso comum de numero digitado errado, e merece mensagem propria na tela
     const detalhe = await res.text().catch(() => '');
-    if (/not registered/i.test(detalhe)) throw new Error('numero sem whatsapp');
+    // mensagens conhecidas da evolution-go: a versao antiga diz `not registered`,
+    // a atual responde `recipient is not on WhatsApp: no LID found for ...`
+    if (/not registered|not on whatsapp|no lid found/i.test(detalhe)) throw new Error('numero sem whatsapp');
     throw new Error('evolution-go HTTP ' + res.status);
   }
 }
@@ -1488,247 +1517,17 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { alias: raw, available: true, reason: 'disponível' });
     }
 
-    /* ---------- 2FA passwordless: magic-link + passkey ---------- */
-    if (url.pathname === '/api/2fa/request' && req.method === 'POST') {
-      const body = await readBody(req);
-      const phone = normalizePhone(String(body.phone || ''));
-      if (!phone) {
-        return sendJSON(res, 400, { error: 'informe seu WhatsApp com DDI (ex.: 5511999999999)' });
-      }
-      const country = String(body.country || '').trim().toUpperCase();
-      if (!countryExists(country)) {
-        return sendJSON(res, 400, { error: 'escolha seu país de origem' });
-      }
-      if (TWOFA_MODE === 'gateway') {
-        try {
-          const d = await gatewayFetch('/magic-link/request', { phone: phone });
-          const link = String(d.link || '');
-          const token = gatewayToken(link);
-          if (token) gatewayStates.set(token, { phone: phone, country: country });
-          const sent = d.sentViaWhatsapp !== false;
-          const devLink = devLinkFor(link);
-          if (!sent && devLink === undefined) {
-            return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do link; tente de novo em instantes' });
-          }
-          return sendJSON(res, 200, { ok: true, sent: sent, devLink: devLink });
-        } catch (e) {
-          return sendJSON(res, 502, { error: (e as Error).message || 'gateway indisponivel' });
-        }
-      }
-      const remote = String(req.socket.remoteAddress || '');
-      const key = 'magic:' + phone + ':' + remote;
-      if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'muitos pedidos, tente em instantes' });
-      registerAttempt(key);
-      const token = randomBytes(24).toString('hex');
-      const expires = new Date(Date.now() + 10 * 60 * 1000);
-      stmtLinkInsert.run(sha256Hex(token), phone, country, expires.toISOString(), nowISO());
-      const link = magicLinkFor(requestOrigin(req), token);
-      const text = 'Seu acesso ao maphrasquad: ' + link;
-      let sent = false;
-      try {
-        await sendWhatsApp(phone, text);
-        sent = true;
-      } catch (e) {
-        if ((e as Error).message === 'numero sem whatsapp') {
-          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
-        }
-        sent = false;
-      }
-      // producao nunca devolve o link: sem WhatsApp o login falha com 502, nao entrega o token
-      const devLink = devLinkFor(link);
-      if (!sent && devLink === undefined) {
-        return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do link; tente de novo em instantes' });
-      }
-      return sendJSON(res, 200, { ok: true, expiresAt: expires.toISOString(), sent: sent, devLink: devLink });
-    }
-
-    if (url.pathname === '/api/2fa/passkey/options' && req.method === 'POST') {
-      const body = await readBody(req);
-      const token = String(body.token || '');
-      if (TWOFA_MODE === 'gateway') {
-        try {
-          const d = await gatewayFetch('/magic-link/passkey/options', { token: token });
-          const raw = String(d.mode || 'register');
-          const state = gatewayStates.get(token);
-          if (state) state.mode = raw;
-          return sendJSON(res, 200, {
-            mode: raw === 'login' ? 'authentication' : 'registration',
-            options: d.options
-          });
-        } catch (e) {
-          return sendJSON(res, 400, { error: (e as Error).message || 'desafio invalido' });
-        }
-      }
-      const link = stmtLinkGet.get(sha256Hex(token)) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
-      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
-      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
-      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
-      const user = stmtUserByPhone.get(link.phone) as UserRow | undefined;
-      const rpID = requestRpId(req);
-      const existing = user ? (stmtPasskeyByUser.all(user.id) as Array<{ credential_id: string; transports: string | null }>) : [];
-      let mode = 'registration';
-      let options;
-      let rawUserId: Uint8Array | null = null;
-      if (existing.length) {
-        mode = 'authentication';
-        options = await generateAuthenticationOptions({
-          rpID: rpID,
-          userVerification: 'preferred',
-          allowCredentials: existing.map((k) => ({
-            id: k.credential_id,
-            transports: k.transports ? (JSON.parse(k.transports) as AuthenticatorTransport[]) : undefined
-          }))
-        });
-      } else {
-        options = await generateRegistrationOptions({
-          rpName: 'maphrasquad',
-          rpID: rpID,
-          userName: link.phone,
-          userDisplayName: (user && user.name) || link.phone,
-          userID: new TextEncoder().encode(link.phone),
-          // id do usuario (Uint8Array) guardado para mandar em base64url
-          attestationType: 'none',
-          excludeCredentials: [],
-          authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' }
-        });
-        rawUserId = options.user.id as unknown as Uint8Array;
-      }
-      // o id do usuario volta como Uint8Array: manda em base64url para o navegador
-      const clientOptions: Record<string, unknown> = JSON.parse(JSON.stringify(options));
-      const userOpt = clientOptions.user as { id?: unknown } | undefined;
-      if (userOpt && userOpt.id && rawUserId) {
-        userOpt.id = Buffer.from(rawUserId).toString('base64url');
-      }
-      const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-      // desafio vencido nao serve mais; guardar varios e o que permite repetir `options`
-      stmtChallengePurge.run(sha256Hex(token), nowISO());
-      stmtChallengeInsert.run(randomUUID(), sha256Hex(token), mode, user ? user.id : null,
-        options.challenge, JSON.stringify(options), expires, nowISO());
-      return sendJSON(res, 200, { mode: mode, options: clientOptions });
-    }
-
-    if (url.pathname === '/api/2fa/passkey/verify' && req.method === 'POST') {
-      const body = await readBody(req);
-      const token = String(body.token || '');
-      if (TWOFA_MODE === 'gateway') {
-        const state = gatewayStates.get(token);
-        if (!state) return sendJSON(res, 404, { error: 'link invalido' });
-        const credential = body.credential as Record<string, unknown>;
-        if (!credential || !credential.id) return sendJSON(res, 400, { error: 'credencial invalida' });
-        try {
-          await gatewayFetch('/magic-link/passkey/verify', {
-            token: token,
-            credential: credential,
-            mode: state.mode || 'register'
-          });
-        } catch (e) {
-          return sendJSON(res, 400, { error: (e as Error).message || 'passkey invalida' });
-        }
-        let gwUser = findUserByPhone(state.phone);
-        let gwCreated = false;
-        if (!gwUser) {
-          gwUser = createUser2FA(state.phone, '', state.country);
-          gwCreated = true;
-        } else if (state.country) {
-          stmtUserSetCountry.run(state.country, gwUser.id);
-        }
-        const gwSession = createSession(gwUser.id, String(req.headers['user-agent'] || ''));
-        const gwNick = ensureNick(gwUser.id, gwUser.email || '', gwUser.name || '');
-        const gwPub = publicUser(gwUser);
-        return sendJSON(res, 200, {
-          ok: true,
-          created: gwCreated,
-          needsAlias: gwCreated || !gwNick,
-          country: state.country || undefined,
-          user: gwPub ? Object.assign(gwPub, { nick: gwNick }) : null
-        }, { 'Set-Cookie': sessionCookie(gwSession.token, 30 * 86400, secure) });
-      }
-      const th = sha256Hex(token);
-      const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
-      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
-      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
-      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
-      // o desafio que vale é o que o navegador assinou: pedir `options` duas vezes
-      // (pre-carregar + clicar) gera dois desafios e o antigo continua valido
-      const signedChallenge = challengeFromClientData(body.credential);
-      const challenge = (signedChallenge === null
-        ? undefined
-        : stmtChallengeByValue.get(th, signedChallenge)) as
-        { mode: string; challenge: string; expires_at: string } | undefined;
-      if (!challenge) return sendJSON(res, 400, { error: 'desafio expirado — peça um novo link' });
-      if (new Date(challenge.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'desafio expirado — peça um novo link' });
-      const credential = body.credential as Record<string, unknown>;
-      if (!credential || !credential.id) return sendJSON(res, 400, { error: 'credencial invalida' });
-      const expectedOrigin = requestOrigin(req);
-      const expectedRPID = requestRpId(req);
-      let user: UserRow | null | undefined = stmtUserByPhone.get(link.phone) as UserRow | undefined;
-      let created = false;
-      if (challenge.mode === 'registration') {
-        let check: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
-        try {
-          check = await verifyRegistrationResponse({
-            response: credential as unknown as RegistrationResponseJSON,
-            expectedChallenge: challenge.challenge,
-            expectedOrigin: expectedOrigin,
-            expectedRPID: expectedRPID
-          });
-        } catch (e) {
-          console.warn('[2fa] registro recusado:', (e as Error).message);
-          return sendJSON(res, 400, { error: 'passkey recusada: ' + (e as Error).message });
-        }
-        if (!check.verified || !check.registrationInfo) {
-          console.warn('[2fa] registro nao verificado');
-          return sendJSON(res, 400, { error: 'passkey invalida' });
-        }
-        const info = check.registrationInfo.credential;
-        if (!user) {
-          user = createUser2FA(link.phone, '', link.country || '');
-          created = true;
-        }
-        stmtPasskeyInsert.run(info.id, user.id, link.phone,
-          Buffer.from(info.publicKey).toString('base64url'), info.counter || 0,
-          JSON.stringify(info.transports || []), nowISO());
-      } else {
-        const stored = stmtPasskeyById.get(String(credential.id)) as { credential_id: string; user_id: string; public_key: string; counter: number; transports: string | null } | undefined;
-        if (!stored) return sendJSON(res, 404, { error: 'passkey nao encontrada' });
-        let check: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
-        try {
-          check = await verifyAuthenticationResponse({
-            response: credential as unknown as AuthenticationResponseJSON,
-            expectedChallenge: challenge.challenge,
-            expectedOrigin: expectedOrigin,
-            expectedRPID: expectedRPID,
-            credential: {
-              id: stored.credential_id,
-              publicKey: new Uint8Array(Buffer.from(stored.public_key, 'base64url')),
-              counter: stored.counter,
-              transports: stored.transports ? (JSON.parse(stored.transports) as AuthenticatorTransport[]) : undefined
-            }
-          });
-        } catch (e) {
-          console.warn('[2fa] login recusado:', (e as Error).message);
-          return sendJSON(res, 400, { error: 'passkey recusada: ' + (e as Error).message });
-        }
-        if (!check.verified) {
-          console.warn('[2fa] login nao verificado');
-          return sendJSON(res, 400, { error: 'passkey invalida' });
-        }
-        stmtPasskeyTouch.run(check.authenticationInfo.newCounter, nowISO(), stored.credential_id);
-        user = findUserById(stored.user_id);
-      }
-      if (!user) return sendJSON(res, 500, { error: 'nao foi possivel criar a sessao' });
-      stmtLinkUse.run(nowISO(), th);
-      const s = createSession(user.id, ua);
-      const nick = ensureNick(user.id, user.email || '', user.name || '');
-      const pub = publicUser(user);
-      return sendJSON(res, 200, {
-        ok: true,
-        created: created,
-        needsAlias: created || !nick,
-        country: link.country || undefined,
-        user: pub ? Object.assign(pub, { nick }) : null
-      }, { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
-    }
+    /* ---------- 2FA passwordless: codigo de 6 digitos no WhatsApp + passkey ----------
+     *
+     * O WhatsApp manda SOMENTE o codigo: nenhuma mensagem leva link, token ou
+     * dominio. Link em conversa vaza o token no historico e ja saiu quebrado
+     * (`http://127.0.0.1:8338/...`) quando a chamada vinha de dentro do servidor,
+     * porque o host da requisicao era localhost.
+     *
+     * A passkey nao depende mais de link: ela e cadastrada e usada com a sessao
+     * que o codigo ja criou (`/api/2fa/passkey/register/*`) ou por descoberta de
+     * credencial (`/api/2fa/passkey/login/*`, sem allowCredentials).
+     */
 
     /* ---------- login so com codigo: sem link, so o codigo no WhatsApp ---------- */
     if (url.pathname === '/api/2fa/code/send' && req.method === 'POST') {
@@ -1752,6 +1551,10 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         console.warn('[2fa] codigo nao enviado:', (e as Error).message);
         if ((e as Error).message === 'numero sem whatsapp') {
           return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
+        if ((e as Error).message === 'whatsapp sem resposta') {
+          // o codigo foi gravado antes do envio: se a mensagem chegou, ainda vale
+          return sendJSON(res, 504, { error: 'o WhatsApp demorou para confirmar o envio; se o codigo chegou, use-o' });
         }
         return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
       }
@@ -1801,77 +1604,145 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }, { 'Set-Cookie': sessionCookie(sessao.token, 30 * 86400, secure) });
     }
 
-    /* ---------- alternativa a passkey: codigo de 6 digitos no WhatsApp ---------- */
-    if (url.pathname === '/api/2fa/code/request' && req.method === 'POST') {
-      const body = await readBody(req);
-      const token = String(body.token || '');
-      const th = sha256Hex(token);
-      const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
-      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
-      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
-      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
-      const key = 'code:' + th;
-      if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'muitos codigos pedidos, aguarde alguns minutos' });
-      registerAttempt(key);
-      const code = generateCode();
-      const expires = new Date(Date.now() + CODE_TTL_MS);
-      stmtCodePurge.run(th, nowISO());
-      stmtCodeInsert.run(randomUUID(), th, hashCode(code, th), expires.toISOString(), nowISO());
-      try {
-        await sendWhatsApp(link.phone, codeMessage(code));
-      } catch (e) {
-        console.warn('[2fa] codigo nao enviado:', (e as Error).message);
-        if ((e as Error).message === 'numero sem whatsapp') {
-          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
-        }
-        return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
-      }
-      return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expires.toISOString() });
+    /* ---------- passkey: cadastro e login pela sessao do codigo ---------- */
+    if (url.pathname === '/api/2fa/passkey/register/options' && req.method === 'POST') {
+      if (!session) return sendJSON(res, 401, { error: 'entre na conta para cadastrar uma passkey' });
+      const dono = findUserById(session.user.id);
+      if (!dono) return sendJSON(res, 404, { error: 'conta nao encontrada' });
+      const existentes = stmtPasskeyByUser.all(dono.id) as Array<{ credential_id: string; transports: string | null }>;
+      const options = await generateRegistrationOptions({
+        rpName: 'maphrasquad',
+        rpID: requestRpId(req),
+        userName: dono.phone || dono.email || dono.id,
+        userDisplayName: dono.name || dono.phone || dono.email || dono.id,
+        userID: new TextEncoder().encode(dono.id),
+        attestationType: 'none',
+        excludeCredentials: existentes.map((k) => ({
+          id: k.credential_id,
+          transports: k.transports ? (JSON.parse(k.transports) as AuthenticatorTransport[]) : undefined
+        })),
+        // `required` porque o login sem allowCredentials so acha passkey residente
+        authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' }
+      });
+      const chave = passkeyKey('register', dono.id);
+      const expira = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      stmtChallengePurge.run(chave, nowISO());
+      stmtChallengeInsert.run(randomUUID(), chave, 'registration', dono.id, options.challenge,
+        JSON.stringify(options), expira, nowISO());
+      return sendJSON(res, 200, { mode: 'registration', options: clientOptions(options) });
     }
 
-    if (url.pathname === '/api/2fa/code/verify' && req.method === 'POST') {
+    if (url.pathname === '/api/2fa/passkey/register/verify' && req.method === 'POST') {
+      if (!session) return sendJSON(res, 401, { error: 'entre na conta para cadastrar uma passkey' });
       const body = await readBody(req);
-      const token = String(body.token || '');
-      const th = sha256Hex(token);
-      const link = stmtLinkGet.get(th) as { phone: string; country: string | null; expires_at: string; used_at: string | null } | undefined;
-      if (!link) return sendJSON(res, 404, { error: 'link invalido' });
-      if (link.used_at) return sendJSON(res, 410, { error: 'link ja usado' });
-      if (new Date(link.expires_at).getTime() < Date.now()) return sendJSON(res, 410, { error: 'link expirado' });
-      const digits = cleanCodeInput(String(body.code || ''));
-      if (!isValidCodeShape(digits)) return sendJSON(res, 400, { error: 'informe os 6 digitos do codigo' });
-      const checkKey = 'codecheck:' + th;
-      if (tooManyAttempts(checkKey)) return sendJSON(res, 429, { error: 'muitas tentativas, peca um codigo novo' });
-      const row = stmtCodeLatest.get(th) as
-        { id: string; code_hash: string; attempts: number; expires_at: string; used_at: string | null } | undefined;
-      if (!row) return sendJSON(res, 400, { error: 'codigo nao pedido — peca um codigo no WhatsApp' });
-      if (row.used_at) return sendJSON(res, 410, { error: 'codigo ja usado — peca um codigo novo' });
-      if (new Date(row.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'codigo expirado — peca um codigo novo' });
-      if (row.attempts >= MAX_CODE_ATTEMPTS) return sendJSON(res, 429, { error: 'muitas tentativas — peca um codigo novo' });
-      const expected = Buffer.from(row.code_hash, 'utf8');
-      const given = Buffer.from(hashCode(digits, th), 'utf8');
-      if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
-        stmtCodeAttempt.run(row.id);
-        registerAttempt(checkKey);
-        return sendJSON(res, 400, { error: 'codigo incorreto' });
+      const credential = body.credential as Record<string, unknown> | undefined;
+      if (!credential || !credential.id) return sendJSON(res, 400, { error: 'credencial invalida' });
+      const dono = findUserById(session.user.id);
+      if (!dono) return sendJSON(res, 404, { error: 'conta nao encontrada' });
+      const chave = passkeyKey('register', dono.id);
+      const assinado = challengeFromClientData(credential);
+      const desafio = (assinado === null ? undefined : stmtChallengeByValue.get(chave, assinado)) as
+        { challenge: string; expires_at: string } | undefined;
+      if (!desafio) return sendJSON(res, 400, { error: 'desafio expirado — peca um novo' });
+      if (new Date(desafio.expires_at).getTime() < Date.now()) {
+        return sendJSON(res, 400, { error: 'desafio expirado — peca um novo' });
       }
-      let codeUser = findUserByPhone(link.phone);
-      let codeCreated = false;
-      if (!codeUser) {
-        codeUser = createUser2FA(link.phone, '', link.country || '');
-        codeCreated = true;
+      let check: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+      try {
+        check = await verifyRegistrationResponse({
+          response: credential as unknown as RegistrationResponseJSON,
+          expectedChallenge: desafio.challenge,
+          expectedOrigin: requestOrigin(req),
+          expectedRPID: requestRpId(req)
+        });
+      } catch (e) {
+        console.warn('[2fa] registro recusado:', (e as Error).message);
+        return sendJSON(res, 400, { error: 'passkey recusada: ' + (e as Error).message });
       }
-      stmtCodeUse.run(nowISO(), row.id);
-      stmtLinkUse.run(nowISO(), th);
-      const codeSession = createSession(codeUser.id, ua);
-      const codeNick = ensureNick(codeUser.id, codeUser.email || '', codeUser.name || '');
-      const codePub = publicUser(codeUser);
+      if (!check.verified || !check.registrationInfo) {
+        console.warn('[2fa] registro nao verificado');
+        return sendJSON(res, 400, { error: 'passkey invalida' });
+      }
+      const info = check.registrationInfo.credential;
+      stmtPasskeyInsert.run(info.id, dono.id, dono.phone || '',
+        Buffer.from(info.publicKey).toString('base64url'), info.counter || 0,
+        JSON.stringify(info.transports || []), nowISO());
+      const apelido = ensureNick(dono.id, dono.email || '', dono.name || '');
+      const pub = publicUser(dono);
       return sendJSON(res, 200, {
         ok: true,
-        created: codeCreated,
-        needsAlias: codeCreated || !codeNick,
-        country: link.country || undefined,
-        user: codePub ? Object.assign(codePub, { nick: codeNick }) : null
-      }, { 'Set-Cookie': sessionCookie(codeSession.token, 30 * 86400, secure) });
+        mode: 'registration',
+        created: false,
+        needsAlias: !apelido,
+        user: pub ? Object.assign(pub, { nick: apelido }) : null
+      });
+    }
+
+    if (url.pathname === '/api/2fa/passkey/login/options' && req.method === 'POST') {
+      // sem allowCredentials: o navegador oferece as passkeys residentes e o
+      // `credential.id` que volta identifica a conta, sem token de link
+      const options = await generateAuthenticationOptions({
+        rpID: requestRpId(req),
+        userVerification: 'preferred'
+      });
+      const chave = passkeyKey('login');
+      const expira = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      stmtChallengePurge.run(chave, nowISO());
+      stmtChallengeInsert.run(randomUUID(), chave, 'authentication', null, options.challenge,
+        JSON.stringify(options), expira, nowISO());
+      return sendJSON(res, 200, { mode: 'authentication', options: clientOptions(options) });
+    }
+
+    if (url.pathname === '/api/2fa/passkey/login/verify' && req.method === 'POST') {
+      const body = await readBody(req);
+      const credential = body.credential as Record<string, unknown> | undefined;
+      if (!credential || !credential.id) return sendJSON(res, 400, { error: 'credencial invalida' });
+      const stored = stmtPasskeyById.get(String(credential.id)) as
+        { credential_id: string; user_id: string; public_key: string; counter: number; transports: string | null } | undefined;
+      if (!stored) return sendJSON(res, 404, { error: 'passkey nao encontrada' });
+      const chave = passkeyKey('login');
+      const assinado = challengeFromClientData(credential);
+      const desafio = (assinado === null ? undefined : stmtChallengeByValue.get(chave, assinado)) as
+        { challenge: string; expires_at: string } | undefined;
+      if (!desafio) return sendJSON(res, 400, { error: 'desafio expirado — tente de novo' });
+      if (new Date(desafio.expires_at).getTime() < Date.now()) {
+        return sendJSON(res, 400, { error: 'desafio expirado — tente de novo' });
+      }
+      let check: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
+      try {
+        check = await verifyAuthenticationResponse({
+          response: credential as unknown as AuthenticationResponseJSON,
+          expectedChallenge: desafio.challenge,
+          expectedOrigin: requestOrigin(req),
+          expectedRPID: requestRpId(req),
+          credential: {
+            id: stored.credential_id,
+            publicKey: new Uint8Array(Buffer.from(stored.public_key, 'base64url')),
+            counter: stored.counter,
+            transports: stored.transports ? (JSON.parse(stored.transports) as AuthenticatorTransport[]) : undefined
+          }
+        });
+      } catch (e) {
+        console.warn('[2fa] login recusado:', (e as Error).message);
+        return sendJSON(res, 400, { error: 'passkey recusada: ' + (e as Error).message });
+      }
+      if (!check.verified) {
+        console.warn('[2fa] login nao verificado');
+        return sendJSON(res, 400, { error: 'passkey invalida' });
+      }
+      stmtPasskeyTouch.run(check.authenticationInfo.newCounter, nowISO(), stored.credential_id);
+      const usuario = findUserById(stored.user_id);
+      if (!usuario) return sendJSON(res, 500, { error: 'nao foi possivel criar a sessao' });
+      const sessao = createSession(usuario.id, ua);
+      const apelido = ensureNick(usuario.id, usuario.email || '', usuario.name || '');
+      const pub = publicUser(usuario);
+      return sendJSON(res, 200, {
+        ok: true,
+        mode: 'authentication',
+        created: false,
+        needsAlias: !apelido,
+        user: pub ? Object.assign(pub, { nick: apelido }) : null
+      }, { 'Set-Cookie': sessionCookie(sessao.token, 30 * 86400, secure) });
     }
 
     /* ---------- perfil publico por nick (sem login) ---------- */

@@ -410,12 +410,7 @@ export const stmtUserInsert2FA = dbI.prepare(`
   INSERT INTO users (id, email, phone, name, country, role, pass_hash, created_at, last_login, active)
   VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 1)
 `);
-export const stmtLinkInsert = dbI.prepare(`
-  INSERT INTO auth_links (token_hash, phone, country, expires_at, used_at, created_at)
-  VALUES (?, ?, ?, ?, NULL, ?)
-`);
-export const stmtLinkGet = dbI.prepare('SELECT * FROM auth_links WHERE token_hash = ?');
-export const stmtLinkUse = dbI.prepare('UPDATE auth_links SET used_at = ? WHERE token_hash = ?');
+// `auth_links` saiu do fluxo (link magico removido); a tabela fica em bancos antigos.
 export const stmtChallengeInsert = dbI.prepare(`
   INSERT INTO auth_challenges (id, token_hash, mode, user_id, challenge, options, expires_at, created_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)

@@ -4,6 +4,7 @@
  * escreve — o app nunca inventa URL que o HTML nao tenha.
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { appRenderiza } from './app-routes.js';
 
 export interface RouterState {
   readonly path: string;
@@ -57,6 +58,9 @@ export function RouterProvider({
       const href = anchor.getAttribute('href');
       if (href === null || !href.startsWith('/') || href.startsWith('//')) return;
       if (href.endsWith('.html') || href.endsWith('.xml') || href.endsWith('.txt') || href.startsWith('/data/')) return;
+      // fora do app (blog, busca, guia MaphraGrowthz, detalhes): deixa o navegador
+      // pedir a página ao servidor em vez de trocar para uma rota que não existe
+      if (!appRenderiza(href)) return;
       event.preventDefault();
       window.history.pushState({}, '', `${BASE}${href}`);
       setDirection('forward');

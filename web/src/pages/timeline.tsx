@@ -19,6 +19,8 @@ import type { TimelinePost } from '../types/domain.js';
 type LoadState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'ready'; readonly posts: readonly TimelinePost[] }
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'anon' }
   | { readonly kind: 'error'; readonly message: string };
 
 export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElement {
@@ -105,22 +107,32 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
         setState({ kind: 'ready', posts });
         return;
       }
+      /**
+       * Zero posts tem três motivos diferentes e a tela precisa dizer qual é:
+       *  - 401 na timeline própria: ninguém está logado;
+       *  - as três leituras falharam: é erro de rede/5xx de verdade;
+       *  - sobrou tudo ok e vazio: a pessoa está logada e ainda não escreveu nada.
+       * Antes o caso (c) caía em "Could not load", assustando quem só tinha 0 posts.
+       */
       const semSessao = !proprios.ok && proprios.error.status === 401;
-      setState({
-        kind: 'error',
-        message: semSessao
-          ? en
-            ? 'Sign in to see your posts and your friends feed. Meanwhile, the public search finds posts by their text.'
-            : 'Entre na conta para ver seus posts e o feed de amigos. Enquanto isso, a busca pública encontra posts pelo texto.'
-          : en
-            ? 'Could not load the posts right now.'
-            : 'Não foi possível carregar os posts agora.',
-      });
+      const falhaReal = !proprios.ok && !feed.ok && !publicos.ok && !semSessao;
+      if (semSessao) {
+        setState({ kind: 'anon' });
+        return;
+      }
+      if (falhaReal) {
+        setState({
+          kind: 'error',
+          message: en ? 'Could not load the posts right now.' : 'Não foi possível carregar os posts agora.',
+        });
+        return;
+      }
+      setState({ kind: 'empty' });
     }
 
     void carregar();
     return () => controller.abort();
-  }, [recarregar]);
+  }, [recarregar, en]);
 
   const total = state.kind === 'ready' ? state.posts.length : 0;
 
@@ -145,8 +157,18 @@ export function TimelinePage({ catalog }: { catalog: Catalog }): React.ReactElem
         </p>
       ) : null}
 
-      {state.kind === 'ready' && state.posts.length === 0 ? (
-        <p className="empty">{en ? 'Nothing published yet.' : 'Nada publicado ainda.'}</p>
+      {state.kind === 'anon' ? (
+        <p className="empty" data-timeline-anon>
+          {en
+            ? 'Sign in to see your posts and your friends feed. Meanwhile, the public search finds posts by their text.'
+            : 'Entre na conta para ver seus posts e o feed de amigos. Enquanto isso, a busca pública encontra posts pelo texto.'}
+        </p>
+      ) : null}
+
+      {state.kind === 'empty' ? (
+        <p className="empty" data-timeline-empty>
+          {en ? 'No posts yet — the first one can be yours.' : 'Nenhum post ainda — o primeiro pode ser seu.'}
+        </p>
       ) : null}
 
       {aviso === null ? null : (
