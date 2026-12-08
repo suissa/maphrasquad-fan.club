@@ -121,6 +121,7 @@ export function AccountPage(): ReactElement {
 
     if (!res.ok) {
       if (res.error.status === 400) setErrorMsg(t('account.err.phoneWhatsapp', LANG));
+      else if (res.error.status === 504) setErrorMsg(t('account.err.sendSlow', LANG));
       else setErrorMsg(res.error.status === 502 ? t('account.err.sendFailed', LANG) : englishFallback(res.error.message));
       return;
     }

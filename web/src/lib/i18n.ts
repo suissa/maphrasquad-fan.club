@@ -260,7 +260,8 @@ export const PT: Dict = {
   'account.goProfile': 'Ver perfil público',
   'account.logout': 'Sair',
   'account.err.country': 'Escolha seu país de origem.',
-  'account.err.sendFailed': 'Não foi possível enviar o link pelo WhatsApp agora. Tente de novo em instantes.',
+  'account.err.sendFailed': 'Não foi possível enviar o código pelo WhatsApp agora. Tente de novo em instantes.',
+  'account.err.sendSlow': 'O WhatsApp demorou para confirmar. Se o código chegou, use-o; se não, peça outro em instantes.',
   'account.err.phone': 'Informe seu WhatsApp com DDI e só dígitos (10 a 15 dígitos).',
   'account.err.phoneWhatsapp': 'Esse número não está no WhatsApp. Confira o DDI e o número.',
   'account.err.passkeyCancelled':
@@ -588,7 +589,8 @@ export const EN: Dict = {
   'account.goProfile': 'View public profile',
   'account.logout': 'Sign out',
   'account.err.country': 'Choose your country of origin.',
-  'account.err.sendFailed': 'We could not send the link on WhatsApp right now. Try again in a moment.',
+  'account.err.sendFailed': 'We could not send the code on WhatsApp right now. Try again in a moment.',
+  'account.err.sendSlow': 'WhatsApp took too long to confirm. If the code arrived, use it; otherwise request another in a moment.',
   'account.err.phone': 'Enter your WhatsApp with country code (10 to 15 digits).',
   'account.err.phoneWhatsapp': 'That number is not on WhatsApp. Check the country code and the number.',
   'account.err.passkeyCancelled':
