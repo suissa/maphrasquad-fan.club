@@ -409,6 +409,44 @@ const ROTAS_DO_APP = [
   'forum',
 ] as const;
 
+/**
+ * Paginas do site antigo que mudaram de nome, mas nao para ingles.
+ *
+ * Chave = arquivo sem `.html` (minusculo); valor = rota limpa sem barras.
+ */
+const PAGINAS_RENOMEADAS: Record<string, string> = {
+  'analise-vocal': 'analysis',
+  'analises-tecnicas': 'analysis',
+  convites: 'invites',
+  desafios: 'challenges',
+  'maphra-like': 'official-likes',
+  'musicas-para-cover': 'suggestions',
+  'reaction-compilations': 'compilations',
+};
+
+/**
+ * Rota limpa de uma pagina antiga, ou `null` quando nao ha destino melhor.
+ *
+ * Usada nos dois casos: pedido com `.html` e pedido ja sem extensao (o proxy
+ * tira a extensao antes de chamar o Node). Sem isto sobravam URLs `.html`
+ * respondendo 200 com o mesmo conteudo da rota nova.
+ */
+function destinoDePaginaAntiga(caminho: string): string | null {
+  const slug = caminho.replace(/^\/+/, '').replace(/\/+$/, '');
+  if (slug === '') return null;
+  const chave = slug.toLowerCase();
+  // Home antiga do site gerado.
+  if (chave === 'index') return '/';
+  const novo = LEGACY_ROUTES[chave] ?? PAGINAS_RENOMEADAS[chave];
+  if (novo !== undefined) return '/' + novo + '/';
+  if ((ROTAS_DO_APP as readonly string[]).includes(slug)) return '/' + slug + '/';
+  // O manual e a unica pagina com `Index.html` maiusculo no meio do caminho.
+  if (chave === 'maphragrowthz/index') return '/MaphraGrowthz/';
+  // Cover gerado: o arquivo e solto, a rota boa e a pasta.
+  if (resolveArquivo('/covers/' + slug + '/index.html') !== null) return '/covers/' + slug + '/';
+  return null;
+}
+
 /** Caminho de um estático que existe em `dist/` ou, na falta, em `web/dist/`. */
 /** Rota com barra final serve HTML de outra pasta: sem `<base href="/">`
  *  os links relativos (`assets/app.js`) viram `/rota/assets/app.js` e a
@@ -443,29 +481,38 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // entao `/rota.html` vira 301 e nao uma segunda copia indexavel do conteudo.
   if (rel !== '/index.html' && !rel.startsWith('/app/') && extname(rel) === '.html') {
     const semExtensao = rel.slice(0, -'.html'.length);
-    const nome = semExtensao.replace(/^\//, '');
     const busca = new URL(req.url ?? '/', 'http://localhost').search;
     const redirecionar = (destino: string): void => {
       res.writeHead(301, { Location: destino + busca });
       res.end();
     };
-    // Nome antigo em portugues: vai direto para a rota em ingles, num salto só.
-    const nomeNovo = LEGACY_ROUTES[nome];
-    if (nomeNovo !== undefined) {
-      redirecionar(`/${nomeNovo}/`);
+    // Destino conhecido (ingles, rota do app, cover, manual): vai direto.
+    const alvo = destinoDePaginaAntiga(semExtensao);
+    if (alvo !== null) {
+      redirecionar(alvo);
       return;
     }
-    // Rota do app (`/rankings.html` -> `/rankings/`): o `.html` só existe porque
-    // o site antigo gravava HTML; a rota boa é a limpa, mesmo sem pasta.
-    if ((ROTAS_DO_APP as readonly string[]).includes(nome)) {
-      redirecionar(`${semExtensao}/`);
-      return;
-    }
-    // Conteudo gerado (`/analysis/<id>.html`): só redireciona quando a rota
-    // limpa existe como pasta. `/MaphraGrowthz/Index.html` fica de fora porque
-    // não tem rota limpa — é a única forma de abrir o manual.
+    // Pagina gerada com pasta (`/analysis/<id>.html`): a rota limpa e a pasta.
     if (resolveArquivo(semExtensao + '/index.html') !== null) {
       redirecionar(`${semExtensao}/`);
+      return;
+    }
+    // Qualquer outra pagina do site antigo: a URL limpa e o caminho sem a
+    // extensao. O servidor serve `/x/` a partir de `x.html` com `<base href="/">`.
+    if (resolveArquivo(rel) !== null) {
+      redirecionar(`${semExtensao}/`);
+      return;
+    }
+  }
+
+  // Pedido ja sem extensao vindo do proxy (`.html` removido antes do Node):
+  // `/convites` -> `/invites/`, `/MaphraGrowthz/Index` -> `/MaphraGrowthz/`.
+  if (extname(rel) === '') {
+    const alvo = destinoDePaginaAntiga(rel);
+    if (alvo !== null && alvo !== rel.replace(/\/+$/, '') + '/') {
+      const busca = new URL(req.url ?? '/', 'http://localhost').search;
+      res.writeHead(301, { Location: alvo + busca });
+      res.end();
       return;
     }
   }
