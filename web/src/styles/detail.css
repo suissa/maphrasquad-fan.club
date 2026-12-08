@@ -1,0 +1,245 @@
+/**
+ * Paginas de detalhe (analise, reacao, sugestao), busca e novidades.
+ *
+ * Sao telas de leitura: herdam a casca de `.community-page` (hero, botoes e
+ * avisos) e so precisam de tipografia propria para meta, video, listas e cards.
+ */
+
+.detail-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1.1rem;
+  color: var(--silver-dim);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+}
+
+.detail-crumbs a {
+  color: var(--silver);
+  text-decoration: none;
+}
+
+.detail-crumbs a:hover {
+  color: var(--bone);
+  text-decoration: underline;
+}
+
+.detail-crumbs__sep {
+  padding: 0 0.2rem;
+  opacity: 0.55;
+}
+
+.detail-page__meta {
+  margin: 0.65rem 0 0;
+  color: var(--silver-dim);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+}
+
+.detail-page__video {
+  position: relative;
+  margin: 1.6rem 0 1.2rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 16 / 9;
+}
+
+.detail-page__video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.detail-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.2rem 0 1.8rem;
+}
+
+.detail-page__title {
+  margin: 2rem 0 0.8rem;
+  color: var(--bone);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+  letter-spacing: 0.01em;
+}
+
+.detail-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-page__links a {
+  display: inline-flex;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
+  border-radius: 999px;
+  color: var(--silver);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.detail-page__links a:hover {
+  border-color: var(--amethyst);
+  color: var(--bone);
+}
+
+.detail-page__list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-page__item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.detail-page__item a {
+  color: var(--bone);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.detail-page__item a:hover {
+  text-decoration: underline;
+}
+
+.detail-page__item span {
+  color: var(--silver-dim);
+  font-size: 0.78rem;
+}
+
+.detail-page__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-page__tags li {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
+  border-radius: 999px;
+  color: var(--silver);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------- busca ---------------------------------- */
+
+.search-results {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.search-result__type {
+  margin: 0;
+  color: var(--silver-dim);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.search-result__title {
+  color: var(--bone);
+  font-size: 1.02rem;
+  text-decoration: none;
+}
+
+.search-result__title:hover {
+  text-decoration: underline;
+}
+
+.search-result__text {
+  margin: 0;
+  color: var(--silver);
+  font-size: 0.86rem;
+}
+
+.search-result__tags {
+  margin: 0;
+  color: var(--silver-dim);
+  font-size: 0.74rem;
+}
+
+/* ----------------------------- novidades -------------------------------- */
+
+.updates-feed {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.updates-card {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.updates-card__thumb {
+  display: block;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 16 / 9;
+}
+
+.updates-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.updates-card__title {
+  color: var(--bone);
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.updates-card__title:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .updates-card {
+    grid-template-columns: 1fr;
+  }
+}

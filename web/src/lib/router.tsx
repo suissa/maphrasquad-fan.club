@@ -27,8 +27,17 @@ export function normalize(path: string): string {
   return withoutBase.endsWith('/') ? withoutBase : `${withoutBase}/`;
 }
 
-export function RouterProvider({ children }: { children: ReactNode }): React.ReactElement {
-  const [path, setPath] = useState(() => normalize(window.location.pathname));
+export function RouterProvider({
+  children,
+  initialPath,
+}: {
+  children: ReactNode;
+  /** Rota inicial. O prerender passa o caminho; o navegador usa a URL atual. */
+  initialPath?: string;
+}): React.ReactElement {
+  const [path, setPath] = useState(() =>
+    normalize(initialPath ?? (typeof window === 'undefined' ? '/' : window.location.pathname)),
+  );
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
 
   useEffect(() => {

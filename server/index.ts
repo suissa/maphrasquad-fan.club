@@ -575,7 +575,11 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));
     const isFile = rel !== '/index.html' && existsSync(candidate) && (await stat(candidate)).isFile();
-    if (!isFile && (pathname === '/' || pathname === '' || extname(rel) === '') && existsSync(shell)) {
+    // A pagina prerenderizada da rota ganha do shell: esse arquivo e o HTML do
+    // React com o conteudo da rota, nao a casca vazia.
+    const prerender = rel === '/index.html' ? candidate : normalize(join(PUBLIC, rel, 'index.html'));
+    const temPrerender = prerender.startsWith(PUBLIC) && existsSync(prerender) && (await stat(prerender)).isFile();
+    if (!isFile && !temPrerender && (pathname === '/' || pathname === '' || extname(rel) === '') && existsSync(shell)) {
       const html = await readFile(shell);
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
@@ -605,6 +609,15 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   const irmaoHtml = rel.endsWith('/') && rel !== '/' ? resolveArquivo(rel.slice(0, -1) + '.html') : null;
   const arquivo = resolveArquivo(rel) ?? irmaoHtml;
   if (arquivo === null) {
+    // Rota que nao existe nao vira a home com status 200 (soft 404): devolve a
+    // pagina de erro com 404 de verdade.
+    const naoEncontrado = join(PUBLIC, '404.html');
+    if (existsSync(naoEncontrado)) {
+      const html = comBase(await readFile(naoEncontrado, 'utf8'));
+      res.writeHead(404, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    }
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
       const html = comBase(await readFile(fallback, 'utf8'));

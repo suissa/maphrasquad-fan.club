@@ -270,7 +270,7 @@ export function ForumPage(): ReactElement {
   // e navegar para um caminho novo trocaria a base. A query mantém a URL
   // recarregável e o botão voltar do navegador funcionando.
   const [openTopic, setOpenTopic] = useState<string | undefined>(
-    () => new URLSearchParams(window.location.search).get('topic') ?? undefined,
+    () => typeof window === "undefined" ? undefined : new URLSearchParams(window.location.search).get('topic') ?? undefined,
   );
   const activeTopicId = openTopic;
 

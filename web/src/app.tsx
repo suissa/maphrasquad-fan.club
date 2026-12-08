@@ -8,7 +8,7 @@
  * As rotas sao as mesmas do gerador estatico, para o app ser um espelho
  * navegavel do HTML gerado — e nao um site paralelo.
  */
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, useRouter } from './lib/router.js';
 import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js';
@@ -16,7 +16,28 @@ import { loadContent } from './features/content.js';
 import { ContentStatusContext } from './features/contentStatus.js';
 import { EMPTY_CONTENT, type SiteContent } from './types/content.js';
 import type { SiteCatalog } from './types/domain.js';
-import { BiographyPage, CoversPage, DesktopCoverFlowPage, VisionPage } from './pages/index.js';
+import {
+  AnalysesPage,
+  BiographyPage,
+  CoversPage,
+  DesktopCoverFlowPage,
+  GalleryPage,
+  SuggestionsPage,
+  VisionPage,
+} from './pages/index.js';
+import { McpPanel } from './pages/mcp.js';
+import { TimelinePage } from './pages/timeline.js';
+import { BlogPage } from './pages/blog.js';
+import type { BlogArticle } from './features/blog.js';
+import { SearchPage } from './pages/search.js';
+import { OfficialUpdatesPage } from './pages/updates.js';
+import { GrowthzPage } from './pages/growthz.js';
+import {
+  AnalysisDetailPage,
+  ReactionDetailPage,
+  SongReactionsPage,
+  SuggestionDetailPage,
+} from './pages/detail.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
 import { RankingsPage } from './pages/rankings.js';
@@ -42,25 +63,28 @@ import './styles/pages.css';
 import './styles/rankings.css';
 import './styles/community-pages.css';
 import './styles/forum.css';
+import './styles/blog.css';
+import './styles/detail.css';
 import './styles/page-transition.css';
 
-const GalleryPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.GalleryPage })));
-const AnalysesPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.AnalysesPage })));
-const McpPanel = lazy(() => import('./pages/mcp.js').then((module) => ({ default: module.McpPanel })));
-const SuggestionsPage = lazy(() => import('./pages/index.js').then((module) => ({ default: module.SuggestionsPage })));
-const TimelinePage = lazy(() => import('./pages/timeline.js').then((module) => ({ default: module.TimelinePage })));
+// Import estatico de proposito: o prerender precisa do componente de verdade
+// rodando no Node. Com `lazy`, o HTML de cada rota saia so com o esqueleto.
 
-interface Loaded {
+export interface Loaded {
   readonly catalog: Catalog;
   readonly content: SiteContent;
   /** `false` ate `data/content.json` chegar: as paginas mostram esqueleto, nao erro. */
   readonly ready: boolean;
 }
 
-function useLoaded(): Loaded {
-  const [loaded, setLoaded] = useState<Loaded>({ catalog: EMPTY_CATALOG, content: EMPTY_CONTENT, ready: false });
+function useLoaded(initial?: Loaded): Loaded {
+  const [loaded, setLoaded] = useState<Loaded>(
+    initial ?? { catalog: EMPTY_CATALOG, content: EMPTY_CONTENT, ready: false },
+  );
 
   useEffect(() => {
+    // prerender: os JSON ja vem prontos do Node, sem fetch no navegador
+    if (initial !== undefined) return;
     let alive = true;
     void Promise.all([loadCatalog(), loadContent()]).then(([catalog, content]) => {
       if (!alive) return;
@@ -69,7 +93,7 @@ function useLoaded(): Loaded {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [initial]);
 
   return loaded;
 }
@@ -245,12 +269,16 @@ function NotFound({ path }: { path: string }): ReactElement {
   );
 }
 
-function Routes({ path }: { readonly path: string }): ReactElement {
-  const { catalog, content, ready } = useLoaded();
+function Routes({ path, initial, articles }: {
+  readonly path: string;
+  readonly initial?: Loaded | undefined;
+  readonly articles?: readonly BlogArticle[] | undefined;
+}): ReactElement {
+  const { catalog, content, ready } = useLoaded(initial);
 
   return (
     <ContentStatusContext.Provider value={ready}>
-      <RouteView path={path} catalog={catalog} content={content} />
+      <RouteView path={path} catalog={catalog} content={content} articles={articles} />
     </ContentStatusContext.Provider>
   );
 }
@@ -259,10 +287,12 @@ function RouteView({
   path,
   catalog,
   content,
+  articles,
 }: {
   readonly path: string;
   readonly catalog: Catalog;
   readonly content: SiteContent;
+  readonly articles?: readonly BlogArticle[] | undefined;
 }): ReactElement {
   const site = asSiteCatalog(catalog);
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
@@ -326,21 +356,37 @@ function RouteView({
       </Suspense>
     );
 
-  // rotas de detalhe: o HTML gerado e o dono (SEO), o app informa e aponta
-  const detail = path.match(/^\/(covers|reactions|analysis|suggestions|blog)\/([^/]+)\/$/);
-  if (detail !== null) {
-    return (
-      <article>
-        <h1>Generated content</h1>
-        <p className="lead">
-          This route is served by the generated static HTML. Open the corresponding file to see the full page with
-          reactions and player.
-        </p>
-        <p>
-          <a href={`/${detail[1]}/${detail[2]}.html`}>Open static version</a>
-        </p>
-      </article>
-    );
+  // busca universal e novidades: eram paginas HTML (`buscar.html`,
+  // `novidades.html`), agora sao rotas do app.
+  if (path === '/search/' || path === '/search') return <SearchPage />;
+  if (path === '/novidades/' || path === '/novidades') return <OfficialUpdatesPage />;
+
+  // manual do MaphraGrowthz
+  if (/^\/maphragrowthz\/$/i.test(path)) return <GrowthzPage />;
+
+  // detalhes: `/analysis/<id>/`, `/reactions/<songKey>/<id>/`,
+  // `/reactions/<songKey>/` e `/suggestions/<id>/`.
+  const reactionDetail = path.match(/^\/reactions\/([^/]+)\/([^/]+)\/$/);
+  if (reactionDetail !== null && reactionDetail[1] !== undefined && reactionDetail[2] !== undefined) {
+    return <ReactionDetailPage catalog={site} songKey={reactionDetail[1]} id={reactionDetail[2]} />;
+  }
+  const songReactions = path.match(/^\/reactions\/([^/]+)\/$/);
+  if (songReactions !== null && songReactions[1] !== undefined) {
+    return <SongReactionsPage catalog={site} songKey={songReactions[1]} />;
+  }
+  const analysisDetail = path.match(/^\/analysis\/([^/]+)\/$/);
+  if (analysisDetail !== null && analysisDetail[1] !== undefined) {
+    return <AnalysisDetailPage content={content} catalog={site} id={analysisDetail[1]} />;
+  }
+  const suggestionDetail = path.match(/^\/suggestions\/([^/]+)\/$/);
+  if (suggestionDetail !== null && suggestionDetail[1] !== undefined) {
+    return <SuggestionDetailPage content={content} id={suggestionDetail[1]} />;
+  }
+
+  // blog: uma lista so em `/blog/`; artigo em `/blog/<slug>/` e, em ingles,
+  // `/blog/<slug>-en/`.
+  if (path === '/blog/' || path === '/blog' || /^\/blog\/(?:en\/)?[^/]+\/$/.test(path)) {
+    return <BlogPage initialArticles={articles} />;
   }
 
   return <NotFound path={path} />;
@@ -368,7 +414,10 @@ interface CamadaSaindo {
   readonly direction: 'forward' | 'back';
 }
 
-function Casca(): ReactElement {
+function Casca({ initial, articles }: {
+  readonly initial?: Loaded | undefined;
+  readonly articles?: readonly BlogArticle[] | undefined;
+} = {}): ReactElement {
   const { path, direction } = useRouter();
   const atual = useLang();
   const [displayPath, setDisplayPath] = useState(path);
@@ -466,9 +515,9 @@ function Casca(): ReactElement {
          * Sem isso rankings/timeline/galeria/cover ficavam colados na borda
          * esquerda em telas largas.
          */}
-        {classes.main === 'index' ? <Routes path={displayPath} /> : (
+        {classes.main === 'index' ? <Routes path={displayPath} initial={initial} articles={articles} /> : (
           <div className="page-shell">
-            <Routes path={displayPath} />
+            <Routes path={displayPath} initial={initial} articles={articles} />
           </div>
         )}
       </main>
@@ -503,7 +552,30 @@ function App(): ReactElement {
   );
 }
 
-const container = document.getElementById('root');
-if (container !== null) {
-  createRoot(container).render(<App />);
+/**
+ * Entrada do prerender: a rota vem do script e os dados ja estao em memoria,
+ * entao a primeira renderizacao no Node ja tem o conteudo final.
+ */
+export function PrerenderApp({
+  path,
+  initial,
+  articles,
+}: {
+  readonly path: string;
+  readonly initial: Loaded;
+  readonly articles?: readonly BlogArticle[] | undefined;
+}): ReactElement {
+  return (
+    <RouterProvider initialPath={path}>
+      <Casca initial={initial} articles={articles} />
+    </RouterProvider>
+  );
+}
+
+// no Node nao existe document: o modulo so monta o app no navegador
+if (typeof document !== 'undefined') {
+  const container = document.getElementById('root');
+  if (container !== null) {
+    createRoot(container).render(<App />);
+  }
 }

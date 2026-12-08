@@ -8,6 +8,7 @@
     "build": "node scripts/build-site.mjs",
     "build:api": "tsc -p tsconfig.json",
     "publish:web": "node scripts/publish-web.mjs",
+    "build:site": "cd web && npm run build && cd .. && node scripts/assemble-react-site.mjs",
     "collect": "node scripts/fetch-youtube.mjs && node scripts/fetch-reactions.mjs && node scripts/prepare-data.mjs && node scripts/check-thumbs.mjs",
     "compilations": "node scripts/fetch-compilations.mjs",
     "check:compilations": "node scripts/fetch-compilations.mjs --check",

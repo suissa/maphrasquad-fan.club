@@ -22,6 +22,9 @@ const JSON_FILES = ['site.json', 'analysis.json', 'suggestions.json', 'reaction-
 /** Ponte de conteudo extraida do HTML antigo (gerada por `npm run content`). */
 const CONTENT_JSON = { from: join(WEB_ROOT, 'data', 'content.json'), to: join(OUT_DIR, 'data', 'content.json') };
 
+/** Artigos do blog: o React carrega este JSON direto da pasta publica. */
+const BLOG_JSON = { from: join(WEB_ROOT, 'data', 'blog-articles.json'), to: join(OUT_DIR, 'data', 'blog-articles.json') };
+
 /** @type {readonly { from: string, to: string, filter: RegExp }[]} */
 const DIRS = [
   { from: join(REPO_ROOT, 'src', 'assets', 'covers'), to: join(OUT_DIR, 'assets', 'covers'), filter: /\.(jpg|jpeg|png|webp)$/i },
@@ -66,6 +69,10 @@ function copyData() {
   }
   if (existsSync(CONTENT_JSON.from)) {
     copyFileSync(CONTENT_JSON.from, CONTENT_JSON.to);
+    copied += 1;
+  }
+  if (existsSync(BLOG_JSON.from)) {
+    copyFileSync(BLOG_JSON.from, BLOG_JSON.to);
     copied += 1;
   }
   return copied;

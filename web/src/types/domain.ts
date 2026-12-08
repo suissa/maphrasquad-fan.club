@@ -88,6 +88,7 @@ export interface Suggestion {
   readonly thumb: string;
   readonly thumbFallback?: string;
   readonly url: string;
+  readonly embed?: string;
 }
 
 /** Item de data/reaction-compilations.json. */
