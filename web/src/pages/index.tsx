@@ -20,6 +20,7 @@ import { CountUpNumber } from '../components/CountUpNumber.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
 import { CoverFlow, MAPHRA_VIDEOS, type CoverFlowVideoInput } from '../components/CoverFlow.js';
 import { useInteractions } from '../features/interactions.js';
+import { useContentReady } from '../features/contentStatus.js';
 
 /* ------------------------------- comuns ---------------------------------- */
 
@@ -32,14 +33,44 @@ function Empty({ message }: { message: string }): React.ReactElement {
   return <p className="empty">{message}</p>;
 }
 
+/**
+ * Esqueleto enquanto `data/content.json` (~109 KB) nao chega.
+ *
+ * Antes disto a tela abria com o texto de erro "rode `npm run content`", que e
+ * falso: o conteudo existe, so ainda esta no caminho. O esqueleto tambem evita
+ * que o layout pule quando o texto real entra no lugar.
+ */
+function ContentLoading(): React.ReactElement {
+  const atual = useLang();
+  return (
+    <div className="content-loading" role="status" aria-busy="true" aria-live="polite" data-content-loading="true">
+      <span className="content-loading__label">
+        {atual === 'en' ? 'Loading content…' : 'Carregando conteúdo…'}
+      </span>
+      <span className="content-loading__bar" aria-hidden="true" />
+      <span className="content-loading__bar content-loading__bar--media" aria-hidden="true" />
+      <span className="content-loading__bar content-loading__bar--curta" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Vazio de verdade so depois do carregamento; antes disso, esqueleto. */
+function MissingContent({ ready, message }: { ready: boolean; message: string }): React.ReactElement {
+  return ready ? <Empty message={message} /> : <ContentLoading />;
+}
+
 /* ------------------------------ BIOGRAFIA -------------------------------- */
 
 export function BiographyPage({ content }: { content: SiteContent }): React.ReactElement {
   const atual = useLang();
+  const ready = useContentReady();
   const bio = content.biography;
   if (bio === null) {
     return (
-      <Empty message={atual === 'en' ? 'Biography unavailable — run `npm run content`.' : 'Biografia indisponível — rode `npm run content`.'} />
+      <MissingContent
+        ready={ready}
+        message={atual === 'en' ? 'Biography unavailable — run `npm run content`.' : 'Biografia indisponível — rode `npm run content`.'}
+      />
     );
   }
 
@@ -155,10 +186,14 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
 
 export function VisionPage({ content }: { content: SiteContent }): React.ReactElement {
   const atual = useLang();
+  const ready = useContentReady();
   const vision = content.vision;
   if (vision === null) {
     return (
-      <Empty message={atual === 'en' ? 'Manifesto unavailable — run `npm run content`.' : 'Manifesto indisponível — rode `npm run content`.'} />
+      <MissingContent
+        ready={ready}
+        message={atual === 'en' ? 'Manifesto unavailable — run `npm run content`.' : 'Manifesto indisponível — rode `npm run content`.'}
+      />
     );
   }
 
@@ -442,6 +477,7 @@ function PhotoRating({
 
 export function GalleryPage({ content }: { content: SiteContent }): React.ReactElement {
   const atual = useLang();
+  const ready = useContentReady();
   const gallery = content.gallery;
   const [album, setAlbum] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
@@ -492,7 +528,10 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
 
   if (gallery === null) {
     return (
-      <Empty message={atual === 'en' ? 'Gallery unavailable — run `npm run content`.' : 'Galeria indisponível — rode `npm run content`.'} />
+      <MissingContent
+        ready={ready}
+        message={atual === 'en' ? 'Gallery unavailable — run `npm run content`.' : 'Galeria indisponível — rode `npm run content`.'}
+      />
     );
   }
 
@@ -599,9 +638,10 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
 
 export function AnalysesPage({ content }: { content: SiteContent }): React.ReactElement {
   const atual = useLang();
+  const ready = useContentReady();
   const groups = content.analysis;
   if (groups.length === 0) {
-    return <Empty message={atual === 'en' ? 'No analyses found.' : 'Nenhuma análise encontrada.'} />;
+    return <MissingContent ready={ready} message={atual === 'en' ? 'No analyses found.' : 'Nenhuma análise encontrada.'} />;
   }
 
   return (
@@ -629,9 +669,10 @@ export function AnalysesPage({ content }: { content: SiteContent }): React.React
 
 export function SuggestionsPage({ content }: { content: SiteContent }): React.ReactElement {
   const atual = useLang();
+  const ready = useContentReady();
   const items = content.suggestions;
   if (items.length === 0) {
-    return <Empty message={atual === 'en' ? 'No suggestions found.' : 'Nenhuma sugestão encontrada.'} />;
+    return <MissingContent ready={ready} message={atual === 'en' ? 'No suggestions found.' : 'Nenhuma sugestão encontrada.'} />;
   }
 
   return (

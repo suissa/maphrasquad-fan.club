@@ -13,6 +13,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider, useRouter } from './lib/router.js';
 import { loadCatalog, EMPTY_CATALOG, type Catalog } from './features/catalog.js';
 import { loadContent } from './features/content.js';
+import { ContentStatusContext } from './features/contentStatus.js';
 import { EMPTY_CONTENT, type SiteContent } from './types/content.js';
 import type { SiteCatalog } from './types/domain.js';
 import { BiographyPage, CoversPage, DesktopCoverFlowPage, VisionPage } from './pages/index.js';
@@ -52,16 +53,18 @@ const TimelinePage = lazy(() => import('./pages/timeline.js').then((module) => (
 interface Loaded {
   readonly catalog: Catalog;
   readonly content: SiteContent;
+  /** `false` ate `data/content.json` chegar: as paginas mostram esqueleto, nao erro. */
+  readonly ready: boolean;
 }
 
 function useLoaded(): Loaded {
-  const [loaded, setLoaded] = useState<Loaded>({ catalog: EMPTY_CATALOG, content: EMPTY_CONTENT });
+  const [loaded, setLoaded] = useState<Loaded>({ catalog: EMPTY_CATALOG, content: EMPTY_CONTENT, ready: false });
 
   useEffect(() => {
     let alive = true;
     void Promise.all([loadCatalog(), loadContent()]).then(([catalog, content]) => {
       if (!alive) return;
-      setLoaded({ catalog, content });
+      setLoaded({ catalog, content, ready: true });
     });
     return () => {
       alive = false;
@@ -243,9 +246,25 @@ function NotFound({ path }: { path: string }): ReactElement {
 }
 
 function Routes({ path }: { readonly path: string }): ReactElement {
-  const { catalog, content } = useLoaded();
-  const site = asSiteCatalog(catalog);
+  const { catalog, content, ready } = useLoaded();
 
+  return (
+    <ContentStatusContext.Provider value={ready}>
+      <RouteView path={path} catalog={catalog} content={content} />
+    </ContentStatusContext.Provider>
+  );
+}
+
+function RouteView({
+  path,
+  catalog,
+  content,
+}: {
+  readonly path: string;
+  readonly catalog: Catalog;
+  readonly content: SiteContent;
+}): ReactElement {
+  const site = asSiteCatalog(catalog);
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
   if (path === '/desktop/') return <DesktopCoverFlowPage catalog={site} />;
   if (path === '/biography/') return <BiographyPage content={content} />;

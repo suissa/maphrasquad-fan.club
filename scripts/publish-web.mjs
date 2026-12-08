@@ -94,4 +94,34 @@ for (const nome of ARQUIVOS) {
   console.log('[publish:web] ' + nome);
 }
 
+/**
+ * Páginas em português do site antigo que ganharam rota nova (`/gallery/`,
+ * `/account/`, ...).
+ *
+ * O Caddy entrega arquivo existente antes de consultar o Node, então enquanto
+ * `dist/galeria.html` estiver lá ela responde 200 com o layout velho e nunca
+ * chega no 301 do servidor — duas versões do mesmo conteúdo, uma delas em PT.
+ * Apagando no deploy, o pedido cai no Node e vai para a rota limpa.
+ * `/MaphraGrowthz/Index.html` fica: é a única forma de abrir o manual.
+ */
+const LEGADO_PT_HTML = [
+  'biografia',
+  'visao',
+  'galeria',
+  'analises',
+  'sugestoes',
+  'reacoes',
+  'conta',
+  'perfil',
+  'buscar',
+  'rankings',
+];
+
+for (const nome of LEGADO_PT_HTML) {
+  const alvo = join(DIST, nome + '.html');
+  if (!existsSync(alvo)) continue;
+  rmSync(alvo, { force: true });
+  console.log('[publish:web] removido legado /' + nome + '.html');
+}
+
 console.log('[publish:web] pronto em ' + DIST);

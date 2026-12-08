@@ -389,6 +389,47 @@ h3 {
   padding: 18px;
 }
 
+/* Esqueleto do conteúdo editorial enquanto `data/content.json` carrega.
+   Mesmo desenho do `.empty` para o layout não pular quando o texto real entra. */
+.content-loading {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.content-loading__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.content-loading__bar {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background-image: linear-gradient(90deg, var(--line) 0%, var(--a6) 50%, var(--line) 100%);
+  background-size: 200% 100%;
+  animation: content-loading 1.4s ease-in-out infinite;
+}
+.content-loading__bar--media {
+  width: 72%;
+}
+.content-loading__bar--curta {
+  width: 45%;
+}
+@keyframes content-loading {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .content-loading__bar {
+    animation: none;
+  }
+}
+
 blockquote {
   border-left: 2px solid var(--a4);
   margin: 16px 0;
