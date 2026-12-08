@@ -20,6 +20,8 @@ import type {
   ForumVote,
   ForumVoteState,
   HeartState,
+  PhoneNumber,
+  CountryCode,
   ProfileSummary,
   PublicProfile,
   CommunityRankingEntry,
@@ -238,6 +240,27 @@ export const api = {
 
   profileOnboarding(input: OnboardingInput): Promise<Result<OnboardingResponse>> {
     return request<OnboardingResponse>('/api/profile/onboarding', { method: 'POST', body: input });
+  },
+
+  twoFaCodeSend(input: {
+    readonly phone: PhoneNumber;
+    readonly country: CountryCode;
+  }): Promise<Result<TwoFaCodeRequestResponse>> {
+    return request<TwoFaCodeRequestResponse>('/api/2fa/code/send', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  twoFaCodeEnter(input: {
+    readonly phone: PhoneNumber;
+    readonly country: CountryCode;
+    readonly code: string;
+  }): Promise<Result<TwoFaPasskeyVerifyResponse>> {
+    return request<TwoFaPasskeyVerifyResponse>('/api/2fa/code/enter', {
+      method: 'POST',
+      body: input,
+    });
   },
 
   twoFaCodeRequest(token: MagicLinkToken): Promise<Result<TwoFaCodeRequestResponse>> {

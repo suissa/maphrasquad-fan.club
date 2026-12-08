@@ -34,6 +34,14 @@ export function hashCode(code: string, tokenHash: string): string {
   return createHash('sha256').update(code + ':' + tokenHash).digest('hex');
 }
 
+/**
+ * Chave do codigo quando nao existe link: o login manda so o codigo, e o
+ * registro fica preso ao telefone (nao ao token do link magico).
+ */
+export function phoneKey(phone: string): string {
+  return "tel:" + phone;
+}
+
 /** Mensagem enviada no WhatsApp — o codigo tambem vai em grupos de digitos. */
 export function codeMessage(code: string): string {
   return (

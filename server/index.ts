@@ -55,6 +55,7 @@ import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavo
 import { devLinkFor, magicLinkFor } from './magic-link.js';
 import {
   CODE_TTL_MS, MAX_CODE_ATTEMPTS, cleanCodeInput, codeMessage, generateCode, hashCode, isValidCodeShape,
+  phoneKey,
 } from './twofa-code.js';
 import { challengeFromClientData } from './webauthn.js';
 import {
@@ -315,7 +316,13 @@ async function sendWhatsApp(phone: string, text: string): Promise<void> {
     body: JSON.stringify({ number: phone, text: text }),
     signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 5000))
   });
-  if (!res.ok) throw new Error('evolution-go HTTP ' + res.status);
+  if (!res.ok) {
+    // a evolution-go responde 500 com o motivo no corpo; "not registered" e o
+    // caso comum de numero digitado errado, e merece mensagem propria na tela
+    const detalhe = await res.text().catch(() => '');
+    if (/not registered/i.test(detalhe)) throw new Error('numero sem whatsapp');
+    throw new Error('evolution-go HTTP ' + res.status);
+  }
 }
 /* ==================== 2FA em modo gateway (packages/2FA/gateway) ==================== */
 
@@ -375,6 +382,14 @@ const LEGACY_ROUTES: Record<string, string> = {
 const WEB_DIST = normalize(join(ROOT, 'web', 'dist'));
 
 /** Caminho de um estático que existe em `dist/` ou, na falta, em `web/dist/`. */
+/** Rota com barra final serve HTML de outra pasta: sem `<base href="/">`
+ *  os links relativos (`assets/app.js`) viram `/rota/assets/app.js` e a
+ *  pagina fica sem CSS e sem JS. */
+function comBase(html: string): string {
+  if (/<base\s/i.test(html)) return html;
+  return html.replace(/<head[^>]*>/i, (tag) => tag + '\n<base href="/" />');
+}
+
 function resolveArquivo(alvo: string): string | null {
   const noDist = normalize(join(PUBLIC, alvo));
   if (!noDist.startsWith(PUBLIC)) return null;
@@ -400,8 +415,12 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // entao `/rota.html` vira 301 e nao uma segunda copia indexavel do conteudo.
   if (rel !== '/index.html' && !rel.startsWith('/app/') && extname(rel) === '.html') {
     const semExtensao = rel.slice(0, -'.html'.length);
+    // Só redireciona quando existe a rota limpa (`/rota/index.html`). O teste
+    // antigo também aceitava o próprio `.html`, o que era sempre verdadeiro e
+    // mandava páginas legadas (forum.html, MaphraGrowthz/Index.html) para
+    // rotas que não existem.
     const dir = resolveArquivo(semExtensao + '/index.html');
-    if (dir !== null || resolveArquivo(semExtensao + '.html') !== null) {
+    if (dir !== null) {
       const busca = new URL(req.url ?? '/', 'http://localhost').search;
       res.writeHead(301, { Location: semExtensao + '/' + busca });
       res.end();
@@ -461,7 +480,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     pathname === '' ||
     rel === '/app' ||
     rel.startsWith('/app/') ||
-    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp|forum)\/$/.test(cleanRoute) ||
+    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
     /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
@@ -476,7 +495,11 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   }
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');
-  if (!extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
+  // `/blog/`, `/search/`, `/forum/` sao paginas do site, nao perfis: o perfil
+  // so responde quando nao existe `dist/<rota>.html` nem `dist/<rota>/index.html`.
+  const nickEhPagina =
+    resolveArquivo(nickPath + '.html') !== null || resolveArquivo(nickPath + '/index.html') !== null;
+  if (!extname(nickPath) && !nickEhPagina && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
     const page = join(PUBLIC, 'perfil-public.html');
     if (existsSync(page)) {
       const html = await readFile(page);
@@ -490,7 +513,8 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // SEO gerado pelo build do app (sitemap, robots, llms, feed) mora em `web/dist`:
   // o deploy copia so `dist/app` e `dist/data`, entao sem este fallback o
   // /sitemap.xml caia no index.html com text/html.
-  const arquivo = resolveArquivo(rel);
+  const irmaoHtml = rel.endsWith('/') && rel !== '/' ? resolveArquivo(rel.slice(0, -1) + '.html') : null;
+  const arquivo = resolveArquivo(rel) ?? irmaoHtml;
   if (arquivo === null) {
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
@@ -509,7 +533,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     const conteudo = semBarra === '' ? null : resolveArquivo(semBarra + '.html');
     const alvo = conteudo ?? resolveArquivo(semBarra + '/index.html');
     if (alvo !== null) {
-      const html = await readFile(alvo);
+      const html = comBase(await readFile(alvo, 'utf8'));
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
       res.end(html);
       return;
@@ -517,6 +541,13 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     res.writeHead(404); res.end('Not found'); return;
   }
   const ext = extname(arquivo).toLowerCase();
+  // `/blog/` servido por `blog.html`: mesma correcao de caminho relativo.
+  if (ext === '.html' && rel.endsWith('/') && arquivo === irmaoHtml) {
+    const html = comBase(await readFile(arquivo, 'utf8'));
+    res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+    res.end(html);
+    return;
+  }
   const buf = await readFile(arquivo);
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
@@ -1392,6 +1423,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         await sendWhatsApp(phone, text);
         sent = true;
       } catch (e) {
+        if ((e as Error).message === 'numero sem whatsapp') {
+          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
         sent = false;
       }
       // producao nunca devolve o link: sem WhatsApp o login falha com 502, nao entrega o token
@@ -1590,6 +1624,77 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }, { 'Set-Cookie': sessionCookie(s.token, 30 * 86400, secure) });
     }
 
+    /* ---------- login so com codigo: sem link, so o codigo no WhatsApp ---------- */
+    if (url.pathname === '/api/2fa/code/send' && req.method === 'POST') {
+      const body = await readBody(req);
+      const phone = normalizePhone(String(body.phone || ''));
+      if (!phone) return sendJSON(res, 400, { error: 'informe seu WhatsApp com DDI (ex.: 5511999999999)' });
+      const country = String(body.country || '').trim().toUpperCase();
+      if (!countryExists(country)) return sendJSON(res, 400, { error: 'escolha seu país de origem' });
+      const remote = String(req.socket.remoteAddress || '');
+      const limite = 'codesend:' + phone + ':' + remote;
+      if (tooManyAttempts(limite)) return sendJSON(res, 429, { error: 'muitos codigos pedidos, aguarde alguns minutos' });
+      registerAttempt(limite);
+      const chave = sha256Hex(phoneKey(phone));
+      const codigo = generateCode();
+      const expira = new Date(Date.now() + CODE_TTL_MS);
+      stmtCodePurge.run(chave, nowISO());
+      stmtCodeInsert.run(randomUUID(), chave, hashCode(codigo, chave), expira.toISOString(), nowISO());
+      try {
+        await sendWhatsApp(phone, codeMessage(codigo));
+      } catch (e) {
+        console.warn('[2fa] codigo nao enviado:', (e as Error).message);
+        if ((e as Error).message === 'numero sem whatsapp') {
+          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
+        return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
+      }
+      return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expira.toISOString() });
+    }
+
+    if (url.pathname === '/api/2fa/code/enter' && req.method === 'POST') {
+      const body = await readBody(req);
+      const phone = normalizePhone(String(body.phone || ''));
+      if (!phone) return sendJSON(res, 400, { error: 'informe seu WhatsApp com DDI (ex.: 5511999999999)' });
+      const country = String(body.country || '').trim().toUpperCase();
+      const digits = cleanCodeInput(String(body.code || ''));
+      if (!isValidCodeShape(digits)) return sendJSON(res, 400, { error: 'informe os 6 digitos do codigo' });
+      const remote = String(req.socket.remoteAddress || '');
+      const limite = 'codeenter:' + phone + ':' + remote;
+      if (tooManyAttempts(limite)) return sendJSON(res, 429, { error: 'muitas tentativas, peca um codigo novo' });
+      const chave = sha256Hex(phoneKey(phone));
+      const row = stmtCodeLatest.get(chave) as
+        { id: string; code_hash: string; attempts: number; expires_at: string; used_at: string | null } | undefined;
+      if (!row) return sendJSON(res, 400, { error: 'codigo nao pedido — peca um codigo no WhatsApp' });
+      if (row.used_at) return sendJSON(res, 410, { error: 'codigo ja usado — peca um codigo novo' });
+      if (new Date(row.expires_at).getTime() < Date.now()) return sendJSON(res, 400, { error: 'codigo expirado — peca um codigo novo' });
+      if (row.attempts >= MAX_CODE_ATTEMPTS) return sendJSON(res, 429, { error: 'muitas tentativas — peca um codigo novo' });
+      const esperado = Buffer.from(row.code_hash, 'utf8');
+      const enviado = Buffer.from(hashCode(digits, chave), 'utf8');
+      if (esperado.length !== enviado.length || !timingSafeEqual(esperado, enviado)) {
+        stmtCodeAttempt.run(row.id);
+        registerAttempt(limite);
+        return sendJSON(res, 400, { error: 'codigo incorreto' });
+      }
+      let usuario = findUserByPhone(phone);
+      let criado = false;
+      if (!usuario) {
+        usuario = createUser2FA(phone, '', countryExists(country) ? country : '');
+        criado = true;
+      }
+      stmtCodeUse.run(nowISO(), row.id);
+      const sessao = createSession(usuario.id, ua);
+      const apelido = ensureNick(usuario.id, usuario.email || '', usuario.name || '');
+      const pub = publicUser(usuario);
+      return sendJSON(res, 200, {
+        ok: true,
+        created: criado,
+        needsAlias: criado || !apelido,
+        country: countryExists(country) ? country : undefined,
+        user: pub ? Object.assign(pub, { nick: apelido }) : null
+      }, { 'Set-Cookie': sessionCookie(sessao.token, 30 * 86400, secure) });
+    }
+
     /* ---------- alternativa a passkey: codigo de 6 digitos no WhatsApp ---------- */
     if (url.pathname === '/api/2fa/code/request' && req.method === 'POST') {
       const body = await readBody(req);
@@ -1610,6 +1715,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         await sendWhatsApp(link.phone, codeMessage(code));
       } catch (e) {
         console.warn('[2fa] codigo nao enviado:', (e as Error).message);
+        if ((e as Error).message === 'numero sem whatsapp') {
+          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
         return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
       }
       return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expires.toISOString() });

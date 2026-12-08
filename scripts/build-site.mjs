@@ -1159,15 +1159,30 @@ writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
 writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
 writeFileSync(join(OUT, 'blog.html'), blogPage());
 writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
-writeFileSync(join(OUT, 'buscar.html'), searchPage());
+const searchHtml = searchPage();
+writeFileSync(join(OUT, 'buscar.html'), searchHtml);
+// rota limpa em ingles (`/search/`, a que o menu usa): mesma pagina.
+writeFileSync(join(OUT, 'search.html'), searchHtml);
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
-writeFileSync(join(OUT, 'forum.html'), forumPage());
+const forumHtml = forumPage();
+writeFileSync(join(OUT, 'forum.html'), forumHtml);
+// rota limpa `/forum/`: o menu aponta para cá e `/forum.html` faz 301 para ela.
+// `<base href="/">` mantém CSS e links relativos funcionando a partir da pasta.
+mkdirSync(join(OUT, 'forum'), { recursive: true });
+writeFileSync(join(OUT, 'forum', 'index.html'), forumHtml.replace('<head>', '<head>\n<base href="/" />'));
 writeFileSync(join(OUT, 'rankings.html'), rankingsPage());
 writeFileSync(join(OUT, 'desafios.html'), challengesPage({ head, header, footer, hubCss: V.hubCss }));
 writeFileSync(join(OUT, 'convites.html'), invitesPage({ head, header, footer, hubCss: V.hubCss }));
 writeFileSync(join(OUT, 'maphra-like.html'), officialLikesPage({ head, header, footer, hubCss: V.hubCss }));
 mkdirSync(join(OUT, 'MaphraGrowthz'), { recursive: true });
 copyFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), join(OUT, 'MaphraGrowthz', 'Index.html'));
+// mesma ideia do forum: `/MaphraGrowthz/` é a rota limpa usada no menu, e o
+// `<base>` mantém os caminhos relativos (no Windows, index.html e Index.html
+// são o mesmo arquivo; no servidor Linux os dois coexistem).
+writeFileSync(
+  join(OUT, 'MaphraGrowthz', 'index.html'),
+  readFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), 'utf8').replace('<head>', '<head>\n<base href="/" />'),
+);
 // Favicons na raiz: as paginas do app React e as legadas pedem /favicon*.png e
 // /favicon.ico. Sem os arquivos aqui o servidor cai no fallback HTML e a aba
 // do navegador fica com o icone generico (era o caso de /conta/).

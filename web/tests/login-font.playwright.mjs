@@ -125,7 +125,7 @@ test('o rotulo do botao so aparece quando a Road Rage esta pronta', async () => 
   assert.deepEqual([...new Set(pedidos)], ['Road_Rage.woff2'], 'so o woff2 deve ser baixado');
 
   const texto = await page.textContent('.login__label');
-  assert.match(texto ?? '', /send link/i, 'o texto do botao continua no DOM');
+  assert.match(texto ?? '', /send code/i, 'o texto do botao continua no DOM');
 
   await context.close();
 });

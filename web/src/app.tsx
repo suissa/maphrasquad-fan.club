@@ -95,7 +95,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
       key: 'contents',
       label: t('nav.contents', lang),
       items: [
-        { href: '/blog.html', label: t('nav.articles', lang) },
+        { href: '/blog/', label: t('nav.articles', lang) },
         { href: '/remixes/', label: t('nav.remixes', lang) },
         { href: '/mashups/', label: t('nav.mashups', lang) },
         { href: '/analysis/', label: t('nav.analysis', lang) },
@@ -111,7 +111,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
       key: 'maphragrowthz',
       label: t('nav.maphraGrowthz', lang),
       items: [
-        { href: '/MaphraGrowthz/Index.html', label: t('nav.manual', lang) },
+        { href: '/MaphraGrowthz/', label: t('nav.manual', lang) },
         { href: '/official-likes/', label: t('nav.officialLikes', lang) },
       ],
     },
