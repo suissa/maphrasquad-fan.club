@@ -317,18 +317,32 @@ function clientOptions(options: unknown): Record<string, unknown> {
   return copia;
 }
 
-/** Envio de mensagem pelo WhatsApp (evolution-go). */
+/**
+ * Envio de mensagem pelo WhatsApp (evolution-go).
+ *
+ * O limite de tempo e generoso de proposito: no primeiro envio para um numero
+ * novo a evolution-go valida o contato e troca o JID pelo LID antes de mandar,
+ * e isso ja levou 7,6s em producao. Com 5s a requisicao era abortada com a
+ * mensagem ja entregue no celular, e a tela dizia que o envio falhou.
+ */
 async function sendWhatsApp(phone: string, text: string): Promise<void> {
   const base = process.env.EVOLUTION_GO_URL || 'http://localhost:24000';
   const apiKey = process.env.EVOLUTION_GO_API_KEY || '';
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey) headers.apikey = apiKey;
-  const res = await fetch(base.replace(/\/$/, '') + '/send/text', {
-    method: 'POST',
-    headers: headers,
-    body: JSON.stringify({ number: phone, text: text }),
-    signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 5000))
-  });
+  let res: Awaited<ReturnType<typeof fetch>>;
+  try {
+    res = await fetch(base.replace(/\/$/, '') + '/send/text', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ number: phone, text: text }),
+      signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 25000))
+    });
+  } catch (e) {
+    const nome = (e as Error).name;
+    if (nome === 'TimeoutError' || nome === 'AbortError') throw new Error('whatsapp sem resposta');
+    throw e;
+  }
   if (!res.ok) {
     // a evolution-go responde 500 com o motivo no corpo; "not registered" e o
     // caso comum de numero digitado errado, e merece mensagem propria na tela
@@ -1524,6 +1538,10 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         console.warn('[2fa] codigo nao enviado:', (e as Error).message);
         if ((e as Error).message === 'numero sem whatsapp') {
           return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
+        if ((e as Error).message === 'whatsapp sem resposta') {
+          // o codigo foi gravado antes do envio: se a mensagem chegou, ainda vale
+          return sendJSON(res, 504, { error: 'o WhatsApp demorou para confirmar o envio; se o codigo chegou, use-o' });
         }
         return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
       }
