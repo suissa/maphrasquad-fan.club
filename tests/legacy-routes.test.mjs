@@ -9,11 +9,10 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEGACY_ROUTES, renderNetlifyRedirects, renderVercelRoutes } from '../web/scripts/seo/feeds.mjs';
+import { LEGACY_ROUTES, PAGINAS_REMOVIDAS, renderNetlifyRedirects, renderVercelRoutes } from '../web/scripts/seo/feeds.mjs';
 
 const ESPERADO = {
   biografia: 'biography',
-  visao: 'vision',
   galeria: 'gallery',
   analises: 'analysis',
   sugestoes: 'suggestions',
@@ -38,9 +37,21 @@ test('_redirects manda as rotas antigas para as novas com 301', () => {
   // as rotas novas continuam com rewrite interno para o arquivo gerado
   assert.match(texto, /^\/covers\/  \/covers\.html  200$/m);
   assert.ok(
-    !/^\/(biografia|galeria|analises|reacoes|sugestoes|conta|perfil|buscar|visao)\/  /m.test(texto),
+    !/^\/(biografia|galeria|analises|reacoes|sugestoes|conta|perfil|buscar)\/  /m.test(texto),
     'rota antiga nao pode continuar servindo arquivo (tem que redirecionar)',
   );
+
+  // paginas que sairam do site: 301 para a home, inclusive o `.html` antigo
+  for (const removida of ['vision', 'visao']) {
+    assert.match(texto, new RegExp(`^/${removida}\\/\\*  /  301$`, 'm'), `${removida} com subcaminho`);
+    assert.match(texto, new RegExp(`^/${removida}  /  301$`, 'm'), `${removida} sem barra`);
+    assert.match(texto, new RegExp(`^/${removida}\\.html  /  301$`, 'm'), `${removida}.html`);
+  }
+});
+
+test('a pagina /vision/ foi removida do site', () => {
+  assert.deepEqual(PAGINAS_REMOVIDAS, ['vision', 'visao']);
+  assert.equal('visao' in LEGACY_ROUTES, false, 'visao nao aponta mais para uma pagina que existe');
 });
 
 test('vercel.json repete os mesmos redirects, marcados como permanentes', () => {

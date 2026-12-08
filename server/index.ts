@@ -397,7 +397,6 @@ function gatewayToken(link: string): string {
  */
 const LEGACY_ROUTES: Record<string, string> = {
   biografia: 'biography',
-  visao: 'vision',
   galeria: 'gallery',
   analises: 'analysis',
   sugestoes: 'suggestions',
@@ -420,7 +419,6 @@ const ROTAS_DO_APP = [
   'covers',
   'desktop',
   'biography',
-  'vision',
   'gallery',
   'analysis',
   'suggestions',
@@ -466,6 +464,8 @@ function destinoDePaginaAntiga(caminho: string): string | null {
   const chave = slug.toLowerCase();
   // Home antiga do site gerado.
   if (chave === 'index') return '/';
+  // Pagina que saiu do site: /visao.html e /vision.html vao para a home.
+  if (chave === 'visao' || chave === 'vision') return '/';
   const novo = LEGACY_ROUTES[chave] ?? PAGINAS_RENOMEADAS[chave];
   if (novo !== undefined) return '/' + novo + '/';
   if ((ROTAS_DO_APP as readonly string[]).includes(slug)) return '/' + slug + '/';
@@ -544,6 +544,14 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
       res.end();
       return;
     }
+  }
+
+  // pagina que saiu do site: `/vision/` e `/visao/` vao para a home
+  if (/^\/(visao|vision)\/?$/i.test(rel)) {
+    const busca = new URL(req.url ?? '/', 'http://localhost').search;
+    res.writeHead(301, { Location: '/' + busca });
+    res.end();
+    return;
   }
 
   // rota antiga (com ou sem barra final, e com subcaminho, ex.: /perfil/nick/)

@@ -16,7 +16,6 @@ const PAGES = [
   './pages/assets.mjs',
   './pages/index.mjs',
   './pages/watch.mjs',
-  './pages/vision.mjs',
   './pages/analysis.mjs',
   './pages/compilations.mjs',
   './pages/technical-redirect.mjs',

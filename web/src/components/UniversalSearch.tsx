@@ -71,7 +71,6 @@ export function destinoNoApp(url: string): string {
   // paginas legadas (nome em portugues) -> rota do app em ingles
   const LEGADAS: Record<string, string> = {
     'biografia.html': '/app/biography/',
-    'visao.html': '/app/vision/',
     'conta.html': '/app/account/',
     'galeria.html': '/app/gallery/',
     'convidados.html': '/app/',

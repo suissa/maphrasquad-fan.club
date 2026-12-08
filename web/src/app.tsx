@@ -23,7 +23,6 @@ import {
   DesktopCoverFlowPage,
   GalleryPage,
   SuggestionsPage,
-  VisionPage,
 } from './pages/index.js';
 import { McpPanel } from './pages/mcp.js';
 import { TimelinePage } from './pages/timeline.js';
@@ -308,7 +307,6 @@ function RouteView({
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
   if (path === '/desktop/') return <DesktopCoverFlowPage catalog={site} />;
   if (path === '/biography/') return <BiographyPage content={content} />;
-  if (path === '/vision/') return <VisionPage content={content} />;
   if (path === '/gallery/')
     return (
       <Suspense fallback={<PageLoader />}>
