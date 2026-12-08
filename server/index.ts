@@ -463,18 +463,18 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     rel.startsWith('/app/') ||
     /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp|forum)\/$/.test(cleanRoute) ||
     /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute) ||
-    // blog: o app (web/src/pages/blog.tsx) e o dono da rota; o HTML gerado em
-    // `dist/blog/` continua servido em `/blog/<slug>/` quando o artigo existe
-    // (SEO), e `/blog/` + `/blog/en/<slug>/` abrem no app.
+    // blog: servido pelo HTML gerado (`dist/blog/`), que ja traz os posts e o
+    // artigo; o shell serve so de fallback para slug inexistente.
     cleanRoute === '/blog/' ||
     /^\/blog\/en\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));
     const isFile = rel !== '/index.html' && existsSync(candidate) && (await stat(candidate)).isFile();
-    // `/blog/` cai no shell mesmo com `dist/blog/index.html` presente: a rota
-    // pertence ao app; `/blog/<slug>/` fica com o HTML gerado (SEO).
-    const rotaDoApp = cleanRoute === '/blog/' || pathname === '/' || pathname === '';
+    // `/` sempre abre o app. As demais rotas so caem no shell quando o arquivo
+    // nao existe: `/blog/` e `/blog/<slug>/` sao paginas geradas (o blog tem
+    // HTML proprio, sem hero, com os artigos no markup).
+    const rotaDoApp = pathname === '/' || pathname === '';
     if ((rotaDoApp || (rel !== '/index.html' && !isFile && extname(rel) === '')) && existsSync(shell)) {
       const html = await readFile(shell);
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });

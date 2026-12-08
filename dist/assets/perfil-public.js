@@ -64,6 +64,17 @@
     }).join('');
   }
 
+  function renderFavorite(favorite) {
+    var host = $('pub-favorite');
+    if (!host) return;
+    if (!favorite) { host.innerHTML = '<div class="empty">Ainda não escolheu a favorita.</div>'; return; }
+    host.innerHTML = '<a class="moment" href="' + esc(favorite.page) + '">' +
+      '<span class="rank__thumb"><img src="' + esc(favorite.image) + '" alt="" loading="lazy" /></span>' +
+      '<div class="moment__main"><div class="moment__label">' + esc(favorite.title) + '</div>' +
+      '<div class="moment__song">' + esc(favorite.song) + ' — ' + esc(favorite.artist) +
+      ' · ' + esc(favorite.votes) + ' cliques</div></div></a>';
+  }
+
   function renderArts(arts) {
     if (!arts.length) { $('pub-arts').innerHTML = '<div class="empty">Nenhuma arte ainda.</div>'; return; }
     $('pub-arts').innerHTML = arts.map(function (a) {
@@ -158,6 +169,7 @@
       }
       renderArts(d.arts || []);
       renderMoments(d.moments || []);
+      renderFavorite(d.favorite || null);
       api('/api/profiles/' + encodeURIComponent(nick) + '/timeline').then(function (t) {
         renderTimeline(t.posts || []);
       }).catch(function () {

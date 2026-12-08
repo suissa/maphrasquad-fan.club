@@ -4,7 +4,21 @@
 
   var KINDS = ['technical_analysis', 'remix', 'mashup'];
   var VISITOR_KEY = 'maphra-visitor';
-  var state = { kind: KINDS[0], items: [], song: '' };
+  var state = { kind: KINDS[0], items: [], song: '', focusId: '' };
+
+  /**
+   * Deep link vindo da busca universal (#71):
+   * rankings.html?kind=remix&song=doomed&id=<uuid>
+   * O id destaca o card mesmo quando ele nao esta no top 10 daquela aba.
+   */
+  (function readParams() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var kind = params.get('kind');
+    if (KINDS.indexOf(kind) >= 0) state.kind = kind;
+    state.song = params.get('song') || '';
+    state.focusId = params.get('id') || '';
+  })();
 
   function en() { return document.documentElement.lang.toLowerCase().indexOf('en') === 0; }
   function t(pt, english) { return en() ? english : pt; }
@@ -81,6 +95,10 @@
 
   function card(entry, index) {
     var article = el('article', 'rankings-card');
+    if (entry.id === state.focusId) {
+      article.classList.add('is-focus');
+      article.setAttribute('aria-current', 'true');
+    }
     var position = el('span', 'rankings-card__position', String(index + 1));
     var body = el('div', 'rankings-card__body');
 
@@ -111,6 +129,21 @@
     return article;
   }
 
+  /**
+   * Conteudo do deep link que nao esta no top 10: busca o detalhe e coloca no
+   * topo da lista, sem alterar a ordem oficial dos demais.
+   */
+  function withFocus(items) {
+    if (!state.focusId || items.some(function (item) { return item.id === state.focusId; })) return Promise.resolve(items);
+    return request('api/rankings/content/' + state.focusId + '?visitorId=' + encodeURIComponent(visitorId()))
+      .then(function (data) {
+        var entry = data && data.entry;
+        if (!entry || entry.kind !== state.kind) return items;
+        return [entry].concat(items);
+      })
+      .catch(function () { return items; });
+  }
+
   function render() {
     var container = listEl();
     if (!container) return;
@@ -120,19 +153,33 @@
       return;
     }
     state.items.forEach(function (entry, index) { container.appendChild(card(entry, index)); });
+    var focused = container.querySelector('.rankings-card.is-focus');
+    if (focused && focused.scrollIntoView) {
+      focused.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }
+
+  // Token da carga atual: uma resposta atrasada (troca de aba, filtro, nota)
+  // nao pode sobrescrever a lista que o usuario esta vendo agora.
+  var loadToken = 0;
 
   function load() {
     message(t('Carregando…', 'Loading…'));
+    var token = ++loadToken;
     var query = '?limit=10&visitorId=' + encodeURIComponent(visitorId());
     if (state.song) query += '&song=' + encodeURIComponent(state.song);
     return request('api/rankings/' + state.kind + query)
       .then(function (data) {
-        state.items = data.top || [];
-        message('');
-        render();
+        if (token !== loadToken) return;
+        return withFocus(data.top || []).then(function (items) {
+          if (token !== loadToken) return;
+          state.items = items;
+          message('');
+          render();
+        });
       })
       .catch(function (error) {
+        if (token !== loadToken) return;
         state.items = [];
         render();
         message(error.status === 404 ? t('Música não encontrada.', 'Song not found.') : t('Não foi possível carregar o ranking.', 'Could not load the ranking.'), true);
@@ -144,25 +191,45 @@
       method: 'POST',
       body: { stars: value, visitorId: visitorId() }
     }).then(function () {
-      message(t('Avaliação registrada.', 'Rating saved.'));
-      load();
+      // a mensagem vem DEPOIS do reload: load() limpa o status ao terminar,
+      // entao avisar antes fazia o aviso sumir no mesmo instante
+      return load().then(function () {
+        message(t('Avaliação registrada.', 'Rating saved.'));
+      });
     }).catch(function (error) {
       message(error.message, true);
     });
   }
 
+  /** Musicas escolhidas no select multiplo, na ordem do catalogo. */
+  function chosenSongs(form) {
+    var select = form.elements.songKeys;
+    if (!select) return [];
+    var options = select.options || [];
+    var picked = [];
+    for (var i = 0; i < options.length; i += 1) {
+      if (options[i].selected && options[i].value) picked.push(options[i].value);
+    }
+    return picked;
+  }
+
   function submit(form) {
+    // Musicas sao opcionais: o conteudo e sempre um video, e um mashup pode
+    // citar varias faixas sem obrigar nenhuma marcacao.
+    var songs = chosenSongs(form);
     var data = {
       title: form.elements.title.value.trim(),
       author: form.elements.author.value.trim(),
       url: form.elements.url.value.trim(),
-      songKey: form.elements.songKey.value || null,
+      songKey: songs.length > 0 ? songs[0] : null,
+      songKeys: songs,
       visitorId: visitorId()
     };
     request('api/rankings/' + state.kind, { method: 'POST', body: data }).then(function () {
       form.reset();
-      message(t('Enviado para o ranking.', 'Submitted to the ranking.'));
-      load();
+      return load().then(function () {
+        message(t('Enviado para o ranking.', 'Submitted to the ranking.'));
+      });
     }).catch(function (error) {
       message(error.message, true);
     });
@@ -170,8 +237,11 @@
 
   function wire() {
     document.querySelectorAll('[data-rankings-tabs] [data-kind]').forEach(function (button) {
+      button.classList.toggle('is-active', button.getAttribute('data-kind') === state.kind);
+      button.setAttribute('aria-selected', button.getAttribute('data-kind') === state.kind ? 'true' : 'false');
       button.addEventListener('click', function () {
         state.kind = button.getAttribute('data-kind');
+        state.focusId = '';
         document.querySelectorAll('[data-rankings-tabs] [data-kind]').forEach(function (other) {
           other.classList.toggle('is-active', other === button);
         });
@@ -181,6 +251,7 @@
 
     var filter = document.querySelector('[data-rankings-song]');
     if (filter) {
+      if (state.song) filter.value = state.song;
       filter.addEventListener('change', function () {
         state.song = filter.value;
         load();
