@@ -601,6 +601,21 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     new RegExp('^/(' + ROTAS_DO_APP.join('|') + ')/$').test(cleanRoute) ||
     /^\/(covers?|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
+    // O HTML prerenderizado da rota vem antes da casca do app: desde o site em
+    // React (`npm run build:site`) cada rota tem seu arquivo com o conteudo
+    // dentro, e servir a casca devolvia pagina vazia para o buscador. A ordem
+    // segue o `web/scripts/serve.mjs`: `<rota>.html` primeiro, depois
+    // `<rota>/index.html`, e a casca so quando a rota ainda nao tem HTML.
+    const ehRaiz = rel === '/index.html';
+    const alvos = ehRaiz ? [rel] : [cleanRoute.slice(0, -1) + '.html', cleanRoute + 'index.html'];
+    for (const alvo of alvos) {
+      const achado = resolveArquivo(alvo);
+      if (achado === null || !(await stat(achado)).isFile()) continue;
+      const html = comBase(await readFile(achado, 'utf8'));
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+      res.end(html);
+      return;
+    }
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));
     const isFile = rel !== '/index.html' && existsSync(candidate) && (await stat(candidate)).isFile();
@@ -634,14 +649,23 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   const irmaoHtml = rel.endsWith('/') && rel !== '/' ? resolveArquivo(rel.slice(0, -1) + '.html') : null;
   const arquivo = resolveArquivo(rel) ?? irmaoHtml;
   if (arquivo === null) {
-    const fallback = join(PUBLIC, 'index.html');
-    if (existsSync(fallback)) {
-      const html = comBase(await readFile(fallback, 'utf8'));
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+    // Rota que nao existe responde 404 de verdade: antes devolvia a home com
+    // status 200, e o Google indexava qualquer URL inventada como se fosse o
+    // site. O corpo e o `404.html` que o build do React gera.
+    const naoEncontrada = resolveArquivo('/404.html');
+    if (naoEncontrada !== null) {
+      const html = comBase(await readFile(naoEncontrada, 'utf8'));
+      res.writeHead(404, {
+        'Content-Type': MIME['.html'],
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, follow'
+      });
       res.end(html);
       return;
     }
-    res.writeHead(404); res.end('Not found'); return;
+    res.writeHead(404, { 'Content-Type': MIME['.txt'], 'X-Robots-Tag': 'noindex' });
+    res.end('Not found');
+    return;
   }
   const info = await stat(arquivo);
   if (info.isDirectory()) {
