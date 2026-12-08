@@ -12,7 +12,6 @@ const EXATAS: ReadonlySet<string> = new Set([
   '/covers/',
   '/desktop/',
   '/biography/',
-  '/vision/',
   '/gallery/',
   '/analysis/',
   '/mcp/',

@@ -221,43 +221,6 @@ export function BiographyPage({ content }: { content: SiteContent }): React.Reac
   );
 }
 
-/* -------------------------------- VISÃO ---------------------------------- */
-
-export function VisionPage({ content }: { content: SiteContent }): React.ReactElement {
-  const atual = useLang();
-  const ready = useContentReady();
-  const vision = content.vision;
-  if (vision === null) {
-    return (
-      <MissingContent
-        ready={ready}
-        message={atual === 'en' ? 'Manifesto unavailable — run `npm run content`.' : 'Manifesto indisponível — rode `npm run content`.'}
-      />
-    );
-  }
-
-  return (
-    <article className="vision">
-      <h1 className="vision__title fade-up">{atual === 'en' ? 'My vision' : vision.title}</h1>
-      {vision.blocks.map((block, index) => (
-        <section key={index} className="vision__block reveal">
-          {block.title.length > 0 ? <h2 className="vision__h2">{block.title}</h2> : null}
-          {block.paragraphs.map((paragraph, position) => (
-            <p key={position}>
-              <RichText html={paragraph} />
-            </p>
-          ))}
-        </section>
-      ))}
-      {vision.quotes.map((quote, index) => (
-        <blockquote key={index}>
-          <RichText html={quote} />
-        </blockquote>
-      ))}
-    </article>
-  );
-}
-
 /* ------------------------------- CALALOGO -------------------------------- */
 
 export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactElement {

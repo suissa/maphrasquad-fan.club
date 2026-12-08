@@ -187,10 +187,17 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
   assert.match((await page.textContent('h1')) ?? '', /MAPHRA/);
   assert.ok((await page.locator('#referencias li').count()) > 0, 'biografia deve listar referencias');
 
-  await page.goto(`${BASE}/app/vision/`);
-  await page.waitForURL(/\/vision\/$/);
-  // o site abre em ingles; o titulo vem do content.json em PT so na versao PT
-  assert.match((await page.textContent('h1')) ?? '', /vision/i);
+  // `/vision/` saiu do site: ou a rota não existe (404 no servidor gerado) ou
+  // o servidor Node manda para a home. Em nenhum caso o manifesto aparece.
+  const resposta = await page.goto(`${BASE}/vision/`);
+  const status = resposta === null ? 0 : resposta.status();
+  const caminho = new URL(page.url()).pathname;
+  assert.ok(
+    status === 404 || caminho === '/',
+    `/vision/ não pode mais servir a página (status ${status}, caminho ${caminho})`,
+  );
+  const textos = await page.evaluate(() => document.body.innerText);
+  assert.equal(/Minha visão|My vision/i.test(textos), false, 'o manifesto não pode aparecer');
   await page.close();
 });
 

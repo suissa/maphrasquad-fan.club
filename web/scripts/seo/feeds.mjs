@@ -251,9 +251,15 @@ export function renderIndexJson(entries) {
  * responderem igual: link antigo, bookmark e o que ja esta indexado continuam
  * chegando no conteudo (301), em vez de 404.
  */
+/**
+ * Paginas que sairam do site. A URL antiga responde 301 para a home: quem tem
+ * bookmark, link no WhatsApp ou resultado no Google nao cai em 404, e o
+ * conteudo nao aparece mais em lugar nenhum.
+ */
+export const PAGINAS_REMOVIDAS = ['vision', 'visao'];
+
 export const LEGACY_ROUTES = {
   biografia: 'biography',
-  visao: 'vision',
   galeria: 'gallery',
   analises: 'analysis',
   sugestoes: 'suggestions',
@@ -270,7 +276,14 @@ export const LEGACY_ROUTES = {
  * como redirect permanente.
  */
 export function renderNetlifyRedirects(paths) {
-  const lines = ['# rotas antigas (portugues) -> ingles: redirect permanente', ''];
+  const lines = ['# paginas removidas do site -> home: redirect permanente', ''];
+  for (const removida of PAGINAS_REMOVIDAS) {
+    lines.push(`/${removida}/*  /  301`);
+    lines.push(`/${removida}  /  301`);
+    lines.push(`/${removida}.html  /  301`);
+  }
+  lines.push('');
+  lines.push('# rotas antigas (portugues) -> ingles: redirect permanente', '');
   for (const [pt, en] of Object.entries(LEGACY_ROUTES)) {
     lines.push(`/${pt}/*  /${en}/:splat  301`);
     lines.push(`/${pt}  /${en}/  301`);
@@ -301,11 +314,17 @@ export function renderVercelRoutes(paths) {
     rewrites.push({ source: `/${clean}/`, destination: `/${clean}.html` });
   }
 
+  /** Redirects das paginas que sairam do site (ver PAGINAS_REMOVIDAS). */
+  const removidas = PAGINAS_REMOVIDAS.flatMap((rota) => [
+    { source: `/${rota}/:path*`, destination: '/', permanent: true },
+    { source: `/${rota}`, destination: '/', permanent: true },
+  ]);
+
   /** Redirects permanentes das rotas em portugues (ver LEGACY_ROUTES). */
-  const redirects = Object.entries(LEGACY_ROUTES).flatMap(([pt, en]) => [
+  const redirects = [...removidas, ...Object.entries(LEGACY_ROUTES).flatMap(([pt, en]) => [
     { source: `/${pt}/:path*`, destination: `/${en}/:path*`, permanent: true },
     { source: `/${pt}`, destination: `/${en}/`, permanent: true },
-  ]);
+  ])];
 
   return `${JSON.stringify(
     {
