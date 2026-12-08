@@ -36,6 +36,8 @@ const analysisFlat = readJson(join(REPO_ROOT, 'data', 'analysis.json'));
 const suggestions = readJson(join(REPO_ROOT, 'data', 'suggestions.json'));
 const content = readJson(join(WEB_ROOT, 'data', 'content.json'));
 const articles = readJson(join(WEB_ROOT, 'data', 'blog-articles.json'), []);
+// indice da busca (gerado por `npm run search`): vai pronto no HTML de /search/
+const searchIndex = readJson(join(OUT, 'assets', 'search-index.json'), []);
 
 const byKey = new Map(site.songs.map((song) => [song.key, song]));
 
@@ -62,6 +64,8 @@ const loaded = {
     suggestions,
   },
   content,
+  // os dados vieram do disco: nao ha o que esperar no cliente
+  ready: true,
 };
 
 const bundlePath = join(OUT, 'prerender', 'prerender.js');
@@ -78,7 +82,68 @@ function rota(path, titulo, descricao, extra = {}) {
 }
 
 const NOME = 'MAPHRA SQUAD';
-rota('/', `${NOME} — a voz de MAPHRA em covers`, 'Arquivo de fãs sobre os covers vocais de MAPHRA: catálogo, reações, análises, biografia e galeria.');
+
+/** Dados estruturados do site e do catalogo (o gerador antigo tambem emitia). */
+const ldSite = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: NOME,
+  url: `${ORIGIN}/`,
+  inLanguage: 'pt-BR',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${ORIGIN}/search/?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
+const ldCovers = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Covers de MAPHRA',
+  numberOfItems: site.songs.length,
+  itemListElement: site.songs.map((song, posicao) => ({
+    '@type': 'ListItem',
+    position: posicao + 1,
+    url: `${ORIGIN}/cover/${coverSlug(song)}/`,
+    name: `${song.artist} - ${song.song}`,
+  })),
+};
+
+/** VideoObject + MusicRecording do cover, com a lista de reações. */
+function ldCapa(song) {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': ['VideoObject', 'MusicRecording'],
+      name: `${song.artist} - ${song.song}`,
+      description: `Cover de ${song.song} (${song.artist}) feito por MAPHRA, com ${song.totalReactions ?? 0} reações catalogadas.`,
+      url: `${ORIGIN}/cover/${coverSlug(song)}/`,
+      embedUrl: song.embed ?? `https://www.youtube.com/embed/${song.id}`,
+      thumbnailUrl: song.thumb ?? undefined,
+      uploadDate: song.publish,
+      inLanguage: 'pt-BR',
+      interactionStatistic: {
+        '@type': 'InteractionCounter',
+        interactionType: 'https://schema.org/WatchAction',
+        userInteractionCount: song.views ?? 0,
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `Reações ao cover de ${song.song}`,
+      numberOfItems: (song.reactions ?? []).length,
+      itemListElement: (song.reactions ?? []).slice(0, 30).map((reaction, posicao) => ({
+        '@type': 'ListItem',
+        position: posicao + 1,
+        url: reaction.url,
+        name: reaction.title || reaction.channel,
+      })),
+    },
+  ];
+}
+
+rota('/', `${NOME} — a voz de MAPHRA em covers`, 'Arquivo de fãs sobre os covers vocais de MAPHRA: catálogo, reações, análises, biografia e galeria.', { ld: [ldSite, ldCovers] });
 rota('/biography/', `Biografia de MAPHRA — ${NOME}`, 'Trajetória de MAPHRA: do primeiro cover à Billboard, com a tabela completa de covers e visualizações.');
 rota('/vision/', `Minha visão — ${NOME}`, 'O manifesto do MAPHRA SQUAD sobre a artista, os covers e o que vem depois do Capítulo 1.');
 rota('/gallery/', `Galeria — ${NOME}`, 'Fotos de MAPHRA reunidas em álbuns pela comunidade.');
@@ -107,7 +172,8 @@ rota('/mcp/', `MCP — ${NOME}`, 'Painel MCP do MAPHRA SQUAD.', { robots: 'noind
 
 for (const song of site.songs) {
   rota(`/cover/${coverSlug(song)}/`, `${song.artist} - ${song.song} (cover de MAPHRA) | ${NOME}`,
-    `O cover de ${song.song} (${song.artist}) feito por MAPHRA, com as ${song.totalReactions ?? 0} reações catalogadas.`);
+    `O cover de ${song.song} (${song.artist}) feito por MAPHRA, com as ${song.totalReactions ?? 0} reações catalogadas.`,
+    { ld: ldCapa(song) });
   rota(`/reactions/${song.key}/`, `${song.song} — todas as reações | ${NOME}`,
     `${song.totalReactions ?? 0} reações ao cover de ${song.song} (${song.artist}) por MAPHRA.`);
   for (const reaction of song.reactions ?? []) {
@@ -143,8 +209,12 @@ function esc(value) {
 }
 
 /** Shell com head proprio por rota (o shell trazia noindex fixo e titulo do app). */
-function montarShell({ path, titulo, descricao, robots }) {
+function montarShell({ path, titulo, descricao, robots, ld }) {
   const url = `${ORIGIN}${path}`;
+  // JSON-LD por rota: o HTML gerado antigo trazia isso e o buscador usa.
+  const ldTags = (ld ?? [])
+    .map((item) => `    <script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`)
+    .join('\n');
   return shell
     // o shell do app nasce em ingles; as paginas publicadas sao pt-BR
     .replace(/<html lang="[^"]*"/, '<html lang="pt-BR"')
@@ -166,7 +236,7 @@ function montarShell({ path, titulo, descricao, robots }) {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(titulo)}" />
     <meta name="twitter:description" content="${esc(descricao)}" />
-  </head>`,
+${ldTags ? `${ldTags}\n` : ''}  </head>`,
     );
 }
 
@@ -189,7 +259,7 @@ const falhas = [];
 for (const item of rotas) {
   const shellRota = montarShell(item);
   try {
-    const markup = render(item.path, loaded, articles);
+    const markup = render(item.path, loaded, articles, searchIndex);
     // O shell traz o spinner de boot dentro de #root; o markup React o substitui.
     const html = shellRota.replace(/(<div id="root">)[\s\S]*?(<\/div>\s*<script type="module")/, `$1${markup}$2`);
     escrever(item.path, html);

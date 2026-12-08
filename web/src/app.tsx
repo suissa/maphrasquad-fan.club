@@ -30,6 +30,7 @@ import { TimelinePage } from './pages/timeline.js';
 import { BlogPage } from './pages/blog.js';
 import type { BlogArticle } from './features/blog.js';
 import { SearchPage } from './pages/search.js';
+import type { SearchResult } from './features/search.js';
 import { OfficialUpdatesPage } from './pages/updates.js';
 import { GrowthzPage } from './pages/growthz.js';
 import {
@@ -269,16 +270,23 @@ function NotFound({ path }: { path: string }): ReactElement {
   );
 }
 
-function Routes({ path, initial, articles }: {
+function Routes({ path, initial, articles, search }: {
   readonly path: string;
   readonly initial?: Loaded | undefined;
   readonly articles?: readonly BlogArticle[] | undefined;
+  readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
   const { catalog, content, ready } = useLoaded(initial);
 
   return (
     <ContentStatusContext.Provider value={ready}>
-      <RouteView path={path} catalog={catalog} content={content} articles={articles} />
+      {/* Enquanto o catalogo nao chega, o catalogo vazio faria a pagina dizer
+          "cover nao encontrado". Melhor um carregando. */}
+      {ready ? (
+        <RouteView path={path} catalog={catalog} content={content} articles={articles} search={search} />
+      ) : (
+        <PageLoader />
+      )}
     </ContentStatusContext.Provider>
   );
 }
@@ -288,11 +296,13 @@ function RouteView({
   catalog,
   content,
   articles,
+  search,
 }: {
   readonly path: string;
   readonly catalog: Catalog;
   readonly content: SiteContent;
   readonly articles?: readonly BlogArticle[] | undefined;
+  readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
   const site = asSiteCatalog(catalog);
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
@@ -358,7 +368,7 @@ function RouteView({
 
   // busca universal e novidades: eram paginas HTML (`buscar.html`,
   // `novidades.html`), agora sao rotas do app.
-  if (path === '/search/' || path === '/search') return <SearchPage />;
+  if (path === '/search/' || path === '/search') return <SearchPage initialIndex={search} />;
   if (path === '/novidades/' || path === '/novidades') return <OfficialUpdatesPage />;
 
   // manual do MaphraGrowthz
@@ -414,9 +424,10 @@ interface CamadaSaindo {
   readonly direction: 'forward' | 'back';
 }
 
-function Casca({ initial, articles }: {
+function Casca({ initial, articles, search }: {
   readonly initial?: Loaded | undefined;
   readonly articles?: readonly BlogArticle[] | undefined;
+  readonly search?: readonly SearchResult[] | undefined;
 } = {}): ReactElement {
   const { path, direction } = useRouter();
   const atual = useLang();
@@ -515,9 +526,9 @@ function Casca({ initial, articles }: {
          * Sem isso rankings/timeline/galeria/cover ficavam colados na borda
          * esquerda em telas largas.
          */}
-        {classes.main === 'index' ? <Routes path={displayPath} initial={initial} articles={articles} /> : (
+        {classes.main === 'index' ? <Routes path={displayPath} initial={initial} articles={articles} search={search} /> : (
           <div className="page-shell">
-            <Routes path={displayPath} initial={initial} articles={articles} />
+            <Routes path={displayPath} initial={initial} articles={articles} search={search} />
           </div>
         )}
       </main>
@@ -560,14 +571,16 @@ export function PrerenderApp({
   path,
   initial,
   articles,
+  search,
 }: {
   readonly path: string;
   readonly initial: Loaded;
   readonly articles?: readonly BlogArticle[] | undefined;
+  readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
   return (
     <RouterProvider initialPath={path}>
-      <Casca initial={initial} articles={articles} />
+      <Casca initial={initial} articles={articles} search={search} />
     </RouterProvider>
   );
 }

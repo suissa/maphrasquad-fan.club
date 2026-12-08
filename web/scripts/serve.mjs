@@ -166,7 +166,10 @@ function handler(req, res) {
   // `/algo` (sem barra) -> `/algo/` quando a rota existe
   const hasExtension = extname(pathname) !== '';
   if (!hasExtension && pathname !== '/' && !pathname.endsWith('/')) {
-    if (existsSync(join(ROOT, `${pathname.replace(/^\//, '')}.html`))) {
+    const semBarra = pathname.replace(/^\//, '');
+    // A rota pode ser o HTML legado (`rota.html`) ou o HTML escrito pelo React
+    // (`rota/index.html`): as duas formas vao para a URL canonica.
+    if (existsSync(join(ROOT, `${semBarra}.html`)) || existsSync(join(ROOT, semBarra, 'index.html'))) {
       redirect(res, `${pathname}/`);
       return;
     }
@@ -193,10 +196,11 @@ function handler(req, res) {
     return;
   }
 
-  // 3) redirect de compatibilidade (`/covers/doomed/index.html`)
+  // 3) HTML da rota escrito pelo React (`/covers/doomed/index.html`).
+  //    Sem noindex: agora e a pagina de verdade da rota.
   const indexFile = normalize(join(ROOT, pathname, 'index.html'));
   if (indexFile.startsWith(ROOT) && existsSync(indexFile)) {
-    serveFile(req, res, indexFile, { noindex: true });
+    serveFile(req, res, indexFile);
     return;
   }
 

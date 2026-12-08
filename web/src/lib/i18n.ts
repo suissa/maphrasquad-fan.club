@@ -79,6 +79,7 @@ export const PT: Dict = {
   'searchPage.field': 'O que você procura?',
   'searchPage.placeholder': 'Buscar tudo ou #hashtag...',
   'searchPage.empty': 'Nenhum resultado para “{q}”.',
+  'searchPage.atoz': 'Índice A-Z dos covers',
   'searchPage.count': '{n} resultados',
   'updates.title': 'Novidades oficiais',
   'updates.lead': 'Publicações públicas dos canais oficiais da MAPHRA, reunidas em um só feed.',
@@ -490,6 +491,7 @@ export const EN: Dict = {
   'searchPage.field': 'What are you looking for?',
   'searchPage.placeholder': 'Search everything or #hashtag...',
   'searchPage.empty': 'No results for “{q}”.',
+  'searchPage.atoz': 'Covers A-Z index',
   'searchPage.count': '{n} results',
   'updates.title': 'Official updates',
   'updates.lead': 'Public posts from MAPHRA official channels, gathered in one feed.',
@@ -864,7 +866,9 @@ export function subscribeLang(listener: () => void): () => void {
 
 /** Hook React reativo ao idioma atual. */
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribeLang, lang, () => 'en');
+  // o snapshot do servidor e o proprio idioma corrente: no prerender ele ja foi
+  // fixado em pt (setLang) e no navegador vem da preferencia salva.
+  return useSyncExternalStore(subscribeLang, lang, lang);
 }
 
 /** Traduz uma chave; chave desconhecida devolve o proprio id (nunca texto vazio). */

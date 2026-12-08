@@ -17,12 +17,18 @@ function initialQuery(): string {
   return new URLSearchParams(window.location.search).get('q') ?? '';
 }
 
-export function SearchPage(): ReactElement {
+export function SearchPage({
+  initialIndex,
+}: {
+  readonly initialIndex?: readonly SearchResult[] | undefined;
+} = {}): ReactElement {
   const lang = useLang();
-  const [indice, setIndice] = useState<readonly SearchResult[] | null>(null);
+  const [indice, setIndice] = useState<readonly SearchResult[] | null>(initialIndex ?? null);
   const [query, setQuery] = useState(initialQuery);
 
   useEffect(() => {
+    // prerender: o indice ja veio do disco
+    if (initialIndex !== undefined) return;
     let vivo = true;
     void loadGeneratedJsonOr<readonly SearchResult[]>(SEARCH_INDEX_PATH, []).then((itens) => {
       if (vivo) setIndice(itens);
@@ -30,7 +36,7 @@ export function SearchPage(): ReactElement {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [initialIndex]);
 
   // mantem a URL compartilhavel (?q=...) sem recarregar a pagina
   useEffect(() => {
@@ -50,6 +56,22 @@ export function SearchPage(): ReactElement {
   }, [indice, query]);
 
   const buscando = query.trim().length > 0;
+
+  /** Indice A-Z dos covers: e o que a pagina antiga mostrava antes da busca. */
+  const indiceAz = useMemo(() => {
+    if (indice === null) return [];
+    const grupos = new Map<string, SearchResult[]>();
+    for (const item of indice) {
+      if (item.type !== 'Cover') continue;
+      const letra = (norm(item.title).charAt(0) || '#').toUpperCase();
+      const atual = grupos.get(letra);
+      if (atual === undefined) grupos.set(letra, [item]);
+      else atual.push(item);
+    }
+    return [...grupos.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'pt-BR'))
+      .map(([letra, itens]) => [letra, itens.sort((a, b) => norm(a.title).localeCompare(norm(b.title), 'pt-BR'))] as const);
+  }, [indice]);
 
   return (
     <article className="community-page search-page">
@@ -75,6 +97,26 @@ export function SearchPage(): ReactElement {
 
       {indice !== null && buscando && resultados.length === 0 ? (
         <p className="empty">{t('searchPage.empty', lang).replace('{q}', query)}</p>
+      ) : null}
+
+      {!buscando && indiceAz.length > 0 ? (
+        <section className="search-atoz">
+          <h2>{t('searchPage.atoz', lang)}</h2>
+          <div className="search-atoz__groups">
+            {indiceAz.map(([letra, itens]) => (
+              <div className="search-atoz__group" key={letra}>
+                <h3>{letra}</h3>
+                <ul>
+                  {itens.map((item) => (
+                    <li key={item.url}>
+                      <a href={item.url}>{item.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : null}
 
       {resultados.length > 0 ? (
