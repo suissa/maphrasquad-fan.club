@@ -111,7 +111,7 @@ export function header(active, filterFor, filterPhKey, opts) {
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
-      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." aria-label="Universal content and hashtag search" autocomplete="off" />
+      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." data-i18n-placeholder="search.all" aria-label="Universal content and hashtag search" autocomplete="off" />
       ${SEARCH_ICON}
     </div>` : ''}
     <!-- <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>

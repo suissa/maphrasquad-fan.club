@@ -120,7 +120,7 @@ function header(active, filterFor, filterPhKey, opts) {
   </nav>
   <div class="header-right">
     ${withSearch ? `<div class="search">
-      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." aria-label="Universal content and hashtag search" autocomplete="off" />
+      <input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." data-i18n-placeholder="search.all" aria-label="Universal content and hashtag search" autocomplete="off" />
       ${SEARCH_ICON}
     </div>` : ''}
     <!-- <a class="account-link" href="conta.html" data-i18n="nav.account">Conta</a>
@@ -1167,7 +1167,7 @@ function blogPage(lang) {
     : `<li class="blog-empty">${pt ? 'Ainda não há artigos publicados.' : 'No articles published yet.'}</li>`;
 
   return absoluteAssets(`${head(pt ? 'Blog — MAPHRA SQUAD' : 'Blog — MAPHRA SQUAD (EN)', pt ? 'Artigos, histórias e análises da comunidade MAPHRA SQUAD.' : 'Articles, stories and analyses from the MAPHRA SQUAD community.', undefined, undefined, undefined, pt ? 'pt-BR' : 'en')}
-<header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="${pt ? 'Buscar tudo ou #hashtag...' : 'Search everything or #hashtag...'}" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
+<header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." data-i18n-placeholder="search.all" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
 <main class="blog-page blog-page--list">
   <ul class="blog-list">
 ${cards}
@@ -1193,7 +1193,7 @@ function blogArticlePage(a) {
     enFile ? `<link rel="alternate" hreflang="en" href="${'https://maphrasquad-fan.club' + blogPath(enFile)}" />` : ''].join('');
 
   return absoluteAssets(`${head(esc(a.title), esc(a.excerpt), undefined, undefined, undefined, pt ? 'pt-BR' : 'en').replace('</head>', `${alternates}<link rel="canonical" href="https://maphrasquad-fan.club${blogPath(a)}" /></head>`)}
-<header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="${pt ? 'Buscar tudo ou #hashtag...' : 'Search everything or #hashtag...'}" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
+<header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="Buscar tudo ou #hashtag..." data-i18n-placeholder="search.all" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
 <main class="blog-page blog-page--article">
   <article class="blog-article" data-blog-article="${esc(a.slug)}">
     <a class="blog-back" href="/blog/">← ${pt ? 'Todos os artigos' : 'All articles'}</a>
