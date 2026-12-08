@@ -1,12 +1,14 @@
 /**
- * Entrada 2FA passwordless (WhatsApp -> magic link -> passkey -> alias).
+ * Entrada passwordless: código de 6 dígitos no WhatsApp + passkey.
  *
- * Aceita token tanto de `?token=` (gateway) quanto de `#link=` (nativo),
- * guarda apenas o token em memoria e limpa a URL via `history.replaceState`.
+ * O WhatsApp recebe **só o código** — nenhuma mensagem leva link, token ou
+ * endereço. A passkey não depende de link: ela é cadastrada depois de entrar
+ * (a sessão do código é a prova de posse do telefone) e o login por passkey
+ * descobre a credencial no próprio navegador.
  *
- * A tela segue o layout aprovado: cartao unico com o wordmark MAPHRASQUAD,
- * caixas de aviso e um botao grande CONFIRM na fonte Road Rage. Os textos
- * ficam em ingles em todos os passos (a tela e a mesma para qualquer idioma).
+ * A tela segue o layout aprovado: cartão único com o wordmark MAPHRASQUAD,
+ * caixas de aviso e um botão grande CONFIRM na fonte Road Rage. Os textos
+ * ficam em inglês em todos os passos (a tela é a mesma para qualquer idioma).
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
@@ -16,8 +18,6 @@ import { useDisplayFontReady } from '../features/display-font.js';
 import { useRouter } from '../lib/router.js';
 import {
   classifyApiTwoFaError,
-  consumeTokenFromLocation,
-  extractMagicToken,
   parseCountryCode,
   parsePhoneNumber,
   parseUserAlias,
@@ -25,23 +25,15 @@ import {
   runPasskeyCeremony,
   type TwoFaErrorCode,
 } from '../features/twofa.js';
-import type { Country, MagicLinkToken, SessionUser, TwoFaPasskeyMode, TwoFaPasskeyVerifyResponse, WebAuthnCreationOptionsJSON, WebAuthnRequestOptionsJSON } from '../types/domain.js';
+import type {
+  Country,
+  SessionUser,
+  TwoFaPasskeyVerifyResponse,
+  WebAuthnCreationOptionsJSON,
+  WebAuthnRequestOptionsJSON,
+} from '../types/domain.js';
 
-type Step = 'phone' | 'code' | 'passkey' | 'alias';
-
-/** Desafio WebAuthn já buscado, para o clique no CONFIRM abrir o prompt na hora. */
-interface PrefetchedOptions {
-  readonly mode: TwoFaPasskeyMode;
-  readonly options: WebAuthnCreationOptionsJSON | WebAuthnRequestOptionsJSON;
-  readonly at: number;
-}
-
-/**
- * O navegador exige ativação do usuário para abrir o prompt da passkey. Buscar
- * as options dentro do clique gasta essa janela na rede: com rede lenta o
- * prompt nunca aparece (o erro chega como "cancelada"). Prefetch curto resolve.
- */
-const PREFETCH_TTL_MS = 2 * 60 * 1000;
+type Step = 'phone' | 'code' | 'alias';
 
 /** Idioma fixo desta tela: o login e sempre em ingles. */
 const LANG = 'en' as const;
@@ -53,14 +45,6 @@ function englishFallback(message: string): string {
 
 function errorTextFor(code: TwoFaErrorCode, fallback: string): string {
   switch (code) {
-    case 'no_token':
-      return t('account.err.noToken', LANG);
-    case 'link_expired':
-      return t('account.err.linkExpired', LANG);
-    case 'link_used':
-      return t('account.err.linkUsed', LANG);
-    case 'link_invalid':
-      return t('account.err.linkInvalid', LANG);
     case 'passkey_cancelled':
       return t('account.err.passkeyCancelled', LANG);
     case 'passkey_unsupported':
@@ -82,45 +66,19 @@ export function AccountPage(): ReactElement {
   const [countries, setCountries] = useState<readonly Country[]>([]);
   const [countryRaw, setCountryRaw] = useState('BR');
   const [phoneRaw, setPhoneRaw] = useState('');
-  const [token, setToken] = useState<MagicLinkToken | null>(null);
-  const [tokenInput, setTokenInput] = useState('');
-  const [devLink, setDevLink] = useState<string | null>(null);
   const [aliasRaw, setAliasRaw] = useState('');
-  const [prefetched, setPrefetched] = useState<PrefetchedOptions | null>(null);
-  const [codeSent, setCodeSent] = useState(false);
-  const [codeInput, setCodeInput] = useState('');
-  /** Codigo do login sem link: chega no WhatsApp do telefone digitado. */
+  /** Codigo que chega no WhatsApp do telefone digitado. */
   const [smsCode, setSmsCode] = useState('');
-  /** Cerimônia em andamento: trocar para o código aborta o prompt pendurado. */
-  const cerimonia = useRef<AbortController | null>(null);
+  /** Aviso do cartao de passkey (o login por codigo tem os avisos proprios). */
+  const [passkeyMsg, setPasskeyMsg] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** Cerimonia em andamento: sair da tela aborta o prompt pendurado. */
+  const cerimonia = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (token === null) {
-      setPrefetched(null);
-      return;
-    }
-    let cancelled = false;
-    void api.twoFaPasskeyOptions(token).then((res) => {
-      if (cancelled || !res.ok) return;
-      setPrefetched({ mode: res.value.mode, options: res.value.options, at: Date.now() });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
-
-  useEffect(() => {
-    const initialToken = consumeTokenFromLocation();
-    if (initialToken !== null) {
-      setToken(initialToken);
-      setStep('passkey');
-      setStatusMsg(t('account.tokenReady', LANG));
-    }
-
     const controller = new AbortController();
     void api.countriesList(controller.signal).then((res) => {
       if (res.ok) setCountries(res.value);
@@ -134,6 +92,10 @@ export function AccountPage(): ReactElement {
     });
 
     return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    return () => cerimonia.current?.abort();
   }, []);
 
   /** Login padrao: so o codigo de 6 digitos vai para o WhatsApp do numero. */
@@ -187,83 +149,19 @@ export function AccountPage(): ReactElement {
     if (!res.ok) {
       setBusy(false);
       if (res.error.status === 429) setErrorMsg(t('account.code.tooMany', LANG));
-      else if (res.error.status === 410) setErrorMsg(t('account.err.linkUsed', LANG));
+      else if (res.error.status === 410) setErrorMsg(t('account.code.used', LANG));
       else setErrorMsg(t('account.code.wrong', LANG));
       return;
     }
     await finishLogin(res.value);
   };
 
-  const handleRequestLink = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    setErrorMsg(null);
-    setStatusMsg(null);
-
-    const country = parseCountryCode(countryRaw);
-    if (country === null) {
-      setErrorMsg('Select your country.');
-      return;
-    }
-    const phone = parsePhoneNumber(phoneRaw);
-    if (phone === null) {
-      setErrorMsg('Enter your WhatsApp number with the country code, digits only.');
-      return;
-    }
-
-    setBusy(true);
-    const res = await api.twoFaRequest({ phone, country });
-    setBusy(false);
-
-    if (!res.ok) {
-      setErrorMsg(res.error.message);
-      return;
-    }
-
-    if (!res.value.sent && res.value.devLink === undefined) {
-      // producao nao devolve link de teste: sem WhatsApp o pedido falhou de verdade
-      setErrorMsg(t('account.err.sendFailed', LANG));
-      return;
-    }
-
-    setDevLink(res.value.devLink ?? null);
-    setStatusMsg(
-      res.value.sent
-        ? 'Link sent to your WhatsApp. Open it to confirm your passkey.'
-        : 'Link generated for local testing — open it below.',
-    );
-    setStep('passkey');
-  };
-
-  const handleApplyTokenInput = (): void => {
-    setErrorMsg(null);
-    const parsed = extractMagicToken(tokenInput);
-    if (parsed === null) {
-      setErrorMsg(t('account.err.linkInvalid', LANG));
-      return;
-    }
-    setToken(parsed);
-    setStatusMsg(t('account.tokenReady', LANG));
-  };
-
-  const handleUseDevLink = (): void => {
-    if (devLink === null) return;
-    setErrorMsg(null);
-    const parsed = extractMagicToken(devLink);
-    if (parsed === null) {
-      setErrorMsg(t('account.err.linkInvalid', LANG));
-      return;
-    }
-    setToken(parsed);
-    setTokenInput(devLink);
-    setStatusMsg(t('account.tokenReady', LANG));
-  };
-
-  /** Passos comuns depois de um login por passkey ou por código. */
+  /** Passos comuns depois de um login por codigo ou por passkey. */
   const finishLogin = async (payload: TwoFaPasskeyVerifyResponse): Promise<void> => {
     if (payload.country !== undefined) {
       setCountryRaw(payload.country);
     }
-    if (payload.needsAlias) {
+    if (payload.needsAlias === true) {
       setBusy(false);
       setStatusMsg(null);
       setStep('alias');
@@ -279,120 +177,92 @@ export function AccountPage(): ReactElement {
     navigate('/timeline/');
   };
 
-  const activeTokenNow = (): MagicLinkToken | null => token ?? extractMagicToken(tokenInput);
-
-  const handleConfirmPasskey = async (): Promise<void> => {
-    // o aviso "Link confirmed..." continua visivel junto do erro (layout aprovado)
+  /** Login por passkey: o navegador descobre a credencial, sem link e sem token. */
+  const handlePasskeyLogin = async (): Promise<void> => {
     setErrorMsg(null);
-
-    const activeToken = activeTokenNow();
-    if (activeToken === null) {
-      setErrorMsg(t('account.err.noToken', LANG));
+    setStatusMsg(null);
+    setBusy(true);
+    const optsRes = await api.passkeyLoginOptions();
+    if (!optsRes.ok) {
+      setBusy(false);
+      setErrorMsg(errorTextFor(classifyApiTwoFaError(optsRes.error.status, optsRes.error.message), optsRes.error.message));
       return;
     }
-    if (token === null) setToken(activeToken);
-
-    setBusy(true);
-    let chosen = prefetched !== null && Date.now() - prefetched.at < PREFETCH_TTL_MS ? prefetched : null;
-    if (chosen === null) {
-      const optsRes = await api.twoFaPasskeyOptions(activeToken);
-      if (!optsRes.ok) {
-        setBusy(false);
-        const code = classifyApiTwoFaError(optsRes.error.status, optsRes.error.message);
-        setErrorMsg(errorTextFor(code, optsRes.error.message));
-        return;
-      }
-      chosen = { mode: optsRes.value.mode, options: optsRes.value.options, at: Date.now() };
-      setPrefetched(chosen);
-    }
-
     const controller = new AbortController();
     cerimonia.current = controller;
     let credential;
     try {
-      credential = await runPasskeyCeremony(chosen.mode, chosen.options, controller.signal);
+      credential = await runPasskeyCeremony(
+        'authentication',
+        optsRes.value.options as WebAuthnRequestOptionsJSON,
+        controller.signal,
+      );
     } catch (cause) {
       setBusy(false);
-      // o desafio pode ter sido consumido: o próximo clique busca outro
-      setPrefetched(null);
-      if (controller.signal.aborted) {
-        // a pessoa trocou para o código de propósito: sem mensagem de erro
-        return;
-      }
-      if (cause instanceof PasskeyCeremonyError) {
-        setErrorMsg(errorTextFor(cause.code, cause.message));
-      } else {
-        setErrorMsg(t('common.error', LANG));
-      }
+      if (controller.signal.aborted) return;
+      setErrorMsg(
+        cause instanceof PasskeyCeremonyError
+          ? errorTextFor(cause.code, cause.message)
+          : t('common.error', LANG),
+      );
       return;
     } finally {
       cerimonia.current = null;
     }
 
-    const verifyRes = await api.twoFaPasskeyVerify({ token: activeToken, credential });
+    const verifyRes = await api.passkeyLoginVerify({ credential });
     if (!verifyRes.ok) {
       setBusy(false);
-      setPrefetched(null);
-      const code = classifyApiTwoFaError(verifyRes.error.status, verifyRes.error.message);
-      setErrorMsg(errorTextFor(code, verifyRes.error.message));
+      setErrorMsg(
+        errorTextFor(classifyApiTwoFaError(verifyRes.error.status, verifyRes.error.message), verifyRes.error.message),
+      );
       return;
     }
-
     await finishLogin(verifyRes.value);
   };
 
-  /** Alternativa à passkey: código de 6 dígitos na mesma conversa do WhatsApp. */
-  const handleRequestCode = async (): Promise<void> => {
+  /** Cadastro da passkey usa a sessao que o codigo ja criou. */
+  const handleAddPasskey = async (): Promise<void> => {
     setErrorMsg(null);
-    // se a passkey ficou pendurada (prompt que nunca abre), libera a tela
-    cerimonia.current?.abort();
-    cerimonia.current = null;
-    const activeToken = activeTokenNow();
-    if (activeToken === null) {
-      setErrorMsg(t('account.err.noToken', LANG));
-      return;
-    }
+    setPasskeyMsg(null);
     setBusy(true);
-    const res = await api.twoFaCodeRequest(activeToken);
-    setBusy(false);
-    if (!res.ok) {
-      const code = classifyApiTwoFaError(res.error.status, res.error.message);
-      setErrorMsg(errorTextFor(code, res.error.message));
-      return;
-    }
-    setToken(activeToken);
-    setCodeSent(true);
-    setStatusMsg(t('account.code.sent', LANG));
-  };
-
-  const handleVerifyCode = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    setErrorMsg(null);
-    const activeToken = activeTokenNow();
-    if (activeToken === null) {
-      setErrorMsg(t('account.err.noToken', LANG));
-      return;
-    }
-    const digits = codeInput.replace(/\D/g, '');
-    if (digits.length !== 6) {
-      setErrorMsg(t('account.code.shape', LANG));
-      return;
-    }
-    setBusy(true);
-    const res = await api.twoFaCodeVerify({ token: activeToken, code: digits });
-    if (!res.ok) {
+    const optsRes = await api.passkeyRegisterOptions();
+    if (!optsRes.ok) {
       setBusy(false);
-      const linkCode = classifyApiTwoFaError(res.error.status, res.error.message);
-      if (res.error.status === 429) {
-        setErrorMsg(t('account.code.tooMany', LANG));
-      } else if (linkCode !== 'unknown') {
-        setErrorMsg(errorTextFor(linkCode, res.error.message));
-      } else {
-        setErrorMsg(t('account.code.wrong', LANG));
-      }
+      setErrorMsg(errorTextFor(classifyApiTwoFaError(optsRes.error.status, optsRes.error.message), optsRes.error.message));
       return;
     }
-    await finishLogin(res.value);
+    const controller = new AbortController();
+    cerimonia.current = controller;
+    let credential;
+    try {
+      credential = await runPasskeyCeremony(
+        'registration',
+        optsRes.value.options as WebAuthnCreationOptionsJSON,
+        controller.signal,
+      );
+    } catch (cause) {
+      setBusy(false);
+      if (controller.signal.aborted) return;
+      setErrorMsg(
+        cause instanceof PasskeyCeremonyError
+          ? errorTextFor(cause.code, cause.message)
+          : t('common.error', LANG),
+      );
+      return;
+    } finally {
+      cerimonia.current = null;
+    }
+
+    const verifyRes = await api.passkeyRegisterVerify({ credential });
+    setBusy(false);
+    if (!verifyRes.ok) {
+      setErrorMsg(
+        errorTextFor(classifyApiTwoFaError(verifyRes.error.status, verifyRes.error.message), verifyRes.error.message),
+      );
+      return;
+    }
+    setPasskeyMsg(t('account.passkey.saved', LANG));
   };
 
   const handleSaveAlias = async (event: FormEvent): Promise<void> => {
@@ -434,11 +304,9 @@ export function AccountPage(): ReactElement {
     await api.logout();
     setBusy(false);
     setLoggedUser(null);
-    setToken(null);
-    setTokenInput('');
-    setDevLink(null);
     setStep('phone');
     setSmsCode('');
+    setPasskeyMsg(null);
     setStatusMsg(null);
     setErrorMsg(null);
   };
@@ -463,6 +331,26 @@ export function AccountPage(): ReactElement {
               Signed in as{' '}
               <strong>{loggedUser.nick ?? loggedUser.phone ?? loggedUser.email ?? loggedUser.id}</strong>
             </p>
+
+            {passkeyMsg !== null ? (
+              <p className="login__box" role="status" data-testid="account-passkey-status">
+                {passkeyMsg}
+              </p>
+            ) : null}
+
+            <button
+              type="button"
+              className="login__secondary"
+              data-testid="account-add-passkey"
+              disabled={busy}
+              onClick={() => void handleAddPasskey()}
+            >
+              {busy ? 'Waiting for passkey…' : 'Add a passkey'}
+            </button>
+            <p className="login__hint">
+              Optional. A passkey signs you in next time without asking for the WhatsApp code.
+            </p>
+
             <a className="login__primary" href="/timeline/">
               <span className="login__label">Timeline</span>
             </a>
@@ -537,19 +425,17 @@ export function AccountPage(): ReactElement {
                 </label>
                 <p className="login__hint">With the country code, digits only. You get a 6-digit code on WhatsApp.</p>
 
-                <button type="submit" className="login__primary" data-testid="account-send-link" disabled={busy}>
+                <button type="submit" className="login__primary" data-testid="account-send-code" disabled={busy}>
                   <span className="login__label">{busy ? 'Sending…' : 'Send code'}</span>
                 </button>
                 <button
                   type="button"
                   className="login__secondary"
-                  data-testid="account-goto-passkey"
-                  onClick={() => {
-                    setErrorMsg(null);
-                    setStep('passkey');
-                  }}
+                  data-testid="account-passkey-login"
+                  disabled={busy}
+                  onClick={() => void handlePasskeyLogin()}
                 >
-                  I already have a link
+                  Sign in with a passkey
                 </button>
               </form>
             ) : null}
@@ -594,121 +480,10 @@ export function AccountPage(): ReactElement {
                   Change number
                 </button>
                 <p className="login__hint">
-                  The code is valid for 10 minutes. Prefer your passkey? Ask for a link by WhatsApp instead.
+                  The code is valid for 10 minutes and works in this browser. First time here creates your account
+                  and asks for your alias.
                 </p>
-                <button
-                  type="button"
-                  className="login__secondary"
-                  onClick={() => void handleRequestLink(new Event('submit') as unknown as FormEvent)}
-                >
-                  Use a passkey with a link instead
-                </button>
               </form>
-            ) : null}
-
-            {step === 'passkey' ? (
-              <div className="login__form">
-                {token === null ? (
-                  <p className="login__box">
-                    Open the access link we sent you on WhatsApp. It signs you in here automatically.
-                  </p>
-                ) : null}
-                {token === null ? (
-                  <>
-                    <label className="login__field">
-                      <span>Magic link</span>
-                      <input
-                        type="text"
-                        data-testid="account-token-input"
-                        placeholder="Paste the link you received"
-                        value={tokenInput}
-                        onChange={(e) => {
-                          const next = e.target.value;
-                          setTokenInput(next);
-                          const extracted = extractMagicToken(next);
-                          if (extracted !== null) {
-                            setToken(extracted);
-                          }
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="login__secondary"
-                      data-testid="account-apply-token"
-                      disabled={busy || tokenInput.trim().length === 0}
-                      onClick={handleApplyTokenInput}
-                    >
-                      Use this link
-                    </button>
-                    {devLink !== null ? (
-                      <button
-                        type="button"
-                        className="login__secondary"
-                        data-testid="account-use-devlink"
-                        disabled={busy}
-                        onClick={handleUseDevLink}
-                      >
-                        Open the local link
-                      </button>
-                    ) : null}
-                  </>
-                ) : null}
-
-                {token !== null ? (
-                  <>
-                    <button
-                      type="button"
-                      className="login__primary"
-                      data-testid="account-confirm-passkey"
-                      disabled={busy}
-                      onClick={() => void handleConfirmPasskey()}
-                    >
-                      <span className="login__label">{busy ? 'Waiting…' : 'Confirm'}</span>
-                    </button>
-                    {!codeSent ? (
-                      <button
-                        type="button"
-                        className="login__secondary"
-                        data-testid="account-request-code"
-                        onClick={() => void handleRequestCode()}
-                      >
-                        {busy ? 'Sending code…' : 'Use a 6-digit code on WhatsApp'}
-                      </button>
-                    ) : (
-                      <form className="login__form" onSubmit={(e) => void handleVerifyCode(e)}>
-                        <label className="login__field">
-                          <span>Code from WhatsApp</span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={6}
-                            data-testid="account-code-input"
-                            placeholder="000000"
-                            value={codeInput}
-                            onChange={(e) => setCodeInput(e.target.value)}
-                          />
-                        </label>
-                        <button
-                          type="submit"
-                          className="login__primary"
-                          data-testid="account-verify-code"
-                          disabled={busy}
-                        >
-                          <span className="login__label">{busy ? 'Checking…' : 'Sign in with code'}</span>
-                        </button>
-                      </form>
-                    )}
-                  </>
-                ) : null}
-
-                <p className="login__hint">
-                  Open the link on WhatsApp and confirm with your passkey. If no prompt appears — or it stays on
-                  {' '}“Waiting…” — use the 6-digit code on the same WhatsApp. First time here creates your account and
-                  asks for your alias.
-                </p>
-              </div>
             ) : null}
 
             {step === 'alias' ? (

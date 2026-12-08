@@ -1,13 +1,11 @@
-﻿/**
- * Fluxo 2FA passwordless (WhatsApp -> magic link -> passkey) e WebAuthn nativo.
+/**
+ * Autenticacao passwordless: codigo de 6 digitos no WhatsApp e WebAuthn nativo.
  *
- * Cobre extracao de token tanto de `?token=` (gateway) quanto de `#link=`
- * (nativo) ou de link/token colado manualmente, limpando a URL em seguida
- * com `history.replaceState`.
+ * Nao existe mais link: o WhatsApp manda so o codigo, e a passkey e cadastrada
+ * e usada com a sessao criada por esse codigo.
  */
 import type {
   CountryCode,
-  MagicLinkToken,
   PhoneNumber,
   TwoFaPasskeyMode,
   UserAlias,
@@ -17,14 +15,7 @@ import type {
   WebAuthnRequestOptionsJSON,
 } from '../types/domain.js';
 
-export type TwoFaErrorCode =
-  | 'no_token'
-  | 'link_expired'
-  | 'link_used'
-  | 'link_invalid'
-  | 'passkey_cancelled'
-  | 'passkey_unsupported'
-  | 'unknown';
+export type TwoFaErrorCode = 'passkey_cancelled' | 'passkey_unsupported' | 'unknown';
 
 export class PasskeyCeremonyError extends Error {
   readonly code: TwoFaErrorCode;
@@ -36,13 +27,10 @@ export class PasskeyCeremonyError extends Error {
   }
 }
 
-const TOKEN_RE = /^[A-Za-z0-9._-]{8,512}$/;
+const ALIAS_RE = /^[a-z]{3,32}$/;
 
 /** Teto da cerimônia: sem isso o botão pode ficar em "Waiting…" para sempre. */
 export const DEFAULT_CEREMONY_TIMEOUT_MS = 45_000;
-const HASH_LINK_RE = /(?:^|[#&])link=([A-Za-z0-9._-]+)/;
-const QUERY_TOKEN_RE = /[?&]token=([A-Za-z0-9._-]+)/;
-const ALIAS_RE = /^[a-z]{3,32}$/;
 
 export function parsePhoneNumber(raw: string): PhoneNumber | null {
   const digits = raw.replace(/\D/g, '');
@@ -62,72 +50,15 @@ export function parseUserAlias(raw: string): UserAlias | null {
   return alias as UserAlias;
 }
 
-/**
- * Extrai o token de:
- * - URL completa ou parcial com `?token=<token>`
- * - URL completa ou hash com `#link=<token>`
- * - Token bruto colado pelo usuario
- */
-export function extractMagicToken(raw: string): MagicLinkToken | null {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) return null;
-
-  const queryMatch = trimmed.match(QUERY_TOKEN_RE);
-  if (queryMatch?.[1] && TOKEN_RE.test(queryMatch[1])) {
-    return queryMatch[1] as MagicLinkToken;
-  }
-
-  const hashMatch = trimmed.match(HASH_LINK_RE);
-  if (hashMatch?.[1] && TOKEN_RE.test(hashMatch[1])) {
-    return hashMatch[1] as MagicLinkToken;
-  }
-
-  if (TOKEN_RE.test(trimmed)) {
-    return trimmed as MagicLinkToken;
-  }
-
-  return null;
-}
-
-/**
- * Le `?token=` da query ou `#link=` do hash na URL atual.
- * Quando encontra, limpa query e hash com `history.replaceState`.
- */
-export function consumeTokenFromLocation(): MagicLinkToken | null {
-  if (typeof window === 'undefined') return null;
-  const searchToken = new URLSearchParams(window.location.search).get('token');
-  let token: MagicLinkToken | null = null;
-
-  if (searchToken !== null && TOKEN_RE.test(searchToken.trim())) {
-    token = searchToken.trim() as MagicLinkToken;
-  } else {
-    const hashMatch = window.location.hash.match(HASH_LINK_RE);
-    if (hashMatch?.[1] && TOKEN_RE.test(hashMatch[1])) {
-      token = hashMatch[1] as MagicLinkToken;
-    }
-  }
-
-  if (token !== null) {
-    try {
-      window.history.replaceState(null, '', window.location.pathname);
-    } catch {
-      /* ambiente sem history */
-    }
-  }
-
-  return token;
-}
-
 export function classifyApiTwoFaError(status: number | undefined, message: string): TwoFaErrorCode {
-  // sem acentos: o servidor responde em pt-BR ("Link inválido.")
+  // sem acentos: o servidor responde em pt-BR ("desafio expirado", "passkey recusada")
   const lower = message
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
-  if (lower.includes('expirado') || lower.includes('expired')) return 'link_expired';
-  if (lower.includes('usado') || lower.includes('used')) return 'link_used';
-  if (status === 404 || lower.includes('link invalido') || lower.includes('invalid link')) return 'link_invalid';
-  if (status === 410) return 'link_expired';
+  if (lower.includes('cancel') || lower.includes('notallowed')) return 'passkey_cancelled';
+  if (lower.includes('suport') || lower.includes('support')) return 'passkey_unsupported';
+  if (status === 404) return 'passkey_cancelled';
   return 'unknown';
 }
 
