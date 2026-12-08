@@ -219,6 +219,7 @@ const V = {
   css: hashOf('styles.css'),
   compilationsCss: hashOf('reaction-compilations.css'),
   blogJs: hashOf('blog.js'),
+  blogLiteJs: hashOf('blog-lite.js'),
   blogCss: hashOf('blog.css'),
   searchJs: hashOf('universal-search.js'),
   officialUpdatesJs: hashOf('official-updates.js'),
@@ -1083,12 +1084,131 @@ ${footer()}
 </html>`;
 }
 
-function blogPage() {
-  return readFileSync(join(ROOT, 'src', 'assets', 'blog.html'), 'utf8')
-    .replace('assets/styles.css', 'assets/styles.css?v=' + V.css)
-    .replace('assets/blog.css', 'assets/blog.css?v=' + V.blogCss)
-    .replace('assets/app.js', 'assets/app.js?v=' + V.app)
-    .replace('assets/blog.js', 'assets/blog.js?v=' + V.blogJs);
+/**
+ * `head()` usa caminhos relativos (`assets/...`), que quebram em `/blog/` e
+ * `/blog/<slug>/`. As paginas do blog trocam tudo para `/assets/...`.
+ */
+function absoluteAssets(html) {
+  return html
+    .replace(/(href|src)="assets\//g, '$1="/assets/')
+    .replace(/(href|src)="favicons?\//g, '$1="/');
+}
+
+const BLOG_SITE_NAV = `<a href="https://maphrasquad-fan.club/galeria/">Galeria</a><a href="/blog/" class="is-active">Blog</a><a href="/app/forum/">Fórum</a>`;
+
+/**
+ * Markdown do blog no mesmo subconjunto do `blog.js`: titulos 1..3, listas
+ * `-`/`*`/`1.`, citacao e paragrafos, sempre sobre `esc()`.
+ */
+function blogMarkdown(src) {
+  const out = [];
+  let paragraph = [];
+  let list = '';
+  const inline = (text) => esc(text)
+    .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  const flushP = () => { if (paragraph.length) { out.push('<p>' + paragraph.map(inline).join(' ') + '</p>'); paragraph = []; } };
+  const flushL = () => { if (list) { out.push('</' + list + '>'); list = ''; } };
+  for (const line of String(src).split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t) { flushP(); flushL(); continue; }
+    const h = t.match(/^(#{1,3})\s+(.+)$/);
+    if (h) { flushP(); flushL(); const n = h[1].length; out.push(`<h${n}>${inline(h[2])}</h${n}>`); continue; }
+    const ul = t.match(/^[-*]\s+(.+)$/);
+    const ol = t.match(/^\d+\.\s+(.+)$/);
+    if (ul || ol) {
+      flushP();
+      const tag = ul ? 'ul' : 'ol';
+      if (list !== tag) { flushL(); list = tag; out.push('<' + tag + '>'); }
+      out.push('<li>' + inline((ul || ol)[1]) + '</li>');
+      continue;
+    }
+    if (t.charAt(0) === '>') { flushP(); flushL(); out.push('<blockquote>' + inline(t.replace(/^>\s?/, '')) + '</blockquote>'); continue; }
+    flushL();
+    paragraph.push(t);
+  }
+  flushP(); flushL();
+  return out.join('\n');
+}
+
+/** Rota publica do artigo: a mesma do app React (`/blog/<slug>/`, `/blog/en/<slug>/`). */
+const blogPath = (a) => (a.language === 'en' ? `/blog/en/${a.slug}/` : `/blog/${a.slug}/`);
+
+/**
+ * Blog `/blog/` — pagina gerada com os artigos JA no HTML (o `blog.js` da
+ * versao antiga desenhava tudo no navegador e repetia um hero "Blog" antes da
+ * lista). Aqui nao existe secao inicial: a pagina comeca nos posts, com a
+ * mesma identidade do forum (cards, titulo em `--font-display`, texto do corpo).
+ */
+function blogPage(lang) {
+  const pt = lang !== 'en';
+  const rows = blogArticles.filter((a) => a.language === (pt ? 'pt-BR' : 'en')).sort((a, b) => b.date.localeCompare(a.date));
+  const cards = rows.length
+    ? rows.map((a) => `<li class="blog-card">
+    <p class="blog-date">${esc(a.date ? datePt(a.date) : '')}</p>
+    <h2><a href="${blogPath(a)}">${esc(a.title)}</a></h2>
+    <p class="blog-excerpt">${esc(a.excerpt)}</p>
+    <div class="blog-card__foot">${(a.tags || []).map((t) => `<span>#${esc(t)}</span>`).join('')}<a class="blog-read" href="${blogPath(a)}">${pt ? 'Ler artigo' : 'Read article'} →</a></div>
+  </li>`).join('\n')
+    : `<li class="blog-empty">${pt ? 'Ainda não há artigos publicados.' : 'No articles published yet.'}</li>`;
+
+  return absoluteAssets(`${head(pt ? 'Blog — MAPHRA SQUAD' : 'Blog — MAPHRA SQUAD (EN)', pt ? 'Artigos, histórias e análises da comunidade MAPHRA SQUAD.' : 'Articles, stories and analyses from the MAPHRA SQUAD community.')}
+<header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="${pt ? 'Buscar tudo ou #hashtag...' : 'Search everything or #hashtag...'}" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
+<main class="blog-page blog-page--list">
+  <ul class="blog-list">
+${cards}
+  </ul>
+</main>
+<script src="assets/app.js?v=${V.app}"></script>
+<script defer src="assets/universal-search.js?v=${V.searchJs}"></script>
+<script src="assets/blog-lite.js?v=${V.blogLiteJs}"></script>
+</body></html>`);
+}
+
+/**
+ * Pagina do artigo: conteudo no HTML (SEO e leitura sem JS). Like, notas e
+ * comentarios continuam vindo da API (`/api/community`, `/api/hearts`,
+ * `/api/ratings`, `/api/comments`) pelo `blog-lite.js`.
+ */
+function blogArticlePage(a) {
+  const pt = a.language !== 'en';
+  const tags = (a.tags || []).map((t) => `#${esc(t)}`).join(' ');
+  const ptFile = blogArticles.find((x) => x.slug === a.slug && x.language === 'pt-BR');
+  const enFile = blogArticles.find((x) => x.slug === a.slug && x.language === 'en');
+  const alternates = [ptFile ? `<link rel="alternate" hreflang="pt-BR" href="${'https://maphrasquad-fan.club' + blogPath(ptFile)}" />` : '',
+    enFile ? `<link rel="alternate" hreflang="en" href="${'https://maphrasquad-fan.club' + blogPath(enFile)}" />` : ''].join('');
+
+  return absoluteAssets(`${head(esc(a.title), esc(a.excerpt)).replace('</head>', `${alternates}<link rel="canonical" href="https://maphrasquad-fan.club${blogPath(a)}" /></head>`)}
+<header class="site-header"><a class="brand" href="index.html" aria-label="maphrasquad"><picture class="brand__logo"><img src="assets/logo-mark-thrash-flat.png?v=${V.logoMark}" alt="maphrasquad" width="1919" height="488" /></picture><span class="brand__wordmark" aria-hidden="true">maphrasquad</span></a><nav class="nav">${BLOG_SITE_NAV}</nav><div class="header-right"><div class="search"><input type="search" id="q" placeholder="${pt ? 'Buscar tudo ou #hashtag...' : 'Search everything or #hashtag...'}" aria-label="Universal search" autocomplete="off" /></div><div class="lang-toggle" role="group" aria-label="Alternar idioma"><button type="button" data-lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" aria-label="English">EN</button></div></div></header>
+<main class="blog-page blog-page--article">
+  <article class="blog-article" data-blog-article="${esc(a.slug)}">
+    <a class="blog-back" href="/blog/">← ${pt ? 'Todos os artigos' : 'All articles'}</a>
+    <p class="blog-date">${esc(a.date ? datePt(a.date) : '')}</p>
+    <h1>${esc(a.title)}</h1>
+    <p class="blog-excerpt">${esc(a.excerpt)}</p>
+    <div class="blog-content">${blogMarkdown(a.body)}</div>
+    ${tags && !/#[A-Za-z0-9_-]+/.test(a.body.split('\n').filter(Boolean).pop() || '') ? `<p class="blog-tags">${tags}</p>` : ''}
+    <section class="blog-actions">
+      <button class="blog-action" type="button" data-blog-like aria-pressed="false">♡ ${pt ? 'Gostei' : 'Like'} <b data-blog-like-count>0</b></button>
+      <div class="blog-rating"><span>${pt ? 'Avalie este artigo' : 'Rate this article'}</span><div class="blog-stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-blog-rating="${n}" aria-label="${n} ${pt ? 'estrelas' : 'stars'}">★</button>`).join('')}</div><small data-blog-rating-summary>—</small></div>
+      <a class="blog-action" href="${blogPath(a)}" data-blog-share>↗ ${pt ? 'Compartilhar' : 'Share'}</a>
+    </section>
+    <section class="blog-comments">
+      <h2>${pt ? 'Comentários' : 'Comments'}</h2>
+      <form data-blog-comment>
+        <input name="author" maxlength="24" autocomplete="nickname" placeholder="${pt ? 'Seu nome (necessário sem login)' : 'Your name (required when signed out)'}" />
+        <textarea name="body" maxlength="600" required placeholder="${pt ? 'Escreva seu comentário...' : 'Write your comment...'}"></textarea>
+        <button type="submit">${pt ? 'Comentar' : 'Post comment'}</button>
+      </form>
+      <div data-blog-comments></div>
+    </section>
+  </article>
+</main>
+<script src="assets/app.js?v=${V.app}"></script>
+<script defer src="assets/universal-search.js?v=${V.searchJs}"></script>
+<script src="assets/blog-lite.js?v=${V.blogLiteJs}"></script>
+</body></html>`);
 }
 
 function searchPage() {
@@ -1157,32 +1277,26 @@ writeFileSync(join(OUT, 'analise-vocal.html'), analysisPage());
 writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
 writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
 writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
-writeFileSync(join(OUT, 'blog.html'), blogPage());
+writeFileSync(join(OUT, 'blog.html'), blogPage('pt'));
+mkdirSync(join(OUT, 'blog', 'en'), { recursive: true });
+writeFileSync(join(OUT, 'blog', 'index.html'), blogPage('pt'));
+writeFileSync(join(OUT, 'blog', 'en', 'index.html'), blogPage('en'));
+// artigo: /blog/<slug>/ e /blog/en/<slug>/ (as mesmas rotas que o app usa)
+for (const a of blogArticles) {
+  const dir = a.language === 'en' ? join(OUT, 'blog', 'en', a.slug) : join(OUT, 'blog', a.slug);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), blogArticlePage(a));
+}
 writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
-const searchHtml = searchPage();
-writeFileSync(join(OUT, 'buscar.html'), searchHtml);
-// rota limpa em ingles (`/search/`, a que o menu usa): mesma pagina.
-writeFileSync(join(OUT, 'search.html'), searchHtml);
+writeFileSync(join(OUT, 'buscar.html'), searchPage());
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
-const forumHtml = forumPage();
-writeFileSync(join(OUT, 'forum.html'), forumHtml);
-// rota limpa `/forum/`: o menu aponta para cá e `/forum.html` faz 301 para ela.
-// `<base href="/">` mantém CSS e links relativos funcionando a partir da pasta.
-mkdirSync(join(OUT, 'forum'), { recursive: true });
-writeFileSync(join(OUT, 'forum', 'index.html'), forumHtml.replace('<head>', '<head>\n<base href="/" />'));
+writeFileSync(join(OUT, 'forum.html'), forumPage());
 writeFileSync(join(OUT, 'rankings.html'), rankingsPage());
 writeFileSync(join(OUT, 'desafios.html'), challengesPage({ head, header, footer, hubCss: V.hubCss }));
 writeFileSync(join(OUT, 'convites.html'), invitesPage({ head, header, footer, hubCss: V.hubCss }));
 writeFileSync(join(OUT, 'maphra-like.html'), officialLikesPage({ head, header, footer, hubCss: V.hubCss }));
 mkdirSync(join(OUT, 'MaphraGrowthz'), { recursive: true });
 copyFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), join(OUT, 'MaphraGrowthz', 'Index.html'));
-// mesma ideia do forum: `/MaphraGrowthz/` é a rota limpa usada no menu, e o
-// `<base>` mantém os caminhos relativos (no Windows, index.html e Index.html
-// são o mesmo arquivo; no servidor Linux os dois coexistem).
-writeFileSync(
-  join(OUT, 'MaphraGrowthz', 'index.html'),
-  readFileSync(join(ROOT, 'src', 'MaphraGrowthz', 'Index.html'), 'utf8').replace('<head>', '<head>\n<base href="/" />'),
-);
 // Favicons na raiz: as paginas do app React e as legadas pedem /favicon*.png e
 // /favicon.ico. Sem os arquivos aqui o servidor cai no fallback HTML e a aba
 // do navegador fica com o icone generico (era o caso de /conta/).
@@ -1197,6 +1311,7 @@ copyFileSync(join(ROOT, 'src', 'assets', 'styles.css'), join(OUT, 'assets', 'sty
 copyFileSync(join(ROOT, 'src', 'assets', 'reaction-compilations.css'), join(OUT, 'assets', 'reaction-compilations.css'));
 copyFileSync(join(ROOT, 'src', 'assets', 'blog.js'), join(OUT, 'assets', 'blog.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'blog.css'), join(OUT, 'assets', 'blog.css'));
+copyFileSync(join(ROOT, 'src', 'assets', 'blog-lite.js'), join(OUT, 'assets', 'blog-lite.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'universal-search.js'), join(OUT, 'assets', 'universal-search.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.js'), join(OUT, 'assets', 'official-updates.js'));
 copyFileSync(join(ROOT, 'src', 'assets', 'official-updates.css'), join(OUT, 'assets', 'official-updates.css'));
