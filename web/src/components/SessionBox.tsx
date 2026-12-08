@@ -14,17 +14,43 @@ import { api } from '../lib/api.js';
 import { useLang } from '../lib/i18n.js';
 import { PageLoader } from './PageLoader.js';
 
+/**
+ * `name` é nulo em toda conta criada pelo fluxo novo (WhatsApp → código →
+ * passkey): ali não existe e-mail nem nome, só telefone. O tipo reflete isso
+ * para que a tela seja obrigada a escolher outro rótulo em vez de imprimir
+ * "null".
+ */
 export interface SessionUser {
   readonly id: string;
-  readonly name: string;
+  readonly name: string | null;
   readonly nick: string | null;
+  readonly phone: string | null;
   readonly role: string;
+}
+
+function texto(valor: unknown): string {
+  return typeof valor === 'string' ? valor.trim() : '';
+}
+
+/** Apelido curto sem arroba: @nick, senão o nome, senão o telefone. */
+export function sessionHandle(user: SessionUser): string {
+  if (texto(user.nick).length > 0) return texto(user.nick);
+  if (texto(user.name).length > 0) return texto(user.name);
+  if (texto(user.phone).length > 0) return texto(user.phone);
+  return user.id.slice(0, 8);
+}
+
+/** Rótulo da sessão: nome, senão @nick, senão telefone, senão um genérico. */
+export function sessionLabel(user: SessionUser, en: boolean): string {
+  if (texto(user.name).length > 0) return texto(user.name);
+  if (texto(user.nick).length > 0) return `@${texto(user.nick)}`;
+  if (texto(user.phone).length > 0) return texto(user.phone);
+  return en ? 'your account' : 'sua conta';
 }
 
 export function useSession(): {
   readonly user: SessionUser | null;
   readonly loading: boolean;
-  readonly login: (email: string, password: string) => Promise<string | null>;
   readonly logout: () => Promise<void>;
 } {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -40,11 +66,14 @@ export function useSession(): {
           : undefined;
       if (typeof candidato === 'object' && candidato !== null) {
         const record = candidato as Record<string, unknown>;
-        if (typeof record['id'] === 'string' && typeof record['name'] === 'string') {
+        // a única chave que a sessão realmente precisa é o id: `name` chega null
+        // nas contas criadas por WhatsApp e não pode derrubar o login
+        if (typeof record['id'] === 'string') {
           setUser({
             id: record['id'],
-            name: record['name'],
-            nick: typeof record['nick'] === 'string' ? record['nick'] : null,
+            name: texto(record['name']).length > 0 ? texto(record['name']) : null,
+            nick: texto(record['nick']).length > 0 ? texto(record['nick']) : null,
+            phone: texto(record['phone']).length > 0 ? texto(record['phone']) : null,
             role: typeof record['role'] === 'string' ? record['role'] : 'visitor',
           });
         } else {
@@ -61,21 +90,12 @@ export function useSession(): {
     void refresh();
   }, [refresh]);
 
-  const login = useCallback(async (email: string, password: string): Promise<string | null> => {
-    const result = await api.login({ email, password });
-    if (!result.ok) {
-      return result.error.status === 401 ? 'e-mail ou senha inválidos' : result.error.message;
-    }
-    await refresh();
-    return null;
-  }, [refresh]);
-
   const logout = useCallback(async () => {
     await api.logout();
     setUser(null);
   }, []);
 
-  return { user, loading, login, logout };
+  return { user, loading, logout };
 }
 
 export interface SessionBoxProps {
@@ -87,10 +107,7 @@ export interface SessionBoxProps {
 export function SessionBox({ onLogged, compact = false }: SessionBoxProps): React.ReactElement {
   const atual = useLang();
   const en = atual === 'en';
-  const { user, loading, login, logout } = useSession();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [erro, setErro] = useState<string | null>(null);
+  const { user, loading, logout } = useSession();
   const [enviando, setEnviando] = useState(false);
 
   const [texto, setTexto] = useState('');
@@ -99,62 +116,28 @@ export function SessionBox({ onLogged, compact = false }: SessionBoxProps): Reac
 
   if (loading) return <PageLoader />;
 
+  // O site é passwordless (WhatsApp + código + passkey): não existe senha para
+  // digitar aqui, então quem não tem sessão recebe o caminho de entrada, não um
+  // formulário de e-mail/senha que nunca logaria ninguém.
   if (user === null) {
     return (
-      <form
-        className="session"
-        data-session="login"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setErro(null);
-          setEnviando(true);
-          void login(email, password).then((falha) => {
-            setEnviando(false);
-            setErro(falha);
-            if (falha === null) {
-              setEmail('');
-              setPassword('');
-              onLogged?.();
-            }
-          });
-        }}
-      >
-        <label>
-          {en ? 'Email' : 'E-mail'}
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <label>
-          {en ? 'Password' : 'Senha'}
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-        <button type="submit" disabled={enviando}>
-          {enviando ? (en ? 'Signing in…' : 'Entrando…') : en ? 'Sign in' : 'Entrar'}
-        </button>
-        {erro === null ? null : (
-          <p className="session__erro" role="alert">
-            {erro}
-          </p>
-        )}
-      </form>
+      <section className="session" data-session="anon">
+        <p className="session__cta">
+          {en
+            ? 'Sign in without a password: we send a 6-digit code to your WhatsApp.'
+            : 'Entre sem senha: mandamos um código de 6 dígitos no seu WhatsApp.'}
+        </p>
+        <a className="session__entrar" href="/account/" data-session-cta>
+          {en ? 'Sign in with WhatsApp' : 'Entrar com WhatsApp'}
+        </a>
+      </section>
     );
   }
 
   return (
     <section className="session" data-session="logged">
       <p className="session__user">
-        {en ? 'Session of' : 'Sessão de'} <strong>{user.name}</strong>
+        {en ? 'Session of' : 'Sessão de'} <strong>{sessionLabel(user, en)}</strong>
         {compact ? null : (
           <>
             {' '}

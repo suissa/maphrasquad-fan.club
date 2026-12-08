@@ -320,7 +320,9 @@ async function sendWhatsApp(phone: string, text: string): Promise<void> {
     // a evolution-go responde 500 com o motivo no corpo; "not registered" e o
     // caso comum de numero digitado errado, e merece mensagem propria na tela
     const detalhe = await res.text().catch(() => '');
-    if (/not registered/i.test(detalhe)) throw new Error('numero sem whatsapp');
+    // mensagens conhecidas da evolution-go: a versao antiga diz `not registered`,
+    // a atual responde `recipient is not on WhatsApp: no LID found for ...`
+    if (/not registered|not on whatsapp|no lid found/i.test(detalhe)) throw new Error('numero sem whatsapp');
     throw new Error('evolution-go HTTP ' + res.status);
   }
 }

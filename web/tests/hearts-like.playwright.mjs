@@ -258,9 +258,10 @@ test('posts: todo tipo de post de usuário tem coração', async (t) => {
 
   const posts = await page.locator('[data-post]').count();
   if (posts === 0) {
-    // sem sessão o feed pode não listar posts; a página informa
-    const erro = await page.locator('[data-timeline-error]').count();
-    assert.ok(erro > 0, 'sem posts, a página precisa explicar o motivo');
+    // sem posts a página precisa dizer qual dos três casos é: sem sessão, zero
+    // posts de quem está logado, ou erro de verdade
+    const explicacao = await page.locator('[data-timeline-anon], [data-timeline-empty], [data-timeline-error]').count();
+    assert.ok(explicacao > 0, 'sem posts, a página precisa explicar o motivo');
     await context.close();
     return;
   }
