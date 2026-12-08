@@ -34,7 +34,7 @@ export function renderHead(page) {
   const jsonLd = (page.jsonLd ?? [])
     .map(
       (block) =>
-        `<script type="application/ld+json">${JSON.stringify(block).replace(/</g, '\\u003c')}</script>`,
+        `<script type="application/ld+json"${page.jsonLdId ? ` id="${esc(page.jsonLdId)}"` : ''}>${JSON.stringify(block).replace(/</g, '\\u003c')}</script>`,
     )
     .join('\n    ');
 
@@ -67,9 +67,12 @@ export function breadcrumbs(items) {
   const visible = items
     .map((item, index) => {
       const isLast = index === items.length - 1;
+      // `namePt` so existe nas paginas bilingues (/search/): o texto em EN fica
+      // no HTML e o PT viaja no atributo, trocado no navegador.
+      const pt = item.namePt ? ` data-pt="${esc(item.namePt)}"` : '';
       return isLast
-        ? `<span aria-current="page">${esc(item.name)}</span>`
-        : `<a href="${esc(item.path)}">${esc(item.name)}</a>`;
+        ? `<span aria-current="page"${pt}>${esc(item.name)}</span>`
+        : `<a href="${esc(item.path)}"${pt}>${esc(item.name)}</a>`;
     })
     .join(' <span aria-hidden="true">›</span> ');
 
@@ -87,27 +90,68 @@ export function breadcrumbs(items) {
   return { html: `<nav class="crumbs" aria-label="Você está aqui">${visible}</nav>`, jsonLd };
 }
 
+/** Links internos do rodape, nos dois idiomas. */
+const FOOTER_LINKS = [
+  { href: '/', en: 'Home', pt: 'Início' },
+  { href: '/covers/', en: 'Covers', pt: 'Covers' },
+  { href: '/reactions/', en: 'Reactions', pt: 'Reações' },
+  { href: '/analysis/', en: 'Vocal analyses', pt: 'Análises vocais' },
+  { href: '/suggestions/', en: 'Songs to cover', pt: 'Músicas para cover' },
+  { href: '/blog/', en: 'Blog', pt: 'Blog' },
+  { href: '/sitemap.xml', en: 'Sitemap', pt: 'Sitemap' },
+  { href: '/llms.txt', en: 'llms.txt', pt: 'llms.txt' },
+];
+
+const FOOTER_LEGAL_PT = (ano, site, artista) =>
+  `© ${ano} ${site} — arquivo não oficial de fãs sobre os covers vocais de ${artista}. Todos os vídeos e músicas pertencem aos seus autores.`;
+
 /** Rodape com links internos (entrelacamento para crawler). */
-export function renderFooter(extraLinks = []) {
+export function renderFooter(extraLinks = [], options = {}) {
+  const bilingual = options.bilingual === true;
   const links = [
-    { href: '/', label: 'Início' },
-    { href: '/covers/', label: 'Covers' },
-    { href: '/reactions/', label: 'Reações' },
-    { href: '/analysis/', label: 'Análises vocais' },
-    { href: '/suggestions/', label: 'Músicas para cover' },
-    { href: '/blog/', label: 'Blog' },
-    { href: '/sitemap.xml', label: 'Sitemap' },
-    { href: '/llms.txt', label: 'llms.txt' },
+    ...FOOTER_LINKS.map((link) => ({
+      href: link.href,
+      label: bilingual ? link.en : link.pt,
+      ...(bilingual ? { labelPt: link.pt } : {}),
+    })),
     ...extraLinks,
   ];
-  return `<footer class="site"><nav aria-label="Rodapé">${links
-    .map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`)
-    .join('')}</nav><p>© ${SEO.buildYear} ${esc(SEO.siteName)} — arquivo não oficial de fãs sobre os covers vocais de ${esc(SEO.artist)}. Todos os vídeos e músicas pertencem aos seus autores.</p></footer>`;
+  const legalPt = FOOTER_LEGAL_PT(SEO.buildYear, SEO.siteName, SEO.artist);
+  const legalEn = `© ${SEO.buildYear} ${SEO.siteName} — unofficial fan archive of ${SEO.artist}'s vocal covers. All videos and songs belong to their authors.`;
+  const legalNode = bilingual
+    ? `<p data-pt="${esc(legalPt)}">${esc(legalEn)}</p>`
+    : `<p>${esc(legalPt)}</p>`;
+  return `<footer class="site"><nav aria-label="${bilingual ? 'Footer' : 'Rodapé'}"${bilingual ? ' data-pt-aria="Rodapé"' : ''}>${links
+    .map((link) => `<a href="${esc(link.href)}"${link.labelPt ? ` data-pt="${esc(link.labelPt)}"` : ''}>${esc(link.label)}</a>`)
+    .join('')}</nav>${legalNode}</footer>`;
 }
 
 /** Esqueleto HTML completo. */
 export function renderPage(options) {
-  const { head, body, lang = 'pt-BR', headerActive = '' } = options;
+  const { head, body, lang = 'pt-BR', headerActive = '', bilingual = false } = options;
+  const nav = bilingual
+    ? [
+        { href: '/covers/', en: 'Covers', pt: 'Covers' },
+        { href: '/reactions/', en: 'Reactions', pt: 'Reações' },
+        { href: '/analysis/', en: 'Analyses', pt: 'Análises' },
+        { href: '/suggestions/', en: 'Suggestions', pt: 'Sugestões' },
+        { href: '/blog/', en: 'Blog', pt: 'Blog' },
+        { href: '/search/', en: 'Search', pt: 'Buscar' },
+      ]
+    : [
+        { href: '/covers/', pt: 'Covers' },
+        { href: '/reactions/', pt: 'Reações' },
+        { href: '/analysis/', pt: 'Análises' },
+        { href: '/suggestions/', pt: 'Sugestões' },
+        { href: '/blog/', pt: 'Blog' },
+        { href: '/search/', pt: 'Buscar' },
+      ];
+  const navHtml = nav
+    .map((item) => `<a href="${esc(item.href)}"${item.en ? ` data-pt="${esc(item.pt)}"` : ''}>${esc(item.en ?? item.pt)}</a>`)
+    .join(' ·\n        ');
+  const skip = bilingual
+    ? '<a class="skip" href="#conteudo" data-pt="Pular para o conteúdo">Skip to content</a>'
+    : '<a class="skip" href="#conteudo">Pular para o conteúdo</a>';
   return `<!doctype html>
 <html lang="${esc(lang)}">
   <head>
@@ -123,31 +167,27 @@ export function renderPage(options) {
     <style>${CRITICAL_CSS}</style>
   </head>
   <body>
-    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+    ${skip}
     <header class="site">
       <a class="brand" href="/">${esc(SEO.siteName)}</a>
-      <nav aria-label="Principal">
-        <a href="/covers/">Covers</a> ·
-        <a href="/reactions/">Reações</a> ·
-        <a href="/analysis/">Análises</a> ·
-        <a href="/suggestions/">Sugestões</a> ·
-        <a href="/blog/">Blog</a> ·
-        <a href="/search/">Buscar</a>
+      <nav aria-label="${bilingual ? 'Main' : 'Principal'}"${bilingual ? ' data-pt-aria="Principal"' : ''}>
+        ${navHtml}
       </nav>
     </header>
     <main id="conteudo" data-active="${esc(headerActive)}">
 ${body}
     </main>
-    ${renderFooter()}
+    ${renderFooter([], { bilingual })}
   </body>
 </html>
 `;
 }
 
 /** Bloco "veja também" — links internos contextuais. */
-export function relatedLinks(title, links) {
+export function relatedLinks(title, links, titlePt) {
   if (links.length === 0) return '';
-  return `<aside aria-label="${esc(title)}"><h2>${esc(title)}</h2><div class="related">${links
-    .map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`)
+  const titleAttr = titlePt ? ` data-pt="${esc(titlePt)}"` : '';
+  return `<aside aria-label="${esc(title)}"><h2${titleAttr}>${esc(title)}</h2><div class="related">${links
+    .map((link) => `<a href="${esc(link.href)}"${link.labelPt ? ` data-pt="${esc(link.labelPt)}"` : ''}>${esc(link.label)}</a>`)
     .join('')}</div></aside>`;
 }

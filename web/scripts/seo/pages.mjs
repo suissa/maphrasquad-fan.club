@@ -801,52 +801,106 @@ export function blogArticlePage(data, article) {
 
 /* --------------------------------- BUSCA --------------------------------- */
 
+/**
+ * /search/ e a unica pagina estatica que o visitante ve nos dois idiomas na
+ * mesma URL: sai em ingles (padrao do site) com o portugues no atributo
+ * `data-pt`, e um script curto troca tudo quando `maphra-lang-v2` e 'pt'.
+ * Assim crawler e primeiro acesso (sem JS) veem ingles, como na home.
+ */
 export function searchPage(data) {
   const songs = data.site.songs ?? [];
   const breadcrumb = breadcrumbs([
+    { name: 'Home', path: '/', namePt: 'Início' },
+    { name: 'Search', path: '/search/', namePt: 'Buscar' },
+  ]);
+  const breadcrumbPt = breadcrumbs([
     { name: 'Início', path: '/' },
     { name: 'Buscar', path: '/search/' },
   ]);
+  const tituloPt = `Buscar no ${SEO.siteName} | ${SEO.siteName}`;
+  const descricaoPt = 'Busque covers da MAPHRA, reações do YouTube, análises vocais, músicas para cover e artigos do blog.';
+  const ptPayload = JSON.stringify({
+    title: tituloPt,
+    description: descricaoPt,
+    jsonld: JSON.stringify([breadcrumbPt.jsonLd]),
+  }).replace(/</g, '\\u003c');
 
   const body = `
       ${breadcrumb.html}
-      <h1>Buscar no ${esc(SEO.siteName)}</h1>
-      <p class="lead">Índice completo de covers, reações, análises, sugestões e artigos.</p>
+      <h1 data-pt="Buscar no ${esc(SEO.siteName)}">Search ${esc(SEO.siteName)}</h1>
+      <p class="lead" data-pt="Índice completo de covers, reações, análises, sugestões e artigos.">Complete index of covers, reactions, analyses, suggestions and articles.</p>
       <form action="/search/" method="get" role="search">
-        <label for="q">O que você procura?</label>
+        <label for="q" data-pt="O que você procura?">What are you looking for?</label>
         <input id="q" name="q" type="search" autocomplete="off" />
-        <button type="submit">Buscar</button>
+        <button type="submit" data-pt="Buscar">Search</button>
       </form>
-      <h2>Índice A–Z</h2>
+      <h2 data-pt="Índice A–Z">A–Z index</h2>
       <ul>
         ${[...songs.map((song) => ({ label: song.title, href: coverPath(song) }))]
-          .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
+          .sort((a, b) => a.label.localeCompare(b.label, 'en'))
           .map((item) => `<li><a href="${item.href}">${esc(item.label)}</a></li>`)
           .join('\n        ')}
       </ul>
-      ${relatedLinks('Atalhos', [
-        { href: '/reactions/', label: 'Todas as reações' },
-        { href: '/analysis/', label: 'Análises vocais' },
-        { href: '/suggestions/', label: 'Músicas para cover' },
-        { href: '/blog/', label: 'Blog' },
-      ])}
+      ${relatedLinks('Shortcuts', [
+        { href: '/reactions/', label: 'All reactions', labelPt: 'Todas as reações' },
+        { href: '/analysis/', label: 'Vocal analyses', labelPt: 'Análises vocais' },
+        { href: '/suggestions/', label: 'Songs to cover', labelPt: 'Músicas para cover' },
+        { href: '/blog/', label: 'Blog', labelPt: 'Blog' },
+      ], 'Atalhos')}
+      <script type="application/json" id="i18n-search-pt">${ptPayload}</script>
       <script>
         (function () {
-          var params = new URLSearchParams(location.search);
-          var q = params.get('q');
-          var input = document.getElementById('q');
-          if (q && input) input.value = q;
+          function aplicar() {
+            var lang = null;
+            try { lang = localStorage.getItem('maphra-lang-v2'); } catch (e) {}
+            if (lang === 'pt') {
+              document.documentElement.setAttribute('lang', 'pt-BR');
+              var dic = {};
+              try { dic = JSON.parse(document.getElementById('i18n-search-pt').textContent); } catch (e) {}
+              document.querySelectorAll('[data-pt]').forEach(function (el) {
+                el.textContent = el.getAttribute('data-pt');
+              });
+              document.querySelectorAll('[data-pt-aria]').forEach(function (el) {
+                el.setAttribute('aria-label', el.getAttribute('data-pt-aria'));
+              });
+              function meta(seletor, valor) {
+                var el = document.querySelector(seletor);
+                if (el && valor) el.setAttribute('content', valor);
+              }
+              if (dic.title) {
+                document.title = dic.title;
+              }
+              meta('meta[name="description"]', dic.description);
+              meta('meta[property="og:description"]', dic.description);
+              meta('meta[name="twitter:description"]', dic.description);
+              meta('meta[property="og:title"]', dic.title);
+              meta('meta[name="twitter:title"]', dic.title);
+              meta('meta[property="og:locale"]', 'pt_BR');
+              var ld = document.getElementById('jsonld-pagina');
+              if (ld && dic.jsonld) ld.textContent = dic.jsonld;
+            }
+            var q = new URLSearchParams(location.search).get('q');
+            var input = document.getElementById('q');
+            if (q && input) input.value = q;
+          }
+          // O rodape e escrito depois do <script> no documento: espera o DOM.
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aplicar);
+          else aplicar();
         })();
       </script>`;
 
   return {
     path: '/search/',
     html: renderPage({
+      lang: 'en',
+      bilingual: true,
       head: renderHead({
-        title: `Buscar no ${SEO.siteName} | ${SEO.siteName}`,
-        description: 'Busque covers da MAPHRA, reações do YouTube, análises vocais, músicas para cover e artigos do blog.',
+        title: `Search ${SEO.siteName} | ${SEO.siteName}`,
+        description: 'Search MAPHRA covers, YouTube reactions, vocal analyses, songs to cover and blog articles.',
         path: '/search/',
+        locale: 'en',
         jsonLd: [breadcrumb.jsonLd],
+        jsonLdId: 'jsonld-pagina',
       }),
       body,
     }),

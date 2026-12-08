@@ -42,7 +42,7 @@ test('menu agrupado exibe 4 itens principais, submenus e Conta', async () => {
     const contentLinks = (
       await page.locator('header.site-header > nav.nav details[open] .nav-community__panel a').allInnerTexts()
     ).map((s) => s.trim().toUpperCase());
-    for (const expected of ['ARTICLES', 'REMIXES', 'MASHUPS', 'REAÇÕES', 'RANKINGS']) {
+    for (const expected of ['ARTIGOS', 'REMIXES', 'MASHUPS', 'REAÇÕES', 'RANKINGS']) {
       assert.ok(contentLinks.includes(expected), `esperava "${expected}" no submenu Conteúdos`);
     }
   } finally {

@@ -235,6 +235,12 @@
     });
   }
 
+  /* O seletor do topo troca o idioma sem recarregar: os cards sao montados
+   * com o idioma do momento, entao escuta o evento e remonta a lista. */
+  document.addEventListener('langchange', function () {
+    if (document.querySelector('[data-rankings-list]')) load();
+  });
+
   function wire() {
     document.querySelectorAll('[data-rankings-tabs] [data-kind]').forEach(function (button) {
       button.classList.toggle('is-active', button.getAttribute('data-kind') === state.kind);

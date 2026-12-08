@@ -5,7 +5,7 @@ function forumPage() {
   // O fórum agora é React (`/app/forum/`). Este arquivo só existe para os
   // links antigos (`forum.html`) não quebrarem: redireciona para a rota do app.
   return `<!DOCTYPE html>
-<html lang="pt-BR" data-theme="thrash">
+<html lang="en" data-theme="thrash">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
