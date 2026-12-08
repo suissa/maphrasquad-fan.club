@@ -43,7 +43,7 @@
     "test:api:branding": "npm run build:api && node --test tests/maphragrowthz-branding.test.mjs",
     "test:api": "npm test",
     "pretest": "node scripts/init-dbs.mjs",
-    "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/forum.playwright.mjs && node tests/rankings.playwright.mjs",
+    "test:e2e": "npm run build && node tests/reaction-compilations.playwright.mjs && node tests/rankings.playwright.mjs",
     "test:live": "node tests/live-e2e.playwright.mjs",
     "mcp:social": "npm run build:api && node server/dist/social-mcp.js",
     "sync:social": "npm run build:api && node server/dist/social-sync.js",

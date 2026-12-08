@@ -330,33 +330,80 @@ export interface SearchPost {
 
 /* ---------------------------------- forum -------------------------------- */
 
+/**
+ * O forum da API guarda autor e categoria como objetos aninhados (nao como
+ * ids soltos): a tela precisa do nick e do nome legivel sem uma segunda
+ * requisicao por item. Os tipos abaixo seguem a resposta real de
+ * `GET /api/forum/topics` — confirmada contra a API na :8118.
+ */
+export interface ForumAuthor {
+  readonly id: string;
+  readonly name: string;
+  readonly nick: string | null;
+}
+
 export interface ForumCategory {
   readonly id: string;
   readonly name: string;
   readonly description: string | null;
+  /** So aparece dentro de uma discussao/resposta. */
+  readonly slug?: string;
+  readonly sortOrder?: number;
+  /** Presente na lista de categorias quando a API conta as discussoes. */
   readonly topicCount?: number;
 }
 
+/** -1 contra, 0 sem voto, 1 a favor. */
+export type ForumVote = -1 | 0 | 1;
+
+export type ForumStatus = 'published' | 'hidden' | 'deleted';
+
 export interface ForumTopic {
   readonly id: string;
-  readonly categoryId: string;
+  readonly category: ForumCategory;
   readonly title: string;
   readonly body: string;
-  readonly author: string;
-  readonly votes: number;
-  readonly replies: number;
+  readonly author: ForumAuthor;
+  readonly status: ForumStatus;
+  readonly replyCount: number;
+  readonly voteCount: number;
+  readonly score: number;
+  readonly myVote: ForumVote;
   readonly createdAt: string;
+  readonly updatedAt: string | null;
 }
 
 export interface ForumReply {
   readonly id: string;
   readonly topicId: string;
   readonly parentId: string | null;
+  /** 0 = resposta de primeiro nivel; a API limita o encadeamento. */
+  readonly depth: number;
   readonly body: string;
-  readonly author: string;
-  readonly votes: number;
+  readonly author: ForumAuthor;
+  readonly status: ForumStatus;
+  readonly voteCount: number;
+  readonly score: number;
+  readonly myVote: ForumVote;
   readonly createdAt: string;
+  readonly updatedAt: string | null;
+  readonly replies: readonly ForumReply[];
 }
+
+export interface ForumVoteState {
+  readonly voteCount: number;
+  readonly score: number;
+  readonly myVote: ForumVote;
+}
+
+export type ForumReportReason =
+  | 'spam'
+  | 'harassment'
+  | 'hate'
+  | 'sexual'
+  | 'violence'
+  | 'misinformation'
+  | 'other';
 
 /* -------------------------------- rankings ------------------------------- */
 

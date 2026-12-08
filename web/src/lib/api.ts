@@ -15,7 +15,10 @@ import type {
   Country,
   ForumCategory,
   ForumReply,
+  ForumReportReason,
   ForumTopic,
+  ForumVote,
+  ForumVoteState,
   HeartState,
   PhoneNumber,
   CountryCode,
@@ -479,24 +482,82 @@ export const api = {
     );
   },
 
+  /** `GET /api/forum/categories` responde `{ categories }`. */
   forumCategories(signal?: AbortSignal): Promise<Result<readonly ForumCategory[]>> {
-    return request<readonly ForumCategory[]>('/api/forum/categories', withSignal(signal));
+    return request<{ readonly categories: readonly ForumCategory[] }>('/api/forum/categories', withSignal(signal)).then(
+      (result) => (result.ok ? ok(result.value.categories) : result),
+    );
   },
 
-  forumTopics(params: { category?: string; page?: number }, signal?: AbortSignal): Promise<Result<ForumTopicsPayload>> {
+  forumTopics(
+    params: { category?: string; query?: string; sort?: string; page?: number; limit?: number },
+    signal?: AbortSignal,
+  ): Promise<Result<ForumTopicsPayload>> {
     const query = new URLSearchParams();
-    if (params.category !== undefined) query.set('category', params.category);
+    if (params.category !== undefined && params.category !== '') query.set('category', params.category);
+    if (params.query !== undefined && params.query !== '') query.set('q', params.query);
+    if (params.sort !== undefined) query.set('sort', params.sort);
     if (params.page !== undefined) query.set('page', String(params.page));
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return request<ForumTopicsPayload>(`/api/forum/topics${suffix}`, withSignal(signal));
   },
 
+  /** `GET /api/forum/topics/:id` responde `{ topic }`. */
   forumTopic(id: string, signal?: AbortSignal): Promise<Result<ForumTopic>> {
-    return request<ForumTopic>(`/api/forum/topics/${encodeURIComponent(id)}`, withSignal(signal));
+    return request<{ readonly topic: ForumTopic }>(
+      `/api/forum/topics/${encodeURIComponent(id)}`,
+      withSignal(signal),
+    ).then((result) => (result.ok ? ok(result.value.topic) : result));
   },
 
+  /** `GET /api/forum/topics/:id/replies` responde `{ replies }` em arvore. */
   forumReplies(id: string, signal?: AbortSignal): Promise<Result<readonly ForumReply[]>> {
-    return request<readonly ForumReply[]>(`/api/forum/topics/${encodeURIComponent(id)}/replies`, withSignal(signal));
+    return request<{ readonly replies: readonly ForumReply[] }>(
+      `/api/forum/topics/${encodeURIComponent(id)}/replies`,
+      withSignal(signal),
+    ).then((result) => (result.ok ? ok(result.value.replies) : result));
+  },
+
+  forumCreateTopic(input: {
+    readonly categoryId: string;
+    readonly title: string;
+    readonly body: string;
+  }): Promise<Result<ForumTopic>> {
+    return request<{ readonly ok: true; readonly topic: ForumTopic }>('/api/forum/topics', {
+      method: 'POST',
+      body: input,
+    }).then((result) => (result.ok ? ok(result.value.topic) : result));
+  },
+
+  forumCreateReply(
+    topicId: string,
+    input: { readonly body: string; readonly parentId?: string | null },
+  ): Promise<Result<ForumReply>> {
+    return request<{ readonly ok: true; readonly reply: ForumReply }>(
+      `/api/forum/topics/${encodeURIComponent(topicId)}/replies`,
+      { method: 'POST', body: input },
+    ).then((result) => (result.ok ? ok(result.value.reply) : result));
+  },
+
+  forumVote(input: {
+    readonly targetType: 'topic' | 'reply';
+    readonly targetId: string;
+    readonly value: ForumVote;
+  }): Promise<Result<ForumVoteState>> {
+    return request<{ readonly ok: true; readonly vote: ForumVoteState }>('/api/forum/votes', {
+      method: 'PUT',
+      body: input,
+    }).then((result) => (result.ok ? ok(result.value.vote) : result));
+  },
+
+  forumReport(input: {
+    readonly targetType: 'topic' | 'reply';
+    readonly targetId: string;
+    readonly reason: ForumReportReason;
+    readonly details?: string;
+  }): Promise<Result<unknown>> {
+    return request<unknown>('/api/forum/reports', { method: 'POST', body: input });
   },
 
   officialUpdates(limit = 60, signal?: AbortSignal): Promise<Result<OfficialUpdatesPayload>> {
@@ -538,6 +599,8 @@ export interface ForumTopicsPayload {
   readonly topics: readonly ForumTopic[];
   readonly total: number;
   readonly page: number;
+  readonly limit: number;
+  readonly pages: number;
 }
 
 export interface OfficialUpdatesPayload {
