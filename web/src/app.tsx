@@ -326,23 +326,9 @@ function RouteView({
       </Suspense>
     );
 
-  // rotas de detalhe: o HTML gerado e o dono (SEO), o app informa e aponta
-  const detail = path.match(/^\/(covers|reactions|analysis|suggestions|blog)\/([^/]+)\/$/);
-  if (detail !== null) {
-    return (
-      <article>
-        <h1>Generated content</h1>
-        <p className="lead">
-          This route is served by the generated static HTML. Open the corresponding file to see the full page with
-          reactions and player.
-        </p>
-        <p>
-          <a href={`/${detail[1]}/${detail[2]}.html`}>Open static version</a>
-        </p>
-      </article>
-    );
-  }
-
+  // rotas de detalhe (`/reactions/<slug>/` etc.) são HTML do servidor: o
+  // roteador não intercepta essas URLs (ver `lib/app-routes.ts`), então aqui
+  // só chega acesso direto em `/app/...`, que não tem tela para mostrar.
   return <NotFound path={path} />;
 }
 
