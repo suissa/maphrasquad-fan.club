@@ -29,7 +29,7 @@ import type {
   AuthenticationResponseJSON, AuthenticatorTransport, RegistrationResponseJSON
 } from '@simplewebauthn/server';
 import { readFile, stat } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
@@ -473,6 +473,47 @@ function destinoDePaginaAntiga(caminho: string): string | null {
   if (chave === 'maphragrowthz/index') return '/MaphraGrowthz/';
   // Cover gerado: o arquivo e solto, a rota boa e a pasta.
   if (resolveArquivo('/covers/' + slug + '/index.html') !== null) return '/covers/' + slug + '/';
+  // Pagina antiga de musica (`/doomed/`, `/silence/`): o site antigo tinha uma
+  // pagina por musica e o app agrupa em `/cover/<artista>-<musica>/`. Sem isto
+  // esses links (indexados e espalhados em posts) respondiam 404.
+  const cover = coverDAMusica(chave);
+  if (cover !== null) return '/cover/' + cover + '/';
+  return null;
+}
+
+/** Chaves de capa que o build gerou (`cover/<artista>-<musica>.html`). */
+let cacheDeCovers: readonly string[] | null = null;
+function chavesDeCover(): readonly string[] {
+  if (cacheDeCovers !== null) return cacheDeCovers;
+  const pasta = resolveArquivo('/cover') ?? join(WEB_DIST, 'cover');
+  const chaves: string[] = [];
+  try {
+    for (const entrada of readdirSync(pasta)) {
+      // o build gera a pasta com index.html e, em alguns casos, o arquivo
+      // solto .html: os dois viram chave
+      if (entrada.endsWith('.html')) chaves.push(entrada.slice(0, -'.html'.length));
+      else if (existsSync(join(pasta, entrada, 'index.html'))) chaves.push(entrada);
+    }
+  } catch {
+    // build sem as paginas de cover: o mapa fica vazio e nada e redirecionado
+  }
+  cacheDeCovers = chaves;
+  return chaves;
+}
+
+/**
+ * Cover cujo nome de musica bate com o slug antigo.
+ *
+ * A chave e `<artista>-<musica>`, entao a comparacao e por sufixo: `doomed`
+ * casa com `bring_me_the_horizon-doomed` e `kill-or-be-killed` com
+ * `jutes-kill_or_be_killed` (hifen e sublinhado contam igual).
+ */
+function coverDAMusica(chave: string): string | null {
+  const alvo = chave.replace(/_/g, '-');
+  for (const cover of chavesDeCover()) {
+    const normal = cover.toLowerCase().replace(/_/g, '-');
+    if (normal === alvo || normal.endsWith('-' + alvo)) return cover;
+  }
   return null;
 }
 
@@ -661,6 +702,15 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   const irmaoHtml = rel.endsWith('/') && rel !== '/' ? resolveArquivo(rel.slice(0, -1) + '.html') : null;
   const arquivo = resolveArquivo(rel) ?? irmaoHtml;
   if (arquivo === null) {
+    // Pagina antiga ainda sem HTML no build (`/doomed/`): se o mapa conhece um
+    // destino novo, manda para ele em vez de responder 404.
+    const antiga = destinoDePaginaAntiga(rel);
+    if (antiga !== null && antiga !== rel) {
+      const busca = new URL(req.url ?? '/', 'http://localhost').search;
+      res.writeHead(301, { Location: antiga + busca });
+      res.end();
+      return;
+    }
     // Rota que nao existe responde 404 de verdade: antes devolvia a home com
     // status 200, e o Google indexava qualquer URL inventada como se fosse o
     // site. O corpo e o `404.html` que o build do React gera.
