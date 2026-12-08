@@ -570,7 +570,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     rel === '/app' ||
     rel.startsWith('/app/') ||
     new RegExp('^/(' + ROTAS_DO_APP.join('|') + ')/$').test(cleanRoute) ||
-    /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
+    /^\/(covers?|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
     const candidate = normalize(join(PUBLIC, rel));
@@ -591,7 +591,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   if (!extname(nickPath) && !nickEhPagina && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
     const page = join(PUBLIC, 'perfil-public.html');
     if (existsSync(page)) {
-      const html = await readFile(page);
+      const html = comBase(await readFile(page, 'utf8'));
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
       return;
@@ -607,7 +607,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   if (arquivo === null) {
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
-      const html = await readFile(fallback);
+      const html = comBase(await readFile(fallback, 'utf8'));
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
       return;
