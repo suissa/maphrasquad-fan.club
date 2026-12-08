@@ -204,7 +204,10 @@ export function findArticle(
   return articles.find((article) => article.slug === slug && article.language === wanted);
 }
 
-/** Rota canonica do artigo (a mesma que o gerador estatico escreve). */
+/**
+ * Rota canonica do artigo: `/blog/<slug>/` e, em ingles, `/blog/<slug>-en/`.
+ * Uma lista so (`/blog/`), sem pasta `en/` propria.
+ */
 export function articlePath(slug: string, language: 'pt-BR' | 'en'): string {
-  return language === 'en' ? `/blog/en/${slug}/` : `/blog/${slug}/`;
+  return language === 'en' ? `/blog/${slug}-en/` : `/blog/${slug}/`;
 }

@@ -271,7 +271,7 @@ function main() {
     })),
     ...data.articles.map((article) => ({
       title: article.title,
-      path: route(article.language === 'en' ? `/blog/en/${article.slug}` : `/blog/${article.slug}`),
+      path: route(article.language === 'en' ? `/blog/${article.slug}-en` : `/blog/${article.slug}`),
       date: article.date,
       description: article.excerpt,
     })),

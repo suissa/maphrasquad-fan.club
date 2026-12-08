@@ -12,7 +12,7 @@ const reactionPath = (songKey, id) => `/reactions/${songKey}/${id}/`;
 const songReactionsPath = (songKey) => `/reactions/${songKey}/`;
 const analysisPath = (id) => `/analysis/${id}/`;
 const suggestionPath = (id) => `/suggestions/${id}/`;
-const articlePath = (article) => (article.language === 'en' ? `/blog/en/${article.slug}/` : `/blog/${article.slug}/`);
+const articlePath = (article) => `/blog/${article.language === 'en' ? `${article.slug}-en` : article.slug}/`;
 
 /** Ordena reacoes por views, igual ao site atual. */
 function sortedReactions(song) {

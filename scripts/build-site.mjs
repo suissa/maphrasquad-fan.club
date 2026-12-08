@@ -1133,7 +1133,9 @@ function blogMarkdown(src) {
 }
 
 /** Rota publica do artigo: a mesma do app React (`/blog/<slug>/`, `/blog/en/<slug>/`). */
-const blogPath = (a) => (a.language === 'en' ? `/blog/en/${a.slug}/` : `/blog/${a.slug}/`);
+// Uma lista so em `/blog/`; o idioma do artigo aparece na propria pagina, via
+// `/blog/<slug>/` (PT) e `/blog/<slug>-en/` (EN), sem uma pasta `en/`.
+const blogPath = (a) => `/blog/${a.language === 'en' ? `${a.slug}-en` : a.slug}/`;
 
 /**
  * Blog `/blog/` — pagina gerada com os artigos JA no HTML (o `blog.js` da
@@ -1278,12 +1280,11 @@ writeFileSync(join(OUT, 'analises-tecnicas.html'), technicalAnalysisRedirect());
 writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
 writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
 writeFileSync(join(OUT, 'blog.html'), blogPage('pt'));
-mkdirSync(join(OUT, 'blog', 'en'), { recursive: true });
+mkdirSync(join(OUT, 'blog'), { recursive: true });
 writeFileSync(join(OUT, 'blog', 'index.html'), blogPage('pt'));
-writeFileSync(join(OUT, 'blog', 'en', 'index.html'), blogPage('en'));
-// artigo: /blog/<slug>/ e /blog/en/<slug>/ (as mesmas rotas que o app usa)
+// artigo: /blog/<slug>/ (PT) e /blog/<slug>-en/ (EN); a lista e uma so, /blog/
 for (const a of blogArticles) {
-  const dir = a.language === 'en' ? join(OUT, 'blog', 'en', a.slug) : join(OUT, 'blog', a.slug);
+  const dir = join(OUT, 'blog', blogPath(a).split('/')[2]);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), blogArticlePage(a));
 }

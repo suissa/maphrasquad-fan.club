@@ -302,7 +302,8 @@ function Routes({ path }: { readonly path: string }): ReactElement {
   // fórum: a discussão aberta vem na query (`?topic=<uuid>`), não em sub-rota
   if (path === '/forum/' || path === '/forum') return <ForumPage />;
 
-  // blog: lista em `/blog/`, artigo em `/blog/<slug>/` (e `/blog/en/<slug>/` em ingles)
+  // blog: uma lista so em `/blog/`; artigo em `/blog/<slug>/` (PT) e
+  // `/blog/<slug>-en/` (EN). A forma antiga `/blog/en/<slug>/` segue valida.
   if (path === '/blog/' || path === '/blog' || /^\/blog\/(?:en\/)?[^/]+\/$/.test(path)) return <BlogPage />;
 
   if (path === '/timeline/')

@@ -462,29 +462,31 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     rel === '/app' ||
     rel.startsWith('/app/') ||
     /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp|forum)\/$/.test(cleanRoute) ||
-    /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute) ||
-    // blog: servido pelo HTML gerado (`dist/blog/`), que ja traz os posts e o
-    // artigo; o shell serve so de fallback para slug inexistente.
-    cleanRoute === '/blog/' ||
-    /^\/blog\/en\/[^/]+\/$/.test(cleanRoute);
-  if (isReactRoute) {
+    /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
+  // blog: servido pelo HTML gerado (`dist/blog/`), que ja traz a lista e os
+  // artigos. O shell (app React) so atende slug que nao existe.
+  // O shell do app (React) e o ultimo recurso: qualquer arquivo que exista em
+  // `dist/` e servido no lugar dele. `/blog/` e `/blog/<slug>/` sao paginas
+  // geradas (HTML proprio, sem hero, com os artigos no markup).
+  const isFile = rel !== '/index.html' && existsSync(normalize(join(PUBLIC, rel))) && (await stat(normalize(join(PUBLIC, rel)))).isFile();
+  if (isReactRoute && (pathname === '/' || pathname === '' || (!isFile && extname(rel) === ''))) {
     const shell = join(PUBLIC, 'app', 'index.html');
-    const candidate = normalize(join(PUBLIC, rel));
-    const isFile = rel !== '/index.html' && existsSync(candidate) && (await stat(candidate)).isFile();
-    // `/` sempre abre o app. As demais rotas so caem no shell quando o arquivo
-    // nao existe: `/blog/` e `/blog/<slug>/` sao paginas geradas (o blog tem
-    // HTML proprio, sem hero, com os artigos no markup).
-    const rotaDoApp = pathname === '/' || pathname === '';
-    if ((rotaDoApp || (rel !== '/index.html' && !isFile && extname(rel) === '')) && existsSync(shell)) {
+    if (existsSync(shell)) {
       const html = await readFile(shell);
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(html);
       return;
     }
   }
+  // arquivo do `dist/` vence qualquer atalho depois deste ponto: `/blog/`,
+  // `/blog/<slug>/` e `/blog/<slug>-en/` sao paginas geradas, com o conteudo
+  // no HTML. So quando o arquivo nao existe e que vale o perfil publico.
+  const filePath = normalize(join(PUBLIC, rel));
+  if (!filePath.startsWith(PUBLIC)) { res.writeHead(403); res.end('Forbidden'); return; }
+  const doDisco = resolveArquivo(rel);
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');
-  if (!extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
+  if (doDisco === null && !extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
     const page = join(PUBLIC, 'perfil-public.html');
     if (existsSync(page)) {
       const html = await readFile(page);
@@ -493,12 +495,10 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
       return;
     }
   }
-  const filePath = normalize(join(PUBLIC, rel));
-  if (!filePath.startsWith(PUBLIC)) { res.writeHead(403); res.end('Forbidden'); return; }
   // SEO gerado pelo build do app (sitemap, robots, llms, feed) mora em `web/dist`:
   // o deploy copia so `dist/app` e `dist/data`, entao sem este fallback o
   // /sitemap.xml caia no index.html com text/html.
-  const arquivo = resolveArquivo(rel);
+  const arquivo = doDisco;
   if (arquivo === null) {
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
