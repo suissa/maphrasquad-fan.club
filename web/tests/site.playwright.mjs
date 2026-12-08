@@ -81,7 +81,7 @@ after(async () => {
 test('home gerada traz catalogo, canonical e dados estruturados', async () => {
   const page = await browser.newPage();
   await page.goto(`${BASE}/`);
-  await page.waitForSelector('.card', { timeout: 20_000 });
+  await page.waitForSelector('.carousel__dot', { timeout: 20_000 });
 
   assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-192.png');
   for (const href of await page.$$eval('link[rel="icon"], link[rel="apple-touch-icon"]', (links) => links.map((link) => link.getAttribute('href')))) {
@@ -90,8 +90,8 @@ test('home gerada traz catalogo, canonical e dados estruturados', async () => {
     assert.match(icone.headers()['content-type'] ?? '', /^image\//, `${href} deveria ser imagem`);
   }
 
-  const cards = await page.locator('.card').count();
-  assert.ok(cards >= 10, `esperava pelo menos 10 covers, achei ${cards}`);
+  const slides = await page.locator('.carousel__dot').count();
+  assert.ok(slides >= 10, `esperava pelo menos 10 covers no carrossel, achei ${slides}`);
 
   const canonical = await page.getAttribute('link[rel=canonical]', 'href');
   assert.ok(canonical?.endsWith('/'), 'canonical deve terminar em /');
@@ -100,7 +100,7 @@ test('home gerada traz catalogo, canonical e dados estruturados', async () => {
   assert.ok(ld >= 2, 'home deve ter JSON-LD (WebSite + ItemList)');
 
   const h1 = await page.textContent('h1');
-  assert.match(h1 ?? '', /MAPHRA/);
+  assert.match(h1 ?? '', /maphrasquad/i);
   await page.close();
 });
 
@@ -111,7 +111,7 @@ test('pagina de cover lista as reacoes e tem VideoObject', async () => {
   const h1 = await page.textContent('h1');
   assert.match(h1 ?? '', /Take Me Back To Eden/);
 
-  const reactions = await page.locator('.card').count();
+  const reactions = await page.locator('.rx').count();
   assert.ok(reactions > 100, `esperava muitas reacoes, achei ${reactions}`);
 
   const html = await page.content();
@@ -272,9 +272,10 @@ test('app: busca universal encontra cover no indice gerado', async () => {
   await page.goto(`${BASE}/app/`);
   await page.waitForSelector('.carousel.is-ready', { timeout: 30_000 });
 
-  // a busca da pagina estatica usa o indice gerado
+  // a busca monta o indice A-Z a partir do indice gerado
   await page.goto(`${BASE}/search/`);
-  const links = await page.locator('main ul li a').count();
+  await page.waitForSelector('.search-atoz a', { timeout: 10_000 });
+  const links = await page.locator('.search-atoz a').count();
   assert.ok(links >= 10, 'indice A-Z deve listar os covers');
   await page.close();
 });

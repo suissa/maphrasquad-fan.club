@@ -1,0 +1,220 @@
+/*
+ * Blog (React) — rota /blog/.
+ *
+ * Mesma identidade do fórum: `community-page` + `forum-*` dão largura, cartões e
+ * tipografia (título em `--font-display`, texto no corpo do app). Nada é
+ * desenhado antes do primeiro post: sem hero, sem kicker, sem filtro no topo.
+ * Este arquivo só cuida do que é exclusivo do blog.
+ */
+
+/* --- lista: os cartões são `li.forum-topic` (cartões do fórum) ----------- */
+.blog-page .blog-list {
+  grid-template-columns: 1fr;
+  margin: 0;
+  padding: 0;
+}
+
+.blog-page .blog-card h2 {
+  margin: 0.35em 0;
+}
+
+.blog-page .blog-card h2 a {
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.blog-page .blog-card h2 a:hover {
+  text-decoration: underline;
+}
+
+.blog-date {
+  text-transform: none;
+}
+
+.blog-page .forum-topic__footer {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+/* o campo de busca fica depois dos posts, discreto */
+.blog-page .blog-search {
+  max-width: 22rem;
+  margin: 2rem 0 0;
+  opacity: 0.75;
+}
+
+.blog-page .blog-search:focus-within {
+  opacity: 1;
+}
+
+/* --- artigo ------------------------------------------------------------- */
+.blog-article h1 {
+  margin: 0.2em 0 0.5em;
+  color: var(--bone);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.1;
+}
+
+.blog-excerpt {
+  max-width: 66ch;
+  margin: 0 0 2rem;
+  color: var(--silver);
+  font-size: 1.05rem;
+}
+
+.blog-content {
+  max-width: 72ch;
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+.blog-content h2,
+.blog-content h3 {
+  margin: 2rem 0 0.6rem;
+  color: var(--bone);
+  font-family: var(--font-display, Georgia, serif);
+  line-height: 1.2;
+}
+
+.blog-content h2 {
+  font-size: 1.6rem;
+}
+
+.blog-content h3 {
+  font-size: 1.3rem;
+}
+
+.blog-content p {
+  margin: 0 0 1.1rem;
+}
+
+.blog-content a {
+  color: var(--bone);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.blog-content ul,
+.blog-content ol {
+  margin: 0 0 1.2rem;
+  padding-left: 1.4rem;
+}
+
+.blog-content li {
+  margin: 0.4rem 0;
+}
+
+.blog-content blockquote {
+  margin: 1.4rem 0;
+  padding: 0.2rem 0 0.2rem 1rem;
+  border-left: 2px solid var(--line);
+  color: var(--silver);
+}
+
+/* --- interações --------------------------------------------------------- */
+.blog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 2.5rem 0 0;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.blog-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--silver-dim);
+  font-size: 0.85rem;
+}
+
+.blog-stars {
+  display: flex;
+  gap: 2px;
+}
+
+.blog-stars button {
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--silver-dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.blog-stars button.is-active {
+  color: var(--bone);
+}
+
+.blog-share-form {
+  flex-basis: 100%;
+  max-width: 34rem;
+  margin: 0.5rem 0 0;
+}
+
+.blog-comments {
+  max-width: 60rem;
+  margin: 2.5rem 0 0;
+}
+
+.blog-comments h2 {
+  margin: 0 0 1rem;
+  color: var(--bone);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 1.5rem;
+}
+
+.blog-comments form,
+.blog-share-form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.blog-comments textarea {
+  min-height: 100px;
+}
+
+.blog-comments form button {
+  justify-self: end;
+}
+
+.blog-comment {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.blog-comment time {
+  margin-left: 0.6rem;
+  color: var(--silver-dim);
+  font-size: 0.75rem;
+}
+
+.blog-comment p {
+  margin: 0.4rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.blog-auth-note,
+.blog-static,
+.blog-empty,
+.forum-empty {
+  color: var(--silver-dim);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .blog-actions {
+    gap: 0.7rem;
+  }
+  .blog-rating {
+    width: 100%;
+  }
+  .blog-comment time {
+    display: block;
+    margin-left: 0;
+  }
+}

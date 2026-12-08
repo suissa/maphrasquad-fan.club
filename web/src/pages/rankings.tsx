@@ -23,7 +23,7 @@ const KINDS: readonly CommunityRankingKind[] = ['technical_analysis', 'remix', '
 const STARS: readonly number[] = [1, 2, 3, 4, 5];
 
 function readRankingDeepLink(): { readonly kind: CommunityRankingKind; readonly id: string | null; readonly song: string | null } {
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(typeof window === "undefined" ? undefined : window.location.search);
   const requestedKind = params.get('kind');
   const kind = KINDS.find((item) => item === requestedKind) ?? 'technical_analysis';
   const id = params.get('id')?.trim() || null;

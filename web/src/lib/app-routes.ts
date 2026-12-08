@@ -2,10 +2,9 @@
  * O que o app React sabe renderizar (`RouteView` em `app.tsx`).
  *
  * O roteador intercepta cliques em links internos e troca a rota sem recarregar.
- * Isso só pode acontecer quando o app tem uma tela para o caminho: `/blog/`,
- * `/search/`, `/MaphraGrowthz/` e as páginas de detalhe são HTML escrito pelo
- * servidor, e interceptá-las caía no `NotFound` do app (o "Page not found" que
- * o dono do site viu ao clicar em Blog no menu).
+ * Isso só pode acontecer quando o app tem uma tela para o caminho. Blog,
+ * busca, novidades, o manual do MaphraGrowthz e as páginas de detalhe também
+ * são rotas do app agora, então entram na lista.
  */
 
 const EXATAS: ReadonlySet<string> = new Set([
@@ -29,10 +28,23 @@ const EXATAS: ReadonlySet<string> = new Set([
   '/official-likes/',
   '/forum/',
   '/timeline/',
+  '/search/',
+  '/novidades/',
+  '/blog/',
+  // o servidor aceita a rota em qualquer caixa (`/MaphraGrowthz/`)
+  '/maphragrowthz/',
 ]);
 
 /** Rotas com parâmetro que o app renderiza (cover do app e perfil público). */
-const PADROES: readonly RegExp[] = [/^\/covers?\/[^/]+\/$/, /^\/profile\/[a-z0-9_-]{2,32}\/$/];
+const PADROES: readonly RegExp[] = [
+  /^\/covers?\/[^/]+\/$/,
+  /^\/profile\/[a-z0-9_-]{2,32}\/$/,
+  /^\/blog\/(?:en\/)?[^/]+\/$/,
+  /^\/analysis\/[^/]+\/$/,
+  /^\/reactions\/[^/]+\/$/,
+  /^\/reactions\/[^/]+\/[^/]+\/$/,
+  /^\/suggestions\/[^/]+\/$/,
+];
 
 /** Mesma limpeza do roteador, replicada aqui para não criar import circular. */
 function limpar(path: string): string {
@@ -45,6 +57,6 @@ function limpar(path: string): string {
 /** `true` só quando o app React tem uma tela para o caminho. */
 export function appRenderiza(path: string): boolean {
   const limpo = limpar(path);
-  if (EXATAS.has(limpo)) return true;
+  if (EXATAS.has(limpo) || EXATAS.has(limpo.toLowerCase())) return true;
   return PADROES.some((padrao) => padrao.test(limpo));
 }
