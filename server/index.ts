@@ -381,6 +381,34 @@ const LEGACY_ROUTES: Record<string, string> = {
 /** Build do app (`web/dist`): fonte dos estáticos que o deploy não copia. */
 const WEB_DIST = normalize(join(ROOT, 'web', 'dist'));
 
+/**
+ * Rotas do app React servidas na raiz (`/gallery/`, `/rankings/`, ...).
+ *
+ * Fica numa constante só porque duas decisões dependem dela: servir o shell do
+ * SPA e decidir se um `.html` legado deve virar 301.
+ */
+const ROTAS_DO_APP = [
+  'covers',
+  'desktop',
+  'biography',
+  'vision',
+  'gallery',
+  'analysis',
+  'suggestions',
+  'rankings',
+  'remixes',
+  'mashups',
+  'reactions',
+  'account',
+  'timeline',
+  'compilations',
+  'challenges',
+  'invites',
+  'official-likes',
+  'mcp',
+  'forum',
+] as const;
+
 /** Caminho de um estático que existe em `dist/` ou, na falta, em `web/dist/`. */
 /** Rota com barra final serve HTML de outra pasta: sem `<base href="/">`
  *  os links relativos (`assets/app.js`) viram `/rota/assets/app.js` e a
@@ -415,15 +443,29 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // entao `/rota.html` vira 301 e nao uma segunda copia indexavel do conteudo.
   if (rel !== '/index.html' && !rel.startsWith('/app/') && extname(rel) === '.html') {
     const semExtensao = rel.slice(0, -'.html'.length);
-    // Só redireciona quando existe a rota limpa (`/rota/index.html`). O teste
-    // antigo também aceitava o próprio `.html`, o que era sempre verdadeiro e
-    // mandava páginas legadas (forum.html, MaphraGrowthz/Index.html) para
-    // rotas que não existem.
-    const dir = resolveArquivo(semExtensao + '/index.html');
-    if (dir !== null) {
-      const busca = new URL(req.url ?? '/', 'http://localhost').search;
-      res.writeHead(301, { Location: semExtensao + '/' + busca });
+    const nome = semExtensao.replace(/^\//, '');
+    const busca = new URL(req.url ?? '/', 'http://localhost').search;
+    const redirecionar = (destino: string): void => {
+      res.writeHead(301, { Location: destino + busca });
       res.end();
+    };
+    // Nome antigo em portugues: vai direto para a rota em ingles, num salto só.
+    const nomeNovo = LEGACY_ROUTES[nome];
+    if (nomeNovo !== undefined) {
+      redirecionar(`/${nomeNovo}/`);
+      return;
+    }
+    // Rota do app (`/rankings.html` -> `/rankings/`): o `.html` só existe porque
+    // o site antigo gravava HTML; a rota boa é a limpa, mesmo sem pasta.
+    if ((ROTAS_DO_APP as readonly string[]).includes(nome)) {
+      redirecionar(`${semExtensao}/`);
+      return;
+    }
+    // Conteudo gerado (`/analysis/<id>.html`): só redireciona quando a rota
+    // limpa existe como pasta. `/MaphraGrowthz/Index.html` fica de fora porque
+    // não tem rota limpa — é a única forma de abrir o manual.
+    if (resolveArquivo(semExtensao + '/index.html') !== null) {
+      redirecionar(`${semExtensao}/`);
       return;
     }
   }
@@ -480,7 +522,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     pathname === '' ||
     rel === '/app' ||
     rel.startsWith('/app/') ||
-    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp|forum)\/$/.test(cleanRoute) ||
+    new RegExp('^/(' + ROTAS_DO_APP.join('|') + ')/$').test(cleanRoute) ||
     /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
