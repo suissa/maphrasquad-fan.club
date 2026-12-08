@@ -618,9 +618,13 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   if (info.isDirectory()) {
     // `/rota/` serve o proprio conteudo (`rota.html`), que e o que o canonical
     // declara; `rota/index.html` e so o stub de compatibilidade.
+    // O manual do MaphraGrowthz e copiado como `Index.html` (I maiusculo) e o
+    // Linux separa maiuscula de minuscula: sem esta terceira tentativa a pasta
+    // existia mas respondia 404.
     const semBarra = rel.replace(/\/$/, '');
     const conteudo = semBarra === '' ? null : resolveArquivo(semBarra + '.html');
-    const alvo = conteudo ?? resolveArquivo(semBarra + '/index.html');
+    const alvo =
+      conteudo ?? resolveArquivo(semBarra + '/index.html') ?? resolveArquivo(semBarra + '/Index.html');
     if (alvo !== null) {
       const html = comBase(await readFile(alvo, 'utf8'));
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
