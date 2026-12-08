@@ -316,7 +316,13 @@ async function sendWhatsApp(phone: string, text: string): Promise<void> {
     body: JSON.stringify({ number: phone, text: text }),
     signal: AbortSignal.timeout(Number(process.env.EVOLUTION_GO_TIMEOUT_MS || 5000))
   });
-  if (!res.ok) throw new Error('evolution-go HTTP ' + res.status);
+  if (!res.ok) {
+    // a evolution-go responde 500 com o motivo no corpo; "not registered" e o
+    // caso comum de numero digitado errado, e merece mensagem propria na tela
+    const detalhe = await res.text().catch(() => '');
+    if (/not registered/i.test(detalhe)) throw new Error('numero sem whatsapp');
+    throw new Error('evolution-go HTTP ' + res.status);
+  }
 }
 /* ==================== 2FA em modo gateway (packages/2FA/gateway) ==================== */
 
@@ -1397,6 +1403,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         await sendWhatsApp(phone, text);
         sent = true;
       } catch (e) {
+        if ((e as Error).message === 'numero sem whatsapp') {
+          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
         sent = false;
       }
       // producao nunca devolve o link: sem WhatsApp o login falha com 502, nao entrega o token
@@ -1615,6 +1624,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         await sendWhatsApp(phone, codeMessage(codigo));
       } catch (e) {
         console.warn('[2fa] codigo nao enviado:', (e as Error).message);
+        if ((e as Error).message === 'numero sem whatsapp') {
+          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
         return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
       }
       return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expira.toISOString() });
@@ -1683,6 +1695,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         await sendWhatsApp(link.phone, codeMessage(code));
       } catch (e) {
         console.warn('[2fa] codigo nao enviado:', (e as Error).message);
+        if ((e as Error).message === 'numero sem whatsapp') {
+          return sendJSON(res, 400, { error: 'esse numero nao esta no WhatsApp — confira o DDI e o numero' });
+        }
         return sendJSON(res, 502, { error: 'o WhatsApp nao confirmou o envio do codigo; tente de novo em instantes' });
       }
       return sendJSON(res, 200, { ok: true, sent: true, expiresAt: expires.toISOString() });

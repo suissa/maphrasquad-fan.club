@@ -158,7 +158,8 @@ export function AccountPage(): ReactElement {
     setBusy(false);
 
     if (!res.ok) {
-      setErrorMsg(res.error.status === 502 ? t('account.err.sendFailed', LANG) : englishFallback(res.error.message));
+      if (res.error.status === 400) setErrorMsg(t('account.err.phoneWhatsapp', LANG));
+      else setErrorMsg(res.error.status === 502 ? t('account.err.sendFailed', LANG) : englishFallback(res.error.message));
       return;
     }
 
