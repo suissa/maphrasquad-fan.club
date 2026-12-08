@@ -1180,7 +1180,10 @@ writeFileSync(join(OUT, 'musicas-para-cover.html'), suggestionsPage());
 writeFileSync(join(OUT, 'reaction-compilations.html'), compilationsPage());
 writeFileSync(join(OUT, 'blog.html'), blogPage());
 writeFileSync(join(OUT, 'blog-articles.json'), JSON.stringify(blogArticles));
-writeFileSync(join(OUT, 'buscar.html'), searchPage());
+const searchHtml = searchPage();
+writeFileSync(join(OUT, 'buscar.html'), searchHtml);
+// rota limpa em ingles (`/search/`, a que o menu usa): mesma pagina.
+writeFileSync(join(OUT, 'search.html'), searchHtml);
 writeFileSync(join(OUT, 'novidades.html'), officialUpdatesPage());
 const forumHtml = forumPage();
 writeFileSync(join(OUT, 'forum.html'), forumHtml);

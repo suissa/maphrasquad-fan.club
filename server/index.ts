@@ -382,6 +382,14 @@ const LEGACY_ROUTES: Record<string, string> = {
 const WEB_DIST = normalize(join(ROOT, 'web', 'dist'));
 
 /** Caminho de um estático que existe em `dist/` ou, na falta, em `web/dist/`. */
+/** Rota com barra final serve HTML de outra pasta: sem `<base href="/">`
+ *  os links relativos (`assets/app.js`) viram `/rota/assets/app.js` e a
+ *  pagina fica sem CSS e sem JS. */
+function comBase(html: string): string {
+  if (/<base\s/i.test(html)) return html;
+  return html.replace(/<head[^>]*>/i, (tag) => tag + '\n<base href="/" />');
+}
+
 function resolveArquivo(alvo: string): string | null {
   const noDist = normalize(join(PUBLIC, alvo));
   if (!noDist.startsWith(PUBLIC)) return null;
@@ -472,7 +480,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     pathname === '' ||
     rel === '/app' ||
     rel.startsWith('/app/') ||
-    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp|forum)\/$/.test(cleanRoute) ||
+    /^\/(covers|desktop|biography|vision|gallery|analysis|suggestions|rankings|remixes|mashups|reactions|account|timeline|compilations|challenges|invites|official-likes|mcp)\/$/.test(cleanRoute) ||
     /^\/(cover|profile)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     const shell = join(PUBLIC, 'app', 'index.html');
@@ -487,7 +495,11 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   }
   // rota publica de perfil: /{nick} -> pagina publica (sem login)
   const nickPath = rel.replace(/\/+$/, '');
-  if (!extname(nickPath) && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
+  // `/blog/`, `/search/`, `/forum/` sao paginas do site, nao perfis: o perfil
+  // so responde quando nao existe `dist/<rota>.html` nem `dist/<rota>/index.html`.
+  const nickEhPagina =
+    resolveArquivo(nickPath + '.html') !== null || resolveArquivo(nickPath + '/index.html') !== null;
+  if (!extname(nickPath) && !nickEhPagina && /^\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
     const page = join(PUBLIC, 'perfil-public.html');
     if (existsSync(page)) {
       const html = await readFile(page);
@@ -501,7 +513,8 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // SEO gerado pelo build do app (sitemap, robots, llms, feed) mora em `web/dist`:
   // o deploy copia so `dist/app` e `dist/data`, entao sem este fallback o
   // /sitemap.xml caia no index.html com text/html.
-  const arquivo = resolveArquivo(rel);
+  const irmaoHtml = rel.endsWith('/') && rel !== '/' ? resolveArquivo(rel.slice(0, -1) + '.html') : null;
+  const arquivo = resolveArquivo(rel) ?? irmaoHtml;
   if (arquivo === null) {
     const fallback = join(PUBLIC, 'index.html');
     if (existsSync(fallback)) {
@@ -520,7 +533,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     const conteudo = semBarra === '' ? null : resolveArquivo(semBarra + '.html');
     const alvo = conteudo ?? resolveArquivo(semBarra + '/index.html');
     if (alvo !== null) {
-      const html = await readFile(alvo);
+      const html = comBase(await readFile(alvo, 'utf8'));
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
       res.end(html);
       return;
@@ -528,6 +541,13 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     res.writeHead(404); res.end('Not found'); return;
   }
   const ext = extname(arquivo).toLowerCase();
+  // `/blog/` servido por `blog.html`: mesma correcao de caminho relativo.
+  if (ext === '.html' && rel.endsWith('/') && arquivo === irmaoHtml) {
+    const html = comBase(await readFile(arquivo, 'utf8'));
+    res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+    res.end(html);
+    return;
+  }
   const buf = await readFile(arquivo);
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
