@@ -216,8 +216,6 @@ function montarShell({ path, titulo, descricao, robots, ld }) {
     .map((item) => `    <script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`)
     .join('\n');
   return shell
-    // o shell do app nasce em ingles; as paginas publicadas sao pt-BR
-    .replace(/<html lang="[^"]*"/, '<html lang="pt-BR"')
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(titulo)}</title>`)
     .replace(/\s*<meta name="description"[^>]*>/g, '')
     .replace(/\s*<meta name="robots"[^>]*>/g, '')

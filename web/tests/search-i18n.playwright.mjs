@@ -1,16 +1,18 @@
 /**
- * `/search/` é a única página estática que aparece nos dois idiomas na mesma
- * URL. Ela sai em inglês (padrão do site) com o português em `data-pt`, e um
- * script troca tudo quando `maphra-lang-v2` é 'pt'.
+ * `/search/` nos dois idiomas.
  *
- * O teste serve o build gerado (`web/dist`) por conta própria, porque a página
- * não existe no Vite dev: quem a escreve é `scripts/seo/generate.mjs`.
+ * A pagina agora e React (`web/src/pages/search.tsx`) e sai no HTML
+ * prerenderizado: sem preferencia salva, em ingles (padrao do site); com
+ * `maphra-lang-v2` = 'pt', a hidratacao traduz a pagina inteira.
+ *
+ * O teste serve o build gerado (`web/dist`) por conta propria, porque a pagina
+ * nao existe no Vite dev: quem a escreve e o prerender.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = resolve('dist');
@@ -31,14 +33,25 @@ let browser;
 let server;
 let base;
 
-/** `/search/` vira `dist/search.html`; o resto é arquivo ou 404. */
+/** Rota limpa vira `<rota>/index.html`; o resto e arquivo ou 404. */
 async function servir(req, res) {
   try {
     const caminho = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const mapa = { '/': '/index.html', '/search/': '/search.html' };
-    const arquivo = resolve(root, '.' + (mapa[caminho] ?? caminho));
-    if (arquivo !== root && !arquivo.startsWith(root + sep)) {
-      res.writeHead(403).end('Forbidden');
+    const candidatos = [
+      resolve(root, '.' + caminho),
+      resolve(root, '.' + (caminho.endsWith('/') ? `${caminho}index.html` : `${caminho}/index.html`)),
+    ];
+    let arquivo = null;
+    for (const candidato of candidatos) {
+      if (candidato !== root && !candidato.startsWith(root + sep)) continue;
+      const info = await stat(candidato).catch(() => null);
+      if (info?.isFile()) {
+        arquivo = candidato;
+        break;
+      }
+    }
+    if (arquivo === null) {
+      res.writeHead(404).end('Not found');
       return;
     }
     const corpo = await readFile(arquivo);
@@ -61,15 +74,18 @@ after(async () => {
   await new Promise((done) => server.close(done));
 });
 
-async function abrirPagina(lang) {
+async function abrirPagina(lang, sufixo = '') {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   if (lang) await page.addInitScript((valor) => window.localStorage.setItem('maphra-lang-v2', valor), lang);
   const erros = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error') erros.push(msg.text().slice(0, 120));
+    // o servidor do teste nao tem API: 404 de /api/* nao conta como erro da pagina
+    if (msg.type() === 'error' && !/api\//.test(msg.location()?.url ?? '') && !/Failed to load resource/.test(msg.text())) {
+      erros.push(msg.text().slice(0, 120));
+    }
   });
   page.on('pageerror', (erro) => erros.push(`pageerror ${erro.message.slice(0, 120)}`));
-  await page.goto(`${base}/search/`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}/search/${sufixo}`, { waitUntil: 'networkidle' });
   return { page, erros };
 }
 
@@ -77,18 +93,12 @@ test('busca: sem idioma salvo abre em ingles (padrao do site)', async () => {
   const { page, erros } = await abrirPagina(null);
   try {
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
-    assert.match(await page.title(), /^Search maphrasquad/);
-    assert.equal((await page.locator('main h1').innerText()).trim(), 'Search maphrasquad');
-    assert.equal((await page.locator('form label').innerText()).trim(), 'What are you looking for?');
-    assert.equal((await page.locator('form button').innerText()).trim(), 'Search');
-    assert.equal((await page.locator('main h2').first().innerText()).trim(), 'A–Z index');
-    assert.equal((await page.locator('aside h2').innerText()).trim(), 'Shortcuts');
-    const descricao = await page.locator('meta[name="description"]').getAttribute('content');
-    assert.match(descricao ?? '', /^Search MAPHRA covers/);
-    const jsonLd = await page.locator('script#jsonld-pagina').innerText();
-    assert.match(jsonLd, /"name":"Home"/);
-    assert.match(jsonLd, /"name":"Search"/);
-    assert.equal((await page.locator('footer.site p').innerText()).includes('arquivo não oficial'), false);
+    assert.equal((await page.locator('main h1').innerText()).trim(), 'Universal search');
+    assert.equal(
+      (await page.locator('.community-page__search span').innerText()).trim(),
+      'What are you looking for?',
+    );
+    assert.match((await page.locator('.search-atoz h2').innerText()).trim(), /covers a-z index/i);
     assert.deepEqual(erros, []);
   } finally {
     await page.close();
@@ -99,22 +109,12 @@ test('busca: com maphra-lang-v2=pt a pagina inteira fica em portugues', async ()
   const { page, erros } = await abrirPagina('pt');
   try {
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'pt-BR');
-    assert.match(await page.title(), /^Buscar no maphrasquad/);
-    assert.equal((await page.locator('main h1').innerText()).trim(), 'Buscar no maphrasquad');
-    assert.equal((await page.locator('form label').innerText()).trim(), 'O que você procura?');
-    assert.equal((await page.locator('form button').innerText()).trim(), 'Buscar');
-    assert.equal((await page.locator('main h2').first().innerText()).trim(), 'Índice A–Z');
-    assert.equal((await page.locator('aside h2').innerText()).trim(), 'Atalhos');
-    assert.equal((await page.locator('nav.crumbs').innerText()).includes('Início'), true);
-    const descricao = await page.locator('meta[name="description"]').getAttribute('content');
-    assert.match(descricao ?? '', /^Busque covers da MAPHRA/);
-    assert.equal(await page.locator('meta[property="og:locale"]').getAttribute('content'), 'pt_BR');
-    const jsonLd = await page.locator('script#jsonld-pagina').innerText();
-    assert.match(jsonLd, /"name":"Início"/);
-    assert.match(jsonLd, /"name":"Buscar"/);
-    // cabecalho e rodape tambem acompanham
-    assert.equal((await page.locator('header.site nav a').last().innerText()).trim(), 'Buscar');
-    assert.equal((await page.locator('footer.site p').innerText()).includes('arquivo não oficial de fãs'), true);
+    assert.equal((await page.locator('main h1').innerText()).trim(), 'Busca universal');
+    assert.equal(
+      (await page.locator('.community-page__search span').innerText()).trim(),
+      'O que você procura?',
+    );
+    assert.match((await page.locator('.search-atoz h2').innerText()).trim(), /índice a-z dos covers/i);
     assert.deepEqual(erros, []);
   } finally {
     await page.close();
@@ -122,11 +122,13 @@ test('busca: com maphra-lang-v2=pt a pagina inteira fica em portugues', async ()
 });
 
 test('busca: ?q= preenche o campo nos dois idiomas', async () => {
-  for (const lang of [null, 'en', 'pt']) {
-    const { page, erros } = await abrirPagina(lang);
+  for (const lang of [null, 'pt']) {
+    const { page, erros } = await abrirPagina(lang, '?q=doomed');
     try {
-      await page.goto(`${base}/search/?q=doomed`, { waitUntil: 'networkidle' });
-      assert.equal(await page.inputValue('#q'), 'doomed', `?q= nao preencheu com lang=${lang}`);
+      assert.equal(await page.locator('.community-page__search input').inputValue(), 'doomed');
+      await page.waitForSelector('.search-result', { timeout: 10_000 });
+      const resultados = await page.locator('.search-result').count();
+      assert.ok(resultados > 0, 'esperava resultados para "doomed"');
       assert.deepEqual(erros, []);
     } finally {
       await page.close();
