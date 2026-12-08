@@ -84,31 +84,36 @@ function ArticleCard({
   readonly onOpen: (slug: string) => void;
 }): ReactElement {
   return (
-    <article className="blog-card">
-      <p className="blog-date">{formatDate(article.date, lang)}</p>
+    <li className="community-card forum-topic blog-card">
+      <p className="community-card__eyebrow blog-date">{formatDate(article.date, lang)}</p>
       <h2>
-        <a href={`/blog/${encodeURIComponent(article.slug)}/`} onClick={(event) => {
-          event.preventDefault();
-          onOpen(article.slug);
-        }}>
+        <a
+          href={`/blog/${encodeURIComponent(article.slug)}/`}
+          onClick={(event) => {
+            event.preventDefault();
+            onOpen(article.slug);
+          }}
+        >
           {article.title}
         </a>
       </h2>
-      <p>{article.excerpt}</p>
-      {article.tags.length > 0 ? (
-        <ul className="blog-tags" aria-label="Hashtags">
-          {article.tags.map((tag) => (
-            <li key={tag}>#{tag}</li>
-          ))}
-        </ul>
-      ) : null}
-      <button className="blog-read" type="button" onClick={() => onOpen(article.slug)}>
-        {t('blog.read', lang)} →
-      </button>
-    </article>
+      <p className="forum-excerpt">{article.excerpt}</p>
+      <div className="forum-topic__footer">
+        {article.tags.map((tag) => (
+          <span key={tag}>#{tag}</span>
+        ))}
+        <button className="blog-read" type="button" onClick={() => onOpen(article.slug)}>
+          {t('blog.read', lang)} →
+        </button>
+      </div>
+    </li>
   );
 }
 
+/**
+ * Lista dos artigos: mesma identidade do forum (`community-page` + `forum-*`).
+ * Nada antes do primeiro post — sem hero, sem kicker, sem filtro no topo.
+ */
 function ArticleList({
   articles,
   lang,
@@ -130,8 +135,23 @@ function ArticleList({
   }, [articles, needle]);
 
   return (
-    <section className="blog-list-wrap" data-searchable={filtered.map((a) => a.title).join(' · ')}>
-      <label className="community-page__search">
+    <article className="community-page forum-page blog-page">
+      <ul className="community-cards forum-topics blog-list">
+        {filtered.length === 0 ? (
+          <li className="forum-empty">{articles.length === 0 ? t('blog.empty', lang) : t('blog.noMatches', lang)}</li>
+        ) : (
+          filtered.map((article) => (
+            <ArticleCard
+              key={`${article.slug}-${article.language}`}
+              article={article}
+              lang={lang}
+              onOpen={onOpen}
+            />
+          ))
+        )}
+      </ul>
+
+      <label className="community-page__search blog-search">
         <span>{t('blog.filterLabel', lang)}</span>
         <input
           type="search"
@@ -140,17 +160,7 @@ function ArticleList({
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
       </label>
-
-      {filtered.length === 0 ? (
-        <p className="blog-empty">{articles.length === 0 ? t('blog.empty', lang) : t('blog.noMatches', lang)}</p>
-      ) : (
-        <div className="blog-list">
-          {filtered.map((article) => (
-            <ArticleCard key={`${article.slug}-${article.language}`} article={article} lang={lang} onOpen={onOpen} />
-          ))}
-        </div>
-      )}
-    </section>
+    </article>
   );
 }
 
@@ -363,7 +373,8 @@ function ArticleView({
   const html = useMemo(() => renderMarkdown(article.body), [article.body]);
 
   return (
-    <article className="blog-article">
+    <article className="community-page forum-page blog-page">
+      <div className="blog-article">
       <button className="blog-back" type="button" onClick={onBack}>
         ← {t('blog.back', lang)}
       </button>
@@ -408,6 +419,7 @@ function ArticleView({
           {t('blog.static', lang)}
         </a>
       </p>
+      </div>
     </article>
   );
 }
@@ -445,7 +457,11 @@ export function BlogPage(): ReactElement {
 
   if (loaded.kind === 'loading') return <PageLoader />;
   if (loaded.kind === 'error') {
-    return <p className="blog-empty">{`${t('blog.error', lang)} ${loaded.message}`}</p>;
+    return (
+      <article className="community-page forum-page blog-page">
+        <p className="forum-empty">{`${t('blog.error', lang)} ${loaded.message}`}</p>
+      </article>
+    );
   }
 
   const articles = articlesInLang(loaded.articles, lang);
@@ -454,15 +470,15 @@ export function BlogPage(): ReactElement {
     const article = findArticle(loaded.articles, slug, lang);
     if (article !== undefined) return <ArticleView article={article} lang={lang} onBack={back} />;
     return (
-      <section className="blog-list-wrap">
-        <p className="blog-empty">{t('blog.missing', lang)}</p>
+      <article className="community-page forum-page blog-page">
+        <p className="forum-empty">{t('blog.missing', lang)}</p>
         <button className="blog-back" type="button" onClick={back}>
           ← {t('blog.back', lang)}
         </button>
         <a className="blog-read" href={`/blog.html?article=${encodeURIComponent(slug)}`}>
           {t('blog.static', lang)}
         </a>
-      </section>
+      </article>
     );
   }
 

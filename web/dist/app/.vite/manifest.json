@@ -1,6 +1,6 @@
 {
   "app.html": {
-    "file": "assets/app-Bfl6SHkp.js",
+    "file": "assets/app-HhPueBt-.js",
     "name": "app",
     "src": "app.html",
     "isEntry": true,
@@ -9,11 +9,11 @@
       "src/pages/timeline.tsx"
     ],
     "css": [
-      "assets/app-ORyxzQnz.css"
+      "assets/app-Clad4b4w.css"
     ]
   },
   "src/pages/mcp.tsx": {
-    "file": "assets/mcp-BpzwfdDN.js",
+    "file": "assets/mcp-lyiXR3d2.js",
     "name": "mcp",
     "src": "src/pages/mcp.tsx",
     "isDynamicEntry": true,
@@ -22,7 +22,7 @@
     ]
   },
   "src/pages/timeline.tsx": {
-    "file": "assets/timeline-BJejGIis.js",
+    "file": "assets/timeline-Cd8m8KjW.js",
     "name": "timeline",
     "src": "src/pages/timeline.tsx",
     "isDynamicEntry": true,
