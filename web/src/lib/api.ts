@@ -330,7 +330,15 @@ export const api = {
   /** Top 10 de um ranking (um por tipo: análise técnica, remix, mashup). */
   rankings(
     kind: CommunityRankingKind,
-    input: { visitorId?: string; song?: string; limit?: number; offset?: number; query?: string } = {},
+    input: {
+      visitorId?: string;
+      song?: string;
+      limit?: number;
+      offset?: number;
+      query?: string;
+      /** `views` ordena por visualizações; `rating` (padrão) pela nota da comunidade. */
+      sort?: 'rating' | 'views';
+    } = {},
     signal?: AbortSignal,
   ): Promise<Result<CommunityRankingPage>> {
     const query = new URLSearchParams();
@@ -339,6 +347,7 @@ export const api = {
     if (input.limit !== undefined) query.set('limit', String(input.limit));
     if (input.offset !== undefined) query.set('offset', String(input.offset));
     if (input.query !== undefined) query.set('q', input.query);
+    if (input.sort !== undefined) query.set('sort', input.sort);
     const suffix = query.toString();
     return request<CommunityRankingPage>(`/api/rankings/${kind}${suffix.length > 0 ? `?${suffix}` : ''}`, withSignal(signal));
   },

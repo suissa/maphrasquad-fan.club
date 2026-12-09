@@ -492,6 +492,8 @@ export interface CommunityRankingEntry {
   readonly updatedAt: string | null;
   /** Preenchido quando o autor excluiu (soft delete). */
   readonly deletedAt: string | null;
+  /** Visualizacoes na plataforma de origem (0 quando o conteudo nao tem o dado). */
+  readonly views: number;
   readonly reviews: number;
   readonly average: number;
   /** Media com menos de 3 avaliacoes nao e consenso (o servidor decide). */

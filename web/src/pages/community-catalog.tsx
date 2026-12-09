@@ -75,6 +75,12 @@ const COPY: Record<
   },
 };
 
+/** "253.986 visualizacoes" / "253,986 views" — formato do idioma da tela. */
+function formatViews(views: number, lang: 'pt' | 'en'): string {
+  const total = new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US').format(views);
+  return lang === 'pt' ? `${total} visualizações` : `${total} views`;
+}
+
 function resolveThumb(entry: CommunityRankingEntry): string | null {
   if (entry.presentationImage) return entry.presentationImage;
   if (entry.thumbnailUrl) return entry.thumbnailUrl;
@@ -93,6 +99,9 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
   const [songs, setSongs] = useState<readonly SongOption[]>([]);
   const [songFilter, setSongFilter] = useState('');
   const [query, setQuery] = useState('');
+  // Catalogo sai do mais visto para o menos visto; a nota da comunidade continua
+  // visivel em cada card e pode ser escolhida como ordem.
+  const [sort, setSort] = useState<'views' | 'rating'>('views');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,6 +129,7 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
     setError(null);
     const result = await api.rankings(kind, {
       limit: 50,
+      sort,
       ...(songFilter ? { song: songFilter } : {}),
       ...(query.trim() ? { query: query.trim() } : {}),
     });
@@ -129,7 +139,7 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
       setError(result.error.message);
     }
     setLoading(false);
-  }, [kind, songFilter, query]);
+  }, [kind, songFilter, query, sort]);
 
   useEffect(() => {
     void loadEntries();
@@ -253,6 +263,14 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
             </option>
           ))}
         </select>
+        <select
+          aria-label={lang === 'pt' ? 'Ordenar catálogo' : 'Sort catalog'}
+          value={sort}
+          onChange={(e) => setSort(e.target.value === 'rating' ? 'rating' : 'views')}
+        >
+          <option value="views">{lang === 'pt' ? 'Mais visualizados' : 'Most viewed'}</option>
+          <option value="rating">{lang === 'pt' ? 'Melhor avaliados' : 'Best rated'}</option>
+        </select>
       </div>
 
       {loading ? <PageLoader /> : null}
@@ -276,7 +294,7 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
                   </a>
                 </h3>
                 <p className="ranking-card__meta">
-                  {entry.author} · {entry.average.toFixed(1)} ★ ({entry.reviews})
+                  {entry.author} · {entry.average.toFixed(1)} ★ ({entry.reviews}) · {formatViews(entry.views, lang)}
                   {entry.isMine ? ` · ${lang === 'pt' ? 'sua sugestão' : 'your suggestion'}` : ''}
                 </p>
                 {entry.description ? <p className="ranking-card__desc">{entry.description}</p> : null}
