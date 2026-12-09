@@ -2,17 +2,16 @@
  * Catálogo de vídeos cadastrados pela comunidade (Remixes, Mashups e Reações).
  *
  * Exibe apenas conteúdos devidamente registrados no sistema (fonte única da verdade
- * compartilhada com Rankings). Qualquer pessoa pode sugerir um novo item se ele ainda
- * não existir; usuários autenticados ficam vinculados à sugestão e ganham pontos no
- * MaphraGrowthz conforme aprovação e boas avaliações.
+ * compartilhada com Rankings). O cadastro é só um campo de URL do YouTube: o
+ * servidor busca título, canal, capa e views e valida pelo título se o vídeo é
+ * da MAPHRA e da categoria. Nada é gravado sem sessão.
  */
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { api } from '../lib/api.js';
 import { loadCatalog } from '../features/catalog.js';
-import { visitorId } from '../lib/storage.js';
 import { useLang } from '../lib/i18n.js';
 import { PageLoader } from '../components/PageLoader.js';
-import { sessionHandle, useSession } from '../components/SessionBox.js';
+import { useSession } from '../components/SessionBox.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
 
 export interface CommunityCatalogPageProps {
@@ -27,49 +26,67 @@ interface SongOption {
 const COPY: Record<
   CommunityCatalogPageProps['kind'],
   {
-    readonly pt: { readonly title: string; readonly lead: string; readonly cta: string; readonly empty: string };
-    readonly en: { readonly title: string; readonly lead: string; readonly cta: string; readonly empty: string };
+    readonly pt: {
+      readonly title: string; readonly lead: string; readonly cta: string;
+      readonly login: string; readonly added: string; readonly empty: string;
+    };
+    readonly en: {
+      readonly title: string; readonly lead: string; readonly cta: string;
+      readonly login: string; readonly added: string; readonly empty: string;
+    };
   }
 > = {
   remix: {
     pt: {
       title: 'Remixes',
-      lead: 'Remixes cadastrados no sistema. Se um remix ainda não existe aqui, sugira abaixo — usuários logados ficam vinculados ao conteúdo e ganham pontos quanto melhor for avaliado.',
-      cta: 'Sugerir novo remix',
+      lead: 'Remixes cadastrados no sistema. Para cadastrar um novo, entre na sua conta e cole o link do YouTube: o sistema lê o título, confere se é um remix da MAPHRA e adiciona sozinho.',
+      cta: 'Cadastrar remix por link',
+      login: 'Entrar para cadastrar',
+      added: 'Vídeo adicionado:',
       empty: 'Nenhum remix cadastrado para este filtro ainda.',
     },
     en: {
       title: 'Remixes',
-      lead: 'Remixes registered in the system. If a remix is missing, suggest it below — signed-in users stay linked to the entry and earn points as it gets rated.',
-      cta: 'Suggest new remix',
+      lead: 'Remixes registered in the system. To add a new one, sign in and paste the YouTube link: the system reads the title, checks that it is a MAPHRA remix and adds it.',
+      cta: 'Add remix by link',
+      login: 'Sign in to add',
+      added: 'Video added:',
       empty: 'No remixes registered for this filter yet.',
     },
   },
   mashup: {
     pt: {
       title: 'Mashups',
-      lead: 'Mashups cadastrados no sistema. Se um mashup ainda não existe aqui, sugira abaixo — usuários logados ficam vinculados ao conteúdo e ganham pontos quanto melhor for avaliado.',
-      cta: 'Sugerir novo mashup',
+      lead: 'Mashups cadastrados no sistema. Para cadastrar um novo, entre na sua conta e cole o link do YouTube: o sistema lê o título, confere se é um mashup da MAPHRA e adiciona sozinho.',
+      cta: 'Cadastrar mashup por link',
+      login: 'Entrar para cadastrar',
+      added: 'Vídeo adicionado:',
       empty: 'Nenhum mashup cadastrado para este filtro ainda.',
     },
     en: {
       title: 'Mashups',
-      lead: 'Mashups registered in the system. If a mashup is missing, suggest it below — signed-in users stay linked to the entry and earn points as it gets rated.',
-      cta: 'Suggest new mashup',
+      lead: 'Mashups registered in the system. To add a new one, sign in and paste the YouTube link: the system reads the title, checks that it is a MAPHRA mashup and adds it.',
+      cta: 'Add mashup by link',
+      login: 'Sign in to add',
+      added: 'Video added:',
       empty: 'No mashups registered for this filter yet.',
     },
   },
   reaction: {
     pt: {
       title: 'Reações',
-      lead: 'Vídeos de reaction cadastrados no sistema. Se uma reação ainda não existe aqui, sugira abaixo — usuários logados ficam vinculados ao conteúdo e ganham pontos quanto melhor for avaliado.',
-      cta: 'Sugerir nova reação',
+      lead: 'Vídeos de reaction cadastrados no sistema. Para cadastrar um novo, entre na sua conta e cole o link do YouTube: o sistema lê o título, confere se é uma reação à MAPHRA e adiciona sozinho.',
+      cta: 'Cadastrar reação por link',
+      login: 'Entrar para cadastrar',
+      added: 'Vídeo adicionado:',
       empty: 'Nenhuma reação cadastrada para este filtro ainda.',
     },
     en: {
       title: 'Reactions',
-      lead: 'Reaction videos registered in the system. If a reaction is missing, suggest it below — signed-in users stay linked to the entry and earn points as it gets rated.',
-      cta: 'Suggest new reaction',
+      lead: 'Reaction videos registered in the system. To add a new one, sign in and paste the YouTube link: the system reads the title, checks that it is a MAPHRA reaction and adds it.',
+      cta: 'Add reaction by link',
+      login: 'Sign in to add',
+      added: 'Video added:',
       empty: 'No reactions registered for this filter yet.',
     },
   },
@@ -106,11 +123,7 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
   const [error, setError] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [author, setAuthor] = useState('');
   const [url, setUrl] = useState('');
-  const [songKey, setSongKey] = useState('');
-  const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
 
@@ -147,33 +160,22 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
 
   const handleSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
+    const link = url.trim();
+    if (link === '') return;
     setSubmitting(true);
     setSubmitMessage(null);
-    const result = await api.submitRanking({
-      kind,
-      title,
-      author,
-      url,
-      description,
-      visitorId: visitorId(),
-      ...(songKey ? { songKey } : {}),
-    });
+    // O servidor busca o video e decide: cadastra ou responde "video invalido".
+    const result = await api.submitRankingByUrl({ kind, url: link });
     setSubmitting(false);
     if (!result.ok) {
-      setSubmitMessage(result.error.message);
+      setSubmitMessage(result.error.status === 401 ? copy.login : result.error.message);
       return;
     }
-    setTitle('');
-    setAuthor('');
     setUrl('');
-    setSongKey('');
-    setDescription('');
     setFormOpen(false);
-    setSubmitMessage(
-      lang === 'pt'
-        ? 'Sugestão registrada e enviada para moderação. Após aprovação, ela aparece aqui e no Ranking.'
-        : 'Suggestion registered and sent for moderation. Once approved, it appears here and in Rankings.',
-    );
+    const { video } = result.value;
+    const views = typeof video.views === 'number' ? ` (${formatViews(video.views, lang)})` : '';
+    setSubmitMessage(`${copy.added} ${video.title} — ${video.channel}${views}`);
     await loadEntries();
   };
 
@@ -183,62 +185,51 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
         <h1>{copy.title}</h1>
         <p className="lead">{copy.lead}</p>
         <div className="catalog-actions">
-          <button
-            type="button"
-            className="btn btn--primary"
-            aria-expanded={formOpen}
-            onClick={() => setFormOpen((prev) => !prev)}
-          >
-            {copy.cta}
-          </button>
+          {user ? (
+            <button
+              type="button"
+              className="btn btn--primary"
+              aria-expanded={formOpen}
+              onClick={() => setFormOpen((prev) => !prev)}
+            >
+              {copy.cta}
+            </button>
+          ) : (
+            <a className="btn btn--primary" href="/account/">
+              {copy.login}
+            </a>
+          )}
           <a className="btn" href={`/rankings/?kind=${kind}`}>
             {lang === 'pt' ? 'Ver no Ranking' : 'Open in Rankings'}
           </a>
         </div>
       </header>
 
-      {submitMessage ? <p className="notice" role="status">{submitMessage}</p> : null}
+      {submitMessage ? <p className="notice" role="status" data-catalog-message>{submitMessage}</p> : null}
 
-      {formOpen ? (
-        <form className="ranking-form" onSubmit={(event) => void handleSubmit(event)}>
+      {formOpen && user ? (
+        <form className="ranking-form" data-catalog-form onSubmit={(event) => void handleSubmit(event)}>
+          <label>
+            {lang === 'pt' ? 'Link do vídeo no YouTube' : 'YouTube video link'}
+            <input
+              type="url"
+              name="url"
+              required
+              autoFocus
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </label>
           <p className="form-note">
-            {user
-              ? lang === 'pt'
-                ? `Sugestão vinculada à sua conta (@${sessionHandle(user)}) para pontuação no MaphraGrowthz.`
-                : `Linked to your account (@${sessionHandle(user)}) for MaphraGrowthz points.`
-              : lang === 'pt'
-                ? 'Dica: entre na sua Conta para vincular esta sugestão ao seu perfil e ganhar pontos.'
-                : 'Tip: sign in to your Account to link this suggestion to your profile and earn points.'}
+            {lang === 'pt'
+              ? 'O sistema busca o título e o canal e confere se o vídeo é da MAPHRA. Se não for, ele avisa e não cadastra.'
+              : 'The system reads the title and channel and checks that the video is MAPHRA. If it is not, it says so and adds nothing.'}
           </p>
-          <label>
-            {lang === 'pt' ? 'Título' : 'Title'}
-            <input type="text" required minLength={3} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          <label>
-            {lang === 'pt' ? 'Autoria / Canal' : 'Author / Channel'}
-            <input type="text" required value={author} onChange={(e) => setAuthor(e.target.value)} />
-          </label>
-          <label>
-            URL (https)
-            <input type="url" required placeholder="https://www.youtube.com/watch?v=..." value={url} onChange={(e) => setUrl(e.target.value)} />
-          </label>
-          <label>
-            {lang === 'pt' ? 'Música relacionada' : 'Related song'}
-            <select value={songKey} onChange={(e) => setSongKey(e.target.value)}>
-              <option value="">{lang === 'pt' ? 'Selecione (opcional)' : 'Select (optional)'}</option>
-              {songs.map((song) => (
-                <option key={song.key} value={song.key}>
-                  {song.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {lang === 'pt' ? 'Descrição (mín. 20 caracteres)' : 'Description (min. 20 chars)'}
-            <textarea required minLength={20} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
           <button type="submit" className="btn btn--primary" disabled={submitting}>
-            {submitting ? (lang === 'pt' ? 'Enviando…' : 'Sending…') : lang === 'pt' ? 'Cadastrar conteúdo' : 'Register content'}
+            {submitting
+              ? lang === 'pt' ? 'Conferindo no YouTube…' : 'Checking YouTube…'
+              : lang === 'pt' ? 'Cadastrar vídeo' : 'Add video'}
           </button>
         </form>
       ) : null}

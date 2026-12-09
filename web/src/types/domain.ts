@@ -503,6 +503,17 @@ export interface CommunityRankingEntry {
   readonly myStars: number;
 }
 
+/**
+ * Video lido do YouTube no cadastro por link (`POST /api/rankings/<kind>/youtube`).
+ * E o que o servidor viu no video, nao o que o usuario digitou.
+ */
+export interface SubmittedVideo {
+  readonly id: string;
+  readonly title: string;
+  readonly channel: string;
+  readonly views: number | null;
+}
+
 /** Pagina de listagem: `total`/`hasMore` vem do servidor, nao do cliente. */
 export interface CommunityRankingPage {
   readonly kind: CommunityRankingKind;

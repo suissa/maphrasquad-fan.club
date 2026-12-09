@@ -66,6 +66,7 @@ import {
   toSongKey
 } from './rankings.js';
 import { ChallengeError, challengeIdentity, createChallengeStore, isChallengeKind } from './challenges.js';
+import { VideoRejection, readYouTubeVideo, videoDescription } from './youtube.js';
 import { InviteError, cleanInviteCode, createInviteStore, inviteIdentity } from './invites.js';
 import { OfficialLikeError, createOfficialLikeStore, officialIdentity } from './official-likes.js';
 import {
@@ -1047,9 +1048,10 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
       }
       if (req.method === 'POST') {
+        if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para cadastrar conteudo', code: 'login_required' });
         try {
           const body = await readBody(req, 16 * 1024);
-          const who = rankingIdentity(identityOf(cleanText(body.visitorId, 64) || null, session ? session.user.id : null));
+          const who = rankingIdentity('u:' + session.user.id);
           const requested = Array.isArray(body.songKeys) ? body.songKeys : body.songKey ? [body.songKey] : [];
           for (const key of requested) {
             if (!getSiteSongs().some((item) => item.key === String(key))) {
@@ -1074,6 +1076,51 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
       }
       return sendJSON(res, 405, { error: 'method not allowed' });
+    }
+
+    /* ---------- cadastro por link do YouTube: so a URL, validacao pelo titulo ----------
+     *
+     * O formulario nao pergunta mais titulo, autor, musica nem descricao: esses
+     * dados vem do proprio YouTube. O titulo decide se o video e da MAPHRA e se
+     * pertence a categoria. Sem sessao nada e cadastrado.
+     */
+    const rankingYoutubeMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup|reaction)\/youtube$/);
+    if (rankingYoutubeMatch) {
+      const kind = rankingYoutubeMatch[1];
+      if (!isRankingKind(kind)) return sendJSON(res, 400, { error: 'categoria invalida', code: 'validation' });
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) {
+        return sendJSON(res, 401, { error: 'entre na sua conta para cadastrar um video', code: 'login_required' });
+      }
+      try {
+        const body = await readBody(req, 4 * 1024);
+        const facts = await readYouTubeVideo(String(body.url ?? ''), kind, getSiteSongs());
+        const entry = rankings.submit({
+          kind,
+          title: facts.title,
+          author: facts.channel || 'YouTube',
+          url: facts.canonicalUrl,
+          description: videoDescription(facts),
+          thumbnail: facts.thumbnailUrl,
+          songKey: facts.songKey,
+          views: facts.views,
+          metadata: { source: 'youtube', videoId: facts.id },
+          actorId: rankingIdentity('u:' + session.user.id)
+        });
+        return sendJSON(res, 201, {
+          ok: true,
+          entry,
+          video: { id: facts.id, title: facts.title, channel: facts.channel, views: facts.views }
+        });
+      } catch (err) {
+        if (err instanceof VideoRejection) {
+          return sendJSON(res, 400, { error: err.message, code: 'invalid_video', reason: err.reason });
+        }
+        if (err instanceof RankingError && err.status === 409) {
+          return sendJSON(res, 409, { error: 'esse video ja esta cadastrado nesta categoria', code: 'duplicate' });
+        }
+        return sendRankingError(res, err);
+      }
     }
 
     /* ---------- rankings: detalhe, edicao, exclusao logica e restauracao (#67) ---------- */
@@ -1103,6 +1150,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
       }
       if (req.method === 'PATCH' || req.method === 'PUT') {
+        if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para alterar este conteudo', code: 'login_required' });
         try {
           if (actor === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
           const requested = Array.isArray(body.songKeys) ? body.songKeys : null;
@@ -1127,6 +1175,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
       }
       if (req.method === 'DELETE') {
+        if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para excluir este conteudo', code: 'login_required' });
         try {
           if (actor === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
           const entry = rankings.remove(contentId, actor);
@@ -1141,15 +1190,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     const rankingRestoreMatch = url.pathname.match(/^\/api\/rankings\/content\/([a-f0-9-]{36})\/restore$/);
     if (rankingRestoreMatch) {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para restaurar este conteudo', code: 'login_required' });
       try {
-        const body = await readBody(req, 4 * 1024);
-        const actor = rankingIdentity(
-          identityOf(
-            cleanText(url.searchParams.get('visitorId') ?? body.visitorId, 64) || null,
-            session ? session.user.id : null
-          )
-        );
-        if (actor === '') return sendJSON(res, 401, { error: 'identidade obrigatoria', code: 'identity_required' });
+        const actor = rankingIdentity('u:' + session.user.id);
         const entry = rankings.undelete(rankingRestoreMatch[1], actor);
         return sendJSON(res, 200, { ok: true, entry });
       } catch (err) {
