@@ -45,6 +45,23 @@ async function loginAdmin() {
   return cookie;
 }
 
+/**
+ * Cadastro por link exige sessão: os envios de teste usam uma conta comum,
+ * nunca visitante anônimo e nunca o admin (que avalia o envio dos outros).
+ */
+async function novaConta() {
+  const marca = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const response = await fetch(`${API}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: `e2e-${marca}@maphra.test`, password: 'E2eSenha123', name: 'e2e' }),
+  });
+  assert.equal(response.status, 200, 'conta de e2e criada');
+  const cookie = response.headers.get('set-cookie')?.split(';', 1)[0];
+  assert.ok(cookie, 'cadastro precisa definir cookie de sessão');
+  return cookie;
+}
+
 async function aprovarRanking(id, cookie) {
   const response = await fetch(`${API}/api/admin/rankings/moderate`, {
     method: 'POST',
@@ -147,10 +164,11 @@ test('rankings: envio aprovado aparece com média e contagem', async (t) => {
   const marca = Date.now();
   const titulo = `Remix e2e ${marca}`;
   const url = `https://www.youtube.com/watch?v=e2e${marca}`;
+  const autorCookie = await novaConta();
 
   const envio = await fetch(`${API}/api/rankings/remix`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: autorCookie },
     body: JSON.stringify({ title: titulo, author: 'e2e', url, songKeys: ['doomed'], visitorId: autor }),
   });
   assert.equal(envio.status, 202, 'envio novo deve aguardar moderação');
@@ -204,6 +222,14 @@ test('rankings: autoavaliação e envio duplicado são recusados no servidor', a
   const url = `https://www.youtube.com/watch?v=dup${marca}`;
   const adminCookie = await loginAdmin();
 
+  // sem sessão, nem o envio manual entra
+  const anonimo = await fetch(`${API}/api/rankings/mashup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'anonimo', author: 'e2e', url, songKeys: ['doomed', 'silence'], visitorId: autor }),
+  });
+  assert.equal(anonimo.status, 401, 'cadastro exige login');
+
   const primeiro = await fetch(`${API}/api/rankings/mashup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
@@ -248,7 +274,7 @@ test('rankings: nota inválida é recusada', async (t) => {
   }
   const envio = await fetch(`${API}/api/rankings/technical_analysis`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: await novaConta() },
     body: JSON.stringify({
       title: `Analise e2e ${Date.now()}`,
       author: 'e2e',
