@@ -60,6 +60,12 @@ export interface RankingInput {
   songKey?: string | null;
   songKeys?: readonly string[] | null;
   metadata?: RankingMetadata | null;
+  /**
+   * Visualizacoes na plataforma de origem (snapshot). Nao vem do formulario
+   * publico: quem envia nao informa views. Serve para ordenar o catalogo
+   * "mais vistos primeiro" sem perder a nota da comunidade.
+   */
+  views?: number | null;
   actorId: string;
 }
 
@@ -86,6 +92,8 @@ export interface RankingEntry {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string | null;
+  /** Visualizacoes na plataforma de origem; 0 quando o conteudo nao tem esse dado. */
+  views: number;
   reviews: number;
   average: number;
   hasConsensus: boolean;
@@ -102,6 +110,21 @@ export interface RankingPage {
   readonly hasMore: boolean;
 }
 
+/** Ordem da listagem: nota da comunidade (padrao) ou visualizacoes na origem. */
+export const RANKING_SORTS = ['rating', 'views'] as const;
+export type RankingSort = (typeof RANKING_SORTS)[number];
+
+export interface RankingBrowseOptions {
+  readonly songKey?: string | null;
+  readonly songKeys?: readonly string[];
+  readonly limit?: number;
+  readonly offset?: number;
+  readonly query?: string;
+  readonly who?: string;
+  /** `views` ordena por visualizacoes; `rating` mantem o Top por media. */
+  readonly sort?: RankingSort;
+}
+
 export interface RankingStore {
   submit(input: RankingInput): RankingEntry;
   update(id: string, who: string, input: Partial<RankingInput>): RankingEntry;
@@ -115,9 +138,9 @@ export interface RankingStore {
   browseBySubmitter(who: string, options?: { limit?: number; offset?: number }): { entries: RankingEntry[]; total: number; offset: number; limit: number; hasMore: boolean };
   listForModeration(status: string | null, limit?: number): RankingEntry[];
   listForModeration(options?: { status?: string | null; limit?: number; offset?: number }): RankingPage;
-  list(kind: RankingKind, options?: { songKey?: string | null; songKeys?: readonly string[]; limit?: number; offset?: number; query?: string | null; who?: string }): RankingPage;
-  top(kind: RankingKind, options?: { songKey?: string | null; songKeys?: readonly string[]; limit?: number; offset?: number; query?: string; who?: string }): RankingEntry[];
-  browse(kind: RankingKind, options?: { songKey?: string | null; songKeys?: readonly string[]; limit?: number; offset?: number; query?: string; who?: string }): { entries: RankingEntry[]; total: number; offset: number; limit: number; hasMore: boolean };
+  list(kind: RankingKind, options?: Omit<RankingBrowseOptions, 'query'> & { query?: string | null }): RankingPage;
+  top(kind: RankingKind, options?: RankingBrowseOptions): RankingEntry[];
+  browse(kind: RankingKind, options?: RankingBrowseOptions): { entries: RankingEntry[]; total: number; offset: number; limit: number; hasMore: boolean };
   searchPublic(query: string, limit?: number, songKeys?: readonly string[]): RankingEntry[];
   moderate(id: string, action: unknown, actorId: string, reason?: unknown): RankingEntry;
   listBySong(songKey: string, who?: string): Record<RankingKind, RankingEntry[]>;
@@ -155,6 +178,20 @@ export function toRankingId(value: unknown): string {
 
 export function isRankingKind(value: unknown): value is RankingKind {
   return typeof value === 'string' && (RANKING_KINDS as readonly string[]).includes(value);
+}
+
+export function isRankingSort(value: unknown): value is RankingSort {
+  return typeof value === 'string' && (RANKING_SORTS as readonly string[]).includes(value);
+}
+
+/** Visualizacoes na origem: inteiro nao negativo; ausente vira 0. */
+export function cleanViews(value: unknown): number {
+  if (value === undefined || value === null || value === '') return 0;
+  const views = Number(value);
+  if (!Number.isInteger(views) || views < 0 || views > 1_000_000_000_000) {
+    throw new RankingError(400, 'visualizacoes invalidas');
+  }
+  return views;
 }
 
 const KINDS_SQL = "('technical_analysis','remix','mashup','reaction')";
@@ -337,6 +374,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       description TEXT NOT NULL DEFAULT '',
       credits     TEXT NOT NULL DEFAULT '',
       metadata    TEXT NOT NULL DEFAULT '{}',
+      views       INTEGER NOT NULL DEFAULT 0,
       presentation_image TEXT,
       song_key    TEXT,
       status      TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published','hidden')),
@@ -465,6 +503,14 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       CREATE INDEX IF NOT EXISTS idx_ranking_content_actor ON ranking_content(submitted_by, created_at);
     `);
   }
+  // A coluna existe mesmo depois da migracao de tabela acima: reler as colunas.
+  const contentColumns = new Set(
+    (db.prepare('PRAGMA table_info(ranking_content)').all() as Array<{ name: string }>).map((column) => column.name),
+  );
+  if (!contentColumns.has('views')) {
+    db.exec('ALTER TABLE ranking_content ADD COLUMN views INTEGER NOT NULL DEFAULT 0');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_ranking_content_views ON ranking_content(kind, status, views DESC)');
   const moderationEventColumns = new Set(
     (db.prepare('PRAGMA table_info(ranking_moderation_events)').all() as Array<{ name: string }>).map((column) => column.name),
   );
@@ -494,8 +540,8 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
   const stmtInsert = db.prepare(
     `INSERT INTO ranking_content
       (id, kind, title, author, url, normalized_url, platform, external_id, description, credits, metadata,
-       presentation_image, song_key, status, review_status, submitted_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', 'pending', ?, ?, ?)`
+       presentation_image, song_key, status, review_status, submitted_by, created_at, updated_at, views)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', 'pending', ?, ?, ?, ?)`
   );
   const stmtById = db.prepare('SELECT * FROM ranking_content WHERE id = ?');
   const stmtRecentByActor = db.prepare(
@@ -528,6 +574,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
     description: string;
     credits: string;
     metadata: string;
+    views: number;
     presentation_image: string | null;
     song_key: string | null;
     status: 'published' | 'hidden';
@@ -570,6 +617,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       deletedAt: row.deleted_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      views: Number(row.views) || 0,
       reviews: aggregate.n,
       average,
       hasConsensus: aggregate.n >= MIN_CONSENSUS,
@@ -587,6 +635,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
     const presentationImage = cleanRankingImageUrl(input.thumbnailUrl ?? input.presentationImage ?? input.thumbnail);
     const credits = clean(input.credits, MAX_CREDITS);
     const metadata = cleanRankingMetadata(input.metadata);
+    const views = cleanViews(input.views);
     const actorId = rankingIdentity(input.actorId);
     const normalized = normalizeRankingUrl(input.url);
     const songKeys = cleanSongKeys(input, input.kind);
@@ -609,7 +658,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       const transaction = db.transaction(() => {
         stmtInsert.run(
           id, input.kind, title, author, normalized.url, normalized.url, normalized.platform, normalized.externalId,
-          description, credits, JSON.stringify(metadata), presentationImage, songKey, actorId, now, now,
+          description, credits, JSON.stringify(metadata), presentationImage, songKey, actorId, now, now, views,
         );
         songKeys.forEach((key, position) => stmtReplaceSongs.run(id, key, position));
       });
@@ -834,11 +883,12 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
 
   function browse(
     kind: RankingKind,
-    options: { songKey?: string | null; songKeys?: readonly string[]; limit?: number; offset?: number; query?: string; who?: string } = {},
+    options: RankingBrowseOptions = {},
   ): { entries: RankingEntry[]; total: number; offset: number; limit: number; hasMore: boolean } {
     if (!isRankingKind(kind)) throw new RankingError(400, 'categoria invalida');
     const limit = Math.min(50, Math.max(1, Math.floor(Number(options.limit) || 10)));
     const offset = Math.max(0, Math.floor(Number(options.offset) || 0));
+    const sort: RankingSort = isRankingSort(options.sort) ? options.sort : 'rating';
     const who = rankingIdentity(options.who);
     const songKeys = [...new Set([...(options.songKeys ?? []), ...(options.songKey ? [options.songKey] : [])]
       .map((key) => clean(key, 60)).filter(Boolean))];
@@ -855,6 +905,11 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       values.push(term, term, term, term, term, term);
     }
     const where = clauses.join(' AND ');
+    // `rating`: nota da comunidade. `views`: catalogo do mais visto para o menos visto,
+    // com a nota como desempate — a ordem e estavel e deterministica nos dois casos.
+    const orderBy = sort === 'views'
+      ? 'c.views DESC, average DESC, reviews DESC, c.created_at ASC, c.id ASC'
+      : 'average DESC, reviews DESC, c.created_at ASC, c.id ASC';
     const total = (db.prepare(`SELECT COUNT(*) AS n FROM ranking_content c WHERE ${where}`).get(...values) as { n: number }).n;
     const rows = db.prepare(
       `SELECT c.*, COUNT(r.who) AS reviews, COALESCE(AVG(r.stars), 0) AS average
@@ -862,7 +917,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
        LEFT JOIN ranking_reviews r ON r.content_id = c.id
        WHERE ${where}
        GROUP BY c.id
-       ORDER BY average DESC, reviews DESC, c.created_at ASC, c.id ASC
+       ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`,
     ).all(...values, limit, offset) as Array<Row & { reviews: number; average: number }>;
     const entries = rows.map((row) => {
@@ -876,14 +931,14 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
 
   function top(
     kind: RankingKind,
-    options: { songKey?: string | null; songKeys?: readonly string[]; limit?: number; offset?: number; query?: string; who?: string } = {},
+    options: RankingBrowseOptions = {},
   ): RankingEntry[] {
     return browse(kind, options).entries;
   }
 
   function list(
     kind: RankingKind,
-    options: { songKey?: string | null; songKeys?: readonly string[]; limit?: number; offset?: number; query?: string | null; who?: string } = {},
+    options: Omit<RankingBrowseOptions, 'query'> & { query?: string | null } = {},
   ): RankingPage {
     const page = browse(kind, { ...options, query: options.query ?? undefined });
     return {

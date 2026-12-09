@@ -61,6 +61,7 @@ import {
   RankingError,
   createRankingStore,
   isRankingKind,
+  isRankingSort,
   rankingIdentity,
   toSongKey
 } from './rankings.js';
@@ -1019,12 +1020,17 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           return sendJSON(res, 404, { error: 'musica nao encontrada', code: 'not_found' });
         }
         const who = rankingIdentity(identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null));
+        const sortParam = String(url.searchParams.get('sort') || '').trim();
+        if (sortParam !== '' && !isRankingSort(sortParam)) {
+          return sendJSON(res, 400, { error: 'ordem invalida', code: 'validation' });
+        }
         try {
           const page = rankings.list(kind, {
             songKey: songParam ? toSongKey(songParam) : null,
             limit: Number(url.searchParams.get('limit') || 10),
             offset: Number(url.searchParams.get('offset') || 0),
             query: cleanText(url.searchParams.get('q'), 60) || null,
+            sort: sortParam === 'views' ? 'views' : 'rating',
             who
           });
           return sendJSON(res, 200, {

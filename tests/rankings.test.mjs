@@ -14,9 +14,11 @@ import {
   cleanRankingUrl,
   cleanRankingImageUrl,
   cleanStars,
+  cleanViews,
   createRankingStore,
   identityStrength,
   isRankingKind,
+  isRankingSort,
   normalizeRankingUrl,
   rankingIdentity,
   toSongKey
@@ -503,4 +505,61 @@ test('categoria reaction funciona com migracao de tabela antiga e expoe submitte
   const bySong = rankings.listBySong('cancao-teste');
   assert.equal(bySong.reaction.length, 1);
   assert.equal(bySong.reaction[0].id, entry.id);
+});
+
+test('ordem por visualizacoes: mais visto primeiro, nota como desempate', () => {
+  const { rankings, submit } = setup();
+  const primeiro = submit({
+    kind: 'mashup',
+    videoId: 'viewsAAA001',
+    title: 'Mashup com muitas visualizacoes',
+    author: 'Canal Grande',
+    views: 250000
+  });
+  const segundo = submit({
+    kind: 'mashup',
+    videoId: 'viewsBBB002',
+    title: 'Mashup com poucas visualizacoes',
+    author: 'Canal Pequeno',
+    views: 1200
+  });
+  // A nota maior continua existindo, so nao manda na ordem por visualizacoes.
+  rankings.rate(segundo.id, 'u:ouvinte-1', 5);
+  rankings.rate(segundo.id, 'u:ouvinte-2', 4);
+  rankings.rate(primeiro.id, 'u:ouvinte-1', 1);
+
+  const porViews = rankings.top('mashup', { sort: 'views' });
+  assert.deepEqual(porViews.map((entry) => entry.id), [primeiro.id, segundo.id]);
+  assert.equal(porViews[0].views, 250000);
+  assert.equal(porViews[1].average, 4.5);
+
+  const porNota = rankings.top('mashup');
+  assert.deepEqual(porNota.map((entry) => entry.id), [segundo.id, primeiro.id]);
+
+  const pagina = rankings.list('mashup', { sort: 'views', limit: 1 });
+  assert.deepEqual(pagina.items.map((entry) => entry.id), [primeiro.id]);
+  assert.equal(pagina.total, 2);
+  assert.equal(pagina.hasMore, true);
+});
+
+test('visualizacoes invalidas e ordem desconhecida nao passam', () => {
+  const { rankings } = setup();
+  assert.throws(
+    () => rankings.submit({
+      kind: 'mashup',
+      title: 'Mashup com views negativas',
+      author: 'Canal',
+      url: 'https://www.youtube.com/watch?v=viewsNeg0001',
+      description: DESCRIPTION,
+      views: -5,
+      actorId: 'u:autor'
+    }),
+    status(400)
+  );
+  assert.equal(cleanViews(undefined), 0);
+  assert.equal(cleanViews('42'), 42);
+  assert.equal(isRankingSort('views'), true);
+  assert.equal(isRankingSort('nota'), false);
+  // ordem desconhecida cai no padrao por nota, sem quebrar a listagem
+  assert.equal(rankings.top('mashup', { sort: 'nota' }).length, 0);
 });
