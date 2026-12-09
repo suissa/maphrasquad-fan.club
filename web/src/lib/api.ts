@@ -28,6 +28,7 @@ import type {
   CommunityRankingKind,
   CommunityRankingPage,
   CommunityRankingPatch,
+  SubmittedVideo,
   Challenge,
   ChallengesPayload,
   RatingState,
@@ -58,7 +59,6 @@ export interface RequestOptions {
 interface ErrorBody {
   readonly error?: unknown;
 }
-
 function isErrorBody(value: unknown): value is ErrorBody {
   return typeof value === 'object' && value !== null && 'error' in value;
 }
@@ -456,6 +456,23 @@ export const api = {
         visitorId: input.visitorId,
       },
     });
+  },
+
+  /**
+   * Cadastra um video colando **so** o link do YouTube.
+   *
+   * O servidor busca titulo, canal, capa e visualizacoes e valida pelo titulo
+   * se o video e da MAPHRA e da categoria escolhida. A sessao do site e
+   * obrigatoria: sem login a API responde 401 e nada e gravado.
+   */
+  submitRankingByUrl(input: {
+    kind: CommunityRankingKind;
+    url: string;
+  }): Promise<Result<{ ok: boolean; entry: CommunityRankingEntry; video: SubmittedVideo }>> {
+    return request<{ ok: boolean; entry: CommunityRankingEntry; video: SubmittedVideo }>(
+      `/api/rankings/${input.kind}/youtube`,
+      { method: 'POST', body: { url: input.url } },
+    );
   },
 
   reactionViews(ids: readonly string[], signal?: AbortSignal): Promise<Result<ReactionViewsPayload>> {

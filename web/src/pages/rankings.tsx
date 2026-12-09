@@ -14,6 +14,7 @@
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { PageLoader } from '../components/PageLoader.js';
+import { useSession } from '../components/SessionBox.js';
 import { api } from '../lib/api.js';
 import { visitorId } from '../lib/storage.js';
 import { t, useLang, type Lang } from '../lib/i18n.js';
@@ -80,6 +81,7 @@ function Stars({
 
 export function RankingsPage(): ReactElement {
   const lang = useLang();
+  const { user } = useSession();
   const [deepLink] = useState(readRankingDeepLink);
   const [kind, setKind] = useState<CommunityRankingKind>(deepLink.kind);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
@@ -139,27 +141,25 @@ export function RankingsPage(): ReactElement {
   async function enviar(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const titulo = String(form.get('title') ?? '').trim();
-    const autor = String(form.get('author') ?? '').trim();
     const url = String(form.get('url') ?? '').trim();
+    if (url === '') return;
     setEnviando(true);
     setAviso(null);
 
-    const resultado = await api.submitRanking({
-      kind,
-      title: titulo,
-      author: autor,
-      url,
-      visitorId: visitorId(),
-    });
+    // So a URL: o servidor busca o video, valida pelo titulo e decide.
+    const resultado = await api.submitRankingByUrl({ kind, url });
     setEnviando(false);
 
     if (!resultado.ok) {
-      setAviso(resultado.error.message);
+      setAviso(resultado.error.status === 401 ? t('rankings.loginToSubmit', lang) : resultado.error.message);
       return;
     }
+    const { video } = resultado.value;
+    const views = typeof video.views === 'number'
+      ? ` (${new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US').format(video.views)} ${lang === 'pt' ? 'visualizações' : 'views'})`
+      : '';
     event.currentTarget.reset();
-    setAviso(t('rankings.sent', lang));
+    setAviso(`${t('rankings.added', lang)} ${video.title} — ${video.channel}${views}`);
     setRecarregar((valor) => valor + 1);
   }
 
@@ -236,25 +236,24 @@ export function RankingsPage(): ReactElement {
         </p>
       )}
 
-      <details className="ranking__submit">
+      <details className="ranking__submit" data-rank-submit>
         <summary>{t('rankings.submit', lang)}</summary>
-        <form onSubmit={(event) => void enviar(event)}>
-          <label className="ranking__field">
-            <span>{t('rankings.formTitle', lang)}</span>
-            <input name="title" type="text" required minLength={3} maxLength={120} />
-          </label>
-          <label className="ranking__field">
-            <span>{t('rankings.formAuthor', lang)}</span>
-            <input name="author" type="text" required maxLength={80} />
-          </label>
-          <label className="ranking__field">
-            <span>{t('rankings.formUrl', lang)}</span>
-            <input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." />
-          </label>
-          <button type="submit" disabled={enviando}>
-            {enviando ? t('rankings.sending', lang) : t('rankings.send', lang)}
-          </button>
-        </form>
+        {user ? (
+          <form onSubmit={(event) => void enviar(event)}>
+            <label className="ranking__field">
+              <span>{t('rankings.formUrl', lang)}</span>
+              <input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..." />
+            </label>
+            <button type="submit" disabled={enviando}>
+              {enviando ? t('rankings.sending', lang) : t('rankings.send', lang)}
+            </button>
+          </form>
+        ) : (
+          <p className="ranking__note">
+            {t('rankings.loginToSubmit', lang)}{' '}
+            <a href="/account/">{lang === 'pt' ? 'Entrar na conta' : 'Sign in'}</a>
+          </p>
+        )}
         <p className="ranking__note">{t('rankings.submitNote', lang)}</p>
       </details>
     </article>
