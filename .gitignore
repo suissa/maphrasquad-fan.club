@@ -4,6 +4,7 @@ site-lovable
 node_modules/
 server/dist/
 dist/
+web/dist/
 *.db-shm
 *.db-wal
 data/community.db
