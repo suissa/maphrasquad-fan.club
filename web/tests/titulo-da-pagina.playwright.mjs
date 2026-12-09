@@ -54,6 +54,19 @@ test('o título muda ao navegar dentro do app, sem recarregar', async () => {
   }
 });
 
+test('página que é HTML do servidor não tem o título sobrescrito', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    // /blog/ é página do servidor: o app não deve mexer no <title> dela
+    await page.goto(`${APP}/app/blog/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(800);
+    const titulo = await page.title();
+    assert.doesNotMatch(titulo, /— MAPHRA SQUAD$/, `título do servidor foi sobrescrito: ${titulo}`);
+  } finally {
+    await page.close();
+  }
+});
+
 test('o título segue o idioma escolhido', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.addInitScript(() => window.localStorage.setItem('maphra-lang-v2', 'en'));
