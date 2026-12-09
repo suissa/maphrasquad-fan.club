@@ -9,9 +9,10 @@
  * Somente leitura no `dist/` antigo. Escreve apenas em `web/data/` (versionado)
  * e, no build, tambem em `web/dist/data/`.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -34,9 +35,43 @@ const PAGES = {
 };
 
 function readDom(file) {
-  const full = join(LEGACY_DIST, file);
+  const full = join(legacyRoot, file);
   if (!existsSync(full)) return null;
   return new JSDOM(readFileSync(full, 'utf8'));
+}
+
+/**
+ * Paginas editoriais que ainda vivem no gerador antigo (`scripts/pages/*.mjs`).
+ *
+ * Desdo #125 o `dist/` publicado e montado a partir do build do React, entao os
+ * HTMLs antigos nao existem mais. Quando falta o arquivo, geramos a pagina num
+ * diretorio temporario apenas para extrair o conteudo — o build deixa de depender
+ * de um `dist/` legado pre-existente (era isso que deixava biografia e visao
+ * "ausentes" a cada `npm run content`).
+ */
+const LEGACY_GENERATORS = {
+  biografia: { file: PAGES.biografia, module: 'scripts/pages/biography.mjs', fn: 'generateBiographyPage' },
+  visao: { file: PAGES.visao, module: 'scripts/pages/vision.mjs', fn: 'generateVisionPage' },
+};
+
+let legacyRoot = LEGACY_DIST;
+
+/** Garante as paginas legadas e devolve a funcao de limpeza. */
+async function prepareLegacyRoot() {
+  const missing = Object.values(LEGACY_GENERATORS).filter((page) => !existsSync(join(LEGACY_DIST, page.file)));
+  if (missing.length === 0) return () => {};
+  const dir = mkdtempSync(join(tmpdir(), 'maphra-legacy-'));
+  // `pages/shared.mjs` resolve OUT no import: a variavel precisa existir antes.
+  process.env.MAPHRA_OUT = dir;
+  for (const page of missing) {
+    const mod = await import(pathToFileURL(join(REPO_ROOT, page.module)).href);
+    const generate = mod[page.fn];
+    if (typeof generate !== 'function') throw new Error(`${page.module} nao exporta ${page.fn}`);
+    generate();
+  }
+  legacyRoot = dir;
+  console.log(`[content] paginas legadas geradas em ${dir}: ${missing.map((page) => page.file).join(', ')}`);
+  return () => rmSync(dir, { recursive: true, force: true });
 }
 
 /** Texto limpo: colapsa espacos, preserva acentos. */
@@ -271,11 +306,7 @@ function readJson(relative, fallback) {
   }
 }
 
-function main() {
-  if (!existsSync(LEGACY_DIST)) {
-    console.warn('[content] dist/ do site antigo nao existe — rode `npm run build` na raiz antes');
-  }
-
+function writeContent() {
   const analysis = readJson('data/analysis.json', []);
   const suggestions = readJson('data/suggestions.json', []);
 
@@ -317,4 +348,13 @@ function main() {
   console.log(`[content] web/data/content.json — ${Object.entries(summary).map(([k, v]) => `${k}: ${v}`).join(' | ')}`);
 }
 
-main();
+async function main() {
+  const cleanup = await prepareLegacyRoot();
+  try {
+    writeContent();
+  } finally {
+    cleanup();
+  }
+}
+
+await main();
