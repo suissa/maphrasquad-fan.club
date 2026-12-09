@@ -54,12 +54,12 @@ test('o título muda ao navegar dentro do app, sem recarregar', async () => {
   }
 });
 
-test('página que é HTML do servidor não tem o título sobrescrito', async () => {
+test('rota que o app não renderiza fica com o título do servidor', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
-    // /blog/ é página do servidor: o app não deve mexer no <title> dela
-    await page.goto(`${APP}/app/blog/`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(800);
+    // o manual do MaphraGrowthz é HTML do servidor: o app não escreve título ali
+    await page.goto(`${APP}/app/MaphraGrowthz/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1200);
     const titulo = await page.title();
     assert.doesNotMatch(titulo, /— MAPHRA SQUAD$/, `título do servidor foi sobrescrito: ${titulo}`);
   } finally {
@@ -78,6 +78,10 @@ test('o título segue o idioma escolhido', async () => {
     await page.goto(`${APP}/app/timeline/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.title.startsWith('Updates'));
     assert.equal(await page.title(), 'Updates — MAPHRA SQUAD');
+
+    await page.goto(`${APP}/app/search/`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.title.startsWith('Universal search'));
+    assert.equal(await page.title(), 'Universal search — MAPHRA SQUAD');
 
     await page.goto(`${APP}/app/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => /voice in covers/.test(document.title));
