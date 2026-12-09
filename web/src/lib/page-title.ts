@@ -1,0 +1,81 @@
+/**
+ * Título da aba enquanto se navega dentro do app.
+ *
+ * O site publicado é HTML prerenderizado, então cada página já chega com o
+ * `<title>` certo. Só a navegação do cliente não mexia nele: quem abria a
+ * timeline e clicava em "Meu perfil" via o perfil na tela com a aba ainda
+ * escrita "Novidades". Um `document.title` por rota resolve sem tocar no
+ * prerender.
+ *
+ * O formato segue o que o prerender usa nas páginas do site:
+ * `<tela> — MAPHRA SQUAD`, `@<nick> — MAPHRA SQUAD` no perfil e
+ * `<artista> - <música> (cover de MAPHRA) | MAPHRA SQUAD` na capa.
+ */
+import { t, type Lang } from './i18n.js';
+
+const NOME = 'MAPHRA SQUAD';
+
+/** Rota do app -> chave de i18n que nomeia a tela. */
+const CHAVES: Readonly<Record<string, string>> = {
+  '/covers/': 'nav.covers',
+  '/desktop/': 'nav.covers',
+  '/biography/': 'nav.bio',
+  '/vision/': 'nav.vision',
+  '/gallery/': 'nav.gallery',
+  '/analysis/': 'nav.analysis',
+  '/mcp/': 'nav.mcp',
+  '/suggestions/': 'nav.suggestions',
+  '/rankings/': 'nav.rankings',
+  '/remixes/': 'nav.remixes',
+  '/mashups/': 'nav.mashups',
+  '/reactions/': 'nav.reactions',
+  '/compilations/': 'nav.compilations',
+  '/challenges/': 'nav.challenges',
+  '/invites/': 'nav.invites',
+  '/official-likes/': 'nav.officialLikes',
+  '/forum/': 'nav.forum',
+  '/timeline/': 'page.updates',
+  '/account/': 'nav.account',
+};
+
+/** `/app/x` e `/x` são a mesma tela: o app é servido nos dois prefixos. */
+function semPrefixoApp(path: string): string {
+  const limpo = path.split('?')[0]?.split('#')[0] ?? '/';
+  if (limpo === '/app' || limpo === '/app/') return '/';
+  if (limpo.startsWith('/app/')) return limpo.slice(4);
+  return limpo === '' ? '/' : limpo;
+}
+
+function comBarraFinal(path: string): string {
+  return path === '/' || path.endsWith('/') ? path : `${path}/`;
+}
+
+/** `bring_me_the_horizon-doomed` -> `Bring Me The Horizon - Doomed`. */
+function tituloDoSlug(slug: string): string {
+  const [artista = '', ...resto] = slug.split('-');
+  const palavras = (texto: string): string =>
+    texto
+      .split(/[_-]+/)
+      .filter(Boolean)
+      .map((palavra) => palavra.charAt(0).toUpperCase() + palavra.slice(1))
+      .join(' ');
+  const musica = palavras(resto.join('-'));
+  const banda = palavras(artista);
+  return musica === '' ? banda : `${banda} - ${musica}`;
+}
+
+/** Título da aba para um caminho; nunca devolve string vazia. */
+export function pageTitle(path: string, lang: Lang): string {
+  const rota = comBarraFinal(semPrefixoApp(path));
+
+  if (rota === '/') return t('page.home', lang);
+
+  const perfil = /^\/profile\/([a-z0-9_-]{2,32})\/$/.exec(rota);
+  if (perfil !== null) return `@${perfil[1] ?? ''} — ${NOME}`;
+
+  const capa = /^\/covers?\/([^/]+)\/$/.exec(rota);
+  if (capa !== null) return `${tituloDoSlug(capa[1] ?? '')} (cover de MAPHRA) | ${NOME}`;
+
+  const chave = CHAVES[rota];
+  return chave === undefined ? NOME : `${t(chave, lang)} — ${NOME}`;
+}

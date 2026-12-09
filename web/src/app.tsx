@@ -53,6 +53,7 @@ import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { PageLoader } from './components/PageLoader.js';
 import { t, useLang } from './lib/i18n.js';
+import { pageTitle } from './lib/page-title.js';
 import { useReveal } from './features/reveal.js';
 import { useEmbers } from './features/embers.js';
 // Design do site original: variáveis de tema, 15 @font-face e o layout das
@@ -277,6 +278,13 @@ function Routes({ path, initial, articles, search }: {
   readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
   const { catalog, content, ready } = useLoaded(initial);
+  const atual = useLang();
+
+  // A aba acompanha a rota: sem isto, navegar dentro do app deixava o título da
+  // tela anterior (perfil aberto com a aba escrita "Novidades").
+  useEffect(() => {
+    document.title = pageTitle(path, atual);
+  }, [path, atual]);
 
   return (
     <ContentStatusContext.Provider value={ready}>
