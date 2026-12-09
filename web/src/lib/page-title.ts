@@ -11,6 +11,7 @@
  * `<tela> — MAPHRA SQUAD`, `@<nick> — MAPHRA SQUAD` no perfil e
  * `<artista> - <música> (cover de MAPHRA) | MAPHRA SQUAD` na capa.
  */
+import { appRenderiza } from './app-routes.js';
 import { t, type Lang } from './i18n.js';
 
 const NOME = 'MAPHRA SQUAD';
@@ -64,8 +65,16 @@ function tituloDoSlug(slug: string): string {
   return musica === '' ? banda : `${banda} - ${musica}`;
 }
 
-/** Título da aba para um caminho; nunca devolve string vazia. */
-export function pageTitle(path: string, lang: Lang): string {
+/**
+ * Título da aba para um caminho do app.
+ *
+ * Devolve `null` para as páginas que são HTML do servidor (`/blog/`, `/search/`,
+ * `/novidades/`, o manual do MaphraGrowthz e as páginas de detalhe): elas já
+ * chegam com o título certo no HTML, e escrever por cima trocava "Busca
+ * universal — MAPHRA SQUAD" por um título genérico depois da hidratação.
+ */
+export function pageTitle(path: string, lang: Lang): string | null {
+  if (!appRenderiza(path)) return null;
   const rota = comBarraFinal(semPrefixoApp(path));
 
   if (rota === '/') return t('page.home', lang);

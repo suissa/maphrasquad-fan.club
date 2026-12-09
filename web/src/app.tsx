@@ -283,7 +283,8 @@ function Routes({ path, initial, articles, search }: {
   // A aba acompanha a rota: sem isto, navegar dentro do app deixava o título da
   // tela anterior (perfil aberto com a aba escrita "Novidades").
   useEffect(() => {
-    document.title = pageTitle(path, atual);
+    const titulo = pageTitle(path, atual);
+    if (titulo !== null) document.title = titulo;
   }, [path, atual]);
 
   return (
