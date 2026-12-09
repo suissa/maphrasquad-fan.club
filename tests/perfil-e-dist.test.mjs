@@ -37,19 +37,23 @@ test('o servidor manda `/u/<nick>/` e `/<nick>/` para `/profile/<nick>/`', async
   assert.match(bloco, /'\/profile\/' \+ nick \+ '\/'/, '/<nick>/ vira 301 para o perfil');
 });
 
-test('`dist/` e `web/dist/` ficam fora do git e continuam ignorados', async () => {
+test('`dist/`, `web/dist/` e `web/data/` ficam fora do git', async () => {
   const ignorado = await ler('.gitignore');
   assert.match(ignorado, /^dist\/$/m, '.gitignore precisa listar dist/');
   assert.match(ignorado, /^web\/dist\/$/m, '.gitignore precisa listar web/dist/');
+  assert.match(ignorado, /^web\/data\/$/m, '.gitignore precisa listar web/data/');
   let versionados = '';
   try {
-    versionados = execFileSync('git', ['ls-files', 'dist', 'web/dist'], { cwd: raiz, encoding: 'utf8' });
+    versionados = execFileSync('git', ['ls-files', 'dist', 'web/dist', 'web/data'], {
+      cwd: raiz,
+      encoding: 'utf8',
+    });
   } catch {
     return; // sem git no ambiente: a checagem do .gitignore já vale
   }
   assert.equal(
     versionados.trim(),
     '',
-    'nenhum arquivo gerado de dist/ ou web/dist/ pode estar versionado',
+    'nenhum arquivo gerado (dist, web/dist, web/data) pode estar versionado',
   );
 });
