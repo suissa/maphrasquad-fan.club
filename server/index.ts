@@ -1095,7 +1095,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       try {
         const body = await readBody(req, 4 * 1024);
         const facts = await readYouTubeVideo(String(body.url ?? ''), kind, getSiteSongs());
-        const entry = rankings.submit({
+        const actor = rankingIdentity('u:' + session.user.id);
+        const created = rankings.submit({
           kind,
           title: facts.title,
           author: facts.channel || 'YouTube',
@@ -1105,8 +1106,13 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           songKey: facts.songKey,
           views: facts.views,
           metadata: { source: 'youtube', videoId: facts.id },
-          actorId: rankingIdentity('u:' + session.user.id)
+          actorId: actor
         });
+        // O titulo ja foi validado no YouTube: o video entra publicado, sem
+        // passar pela fila de moderacao (que continua para edicoes e denuncias).
+        const entry = created.reviewStatus === 'approved'
+          ? created
+          : rankings.moderate(created.id, 'approve', actor, 'cadastro por link: titulo validado no YouTube');
         return sendJSON(res, 201, {
           ok: true,
           entry,
