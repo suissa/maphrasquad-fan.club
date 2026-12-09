@@ -36,6 +36,9 @@ const CHAVES: Readonly<Record<string, string>> = {
   '/official-likes/': 'nav.officialLikes',
   '/forum/': 'nav.forum',
   '/timeline/': 'page.updates',
+  '/search/': 'page.search',
+  '/blog/': 'page.blog',
+  '/novidades/': 'page.news',
   '/account/': 'nav.account',
 };
 
