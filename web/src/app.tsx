@@ -130,7 +130,9 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
         { href: '/analysis/', label: t('nav.analysis', lang) },
         { href: '/reactions/', label: t('nav.reactions', lang) },
         { href: '/compilations/', label: t('nav.compilations', lang) },
-        { href: '/gallery/', label: t('nav.gallery', lang) },
+        // Galeria fora do menu a pedido: a rota /gallery/ continua existindo,
+        // so nao aparece link para ela.
+        // { href: '/gallery/', label: t('nav.gallery', lang) },
         { href: '/timeline/', label: t('nav.news', lang) },
         { href: '/rankings/', label: t('nav.rankings', lang) },
         { href: '/challenges/', label: t('nav.challenges', lang) },
@@ -263,9 +265,7 @@ function NotFound({ path }: { path: string }): ReactElement {
         <li>
           <a href="/biography/">Biography</a>
         </li>
-        <li>
-          <a href="/gallery/">Gallery</a>
-        </li>
+        {/* a galeria saiu do menu, entao tambem nao aparece como sugestao aqui */}
       </ul>
     </article>
   );
@@ -552,8 +552,10 @@ function Casca({ initial, articles, search }: {
           <path d="M14 27V13l6 8 6-8v14" />
         </svg>
         <nav className="footer__nav">
+          {/* Galeria fora do rodape junto com o menu.
           <a href="/gallery/">{t('nav.gallery', atual)}</a>
           <span className="footer__sep">·</span>
+          */}
           <a href="/biography/">{t('nav.bio', atual)}</a>
           <span className="footer__sep">·</span>
           <a href="/covers/">{t('nav.covers', atual)}</a>
