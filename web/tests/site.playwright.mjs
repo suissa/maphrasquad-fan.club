@@ -478,8 +478,8 @@ test('app: no mobile o cabecalho esconde o logo e abre os links pelo hamburger',
   // navegar pelo menu fecha a gaveta
   await page.click('.menu-toggle');
   await page.waitForSelector('.menu-drawer .nav a', { state: 'visible' });
-  await page.click('.menu-drawer .nav a[href="/gallery/"]');
-  await page.waitForURL(/\/gallery\/$/);
+  await page.click('.menu-drawer .nav a[href="/compilations/"]');
+  await page.waitForURL(/\/compilations\/$/);
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.menu-drawer').isVisible(), false, 'rota nova fecha a gaveta');
   await page.close();

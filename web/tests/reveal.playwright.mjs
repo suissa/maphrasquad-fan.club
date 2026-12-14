@@ -101,7 +101,7 @@ test('navegação interna pelo menu não deixa conteúdo invisível', async () =
   await page.goto(`${BASE}/app/`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1200);
 
-  for (const rota of ['/gallery/', '/analysis/']) {
+  for (const rota of ['/compilations/', '/analysis/']) {
     await page.locator('header.site-header nav.nav summary', { hasText: /Contents|Conteúdos/ }).first().click();
     await page.locator(`a[href="${rota}"]`).first().click();
     await page.waitForURL(new RegExp(`${rota.replace(/\//g, '\\/')}$`), { timeout: 20_000 });
