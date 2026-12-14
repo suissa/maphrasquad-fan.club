@@ -265,9 +265,7 @@ function NotFound({ path }: { path: string }): ReactElement {
         <li>
           <a href="/biography/">Biography</a>
         </li>
-        <li>
-          <a href="/gallery/">Gallery</a>
-        </li>
+        {/* a galeria saiu do menu, entao tambem nao aparece como sugestao aqui */}
       </ul>
     </article>
   );
