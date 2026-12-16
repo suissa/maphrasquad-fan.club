@@ -907,8 +907,10 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
     const where = clauses.join(' AND ');
     // `rating`: nota da comunidade. `views`: catalogo do mais visto para o menos visto,
     // com a nota como desempate — a ordem e estavel e deterministica nos dois casos.
+    // Videos do canal oficial (@maphrasquad) ficam no topo do catalogo por views,
+    // sem inventar numero: o desempate entre eles e pelas views reais.
     const orderBy = sort === 'views'
-      ? 'c.views DESC, average DESC, reviews DESC, c.created_at ASC, c.id ASC'
+      ? "CASE WHEN LOWER(TRIM(c.author)) = 'maphrasquad' THEN 0 ELSE 1 END ASC, c.views DESC, average DESC, reviews DESC, c.created_at ASC, c.id ASC"
       : 'average DESC, reviews DESC, c.created_at ASC, c.id ASC';
     const total = (db.prepare(`SELECT COUNT(*) AS n FROM ranking_content c WHERE ${where}`).get(...values) as { n: number }).n;
     const rows = db.prepare(

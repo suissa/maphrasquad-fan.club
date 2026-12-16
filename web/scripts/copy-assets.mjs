@@ -75,6 +75,11 @@ function copyData() {
     copyFileSync(BLOG_JSON.from, BLOG_JSON.to);
     copied += 1;
   }
+  const channelFrom = join(REPO_ROOT, 'social', 'maphrasquad.json');
+  if (existsSync(channelFrom)) {
+    copyFileSync(channelFrom, join(dataDir, 'channel.json'));
+    copied += 1;
+  }
   return copied;
 }
 

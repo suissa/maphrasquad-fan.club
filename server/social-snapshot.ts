@@ -67,6 +67,11 @@ export function defaultSnapshotPath(): SnapshotPath {
   return resolve(process.env['SOCIAL_SNAPSHOT'] ?? resolve(repoRoot(), 'social', 'youtube.json')) as SnapshotPath;
 }
 
+/** Snapshot do canal @maphrasquad usado pela pagina /channel/. */
+export function channelSnapshotPath(): SnapshotPath {
+  return resolve(process.env['CHANNEL_SNAPSHOT'] ?? resolve(repoRoot(), 'social', 'maphrasquad.json')) as SnapshotPath;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
