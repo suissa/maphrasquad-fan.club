@@ -35,3 +35,5 @@ social/*.tmp-*
 
 # relatorios de cobertura (gerados por npm run coverage)
 coverage/
+
+social/channel-sync.log

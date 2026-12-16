@@ -20,6 +20,7 @@ const EXATAS: ReadonlySet<string> = new Set([
   '/rankings/',
   '/remixes/',
   '/mashups/',
+  '/channel/',
   '/reactions/',
   '/account/',
   '/compilations/',

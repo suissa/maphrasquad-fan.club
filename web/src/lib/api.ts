@@ -47,6 +47,7 @@ import type {
   OnboardingResponse,
 } from '../types/domain.js';
 import type { AliasCheck } from '../types/domain.js';
+import type { ChannelSnapshot } from '../types/channel.js';
 
 export interface RequestOptions {
   readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -328,6 +329,11 @@ export const api = {
   },
 
   /** Top 10 de um ranking (um por tipo: análise técnica, remix, mashup). */
+  /** Snapshot real do canal @maphrasquad (atualizado 1x por dia pelo cron). */
+  channel(signal?: AbortSignal): Promise<Result<ChannelSnapshot>> {
+    return request<ChannelSnapshot>('/api/channel', withSignal(signal));
+  },
+
   rankings(
     kind: CommunityRankingKind,
     input: {

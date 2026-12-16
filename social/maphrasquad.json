@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-16T22:37:59.765Z",
+  "source": "youtube-public",
+  "channel": {
+    "handle": "@maphrasquad",
+    "displayName": "maphrasquad",
+    "url": "https://www.youtube.com/@maphrasquad",
+    "subscribers": 1,
+    "subscribersLabel": "1 inscrito",
+    "videos": 3,
+    "totalViews": 98,
+    "joinedLabel": "Inscreveu-se em 3 de dez. de 2026"
+  },
+  "totals": {
+    "videos": 3,
+    "views": 151,
+    "likes": 3
+  },
+  "period": {
+    "since": "2025-12-16T22:37:59.765Z",
+    "until": "2026-12-16T22:37:59.765Z"
+  },
+  "videos": [
+    {
+      "id": "To7qXyNBePQ",
+      "title": "The Anatomy of Maphra's Vocal Technique - The Emptiness Machine cover",
+      "url": "https://www.youtube.com/watch?v=To7qXyNBePQ",
+      "thumbnailUrl": "https://i1.ytimg.com/vi/To7qXyNBePQ/hqdefault.jpg",
+      "publishedAt": "2026-12-16T22:23:08.000Z",
+      "views": 0,
+      "likes": 0
+    },
+    {
+      "id": "k7w7e_p5hoA",
+      "title": "The Impossible Vocal Science Behind Maphra's \"The Emptiness Machine\" Cover",
+      "url": "https://www.youtube.com/watch?v=k7w7e_p5hoA",
+      "thumbnailUrl": "https://i4.ytimg.com/vi/k7w7e_p5hoA/hqdefault.jpg",
+      "publishedAt": "2026-12-15T22:00:09.000Z",
+      "views": 21,
+      "likes": 1
+    },
+    {
+      "id": "A1220G_CGEg",
+      "title": "Linkin Park & Maphra - The Emptiness Machine (Vocal Mashup)",
+      "url": "https://www.youtube.com/watch?v=A1220G_CGEg",
+      "thumbnailUrl": "https://i2.ytimg.com/vi/A1220G_CGEg/hqdefault.jpg",
+      "publishedAt": "2026-12-14T00:16:21.000Z",
+      "views": 130,
+      "likes": 2
+    }
+  ]
+}
