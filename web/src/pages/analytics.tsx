@@ -71,6 +71,12 @@ const COPY = {
     rankViews: 'Total de views',
     rankAvgMonthly: 'Média / mês',
     rankLikes: 'Curtidas',
+    colRank: '#',
+    colCover: 'Cover',
+    colBar: 'Proporção',
+    colTotal: 'Métrica',
+    ofTotal: 'do total',
+    ofLeader: 'do líder',
     monthPrefix: 'M+',
     launchMonthLabel: 'M0 (lançamento)',
     videosLive: 'vídeos no ar',
@@ -114,6 +120,12 @@ const COPY = {
     rankViews: 'Total views',
     rankAvgMonthly: 'Avg / month',
     rankLikes: 'Likes',
+    colRank: '#',
+    colCover: 'Cover',
+    colBar: 'Share bar',
+    colTotal: 'Metric',
+    ofTotal: 'of total',
+    ofLeader: 'of #1',
     monthPrefix: 'M+',
     launchMonthLabel: 'M0 (launch)',
     videosLive: 'videos live',
@@ -314,7 +326,7 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
 
   if (loading && snapshot === null) {
     return (
-      <section className="community-page analytics-page" data-analytics-page>
+      <section className="analytics-page" data-analytics-page>
         <p className="lead">{copy.loading}</p>
         <PageLoader />
       </section>
@@ -323,10 +335,12 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
 
   if (snapshot === null) {
     return (
-      <section className="community-page analytics-page" data-analytics-page>
-        <header className="community-page__hero">
-          <p className="community-page__kicker">{copy.kicker}</p>
-          <h1>{copy.title}</h1>
+      <section className="analytics-page" data-analytics-page>
+        <header className="analytics-head">
+          <div>
+            <p className="analytics-kicker">{copy.kicker}</p>
+            <h1>{copy.title}</h1>
+          </div>
         </header>
         <p className="error" role="alert">
           {failed ? copy.error : copy.error}
@@ -451,6 +465,17 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
     ),
   );
 
+  const rankTotal = rankedVideos.reduce(
+    (sum, v) =>
+      sum +
+      (rankingMetric === 'views'
+        ? v.currentViews
+        : rankingMetric === 'avgMonthly'
+          ? v.avgMonthlyViews
+          : v.currentLikes ?? 0),
+    0,
+  );
+
   const toggleVideo = (id: string): void => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
@@ -460,10 +485,10 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
   };
 
   return (
-    <section className="community-page analytics-page" data-analytics-page ref={rootRef}>
-      <header className="page-head analytics-head">
+    <section className="analytics-page" data-analytics-page ref={rootRef}>
+      <header className="analytics-head">
         <div>
-          <p className="community-page__kicker">{copy.kicker}</p>
+          <p className="analytics-kicker">{copy.kicker}</p>
           <h1>{copy.title}</h1>
           <p className="lead">{copy.lead}</p>
         </div>
@@ -472,8 +497,9 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
             <span className="analytics-badge__dot" aria-hidden="true" />
             {copy.liveBadge}
           </span>
-          <a className="btn" href={snapshot.channel.url} target="_blank" rel="noopener noreferrer">
-            {copy.openChannel}
+          <a className="analytics-cta" href={snapshot.channel.url} target="_blank" rel="noopener noreferrer">
+            <span>{copy.openChannel}</span>
+            <span aria-hidden="true">↗</span>
           </a>
         </div>
       </header>
@@ -953,15 +979,26 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
           </div>
         </div>
 
+        <div className="analytics-bars-head" aria-hidden="true">
+          <span>{copy.colRank}</span>
+          <span>{copy.colCover}</span>
+          <span>{copy.colBar}</span>
+          <span>{copy.colTotal}</span>
+        </div>
+
         <div className="analytics-bars" ref={barsRef}>
-          {rankedVideos.map((v) => {
+          {rankedVideos.map((v, idx) => {
             const val =
               rankingMetric === 'views'
                 ? v.currentViews
                 : rankingMetric === 'avgMonthly'
                   ? v.avgMonthlyViews
                   : v.currentLikes ?? 0;
-            const pct = Math.max(2, (val / rankMax) * 100);
+            const pct = Math.max(3, (val / rankMax) * 100);
+            const sharePct =
+              rankingMetric === 'avgMonthly'
+                ? `${Math.round((val / rankMax) * 100)}% ${copy.ofLeader}`
+                : `${rankTotal > 0 ? ((val / rankTotal) * 100).toFixed(1) : '0.0'}% ${copy.ofTotal}`;
             const color = colorById.get(v.id) ?? '#f5f5f7';
             const isSolo = selectedIds.length === 1 && selectedIds[0] === v.id;
             return (
@@ -971,6 +1008,7 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
                 className={`analytics-bar-row ${isSolo ? 'analytics-bar-row--selected' : ''}`}
                 onClick={() => isolateVideo(v.id)}
               >
+                <span className="analytics-bar-row__rank">{String(idx + 1).padStart(2, '0')}</span>
                 <span className="analytics-bar-row__info">
                   {v.thumbnailUrl && (
                     <img
@@ -978,8 +1016,8 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
                       src={v.thumbnailUrl}
                       alt={v.shortTitle}
                       loading="lazy"
-                      width={48}
-                      height={27}
+                      width={56}
+                      height={32}
                     />
                   )}
                   <span className="analytics-bar-row__text">
@@ -993,12 +1031,15 @@ export function AnalyticsPage({ initial }: AnalyticsPageProps): ReactElement {
                 <span className="analytics-bar-track" aria-hidden="true">
                   <span
                     className="analytics-bar-fill"
-                    style={{ width: `${pct.toFixed(1)}%`, background: color, display: 'block' }}
+                    style={{ width: `${pct.toFixed(1)}%`, background: color }}
                   />
                 </span>
-                <span className="analytics-bar-row__value">
-                  {formatCompact(val, lang)}
-                  {rankingMetric === 'avgMonthly' ? ` ${copy.perMonth}` : ''}
+                <span className="analytics-bar-row__metric">
+                  <span className="analytics-bar-row__value">
+                    {formatCompact(val, lang)}
+                    {rankingMetric === 'avgMonthly' ? ` ${copy.perMonth}` : ''}
+                  </span>
+                  <span className="analytics-bar-row__share">{sharePct}</span>
                 </span>
               </button>
             );
