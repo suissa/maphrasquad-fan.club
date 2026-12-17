@@ -48,6 +48,7 @@ import type {
 } from '../types/domain.js';
 import type { AliasCheck } from '../types/domain.js';
 import type { ChannelSnapshot } from '../types/channel.js';
+import type { MaphraAnalyticsSnapshot } from '../types/analytics.js';
 
 export interface RequestOptions {
   readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -332,6 +333,11 @@ export const api = {
   /** Snapshot real do canal @maphrasquad (atualizado 1x por dia pelo cron). */
   channel(signal?: AbortSignal): Promise<Result<ChannelSnapshot>> {
     return request<ChannelSnapshot>('/api/channel', withSignal(signal));
+  },
+
+  /** Analytics mensais reais do canal oficial @MaphraMusic (inscritos + views por video). */
+  analytics(signal?: AbortSignal): Promise<Result<MaphraAnalyticsSnapshot>> {
+    return request<MaphraAnalyticsSnapshot>('/api/analytics/maphra', withSignal(signal));
   },
 
   rankings(

@@ -1,0 +1,1072 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-16T10:15:06.627Z",
+  "channel": {
+    "handle": "@MaphraMusic",
+    "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
+    "displayName": "MAPHRA",
+    "url": "https://www.youtube.com/@MaphraMusic",
+    "joinedAt": "2024-04-26",
+    "subscribers": 871000,
+    "totalViews": 119770514,
+    "totalLikes": 2257456,
+    "videoCount": 10
+  },
+  "monthlyChannel": [
+    {
+      "month": "2025-10",
+      "date": "2025-10-04",
+      "subscribers": 2540,
+      "subscribersDelta": null,
+      "totalViews": 147626,
+      "viewsDelta": null,
+      "videoCount": 3,
+      "source": "wayback",
+      "videos": {
+        "34I06lVcDkc": 10701,
+        "MhHvH1h7hzI": 16433,
+        "R9Tdxd04sYg": 120492
+      }
+    },
+    {
+      "month": "2025-12",
+      "date": "2025-12-25",
+      "subscribers": 36400,
+      "subscribersDelta": 33860,
+      "totalViews": 1067788,
+      "viewsDelta": 920162,
+      "videoCount": 5,
+      "source": "wayback",
+      "videos": {
+        "LUiL0qsNg9w": 463036,
+        "j9kwNByV-ww": 123030,
+        "34I06lVcDkc": 79970,
+        "MhHvH1h7hzI": 82205,
+        "R9Tdxd04sYg": 319547
+      }
+    },
+    {
+      "month": "2026-01",
+      "date": "2026-01-05",
+      "subscribers": 45300,
+      "subscribersDelta": 8900,
+      "totalViews": 1534803,
+      "viewsDelta": 467015,
+      "videoCount": 5,
+      "source": "wayback",
+      "videos": {
+        "LUiL0qsNg9w": 751053,
+        "j9kwNByV-ww": 178005,
+        "34I06lVcDkc": 109379,
+        "MhHvH1h7hzI": 113113,
+        "R9Tdxd04sYg": 383253
+      }
+    },
+    {
+      "month": "2026-02",
+      "date": "2026-02-28",
+      "subscribers": 229000,
+      "subscribersDelta": 183700,
+      "totalViews": 11365070,
+      "viewsDelta": 9830267,
+      "videoCount": 6,
+      "source": "wayback",
+      "videos": {
+        "r6L-GUOAhGo": 4443068,
+        "LUiL0qsNg9w": 3359149,
+        "j9kwNByV-ww": 1018196,
+        "34I06lVcDkc": 666283,
+        "MhHvH1h7hzI": 620937,
+        "R9Tdxd04sYg": 1257437
+      }
+    },
+    {
+      "month": "2026-03",
+      "date": "2026-03-17",
+      "subscribers": 318000,
+      "subscribersDelta": 89000,
+      "totalViews": 17622562,
+      "viewsDelta": 6257492,
+      "videoCount": 6,
+      "source": "wayback",
+      "videos": {
+        "r6L-GUOAhGo": 7703725,
+        "LUiL0qsNg9w": 4547394,
+        "j9kwNByV-ww": 1568945,
+        "34I06lVcDkc": 1047165,
+        "MhHvH1h7hzI": 930988,
+        "R9Tdxd04sYg": 1824345
+      }
+    },
+    {
+      "month": "2026-04",
+      "date": "2026-04-19",
+      "subscribers": 540000,
+      "subscribersDelta": 222000,
+      "totalViews": 35473902,
+      "viewsDelta": 17851340,
+      "videoCount": 7,
+      "source": "wayback",
+      "videos": {
+        "M1IZdScIFew": 1829498,
+        "r6L-GUOAhGo": 16243249,
+        "LUiL0qsNg9w": 7264295,
+        "j9kwNByV-ww": 3019819,
+        "34I06lVcDkc": 2072410,
+        "MhHvH1h7hzI": 1775374,
+        "R9Tdxd04sYg": 3269257
+      }
+    },
+    {
+      "month": "2026-05",
+      "date": "2026-05-01",
+      "subscribers": 581000,
+      "subscribersDelta": 41000,
+      "totalViews": 41291281,
+      "viewsDelta": 5817379,
+      "videoCount": 7,
+      "source": "wayback",
+      "videos": {
+        "R9Tdxd04sYg": 3700225,
+        "MhHvH1h7hzI": 2022921,
+        "34I06lVcDkc": 2398795,
+        "j9kwNByV-ww": 3472930,
+        "LUiL0qsNg9w": 8014598,
+        "r6L-GUOAhGo": 18861285,
+        "M1IZdScIFew": 2820527
+      }
+    },
+    {
+      "month": "2026-06",
+      "date": "2026-06-07",
+      "subscribers": 654000,
+      "subscribersDelta": 73000,
+      "totalViews": 53414000,
+      "viewsDelta": 12122719,
+      "videoCount": 8,
+      "source": "wayback",
+      "videos": {
+        "R9Tdxd04sYg": 4600000,
+        "MhHvH1h7hzI": 2500000,
+        "34I06lVcDkc": 3000000,
+        "j9kwNByV-ww": 4400000,
+        "LUiL0qsNg9w": 9500000,
+        "r6L-GUOAhGo": 24000000,
+        "M1IZdScIFew": 4600000,
+        "uGSxkRifGPc": 814000
+      }
+    },
+    {
+      "month": "2026-07",
+      "date": "2026-07-24",
+      "subscribers": 726000,
+      "subscribersDelta": 72000,
+      "totalViews": 68400000,
+      "viewsDelta": 14986000,
+      "videoCount": 8,
+      "source": "wayback",
+      "videos": {
+        "R9Tdxd04sYg": 5600000,
+        "MhHvH1h7hzI": 3100000,
+        "34I06lVcDkc": 3700000,
+        "j9kwNByV-ww": 5500000,
+        "LUiL0qsNg9w": 10000000,
+        "r6L-GUOAhGo": 29000000,
+        "M1IZdScIFew": 6100000,
+        "uGSxkRifGPc": 5400000
+      }
+    },
+    {
+      "month": "2026-08",
+      "date": "2026-08-10",
+      "subscribers": 740000,
+      "subscribersDelta": 14000,
+      "totalViews": 72700000,
+      "viewsDelta": 4300000,
+      "videoCount": 8,
+      "source": "wayback",
+      "videos": {
+        "R9Tdxd04sYg": 5800000,
+        "MhHvH1h7hzI": 3300000,
+        "34I06lVcDkc": 3900000,
+        "j9kwNByV-ww": 5900000,
+        "LUiL0qsNg9w": 11000000,
+        "r6L-GUOAhGo": 30000000,
+        "M1IZdScIFew": 6500000,
+        "uGSxkRifGPc": 6300000
+      }
+    },
+    {
+      "month": "2026-09",
+      "date": "2026-09-13",
+      "subscribers": 788000,
+      "subscribersDelta": 48000,
+      "totalViews": 87400000,
+      "viewsDelta": 14700000,
+      "videoCount": 9,
+      "source": "wayback",
+      "videos": {
+        "R9Tdxd04sYg": 6500000,
+        "MhHvH1h7hzI": 3700000,
+        "34I06lVcDkc": 4400000,
+        "j9kwNByV-ww": 7000000,
+        "LUiL0qsNg9w": 12000000,
+        "r6L-GUOAhGo": 34000000,
+        "M1IZdScIFew": 7500000,
+        "uGSxkRifGPc": 8500000,
+        "sZALWV6Af_A": 3800000
+      }
+    },
+    {
+      "month": "2026-10",
+      "date": "2026-10-11",
+      "subscribers": 811000,
+      "subscribersDelta": 23000,
+      "totalViews": null,
+      "viewsDelta": null,
+      "videoCount": 0,
+      "source": "wayback",
+      "videos": {}
+    },
+    {
+      "month": "2026-12",
+      "date": "2026-12-16",
+      "subscribers": 871000,
+      "subscribersDelta": 60000,
+      "totalViews": 119770514,
+      "viewsDelta": 32370514,
+      "videoCount": 10,
+      "source": "youtube-public",
+      "videos": {
+        "ILR4LQiLDE4": 3410882,
+        "sZALWV6Af_A": 9278639,
+        "uGSxkRifGPc": 13563045,
+        "M1IZdScIFew": 9793557,
+        "r6L-GUOAhGo": 42304538,
+        "LUiL0qsNg9w": 14467467,
+        "j9kwNByV-ww": 8692467,
+        "34I06lVcDkc": 5531871,
+        "MhHvH1h7hzI": 4598237,
+        "R9Tdxd04sYg": 8129811
+      }
+    }
+  ],
+  "videos": [
+    {
+      "id": "ILR4LQiLDE4",
+      "title": "Sleep Token - Take Me Back To Eden (MAPHRA Vocal Cover)",
+      "shortTitle": "Take Me Back To Eden",
+      "artist": "Sleep Token",
+      "url": "https://www.youtube.com/watch?v=ILR4LQiLDE4",
+      "thumbnailUrl": "https://i2.ytimg.com/vi/ILR4LQiLDE4/hqdefault.jpg",
+      "publishedAt": "2026-11-30T04:11:08.000Z",
+      "launchMonth": "2026-11",
+      "currentViews": 3410882,
+      "currentLikes": 145789,
+      "monthsSinceLaunch": 2,
+      "avgMonthlyViews": 1705441,
+      "monthly": [
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 1,
+          "views": 3410882,
+          "monthlyGain": 3410882,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "sZALWV6Af_A",
+      "title": "Jutes - Kill or be Killed (MAPHRA Vocal Cover)",
+      "shortTitle": "Kill or be Killed",
+      "artist": "Jutes",
+      "url": "https://www.youtube.com/watch?v=sZALWV6Af_A",
+      "thumbnailUrl": "https://i4.ytimg.com/vi/sZALWV6Af_A/hqdefault.jpg",
+      "publishedAt": "2026-08-23T01:58:12.000Z",
+      "launchMonth": "2026-08",
+      "currentViews": 9278639,
+      "currentLikes": 199342,
+      "monthsSinceLaunch": 5,
+      "avgMonthlyViews": 1855728,
+      "monthly": [
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 1,
+          "views": 3800000,
+          "monthlyGain": 3800000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 4,
+          "views": 9278639,
+          "monthlyGain": 5478639,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "uGSxkRifGPc",
+      "title": "Faouzia - Unethical (MAPHRA Vocal Cover)",
+      "shortTitle": "Unethical",
+      "artist": "Faouzia",
+      "url": "https://www.youtube.com/watch?v=uGSxkRifGPc",
+      "thumbnailUrl": "https://i2.ytimg.com/vi/uGSxkRifGPc/hqdefault.jpg",
+      "publishedAt": "2026-06-05T02:44:55.000Z",
+      "launchMonth": "2026-06",
+      "currentViews": 13563045,
+      "currentLikes": 285748,
+      "monthsSinceLaunch": 7,
+      "avgMonthlyViews": 1937578,
+      "monthly": [
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 0,
+          "views": 814000,
+          "monthlyGain": 814000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 1,
+          "views": 5400000,
+          "monthlyGain": 4586000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 2,
+          "views": 6300000,
+          "monthlyGain": 900000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 3,
+          "views": 8500000,
+          "monthlyGain": 2200000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 6,
+          "views": 13563045,
+          "monthlyGain": 5063045,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "M1IZdScIFew",
+      "title": "The Plot In You - Silence (MAPHRA Vocal Cover)",
+      "shortTitle": "Silence",
+      "artist": "The Plot In You",
+      "url": "https://www.youtube.com/watch?v=M1IZdScIFew",
+      "thumbnailUrl": "https://i2.ytimg.com/vi/M1IZdScIFew/hqdefault.jpg",
+      "publishedAt": "2026-04-09T22:34:00.000Z",
+      "launchMonth": "2026-04",
+      "currentViews": 9793557,
+      "currentLikes": 208266,
+      "monthsSinceLaunch": 9,
+      "avgMonthlyViews": 1088173,
+      "monthly": [
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 0,
+          "views": 1829498,
+          "monthlyGain": 1829498,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 1,
+          "views": 2820527,
+          "monthlyGain": 991029,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 2,
+          "views": 4600000,
+          "monthlyGain": 1779473,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 3,
+          "views": 6100000,
+          "monthlyGain": 1500000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 4,
+          "views": 6500000,
+          "monthlyGain": 400000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 5,
+          "views": 7500000,
+          "monthlyGain": 1000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 8,
+          "views": 9793557,
+          "monthlyGain": 2293557,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "r6L-GUOAhGo",
+      "title": "Bring Me The Horizon - Doomed (MAPHRA Vocal Cover)",
+      "shortTitle": "Doomed",
+      "artist": "Bring Me The Horizon",
+      "url": "https://www.youtube.com/watch?v=r6L-GUOAhGo",
+      "thumbnailUrl": "https://i3.ytimg.com/vi/r6L-GUOAhGo/hqdefault.jpg",
+      "publishedAt": "2026-01-31T22:37:06.000Z",
+      "launchMonth": "2026-01",
+      "currentViews": 42304538,
+      "currentLikes": 697943,
+      "monthsSinceLaunch": 12,
+      "avgMonthlyViews": 3525378,
+      "monthly": [
+        {
+          "month": "2026-02",
+          "date": "2026-02-28",
+          "monthsSinceLaunch": 1,
+          "views": 4443068,
+          "monthlyGain": 4443068,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-03",
+          "date": "2026-03-17",
+          "monthsSinceLaunch": 2,
+          "views": 7703725,
+          "monthlyGain": 3260657,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 3,
+          "views": 16243249,
+          "monthlyGain": 8539524,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 4,
+          "views": 18861285,
+          "monthlyGain": 2618036,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 5,
+          "views": 24000000,
+          "monthlyGain": 5138715,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 6,
+          "views": 29000000,
+          "monthlyGain": 5000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 7,
+          "views": 30000000,
+          "monthlyGain": 1000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 8,
+          "views": 34000000,
+          "monthlyGain": 4000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 11,
+          "views": 42304538,
+          "monthlyGain": 8304538,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "LUiL0qsNg9w",
+      "title": "Spiritbox - Circle With Me (MAPHRA Vocal Cover)",
+      "shortTitle": "Circle With Me",
+      "artist": "Spiritbox",
+      "url": "https://www.youtube.com/watch?v=LUiL0qsNg9w",
+      "thumbnailUrl": "https://i1.ytimg.com/vi/LUiL0qsNg9w/hqdefault.jpg",
+      "publishedAt": "2025-12-06T05:42:01.000Z",
+      "launchMonth": "2025-12",
+      "currentViews": 14467467,
+      "currentLikes": 247963,
+      "monthsSinceLaunch": 13,
+      "avgMonthlyViews": 1112882,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "date": "2025-12-25",
+          "monthsSinceLaunch": 0,
+          "views": 463036,
+          "monthlyGain": 463036,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-01",
+          "date": "2026-01-05",
+          "monthsSinceLaunch": 1,
+          "views": 751053,
+          "monthlyGain": 288017,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-02",
+          "date": "2026-02-28",
+          "monthsSinceLaunch": 2,
+          "views": 3359149,
+          "monthlyGain": 2608096,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-03",
+          "date": "2026-03-17",
+          "monthsSinceLaunch": 3,
+          "views": 4547394,
+          "monthlyGain": 1188245,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 4,
+          "views": 7264295,
+          "monthlyGain": 2716901,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 5,
+          "views": 8014598,
+          "monthlyGain": 750303,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 6,
+          "views": 9500000,
+          "monthlyGain": 1485402,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 7,
+          "views": 10000000,
+          "monthlyGain": 500000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 8,
+          "views": 11000000,
+          "monthlyGain": 1000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 9,
+          "views": 12000000,
+          "monthlyGain": 1000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 12,
+          "views": 14467467,
+          "monthlyGain": 2467467,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "j9kwNByV-ww",
+      "title": "Linkin Park - The Emptiness Machine (MAPHRA Vocal Cover)",
+      "shortTitle": "The Emptiness Machine",
+      "artist": "Linkin Park",
+      "url": "https://www.youtube.com/watch?v=j9kwNByV-ww",
+      "thumbnailUrl": "https://i3.ytimg.com/vi/j9kwNByV-ww/hqdefault.jpg",
+      "publishedAt": "2025-12-05T04:25:25.000Z",
+      "launchMonth": "2025-12",
+      "currentViews": 8692467,
+      "currentLikes": 157219,
+      "monthsSinceLaunch": 13,
+      "avgMonthlyViews": 668651,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "date": "2025-12-25",
+          "monthsSinceLaunch": 0,
+          "views": 123030,
+          "monthlyGain": 123030,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-01",
+          "date": "2026-01-05",
+          "monthsSinceLaunch": 1,
+          "views": 178005,
+          "monthlyGain": 54975,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-02",
+          "date": "2026-02-28",
+          "monthsSinceLaunch": 2,
+          "views": 1018196,
+          "monthlyGain": 840191,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-03",
+          "date": "2026-03-17",
+          "monthsSinceLaunch": 3,
+          "views": 1568945,
+          "monthlyGain": 550749,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 4,
+          "views": 3019819,
+          "monthlyGain": 1450874,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 5,
+          "views": 3472930,
+          "monthlyGain": 453111,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 6,
+          "views": 4400000,
+          "monthlyGain": 927070,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 7,
+          "views": 5500000,
+          "monthlyGain": 1100000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 8,
+          "views": 5900000,
+          "monthlyGain": 400000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 9,
+          "views": 7000000,
+          "monthlyGain": 1100000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 12,
+          "views": 8692467,
+          "monthlyGain": 1692467,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "34I06lVcDkc",
+      "title": "BAD OMENS - Impose (MAPHRA Vocal Cover)",
+      "shortTitle": "Impose",
+      "artist": "BAD OMENS",
+      "url": "https://www.youtube.com/watch?v=34I06lVcDkc",
+      "thumbnailUrl": "https://i4.ytimg.com/vi/34I06lVcDkc/hqdefault.jpg",
+      "publishedAt": "2025-09-13T07:46:41.000Z",
+      "launchMonth": "2025-09",
+      "currentViews": 5531871,
+      "currentLikes": 86385,
+      "monthsSinceLaunch": 16,
+      "avgMonthlyViews": 345742,
+      "monthly": [
+        {
+          "month": "2025-10",
+          "date": "2025-10-04",
+          "monthsSinceLaunch": 1,
+          "views": 10701,
+          "monthlyGain": 10701,
+          "source": "wayback"
+        },
+        {
+          "month": "2025-12",
+          "date": "2025-12-25",
+          "monthsSinceLaunch": 3,
+          "views": 79970,
+          "monthlyGain": 69269,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-01",
+          "date": "2026-01-05",
+          "monthsSinceLaunch": 4,
+          "views": 109379,
+          "monthlyGain": 29409,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-02",
+          "date": "2026-02-28",
+          "monthsSinceLaunch": 5,
+          "views": 666283,
+          "monthlyGain": 556904,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-03",
+          "date": "2026-03-17",
+          "monthsSinceLaunch": 6,
+          "views": 1047165,
+          "monthlyGain": 380882,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 7,
+          "views": 2072410,
+          "monthlyGain": 1025245,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 8,
+          "views": 2398795,
+          "monthlyGain": 326385,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 9,
+          "views": 3000000,
+          "monthlyGain": 601205,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 10,
+          "views": 3700000,
+          "monthlyGain": 700000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 11,
+          "views": 3900000,
+          "monthlyGain": 200000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 12,
+          "views": 4400000,
+          "monthlyGain": 500000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 15,
+          "views": 5531871,
+          "monthlyGain": 1131871,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "MhHvH1h7hzI",
+      "title": "POPPY, AMY LEE, COURTNEY LAPLANTE - End of You (MAPHRA Vocal Cover)",
+      "shortTitle": "End of You",
+      "artist": "POPPY, AMY LEE, COURTNEY LAPLANTE",
+      "url": "https://www.youtube.com/watch?v=MhHvH1h7hzI",
+      "thumbnailUrl": "https://i2.ytimg.com/vi/MhHvH1h7hzI/hqdefault.jpg",
+      "publishedAt": "2025-09-06T07:16:52.000Z",
+      "launchMonth": "2025-09",
+      "currentViews": 4598237,
+      "currentLikes": 93455,
+      "monthsSinceLaunch": 16,
+      "avgMonthlyViews": 287390,
+      "monthly": [
+        {
+          "month": "2025-10",
+          "date": "2025-10-04",
+          "monthsSinceLaunch": 1,
+          "views": 16433,
+          "monthlyGain": 16433,
+          "source": "wayback"
+        },
+        {
+          "month": "2025-12",
+          "date": "2025-12-25",
+          "monthsSinceLaunch": 3,
+          "views": 82205,
+          "monthlyGain": 65772,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-01",
+          "date": "2026-01-05",
+          "monthsSinceLaunch": 4,
+          "views": 113113,
+          "monthlyGain": 30908,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-02",
+          "date": "2026-02-28",
+          "monthsSinceLaunch": 5,
+          "views": 620937,
+          "monthlyGain": 507824,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-03",
+          "date": "2026-03-17",
+          "monthsSinceLaunch": 6,
+          "views": 930988,
+          "monthlyGain": 310051,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 7,
+          "views": 1775374,
+          "monthlyGain": 844386,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 8,
+          "views": 2022921,
+          "monthlyGain": 247547,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 9,
+          "views": 2500000,
+          "monthlyGain": 477079,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 10,
+          "views": 3100000,
+          "monthlyGain": 600000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 11,
+          "views": 3300000,
+          "monthlyGain": 200000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 12,
+          "views": 3700000,
+          "monthlyGain": 400000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 15,
+          "views": 4598237,
+          "monthlyGain": 898237,
+          "source": "youtube-public"
+        }
+      ]
+    },
+    {
+      "id": "R9Tdxd04sYg",
+      "title": "BAD OMENS - Specter (MAPHRA Vocal Cover)",
+      "shortTitle": "Specter",
+      "artist": "BAD OMENS",
+      "url": "https://www.youtube.com/watch?v=R9Tdxd04sYg",
+      "thumbnailUrl": "https://i3.ytimg.com/vi/R9Tdxd04sYg/hqdefault.jpg",
+      "publishedAt": "2025-08-10T01:24:38.000Z",
+      "launchMonth": "2025-08",
+      "currentViews": 8129811,
+      "currentLikes": 135346,
+      "monthsSinceLaunch": 17,
+      "avgMonthlyViews": 478224,
+      "monthly": [
+        {
+          "month": "2025-10",
+          "date": "2025-10-04",
+          "monthsSinceLaunch": 2,
+          "views": 120492,
+          "monthlyGain": 120492,
+          "source": "wayback"
+        },
+        {
+          "month": "2025-12",
+          "date": "2025-12-25",
+          "monthsSinceLaunch": 4,
+          "views": 319547,
+          "monthlyGain": 199055,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-01",
+          "date": "2026-01-05",
+          "monthsSinceLaunch": 5,
+          "views": 383253,
+          "monthlyGain": 63706,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-02",
+          "date": "2026-02-28",
+          "monthsSinceLaunch": 6,
+          "views": 1257437,
+          "monthlyGain": 874184,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-03",
+          "date": "2026-03-17",
+          "monthsSinceLaunch": 7,
+          "views": 1824345,
+          "monthlyGain": 566908,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-04",
+          "date": "2026-04-19",
+          "monthsSinceLaunch": 8,
+          "views": 3269257,
+          "monthlyGain": 1444912,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-05",
+          "date": "2026-05-01",
+          "monthsSinceLaunch": 9,
+          "views": 3700225,
+          "monthlyGain": 430968,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-06",
+          "date": "2026-06-07",
+          "monthsSinceLaunch": 10,
+          "views": 4600000,
+          "monthlyGain": 899775,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-07",
+          "date": "2026-07-24",
+          "monthsSinceLaunch": 11,
+          "views": 5600000,
+          "monthlyGain": 1000000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-08",
+          "date": "2026-08-10",
+          "monthsSinceLaunch": 12,
+          "views": 5800000,
+          "monthlyGain": 200000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-09",
+          "date": "2026-09-13",
+          "monthsSinceLaunch": 13,
+          "views": 6500000,
+          "monthlyGain": 700000,
+          "source": "wayback"
+        },
+        {
+          "month": "2026-12",
+          "date": "2026-12-16",
+          "monthsSinceLaunch": 16,
+          "views": 8129811,
+          "monthlyGain": 1629811,
+          "source": "youtube-public"
+        }
+      ]
+    }
+  ]
+}

@@ -46,6 +46,7 @@ import {
   asFavoriteIdentity, favoriteIdentityOfUser, readFavoritePick, setFavorite
 } from './db.js';
 import { channelSnapshotPath, readSocialSnapshot } from './social-snapshot.js';
+import { readAnalyticsSnapshot } from './analytics.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
   cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
@@ -866,6 +867,21 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 503, {
           error: 'snapshot do canal ausente',
           hint: 'rode npm run sync:channel (o cron roda 1x por dia)'
+        });
+      }
+      return sendJSON(res, 200, snapshot, {
+        'Cache-Control': 'public, max-age=600, stale-while-revalidate=86400'
+      });
+    }
+
+    /* ---------- analytics @MaphraMusic (pagina /analytics/, historico mensal + cron) ---------- */
+    if (url.pathname === '/api/analytics/maphra') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const snapshot = readAnalyticsSnapshot();
+      if (snapshot === null) {
+        return sendJSON(res, 503, {
+          error: 'snapshot de analytics ausente',
+          hint: 'rode node server/dist/analytics-sync.js (o cron roda 1x por dia)'
         });
       }
       return sendJSON(res, 200, snapshot, {

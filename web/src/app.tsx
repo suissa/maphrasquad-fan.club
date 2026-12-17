@@ -50,6 +50,9 @@ import { CommunityCatalogPage } from './pages/community-catalog.js';
 import { ChannelPage } from './pages/channel.js';
 import type { ChannelSnapshot } from './types/channel.js';
 import { loadChannel } from './features/channel.js';
+import { AnalyticsPage } from './pages/analytics.js';
+import type { MaphraAnalyticsSnapshot } from './types/analytics.js';
+import { loadAnalytics } from './features/analytics.js';
 import { AccountPage } from './pages/account.js';
 import { ForumPage } from './pages/forum.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
@@ -68,6 +71,7 @@ import './styles/pages.css';
 import './styles/rankings.css';
 import './styles/community-pages.css';
 import './styles/channel.css';
+import './styles/analytics.css';
 import './styles/forum.css';
 import './styles/blog.css';
 import './styles/detail.css';
@@ -80,23 +84,26 @@ export interface Loaded {
   readonly catalog: Catalog;
   readonly content: SiteContent;
   readonly channel?: ChannelSnapshot | null | undefined;
+  readonly analytics?: MaphraAnalyticsSnapshot | null | undefined;
   /** `false` ate `data/content.json` chegar: as paginas mostram esqueleto, nao erro. */
   readonly ready: boolean;
 }
 
 function useLoaded(initial?: Loaded): Loaded {
   const [loaded, setLoaded] = useState<Loaded>(
-    initial ?? { catalog: EMPTY_CATALOG, content: EMPTY_CONTENT, channel: null, ready: false },
+    initial ?? { catalog: EMPTY_CATALOG, content: EMPTY_CONTENT, channel: null, analytics: null, ready: false },
   );
 
   useEffect(() => {
     // prerender: os JSON ja vem prontos do Node, sem fetch no navegador
     if (initial !== undefined) return;
     let alive = true;
-    void Promise.all([loadCatalog(), loadContent(), loadChannel()]).then(([catalog, content, channel]) => {
-      if (!alive) return;
-      setLoaded({ catalog, content, channel, ready: true });
-    });
+    void Promise.all([loadCatalog(), loadContent(), loadChannel(), loadAnalytics()]).then(
+      ([catalog, content, channel, analytics]) => {
+        if (!alive) return;
+        setLoaded({ catalog, content, channel, analytics, ready: true });
+      },
+    );
     return () => {
       alive = false;
     };
@@ -124,6 +131,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
         { href: '/biography/', label: t('nav.bio', lang) },
         { href: '/covers/', label: t('nav.musics', lang) },
         { href: '/channel/', label: t('nav.channel', lang) },
+        { href: '/analytics/', label: t('nav.analytics', lang) },
       ],
     },
     {
@@ -283,7 +291,7 @@ function Routes({ path, initial, articles, search }: {
   readonly articles?: readonly BlogArticle[] | undefined;
   readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
-  const { catalog, content, channel, ready } = useLoaded(initial);
+  const { catalog, content, channel, analytics, ready } = useLoaded(initial);
   const atual = useLang();
 
   // A aba acompanha a rota: sem isto, navegar dentro do app deixava o título da
@@ -298,7 +306,7 @@ function Routes({ path, initial, articles, search }: {
       {/* Enquanto o catalogo nao chega, o catalogo vazio faria a pagina dizer
           "cover nao encontrado". Melhor um carregando. */}
       {ready ? (
-        <RouteView path={path} catalog={catalog} content={content} channel={channel} articles={articles} search={search} />
+        <RouteView path={path} catalog={catalog} content={content} channel={channel} analytics={analytics} articles={articles} search={search} />
       ) : (
         <PageLoader />
       )}
@@ -311,6 +319,7 @@ function RouteView({
   catalog,
   content,
   channel,
+  analytics,
   articles,
   search,
 }: {
@@ -318,6 +327,7 @@ function RouteView({
   readonly catalog: Catalog;
   readonly content: SiteContent;
   readonly channel?: ChannelSnapshot | null | undefined;
+  readonly analytics?: MaphraAnalyticsSnapshot | null | undefined;
   readonly articles?: readonly BlogArticle[] | undefined;
   readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
@@ -367,6 +377,7 @@ function RouteView({
   if (path === '/remixes/' || path === '/remixes') return <CommunityCatalogPage kind="remix" />;
   if (path === '/mashups/' || path === '/mashups') return <CommunityCatalogPage kind="mashup" />;
   if (path === '/channel/' || path === '/channel') return <ChannelPage initial={channel} />;
+  if (path === '/analytics/' || path === '/analytics') return <AnalyticsPage initial={analytics} />;
   if (path === '/reactions/') return <CommunityCatalogPage kind="reaction" />;
   if (path === '/account/') return <AccountPage />;
   if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;

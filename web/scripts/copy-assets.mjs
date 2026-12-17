@@ -80,6 +80,11 @@ function copyData() {
     copyFileSync(channelFrom, join(dataDir, 'channel.json'));
     copied += 1;
   }
+  const analyticsFrom = join(REPO_ROOT, 'social', 'maphra-analytics.json');
+  if (existsSync(analyticsFrom)) {
+    copyFileSync(analyticsFrom, join(dataDir, 'maphra-analytics.json'));
+    copied += 1;
+  }
   return copied;
 }
 

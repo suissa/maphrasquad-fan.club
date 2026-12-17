@@ -36,6 +36,7 @@ const analysisFlat = readJson(join(REPO_ROOT, 'data', 'analysis.json'));
 const suggestions = readJson(join(REPO_ROOT, 'data', 'suggestions.json'));
 const content = readJson(join(WEB_ROOT, 'data', 'content.json'));
 const channel = readJson(join(REPO_ROOT, 'social', 'maphrasquad.json'), null);
+const analytics = readJson(join(REPO_ROOT, 'social', 'maphra-analytics.json'), null);
 const articles = readJson(join(WEB_ROOT, 'data', 'blog-articles.json'), []);
 // indice da busca (gerado por `npm run search`): vai pronto no HTML de /search/
 const searchIndex = readJson(join(OUT, 'assets', 'search-index.json'), []);
@@ -66,6 +67,7 @@ const loaded = {
   },
   content,
   channel,
+  analytics,
   // os dados vieram do disco: nao ha o que esperar no cliente
   ready: true,
 };
@@ -155,6 +157,7 @@ rota('/rankings/', `Rankings — ${NOME}`, 'Rankings comunitários de reações,
 rota('/remixes/', `Remixes — ${NOME}`, 'Remixes feitos pela comunidade com os covers de MAPHRA.');
 rota('/mashups/', `Mashups — ${NOME}`, 'Mashups feitos pela comunidade com os covers de MAPHRA.');
 rota('/channel/', `Channel — ${NOME}`, 'Vídeos do canal oficial @maphrasquad no YouTube, com dados reais de visualizações e datas.');
+rota('/analytics/', `Analytics @MaphraMusic — ${NOME}`, 'Crescimento mensal real de inscritos e visualizações por vídeo do canal @MaphraMusic no YouTube.');
 rota('/reactions/', `Reações — ${NOME}`, 'Todas as reações em vídeo aos covers de MAPHRA, por cover e por canal.');
 rota('/compilations/', `Compilações — ${NOME}`, 'Compilações de reações organizadas por música, banda e canal.');
 rota('/challenges/', `Desafios — ${NOME}`, 'Desafios criativos da comunidade MAPHRA SQUAD.');
