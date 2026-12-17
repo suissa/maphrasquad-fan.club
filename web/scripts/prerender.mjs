@@ -147,7 +147,7 @@ function ldCapa(song) {
   ];
 }
 
-rota('/', `${NOME} — a voz de MAPHRA em covers`, 'Arquivo de fãs sobre os covers vocais de MAPHRA: catálogo, reações, análises, biografia e galeria.', { ld: [ldSite, ldCovers] });
+rota('/', "MAPHRASQUAD - Maphra's fan club", 'Arquivo de fãs sobre os covers vocais de MAPHRA: catálogo, reações, análises, biografia e galeria.', { ld: [ldSite, ldCovers] });
 rota('/biography/', `Biografia de MAPHRA — ${NOME}`, 'Trajetória de MAPHRA: do primeiro cover à Billboard, com a tabela completa de covers e visualizações.');
 rota('/vision/', `Minha visão — ${NOME}`, 'O manifesto do MAPHRA SQUAD sobre a artista, os covers e o que vem depois do Capítulo 1.');
 rota('/gallery/', `Galeria — ${NOME}`, 'Fotos de MAPHRA reunidas em álbuns pela comunidade.');

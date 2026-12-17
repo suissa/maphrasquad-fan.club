@@ -15,7 +15,7 @@ export type Dict = {
 
 export const PT: Dict = {
   'nav.home': 'Início',
-  'page.home': 'MAPHRA SQUAD — a voz de MAPHRA em covers',
+  'page.home': "MAPHRASQUAD - Maphra's fan club",
   'page.updates': 'Novidades',
   'page.search': 'Busca universal',
   'page.blog': 'Blog',
@@ -420,7 +420,7 @@ export const PT: Dict = {
 
 export const EN: Dict = {
   'nav.home': 'Home',
-  'page.home': 'MAPHRA SQUAD — MAPHRA\'s voice in covers',
+  'page.home': "MAPHRASQUAD - Maphra's fan club",
   'page.updates': 'Updates',
   'page.search': 'Universal search',
   'page.blog': 'Blog',

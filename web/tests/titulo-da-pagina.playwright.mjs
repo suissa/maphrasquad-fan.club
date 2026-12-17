@@ -84,8 +84,8 @@ test('o título segue o idioma escolhido', async () => {
     assert.equal(await page.title(), 'Universal search — MAPHRA SQUAD');
 
     await page.goto(`${APP}/app/`, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => /voice in covers/.test(document.title));
-    assert.equal(await page.title(), "MAPHRA SQUAD — MAPHRA's voice in covers");
+    await page.waitForFunction(() => /Maphra's fan club/.test(document.title));
+    assert.equal(await page.title(), "MAPHRASQUAD - Maphra's fan club");
   } finally {
     await page.close();
   }

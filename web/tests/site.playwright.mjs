@@ -167,7 +167,7 @@ test('app: capas, biografia e manifesto carregam do content.json', async () => {
 
   await page.goto(`${BASE}/app/`);
   // o app passa a escrever o titulo da rota: a casca do Vite e so o ponto de partida
-  assert.match(await page.title(), /^MAPHRA SQUAD — /);
+  assert.equal(await page.title(), "MAPHRASQUAD - Maphra's fan club");
   assert.equal(await page.getAttribute('link[rel="icon"]', 'href'), '/favicon-192.png');
   // carrossel 3D: o conteudo vive no canvas (porte do carousel.js original),
   // nao em cards no DOM. O que se verifica sao os pontos montados.
