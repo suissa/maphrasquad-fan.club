@@ -30,6 +30,7 @@ const CHAVES: Readonly<Record<string, string>> = {
   '/remixes/': 'nav.remixes',
   '/mashups/': 'nav.mashups',
   '/channel/': 'nav.channel',
+  '/analytics/': 'nav.analytics',
   '/reactions/': 'nav.reactions',
   '/compilations/': 'nav.compilations',
   '/challenges/': 'nav.challenges',
