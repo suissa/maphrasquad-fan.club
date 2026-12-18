@@ -9,7 +9,7 @@
  * ponte `content.json`, extraido do HTML antigo — nao e reescrito a mao.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GalleryPhoto, SiteContent } from '../types/content.js';
+import type { GalleryAlbum, GalleryPhoto, SiteContent } from '../types/content.js';
 import type { SiteCatalog } from '../types/domain.js';
 import { compact } from '../lib/format.js';
 import { esc } from '../lib/escape.js';
@@ -517,7 +517,39 @@ function PhotoRating({
 export function GalleryPage({ content }: { content: SiteContent }): React.ReactElement {
   const atual = useLang();
   const ready = useContentReady();
-  const gallery = content.gallery;
+  const [cmsAlbums, setCmsAlbums] = useState<readonly GalleryAlbum[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    // CMS is optional for the public gallery. Bound the request so a
+    // slow/unavailable PostgreSQL instance cannot keep page navigation busy.
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    void fetch('/api/gallery/cms', { credentials: 'same-origin', signal: controller.signal })
+      .then(async response => response.ok ? await response.json() as { albums?: Array<{id:string;titleEn:string;titlePt:string;description:string|null;descriptionPt:string|null;photos:Array<{id:string;src:string;altEn:string;altPt:string}>}> } : null)
+      .then(payload => {
+        if (controller.signal.aborted || !payload?.albums) return;
+        setCmsAlbums(payload.albums.map(item => ({
+          id: item.id, titleEn: item.titleEn, titlePt: item.titlePt, author: null, license: '',
+          description: atual === 'en' ? item.description : item.descriptionPt,
+          photos: item.photos.map(photo => ({ id: photo.id, src: photo.src, alt: atual === 'en' ? photo.altEn : photo.altPt })),
+        })));
+      }).catch(() => undefined);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [atual]);
+  const baseGallery = content.gallery;
+  const gallery = useMemo(() => {
+    if (baseGallery === null) return null;
+    const cmsById = new Map(cmsAlbums.map(item => [item.id, item]));
+    const existingIds = new Set(baseGallery.albums.map(item => item.id));
+    const albums = baseGallery.albums.map(item => {
+      const managed = cmsById.get(item.id);
+      return managed ? { ...item, photos: [...item.photos, ...managed.photos] } : item;
+    });
+    return {
+      ...baseGallery,
+      albums: [...albums, ...cmsAlbums.filter(item => !existingIds.has(item.id))],
+      photos: [...baseGallery.photos, ...cmsAlbums.flatMap(item => item.photos)],
+    };
+  }, [baseGallery, cmsAlbums]);
   const [album, setAlbum] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
 
@@ -597,7 +629,7 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
 
       {albums.map((item) => (
         <section key={item.id}>
-          <h2>{item.id}</h2>
+          <h2>{atual === 'en' ? item.titleEn ?? item.id : item.titlePt ?? item.id}</h2>
           {item.description !== null ? <p className="meta">{item.description}</p> : null}
           <div className="gal-grid">
             {item.photos.map((picture) => (

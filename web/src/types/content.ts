@@ -57,6 +57,8 @@ export interface GalleryPhoto {
 
 export interface GalleryAlbum {
   readonly id: string;
+  readonly titleEn?: string;
+  readonly titlePt?: string;
   readonly author: string | null;
   readonly license: string;
   readonly description: string | null;

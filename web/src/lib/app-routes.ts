@@ -28,6 +28,7 @@ const EXATAS: ReadonlySet<string> = new Set([
   '/invites/',
   '/official-likes/',
   '/forum/',
+  '/admin/',
   '/timeline/',
   '/search/',
   '/novidades/',

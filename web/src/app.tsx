@@ -55,6 +55,7 @@ import type { MaphraAnalyticsSnapshot } from './types/analytics.js';
 import { loadAnalytics } from './features/analytics.js';
 import { AccountPage } from './pages/account.js';
 import { ForumPage } from './pages/forum.js';
+import { AdminPage } from './pages/admin.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { PageLoader } from './components/PageLoader.js';
@@ -76,6 +77,7 @@ import './styles/forum.css';
 import './styles/blog.css';
 import './styles/detail.css';
 import './styles/page-transition.css';
+import './styles/admin.css';
 
 // Import estatico de proposito: o prerender precisa do componente de verdade
 // rodando no Node. Com `lazy`, o HTML de cada rota saia so com o esqueleto.
@@ -332,6 +334,7 @@ function RouteView({
   readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
   const site = asSiteCatalog(catalog);
+  if (path === '/admin/' || path === '/admin') return <AdminPage />;
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
   if (path === '/desktop/') return <DesktopCoverFlowPage catalog={site} />;
   if (path === '/biography/') return <BiographyPage content={content} />;

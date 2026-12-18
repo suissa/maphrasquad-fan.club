@@ -80,6 +80,7 @@ import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
+import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto, cmsPublicPosts, cmsPublicGalleries } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
@@ -439,6 +440,7 @@ const ROTAS_DO_APP = [
   'official-likes',
   'mcp',
   'forum',
+  'admin',
 ] as const;
 
 /**
@@ -1567,6 +1569,48 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { ok: true, rating: result });
     }
 
+    /* ---------- first administrator bootstrap ---------- */
+    if (url.pathname === '/api/auth/admin-setup/status') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").get() as { n: number };
+      return sendJSON(res, 200, { setupRequired: Number(row.n) === 0 });
+    }
+
+    if (url.pathname === '/api/auth/admin-setup') {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      const body = await readBody(req, 8 * 1024);
+      const username = String(body.username || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const confirmPassword = String(body.confirmPassword || '');
+      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+        return sendJSON(res, 400, { error: 'username must contain 3–32 lowercase letters, numbers, dots, underscores or hyphens' });
+      }
+      if (password.length < 12 || password.length > 200) {
+        return sendJSON(res, 400, { error: 'admin password must contain at least 12 characters' });
+      }
+      if (password !== confirmPassword) return sendJSON(res, 400, { error: 'password confirmation does not match' });
+      const remote = String(req.socket.remoteAddress || '');
+      const key = 'admin-setup:' + remote;
+      if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'too many setup attempts; try again later' });
+      try {
+        // SQLite transaction serializes competing first-run requests: only one can claim admin.
+        const user = dbI.transaction(() => {
+          const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").get() as { n: number };
+          if (Number(row.n) > 0) throw Object.assign(new Error('administrator setup has already been completed'), { code: 409 });
+          return createUser(username + '@admin.local', password, username, 'admin');
+        })();
+        clearAttempts(key);
+        const createdSession = createSession(user.id, ua);
+        touchLogin(user.id);
+        return sendJSON(res, 201, { ok: true, user: publicUser(user) },
+          { 'Set-Cookie': sessionCookie(createdSession.token, 30 * 86400, secure) });
+      } catch (err) {
+        registerAttempt(key);
+        const e = err as Error & { code?: number };
+        return sendJSON(res, e.code || 400, { error: e.message });
+      }
+    }
+
     /* ---------- login ---------- */
     if (url.pathname === '/api/auth/register') {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
@@ -1595,7 +1639,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/auth/login') {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
       const body = await readBody(req);
-      const email = String(body.email || '').trim().toLowerCase();
+      const identifier = String(body.username || body.email || '').trim().toLowerCase();
+      const email = identifier.includes('@') ? identifier : identifier + '@admin.local';
       const password = String(body.password || '');
       const remote = String((req.socket as { remoteAddress?: string }).remoteAddress || '');
       const key = 'login:' + email + ':' + remote;
@@ -2520,10 +2565,68 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'rota não encontrada' });
     }
 
+
+
+    if (url.pathname === '/api/blog/articles' && req.method === 'GET') {
+      try {
+        await ensureCmsSchema();
+        return sendJSON(res, 200, { articles: await cmsPublicPosts() });
+      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+    }
+    if (url.pathname === '/api/gallery/cms' && req.method === 'GET') {
+      try {
+        await ensureCmsSchema();
+        return sendJSON(res, 200, { albums: await cmsPublicGalleries() });
+      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+    }
+
+    const cmsPhotoMatch = url.pathname.startsWith('/api/cms/gallery-photos/') ? [url.pathname, url.pathname.slice('/api/cms/gallery-photos/'.length)] : null;
+    if (cmsPhotoMatch && req.method === 'GET') {
+      try {
+        await ensureCmsSchema();
+        const photo = await cmsPhoto(cmsPhotoMatch[1]);
+        if (!photo) return sendJSON(res, 404, { error: 'photo not found' });
+        res.writeHead(200, { 'Content-Type': photo.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=31536000, immutable' });
+        res.end(photo.data);
+        return;
+      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+    }
+
     /* ---------- admin ---------- */
     if (url.pathname.startsWith('/api/admin')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
       if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+
+
+      if (url.pathname.startsWith('/api/admin/cms/')) {
+        try {
+          await ensureCmsSchema();
+          if (url.pathname === '/api/admin/cms/overview' && req.method === 'GET') {
+            return sendJSON(res, 200, await cmsOverview());
+          }
+          if (url.pathname === '/api/admin/cms/posts' && req.method === 'GET') {
+            return sendJSON(res, 200, { posts: await cmsListPosts() });
+          }
+          if (url.pathname === '/api/admin/cms/posts' && req.method === 'POST') {
+            const body = await readBody(req, 256 * 1024);
+            return sendJSON(res, 201, { post: await cmsSavePost(body) });
+          }
+          if (url.pathname === '/api/admin/cms/galleries' && req.method === 'GET') {
+            return sendJSON(res, 200, { galleries: await cmsListGalleries() });
+          }
+          if (url.pathname === '/api/admin/cms/galleries' && req.method === 'POST') {
+            const body = await readBody(req, 16 * 1024);
+            return sendJSON(res, 201, { gallery: await cmsCreateGallery(body) });
+          }
+          const photoUploadMatch = url.pathname.startsWith('/api/admin/cms/galleries/') && url.pathname.endsWith('/photos') ? [url.pathname, url.pathname.slice('/api/admin/cms/galleries/'.length, -'/photos'.length)] : null;
+          if (photoUploadMatch && req.method === 'POST') {
+            const body = await readBody(req, 12 * 1024 * 1024);
+            return sendJSON(res, 201, { photo: await cmsAddPhoto(photoUploadMatch[1], body) });
+          }
+        } catch (err) {
+          return sendJSON(res, (err as {status?:number}).status || errCode(err), { error: errMsg(err) });
+        }
+      }
 
       if (url.pathname === '/api/admin/forum/reports' && req.method === 'GET') {
         return sendJSON(res, 200, { reports: forum.listReports({ status: url.searchParams.get('status'), limit: Number(url.searchParams.get('limit') || 50) }) });
