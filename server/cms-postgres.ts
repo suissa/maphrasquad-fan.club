@@ -119,7 +119,7 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
     RETURNING id, gallery_id AS "galleryId", filename, mime_type AS "mimeType", size_bytes AS "sizeBytes"
   `, [id,galleryId,filename,mime,clean(input.altEn,180),clean(input.altPt,180),data,data.length]);
   if (!result.length) throw Object.assign(new Error('Gallery not found'), { status: 404 });
-  return result.rows[0];
+  return result[0];
 }
 export async function cmsPhoto(photoId: string) {
   const result = await requirePool().unsafe('SELECT image_data AS data, mime_type AS mime, filename FROM cms_gallery_photos WHERE id=$1',[photoId]);
