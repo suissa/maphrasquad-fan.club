@@ -176,7 +176,7 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
 }
 export async function cmsPhoto(photoId: string) {
   const result = await requirePool().unsafe('SELECT image_data AS data, mime_type AS mime, filename FROM cms_gallery_photos WHERE id=$1',[photoId]);
-  return result[0] as {data: Buffer; mime: string; filename: string} | undefined;
+  return result[0] as unknown as {data: Buffer; mime: string; filename: string} | undefined;
 }
 
 export async function cmsPublicPosts() {
