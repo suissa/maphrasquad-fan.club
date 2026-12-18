@@ -56,14 +56,23 @@ function useArticles(initial?: readonly BlogArticle[]): LoadState {
     // prerender: os artigos ja vieram do disco, sem fetch no navegador
     if (initial !== undefined) return;
     const controller = new AbortController();
-    void loadGeneratedJson<unknown>(ARTICLES_PATH, controller.signal).then((result) => {
+    void (async () => {
+      const generated = await loadGeneratedJson<unknown>(ARTICLES_PATH, controller.signal);
+      let cms: readonly BlogArticle[] = [];
+      try {
+        const response = await fetch('/api/blog/articles', { credentials: 'same-origin', signal: controller.signal });
+        if (response.ok) {
+          const payload = await response.json() as { articles?: unknown };
+          cms = asArticles(payload.articles);
+        }
+      } catch { /* PostgreSQL CMS is optional for static-only deployments. */ }
       if (controller.signal.aborted) return;
-      setState(
-        result.ok
-          ? { kind: 'ready', articles: asArticles(result.value) }
-          : { kind: 'error', message: result.error.message },
-      );
-    });
+      const base = generated.ok ? asArticles(generated.value) : [];
+      const merged = new Map<string, BlogArticle>();
+      for (const article of base) merged.set(`${article.slug}-${article.language}`, article);
+      for (const article of cms) merged.set(`${article.slug}-${article.language}`, article);
+      setState({ kind: 'ready', articles: [...merged.values()] });
+    })();
     return () => controller.abort();
   }, [initial]);
 
