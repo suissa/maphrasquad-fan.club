@@ -2536,7 +2536,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
     }
 
-    const cmsPhotoMatch = url.pathname.match(/^\/api\/cms\\/gallery-photos\\/([a-f0-9-]{36})$/);
+    const cmsPhotoMatch = url.pathname.startsWith('/api/cms/gallery-photos/') ? [url.pathname, url.pathname.slice('/api/cms/gallery-photos/'.length)] : null;
     if (cmsPhotoMatch && req.method === 'GET') {
       try {
         await ensureCmsSchema();
@@ -2574,7 +2574,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             const body = await readBody(req, 16 * 1024);
             return sendJSON(res, 201, { gallery: await cmsCreateGallery(body) });
           }
-          const photoUploadMatch = (url.pathname.startsWith('/api/admin/cms/galleries/') && url.pathname.endsWith('/photos') ? [url.pathname, url.pathname.slice('/api/admin/cms/galleries/'.length, -'/photos'.length)] : null);
+          const photoUploadMatch = url.pathname.startsWith('/api/admin/cms/galleries/') && url.pathname.endsWith('/photos') ? [url.pathname, url.pathname.slice('/api/admin/cms/galleries/'.length, -'/photos'.length)] : null;
           if (photoUploadMatch && req.method === 'POST') {
             const body = await readBody(req, 12 * 1024 * 1024);
             return sendJSON(res, 201, { photo: await cmsAddPhoto(photoUploadMatch[1], body) });
