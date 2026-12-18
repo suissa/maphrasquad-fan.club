@@ -19,7 +19,24 @@ export function AdminPage():ReactElement {
   const [post,setPost]=useState(initialPost()); const [gallery,setGallery]=useState({titleEn:'',titlePt:'',descriptionEn:'',descriptionPt:''});
   const [selected,setSelected]=useState(''); const [file,setFile]=useState<File|null>(null); const [altEn,setAltEn]=useState(''); const [altPt,setAltPt]=useState('');
   const [login,setLogin]=useState({email:'',password:''});
-  const refresh=async()=>{const [s,p,g,r,c,u,e,fm]=await Promise.all([request<Stats>('/api/admin/stats'),request<{posts:Post[]}>('/api/admin/cms/posts'),request<{galleries:Gallery[]}>('/api/admin/cms/galleries'),request<{totals?:Record<string,number>;byType?:Array<{key:string;count:number}>;byDay?:Array<{day:string;count:number}>;outbound?:Array<{key:string;count:number}>;sources?:Array<{key:string;count:number}>}>('/api/admin/reach?days=30'),request<Record<string,unknown>>('/api/admin/community'),request<{users:Array<unknown>}>('/api/admin/users'),request<{events:Array<Record<string,unknown>>}>('/api/admin/events?limit=20'),request<{reports:Array<unknown>}>('/api/admin/forum/reports?status=pending')]);setStats(s);setPosts(p.posts);setGalleries(g.galleries);setReach(r);setAdminData({users:u.users.length,events:e.events,pendingReports:fm.reports.length,community:c});};
+  const refresh=async()=>{
+    const [s,r,c,u,e,fm]=await Promise.all([
+      request<Stats>('/api/admin/stats'),
+      request<{totals?:Record<string,number>;byType?:Array<{key:string;count:number}>;byDay?:Array<{day:string;count:number}>;outbound?:Array<{key:string;count:number}>;sources?:Array<{key:string;count:number}>}>('/api/admin/reach?days=30'),
+      request<Record<string,unknown>>('/api/admin/community'),
+      request<{users:Array<unknown>}>('/api/admin/users'),
+      request<{events:Array<Record<string,unknown>>}>('/api/admin/events?limit=20'),
+      request<{reports:Array<unknown>}>('/api/admin/forum/reports?status=pending'),
+    ]);
+    setStats(s); setReach(r); setAdminData({users:u.users.length,events:e.events,pendingReports:fm.reports.length,community:c});
+    const [p,g]=await Promise.allSettled([
+      request<{posts:Post[]}>('/api/admin/cms/posts'),
+      request<{galleries:Gallery[]}>('/api/admin/cms/galleries'),
+    ]);
+    if(p.status==='fulfilled') setPosts(p.value.posts);
+    if(g.status==='fulfilled') setGalleries(g.value.galleries);
+    if(p.status==='rejected'||g.status==='rejected') setError('PostgreSQL CMS is unavailable. Configure DATABASE_URL to manage posts and galleries.');
+  };
   useEffect(()=>{void request<{user:{name?:string;email?:string;role?:string}}>('/api/auth/me').then(x=>{if(x.user){setMe(x);if(x.user.role==='admin')void refresh();}else setMe(null);}).catch(()=>setMe(null));},[]);
   const signIn=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{const x=await request<{user:{name?:string;email?:string;role?:string}}>('/api/auth/login',{method:'POST',body:JSON.stringify(login)});setMe(x);if(x.user.role!=='admin')throw new Error('This account does not have administrator access');await refresh();}catch(x){setError(x instanceof Error?x.message:'Login failed');}finally{setBusy(false);}};
   const savePost=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{await request('/api/admin/cms/posts',{method:'POST',body:JSON.stringify({...post,tags:post.tags.split(',').map(x=>x.trim()).filter(Boolean)})});setPost(initialPost());await refresh();}catch(x){setError(x instanceof Error?x.message:'Could not save post');}finally{setBusy(false);}};
