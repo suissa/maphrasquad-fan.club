@@ -90,7 +90,7 @@ export async function cmsListGalleries() {
       count(p.id)::int AS "photoCount"
     FROM cms_galleries g LEFT JOIN cms_gallery_photos p ON p.gallery_id=g.id
     GROUP BY g.id ORDER BY g.sort_order, g.created_at DESC
-  `)).rows;
+  `));
 }
 export async function cmsCreateGallery(input: Record<string, unknown>) {
   const titleEn = clean(input.titleEn, 120), titlePt = clean(input.titlePt, 120);
@@ -102,7 +102,7 @@ export async function cmsCreateGallery(input: Record<string, unknown>) {
     INSERT INTO cms_galleries (id,slug,title_en,title_pt,description_en,description_pt)
     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,slug,title_en AS "titleEn",title_pt AS "titlePt"
   `, [id,slug,titleEn,titlePt,clean(input.descriptionEn,500),clean(input.descriptionPt,500)]);
-  return result.rows[0];
+  return result[0];
 }
 export async function cmsAddPhoto(galleryId: string, input: Record<string, unknown>) {
   const filename = clean(input.filename, 180) || 'upload';
@@ -113,7 +113,7 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
   const data = Buffer.from(encoded, 'base64');
   if (!data.length || data.length > 8 * 1024 * 1024) throw Object.assign(new Error('Image must be between 1 byte and 8 MB'), { status: 413 });
   const id = randomUUID();
-  const result = await requirePool().query(`
+  const result = await requirePool().unsafe(`
     INSERT INTO cms_gallery_photos (id,gallery_id,filename,mime_type,alt_en,alt_pt,image_data,size_bytes)
     SELECT $1,id,$3,$4,$5,$6,$7,$8 FROM cms_galleries WHERE id=$2
     RETURNING id, gallery_id AS "galleryId", filename, mime_type AS "mimeType", size_bytes AS "sizeBytes"
