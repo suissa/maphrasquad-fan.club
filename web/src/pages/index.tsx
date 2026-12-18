@@ -521,11 +521,11 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
   useEffect(() => {
     const controller = new AbortController();
     void fetch('/api/gallery/cms', { credentials: 'same-origin', signal: controller.signal })
-      .then(async response => response.ok ? await response.json() as { albums?: Array<{id:string;description:string|null;descriptionPt:string|null;photos:Array<{id:string;src:string;altEn:string;altPt:string}>}> } : null)
+      .then(async response => response.ok ? await response.json() as { albums?: Array<{id:string;titleEn:string;titlePt:string;description:string|null;descriptionPt:string|null;photos:Array<{id:string;src:string;altEn:string;altPt:string}>}> } : null)
       .then(payload => {
         if (controller.signal.aborted || !payload?.albums) return;
         setCmsAlbums(payload.albums.map(item => ({
-          id: item.id, author: null, license: '',
+          id: item.id, titleEn: item.titleEn, titlePt: item.titlePt, author: null, license: '',
           description: atual === 'en' ? item.description : item.descriptionPt,
           photos: item.photos.map(photo => ({ id: photo.id, src: photo.src, alt: atual === 'en' ? photo.altEn : photo.altPt })),
         })));
@@ -625,7 +625,7 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
 
       {albums.map((item) => (
         <section key={item.id}>
-          <h2>{item.id}</h2>
+          <h2>{atual === 'en' ? item.titleEn ?? item.id : item.titlePt ?? item.id}</h2>
           {item.description !== null ? <p className="meta">{item.description}</p> : null}
           <div className="gal-grid">
             {item.photos.map((picture) => (
