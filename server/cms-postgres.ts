@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postgres from 'postgres';
 
@@ -56,6 +56,22 @@ export function ensureCmsSchema(): Promise<void> {
   return cmsSchemaReady;
 }
 
+async function writeCmsJsonSnapshot(): Promise<void> {
+  try {
+    const [posts, galleries, articles, albums] = await Promise.all([
+      cmsListPosts(), cmsListGalleries(), cmsPublicPosts(), cmsPublicGalleries(),
+    ]);
+    const directory = process.env.DATA_DIR || join(process.cwd(), 'data');
+    mkdirSync(directory, { recursive: true });
+    const target = join(directory, 'cms-content.json');
+    const temporary = target + '.tmp';
+    writeFileSync(temporary, JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), posts, galleries, articles, albums }, null, 2) + '\\n', 'utf8');
+    renameSync(temporary, target);
+  } catch {
+    // PostgreSQL remains authoritative; a snapshot write must not roll back a saved CMS record.
+  }
+}
+
 const clean = (v: unknown, max = 12000) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, max);
 const slugify = (v: string) => v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -91,6 +107,7 @@ export async function cmsSavePost(input: Record<string, unknown>) {
       updated_at=now()
     RETURNING id, slug, status, updated_at AS "updatedAt"`,
     [id, slug, titleEn, bodyEn, titlePt, bodyPt, clean(input.excerptEn, 400), clean(input.excerptPt, 400), tags, status]);
+  await writeCmsJsonSnapshot();
   return result[0];
 }
 export async function cmsListGalleries() {
@@ -129,6 +146,7 @@ export async function cmsCreateGallery(input: Record<string, unknown>) {
     INSERT INTO cms_galleries (id,slug,title_en,title_pt,description_en,description_pt)
     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (slug) DO UPDATE SET title_en=EXCLUDED.title_en,title_pt=EXCLUDED.title_pt,description_en=EXCLUDED.description_en,description_pt=EXCLUDED.description_pt RETURNING id,slug,title_en AS "titleEn",title_pt AS "titlePt"
   `, [id,slug,titleEn,titlePt,clean(input.descriptionEn,500),clean(input.descriptionPt,500)]);
+  await writeCmsJsonSnapshot();
   return result[0];
 }
 export async function cmsAddPhoto(galleryId: string, input: Record<string, unknown>) {
@@ -153,6 +171,7 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
     RETURNING id, gallery_id AS "galleryId", filename, mime_type AS "mimeType", size_bytes AS "sizeBytes"
   `, [id,galleryId,filename,mime,clean(input.altEn,180),clean(input.altPt,180),data,data.length]);
   if (!result.length) throw Object.assign(new Error('Gallery not found'), { status: 404 });
+  await writeCmsJsonSnapshot();
   return result[0];
 }
 export async function cmsPhoto(photoId: string) {
