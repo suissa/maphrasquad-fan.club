@@ -11,6 +11,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: "8338"
+      DATABASE_URL: "${DATABASE_URL:-}"
+      PGSSLMODE: "${PGSSLMODE:-}"
+      PGPOOL_MAX: "${PGPOOL_MAX:-5}"
       SITE_JSON: /app/site.json
       TWOFA_MODE: "${TWOFA_MODE:-native}"
       # dentro do compose o gateway responde pelo nome do servico
@@ -65,6 +68,9 @@ services:
     environment:
       NODE_ENV: development
       PORT: "8118"
+      DATABASE_URL: "${DATABASE_URL:-}"
+      PGSSLMODE: "${PGSSLMODE:-}"
+      PGPOOL_MAX: "${PGPOOL_MAX:-5}"
       WATCH_INTERVAL: "${WATCH_INTERVAL:-2}"
       TWOFA_MODE: "${TWOFA_MODE:-native}"
       GATEWAY_URL: "http://gateway:3001"
