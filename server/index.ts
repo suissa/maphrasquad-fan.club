@@ -80,7 +80,7 @@ import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
-import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto } from './cms-postgres.js';
+import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto, cmsPublicPosts, cmsPublicGalleries } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
@@ -2521,6 +2521,20 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'rota não encontrada' });
     }
 
+
+
+    if (url.pathname === '/api/blog/articles' && req.method === 'GET') {
+      try {
+        await ensureCmsSchema();
+        return sendJSON(res, 200, { articles: await cmsPublicPosts() });
+      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+    }
+    if (url.pathname === '/api/gallery/cms' && req.method === 'GET') {
+      try {
+        await ensureCmsSchema();
+        return sendJSON(res, 200, { albums: await cmsPublicGalleries() });
+      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+    }
 
     const cmsPhotoMatch = url.pathname.match(/^\/api\/cms\\/gallery-photos\\/([a-f0-9-]{36})$/);
     if (cmsPhotoMatch && req.method === 'GET') {
