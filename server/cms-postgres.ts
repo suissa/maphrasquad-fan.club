@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import postgres from 'postgres';
 
 const connectionString = process.env.DATABASE_URL;
@@ -83,6 +85,22 @@ export async function cmsSavePost(input: Record<string, unknown>) {
   return result[0];
 }
 export async function cmsListGalleries() {
+  const db = requirePool();
+  const legacyPath = join(process.cwd(), 'web', 'data', 'content.json');
+  if (existsSync(legacyPath)) {
+    try {
+      const content = JSON.parse(readFileSync(legacyPath, 'utf8')) as { gallery?: { albums?: Array<{id?:string;description?:string|null}> } };
+      for (const album of content.gallery?.albums ?? []) {
+        const slug = slugify(String(album.id ?? ''));
+        if (!slug) continue;
+        await db.unsafe(
+          `INSERT INTO cms_galleries (id,slug,title_en,title_pt,description_en,description_pt)
+           VALUES ($1,$2,$3,$3,$4,$4) ON CONFLICT (slug) DO NOTHING`,
+          [randomUUID(),slug,String(album.id).slice(0,120),String(album.description ?? '').slice(0,500)]
+        );
+      }
+    } catch { /* keep admin usable if the static content bridge is unavailable */ }
+  }
   return (await requirePool().unsafe(`
     SELECT g.id, g.slug, g.title_en AS "titleEn", g.title_pt AS "titlePt",
       g.description_en AS "descriptionEn", g.description_pt AS "descriptionPt",
@@ -100,7 +118,7 @@ export async function cmsCreateGallery(input: Record<string, unknown>) {
   const id = randomUUID();
   const result = await requirePool().unsafe(`
     INSERT INTO cms_galleries (id,slug,title_en,title_pt,description_en,description_pt)
-    VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,slug,title_en AS "titleEn",title_pt AS "titlePt"
+    VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (slug) DO UPDATE SET title_en=EXCLUDED.title_en,title_pt=EXCLUDED.title_pt,description_en=EXCLUDED.description_en,description_pt=EXCLUDED.description_pt RETURNING id,slug,title_en AS "titleEn",title_pt AS "titlePt"
   `, [id,slug,titleEn,titlePt,clean(input.descriptionEn,500),clean(input.descriptionPt,500)]);
   return result[0];
 }
