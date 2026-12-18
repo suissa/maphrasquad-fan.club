@@ -1,6 +1,6 @@
 # Admin dashboard and PostgreSQL content management
 
-The Vite/React admin is available at `/app/admin/` and uses the existing administrator session cookie. The existing analytics, account, event, reach, forum, ranking and community systems remain the source of truth for their current metrics.
+The Vite/React admin is available at `/admin/` (redirects to `/app/admin/`) and uses the existing administrator session cookie. The existing analytics, account, event, reach, forum, ranking and community systems remain the source of truth for their current metrics.
 
 ## PostgreSQL
 
