@@ -3,17 +3,23 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postgres from 'postgres';
 
-const connectionString = process.env.DATABASE_URL;
-export const cmsPool = connectionString ? postgres(connectionString, {
-  ssl: process.env.PGSSLMODE === 'require' ? 'require' : false,
-  max: Number(process.env.PGPOOL_MAX || 5),
-  idle_timeout: 30,
-  connect_timeout: 5,
-}) : null;
+let cmsPool: ReturnType<typeof postgres> | null = null;
+
+function requirePool(): ReturnType<typeof postgres> {
+  if (cmsPool) return cmsPool;
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw Object.assign(new Error('DATABASE_URL is required to use the PostgreSQL CMS'), { status: 503 });
+  cmsPool = postgres(connectionString, {
+    ssl: process.env.PGSSLMODE === 'require' ? 'require' : false,
+    max: Number(process.env.PGPOOL_MAX || 5),
+    idle_timeout: 30,
+    connect_timeout: 5,
+  });
+  return cmsPool;
+}
 
 export async function ensureCmsSchema(): Promise<void> {
-  if (!cmsPool) return;
-  await cmsPool.unsafe(`
+  await requirePool().unsafe(`
     CREATE TABLE IF NOT EXISTS cms_posts (
       id UUID PRIMARY KEY, slug TEXT NOT NULL UNIQUE,
       title_en TEXT NOT NULL, body_en TEXT NOT NULL,
@@ -43,10 +49,6 @@ export async function ensureCmsSchema(): Promise<void> {
   `);
 }
 
-function requirePool(): NonNullable<typeof cmsPool> {
-  if (!cmsPool) throw Object.assign(new Error('DATABASE_URL is required to use the PostgreSQL CMS'), { status: 503 });
-  return cmsPool;
-}
 const clean = (v: unknown, max = 12000) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, max);
 const slugify = (v: string) => v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
