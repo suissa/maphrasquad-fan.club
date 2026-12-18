@@ -80,6 +80,7 @@ import { forum, ForumError } from './forum.js';
 import { createKarmaStore } from './karma.js';
 import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
+import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
@@ -2520,10 +2521,54 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'rota não encontrada' });
     }
 
+
+    const cmsPhotoMatch = url.pathname.match(/^\\/api\\/cms\\/gallery-photos\\/([a-f0-9-]{36})$/);
+    if (cmsPhotoMatch && req.method === 'GET') {
+      try {
+        await ensureCmsSchema();
+        const photo = await cmsPhoto(cmsPhotoMatch[1]);
+        if (!photo) return sendJSON(res, 404, { error: 'photo not found' });
+        res.writeHead(200, { 'Content-Type': photo.mime, 'Cache-Control': 'public, max-age=31536000, immutable' });
+        res.end(photo.data);
+        return;
+      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+    }
+
     /* ---------- admin ---------- */
     if (url.pathname.startsWith('/api/admin')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
       if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+
+
+      if (url.pathname.startsWith('/api/admin/cms/')) {
+        try {
+          await ensureCmsSchema();
+          if (url.pathname === '/api/admin/cms/overview' && req.method === 'GET') {
+            return sendJSON(res, 200, await cmsOverview());
+          }
+          if (url.pathname === '/api/admin/cms/posts' && req.method === 'GET') {
+            return sendJSON(res, 200, { posts: await cmsListPosts() });
+          }
+          if (url.pathname === '/api/admin/cms/posts' && req.method === 'POST') {
+            const body = await readBody(req, 256 * 1024);
+            return sendJSON(res, 201, { post: await cmsSavePost(body) });
+          }
+          if (url.pathname === '/api/admin/cms/galleries' && req.method === 'GET') {
+            return sendJSON(res, 200, { galleries: await cmsListGalleries() });
+          }
+          if (url.pathname === '/api/admin/cms/galleries' && req.method === 'POST') {
+            const body = await readBody(req, 16 * 1024);
+            return sendJSON(res, 201, { gallery: await cmsCreateGallery(body) });
+          }
+          const photoUploadMatch = url.pathname.match(/^\\/api\\/admin\\/cms\\/galleries\\/([a-f0-9-]{36})\\/photos$/);
+          if (photoUploadMatch && req.method === 'POST') {
+            const body = await readBody(req, 12 * 1024 * 1024);
+            return sendJSON(res, 201, { photo: await cmsAddPhoto(photoUploadMatch[1], body) });
+          }
+        } catch (err) {
+          return sendJSON(res, (err as {status?:number}).status || errCode(err), { error: errMsg(err) });
+        }
+      }
 
       if (url.pathname === '/api/admin/forum/reports' && req.method === 'GET') {
         return sendJSON(res, 200, { reports: forum.listReports({ status: url.searchParams.get('status'), limit: Number(url.searchParams.get('limit') || 50) }) });
