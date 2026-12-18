@@ -65,7 +65,7 @@ async function writeCmsJsonSnapshot(): Promise<void> {
     mkdirSync(directory, { recursive: true });
     const target = join(directory, 'cms-content.json');
     const temporary = target + '.tmp';
-    writeFileSync(temporary, JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), posts, galleries, articles, albums }, null, 2) + '\\n', 'utf8');
+    writeFileSync(temporary, JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), posts, galleries, articles, albums }, null, 2) + '\n', 'utf8');
     renameSync(temporary, target);
   } catch {
     // PostgreSQL remains authoritative; a snapshot write must not roll back a saved CMS record.
