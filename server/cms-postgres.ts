@@ -172,7 +172,7 @@ export async function cmsPublicGalleries() {
     FROM cms_galleries g LEFT JOIN cms_gallery_photos p ON p.gallery_id=g.id
     ORDER BY g.sort_order, g.created_at DESC, p.created_at DESC
   `);
-  const albums = new Map<string, { id:string; author:null; license:string; description:string|null; descriptionPt:string|null; photos:Array<{id:string;src:string;altEn:string;altPt:string}> }>();
+  const albums = new Map<string, { id:string; titleEn:string; titlePt:string; author:null; license:string; description:string|null; descriptionPt:string|null; photos:Array<{id:string;src:string;altEn:string;altPt:string}> }>();
   for (const row of rows) {
     let album = albums.get(row.id);
     if (!album) {
