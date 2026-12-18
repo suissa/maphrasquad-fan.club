@@ -88,8 +88,8 @@ export async function cmsSavePost(input: Record<string, unknown>) {
 }
 export async function cmsListGalleries() {
   const db = requirePool();
-  const legacyPath = join(process.cwd(), 'web', 'data', 'content.json');
-  if (existsSync(legacyPath)) {
+  const legacyPath = [join(process.cwd(), 'web', 'data', 'content.json'), join(process.cwd(), 'dist', 'data', 'content.json'), join(process.cwd(), 'web', 'dist', 'data', 'content.json')].find(path => existsSync(path));
+  if (legacyPath) {
     try {
       const content = JSON.parse(readFileSync(legacyPath, 'utf8')) as { gallery?: { albums?: Array<{id?:string;description?:string|null}> } };
       for (const album of content.gallery?.albums ?? []) {
@@ -169,7 +169,7 @@ export async function cmsPublicGalleries() {
   for (const row of rows) {
     let album = albums.get(row.id);
     if (!album) {
-      album = { id: row.slug, author: null, license: '', description: row.description_en || null, descriptionPt: row.description_pt || null, photos: [] };
+      album = { id: row.slug, titleEn: row.title_en, titlePt: row.title_pt, author: null, license: '', description: row.description_en || null, descriptionPt: row.description_pt || null, photos: [] };
       albums.set(row.id, album);
     }
     if (row.photo_id) album.photos.push({
