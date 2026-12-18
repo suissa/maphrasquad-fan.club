@@ -1572,7 +1572,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     /* ---------- first administrator bootstrap ---------- */
     if (url.pathname === '/api/auth/admin-setup/status') {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
-      const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1").get() as { n: number };
+      const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").get() as { n: number };
       return sendJSON(res, 200, { setupRequired: Number(row.n) === 0 });
     }
 
@@ -1595,7 +1595,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       try {
         // SQLite transaction serializes competing first-run requests: only one can claim admin.
         const user = dbI.transaction(() => {
-          const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1").get() as { n: number };
+          const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'").get() as { n: number };
           if (Number(row.n) > 0) throw Object.assign(new Error('administrator setup has already been completed'), { code: 409 });
           return createUser(username + '@admin.local', password, username, 'admin');
         })();
