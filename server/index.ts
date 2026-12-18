@@ -2522,7 +2522,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
 
 
-    const cmsPhotoMatch = url.pathname.match(/^\\/api\\/cms\\/gallery-photos\\/([a-f0-9-]{36})$/);
+    const cmsPhotoMatch = url.pathname.match(/^\/api\/cms\\/gallery-photos\\/([a-f0-9-]{36})$/);
     if (cmsPhotoMatch && req.method === 'GET') {
       try {
         await ensureCmsSchema();
@@ -2560,7 +2560,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             const body = await readBody(req, 16 * 1024);
             return sendJSON(res, 201, { gallery: await cmsCreateGallery(body) });
           }
-          const photoUploadMatch = url.pathname.match(/^\\/api\\/admin\\/cms\\/galleries\\/([a-f0-9-]{36})\\/photos$/);
+          const photoUploadMatch = url.pathname.match(/^\/api\/admin\/cms\/galleries\\/([a-f0-9-]{36})\/photos$/);
           if (photoUploadMatch && req.method === 'POST') {
             const body = await readBody(req, 12 * 1024 * 1024);
             return sendJSON(res, 201, { photo: await cmsAddPhoto(photoUploadMatch[1], body) });
