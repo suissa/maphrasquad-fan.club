@@ -19,8 +19,9 @@ function requirePool(): ReturnType<typeof postgres> {
 }
 
 export async function ensureCmsSchema(): Promise<void> {
-  await requirePool().unsafe(`
-    CREATE TABLE IF NOT EXISTS cms_posts (
+  const db = requirePool();
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS cms_posts (
       id UUID PRIMARY KEY, slug TEXT NOT NULL UNIQUE,
       title_en TEXT NOT NULL, body_en TEXT NOT NULL,
       title_pt TEXT NOT NULL, body_pt TEXT NOT NULL,
@@ -29,24 +30,25 @@ export async function ensureCmsSchema(): Promise<void> {
       status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
       published_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
-    CREATE INDEX IF NOT EXISTS cms_posts_status_date ON cms_posts(status, published_at DESC);
-    CREATE TABLE IF NOT EXISTS cms_galleries (
+    )`,
+    'CREATE INDEX IF NOT EXISTS cms_posts_status_date ON cms_posts(status, published_at DESC)',
+    `CREATE TABLE IF NOT EXISTS cms_galleries (
       id UUID PRIMARY KEY, slug TEXT NOT NULL UNIQUE,
       title_en TEXT NOT NULL, title_pt TEXT NOT NULL,
       description_en TEXT NOT NULL DEFAULT '', description_pt TEXT NOT NULL DEFAULT '',
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
-    CREATE TABLE IF NOT EXISTS cms_gallery_photos (
+    )`,
+    `CREATE TABLE IF NOT EXISTS cms_gallery_photos (
       id UUID PRIMARY KEY, gallery_id UUID NOT NULL REFERENCES cms_galleries(id) ON DELETE CASCADE,
       filename TEXT NOT NULL, mime_type TEXT NOT NULL,
       alt_en TEXT NOT NULL DEFAULT '', alt_pt TEXT NOT NULL DEFAULT '',
       image_data BYTEA NOT NULL, size_bytes INTEGER NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
-    CREATE INDEX IF NOT EXISTS cms_gallery_photos_gallery ON cms_gallery_photos(gallery_id, created_at DESC);
-  `);
+    )`,
+    'CREATE INDEX IF NOT EXISTS cms_gallery_photos_gallery ON cms_gallery_photos(gallery_id, created_at DESC)',
+  ];
+  for (const statement of statements) await db.unsafe(statement);
 }
 
 const clean = (v: unknown, max = 12000) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, max);
