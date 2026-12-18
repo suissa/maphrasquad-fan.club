@@ -53,12 +53,12 @@ export async function cmsOverview() {
   const [posts, galleries, photos] = await Promise.all([
     db.unsafe("SELECT count(*)::int AS total, count(*) FILTER (WHERE status='published')::int AS published, count(*) FILTER (WHERE status='draft')::int AS drafts FROM cms_posts"),
     db.unsafe('SELECT count(*)::int AS total FROM cms_galleries'),
-    db.query('SELECT count(*)::int AS total FROM cms_gallery_photos'),
+    db.unsafe('SELECT count(*)::int AS total FROM cms_gallery_photos'),
   ]);
-  return { posts: posts.rows[0], galleries: galleries.rows[0].total, photos: photos.rows[0].total };
+  return { posts: posts[0], galleries: galleries[0].total, photos: photos[0].total };
 }
 export async function cmsListPosts() {
-  return (await requirePool().unsafe(`SELECT id, slug, title_en AS "titleEn", title_pt AS "titlePt", excerpt_en AS "excerptEn", excerpt_pt AS "excerptPt", body_en AS "bodyEn", body_pt AS "bodyPt", tags, status, published_at AS "publishedAt", created_at AS "createdAt", updated_at AS "updatedAt" FROM cms_posts ORDER BY updated_at DESC`)).rows;
+  return (await requirePool().unsafe(`SELECT id, slug, title_en AS "titleEn", title_pt AS "titlePt", excerpt_en AS "excerptEn", excerpt_pt AS "excerptPt", body_en AS "bodyEn", body_pt AS "bodyPt", tags, status, published_at AS "publishedAt", created_at AS "createdAt", updated_at AS "updatedAt" FROM cms_posts ORDER BY updated_at DESC`));
 }
 export async function cmsSavePost(input: Record<string, unknown>) {
   const db = requirePool();
@@ -80,10 +80,10 @@ export async function cmsSavePost(input: Record<string, unknown>) {
       updated_at=now()
     RETURNING id, slug, status, updated_at AS "updatedAt"`,
     [id, slug, titleEn, bodyEn, titlePt, bodyPt, clean(input.excerptEn, 400), clean(input.excerptPt, 400), tags, status]);
-  return result.rows[0];
+  return result[0];
 }
 export async function cmsListGalleries() {
-  return (await requirePool().query(`
+  return (await requirePool().unsafe(`
     SELECT g.id, g.slug, g.title_en AS "titleEn", g.title_pt AS "titlePt",
       g.description_en AS "descriptionEn", g.description_pt AS "descriptionPt",
       g.sort_order AS "sortOrder", g.created_at AS "createdAt",
@@ -122,6 +122,6 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
   return result.rows[0];
 }
 export async function cmsPhoto(photoId: string) {
-  const result = await requirePool().query('SELECT image_data AS data, mime_type AS mime, filename FROM cms_gallery_photos WHERE id=$1',[photoId]);
-  return result.rows[0] as {data: Buffer; mime: string; filename: string} | undefined;
+  const result = await requirePool().unsafe('SELECT image_data AS data, mime_type AS mime, filename FROM cms_gallery_photos WHERE id=$1',[photoId]);
+  return result[0] as {data: Buffer; mime: string; filename: string} | undefined;
 }
