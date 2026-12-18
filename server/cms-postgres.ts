@@ -1,18 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { Pool } from 'pg';
+import postgres from 'postgres';
 
 const connectionString = process.env.DATABASE_URL;
-export const cmsPool = connectionString ? new Pool({
-  connectionString,
-  ssl: process.env.PGSSLMODE === 'require' ? { rejectUnauthorized: false } : undefined,
+export const cmsPool = connectionString ? postgres(connectionString, {
+  ssl: process.env.PGSSLMODE === 'require' ? 'require' : false,
   max: Number(process.env.PGPOOL_MAX || 5),
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
+  idle_timeout: 30,
+  connect_timeout: 5,
 }) : null;
 
 export async function ensureCmsSchema(): Promise<void> {
   if (!cmsPool) return;
-  await cmsPool.query(`
+  await cmsPool.unsafe(`
     CREATE TABLE IF NOT EXISTS cms_posts (
       id UUID PRIMARY KEY, slug TEXT NOT NULL UNIQUE,
       title_en TEXT NOT NULL, body_en TEXT NOT NULL,
@@ -42,7 +41,7 @@ export async function ensureCmsSchema(): Promise<void> {
   `);
 }
 
-function requirePool(): Pool {
+function requirePool(): NonNullable<typeof cmsPool> {
   if (!cmsPool) throw Object.assign(new Error('DATABASE_URL is required to use the PostgreSQL CMS'), { status: 503 });
   return cmsPool;
 }
@@ -52,14 +51,14 @@ const slugify = (v: string) => v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '
 export async function cmsOverview() {
   const db = requirePool();
   const [posts, galleries, photos] = await Promise.all([
-    db.query("SELECT count(*)::int AS total, count(*) FILTER (WHERE status='published')::int AS published, count(*) FILTER (WHERE status='draft')::int AS drafts FROM cms_posts"),
-    db.query('SELECT count(*)::int AS total FROM cms_galleries'),
+    db.unsafe("SELECT count(*)::int AS total, count(*) FILTER (WHERE status='published')::int AS published, count(*) FILTER (WHERE status='draft')::int AS drafts FROM cms_posts"),
+    db.unsafe('SELECT count(*)::int AS total FROM cms_galleries'),
     db.query('SELECT count(*)::int AS total FROM cms_gallery_photos'),
   ]);
   return { posts: posts.rows[0], galleries: galleries.rows[0].total, photos: photos.rows[0].total };
 }
 export async function cmsListPosts() {
-  return (await requirePool().query(`SELECT id, slug, title_en AS "titleEn", title_pt AS "titlePt", excerpt_en AS "excerptEn", excerpt_pt AS "excerptPt", body_en AS "bodyEn", body_pt AS "bodyPt", tags, status, published_at AS "publishedAt", created_at AS "createdAt", updated_at AS "updatedAt" FROM cms_posts ORDER BY updated_at DESC`)).rows;
+  return (await requirePool().unsafe(`SELECT id, slug, title_en AS "titleEn", title_pt AS "titlePt", excerpt_en AS "excerptEn", excerpt_pt AS "excerptPt", body_en AS "bodyEn", body_pt AS "bodyPt", tags, status, published_at AS "publishedAt", created_at AS "createdAt", updated_at AS "updatedAt" FROM cms_posts ORDER BY updated_at DESC`)).rows;
 }
 export async function cmsSavePost(input: Record<string, unknown>) {
   const db = requirePool();
@@ -71,7 +70,7 @@ export async function cmsSavePost(input: Record<string, unknown>) {
   const status = input.status === 'published' ? 'published' : 'draft';
   const tags = Array.isArray(input.tags) ? input.tags.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [];
   const id = randomUUID();
-  const result = await db.query(`
+  const result = await db.unsafe(`
     INSERT INTO cms_posts (id, slug, title_en, body_en, title_pt, body_pt, excerpt_en, excerpt_pt, tags, status, published_at)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $10='published' THEN now() ELSE NULL END)
     ON CONFLICT (slug) DO UPDATE SET title_en=EXCLUDED.title_en, body_en=EXCLUDED.body_en,
@@ -99,7 +98,7 @@ export async function cmsCreateGallery(input: Record<string, unknown>) {
   const slug = slugify(clean(input.slug || titleEn, 100));
   if (!slug) throw Object.assign(new Error('Invalid gallery slug'), { status: 400 });
   const id = randomUUID();
-  const result = await requirePool().query(`
+  const result = await requirePool().unsafe(`
     INSERT INTO cms_galleries (id,slug,title_en,title_pt,description_en,description_pt)
     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,slug,title_en AS "titleEn",title_pt AS "titlePt"
   `, [id,slug,titleEn,titlePt,clean(input.descriptionEn,500),clean(input.descriptionPt,500)]);
@@ -119,7 +118,7 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
     SELECT $1,id,$3,$4,$5,$6,$7,$8 FROM cms_galleries WHERE id=$2
     RETURNING id, gallery_id AS "galleryId", filename, mime_type AS "mimeType", size_bytes AS "sizeBytes"
   `, [id,galleryId,filename,mime,clean(input.altEn,180),clean(input.altPt,180),data,data.length]);
-  if (!result.rowCount) throw Object.assign(new Error('Gallery not found'), { status: 404 });
+  if (!result.length) throw Object.assign(new Error('Gallery not found'), { status: 404 });
   return result.rows[0];
 }
 export async function cmsPhoto(photoId: string) {
