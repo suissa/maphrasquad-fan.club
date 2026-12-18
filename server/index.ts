@@ -1569,6 +1569,48 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 200, { ok: true, rating: result });
     }
 
+    /* ---------- first administrator bootstrap ---------- */
+    if (url.pathname === '/api/auth/admin-setup/status') {
+      if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
+      const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1").get() as { n: number };
+      return sendJSON(res, 200, { setupRequired: Number(row.n) === 0 });
+    }
+
+    if (url.pathname === '/api/auth/admin-setup') {
+      if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
+      const body = await readBody(req, 8 * 1024);
+      const username = String(body.username || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const confirmPassword = String(body.confirmPassword || '');
+      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+        return sendJSON(res, 400, { error: 'username must contain 3–32 lowercase letters, numbers, dots, underscores or hyphens' });
+      }
+      if (password.length < 12 || password.length > 200) {
+        return sendJSON(res, 400, { error: 'admin password must contain at least 12 characters' });
+      }
+      if (password !== confirmPassword) return sendJSON(res, 400, { error: 'password confirmation does not match' });
+      const remote = String(req.socket.remoteAddress || '');
+      const key = 'admin-setup:' + remote;
+      if (tooManyAttempts(key)) return sendJSON(res, 429, { error: 'too many setup attempts; try again later' });
+      try {
+        // SQLite transaction serializes competing first-run requests: only one can claim admin.
+        const user = dbI.transaction(() => {
+          const row = dbI.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1").get() as { n: number };
+          if (Number(row.n) > 0) throw Object.assign(new Error('administrator setup has already been completed'), { code: 409 });
+          return createUser(username + '@admin.local', password, username, 'admin');
+        })();
+        clearAttempts(key);
+        const createdSession = createSession(user.id, ua);
+        touchLogin(user.id);
+        return sendJSON(res, 201, { ok: true, user: publicUser(user) },
+          { 'Set-Cookie': sessionCookie(createdSession.token, 30 * 86400, secure) });
+      } catch (err) {
+        registerAttempt(key);
+        const e = err as Error & { code?: number };
+        return sendJSON(res, e.code || 400, { error: e.message });
+      }
+    }
+
     /* ---------- login ---------- */
     if (url.pathname === '/api/auth/register') {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
@@ -1597,7 +1639,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (url.pathname === '/api/auth/login') {
       if (req.method !== 'POST') return sendJSON(res, 405, { error: 'method not allowed' });
       const body = await readBody(req);
-      const email = String(body.email || '').trim().toLowerCase();
+      const identifier = String(body.username || body.email || '').trim().toLowerCase();
+      const email = identifier.includes('@') ? identifier : identifier + '@admin.local';
       const password = String(body.password || '');
       const remote = String((req.socket as { remoteAddress?: string }).remoteAddress || '');
       const key = 'login:' + email + ':' + remote;
