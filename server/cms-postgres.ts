@@ -125,3 +125,42 @@ export async function cmsPhoto(photoId: string) {
   const result = await requirePool().unsafe('SELECT image_data AS data, mime_type AS mime, filename FROM cms_gallery_photos WHERE id=$1',[photoId]);
   return result[0] as {data: Buffer; mime: string; filename: string} | undefined;
 }
+
+export async function cmsPublicPosts() {
+  const rows = await requirePool().unsafe(`
+    SELECT slug, title_en, body_en, excerpt_en, title_pt, body_pt, excerpt_pt,
+      tags, published_at, created_at
+    FROM cms_posts WHERE status='published'
+    ORDER BY COALESCE(published_at, created_at) DESC
+  `);
+  return rows.flatMap(row => [
+    { slug: row.slug, title: row.title_en, body: row.body_en, excerpt: row.excerpt_en, tags: row.tags, language: 'en', date: row.published_at || row.created_at },
+    { slug: row.slug, title: row.title_pt, body: row.body_pt, excerpt: row.excerpt_pt, tags: row.tags, language: 'pt-BR', date: row.published_at || row.created_at },
+  ]);
+}
+export async function cmsPublicGalleries() {
+  const rows = await requirePool().unsafe(`
+    SELECT g.id, g.slug, g.title_en, g.title_pt, g.description_en, g.description_pt,
+      p.id AS photo_id, p.alt_en, p.alt_pt
+    FROM cms_galleries g LEFT JOIN cms_gallery_photos p ON p.gallery_id=g.id
+    ORDER BY g.sort_order, g.created_at DESC, p.created_at DESC
+  `);
+  const albums = new Map<string, { id:string; author:null; license:string; description:string|null; descriptionPt:string|null; photos:Array<{id:string;src:string;altEn:string;altPt:string}> }>();
+  for (const row of rows) {
+    let album = albums.get(row.id);
+    if (!album) {
+      album = { id: row.slug, author: null, license: '', description: row.description_en || null, descriptionPt: row.description_pt || null, photos: [] };
+      albums.set(row.id, album);
+    }
+    if (row.photo_id) album.photos.push({
+      id: row.photo_id,
+      src: '/api/cms/gallery-photos/' + row.photo_id,
+      altEn: row.alt_en || row.title_en,
+      altPt: row.alt_pt || row.title_pt,
+    });
+  }
+  return [...albums.values()].map(album => ({
+    ...album,
+    photos: album.photos.map(photo => ({ id: photo.id, src: photo.src, alt: photo.altEn, altEn: photo.altEn, altPt: photo.altPt }))
+  }));
+}
