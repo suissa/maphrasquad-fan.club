@@ -533,7 +533,8 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
     return () => controller.abort();
   }, [atual]);
   const baseGallery = content.gallery;
-  const gallery = baseGallery === null ? null : (() => {
+  const gallery = useMemo(() => {
+    if (baseGallery === null) return null;
     const cmsById = new Map(cmsAlbums.map(item => [item.id, item]));
     const existingIds = new Set(baseGallery.albums.map(item => item.id));
     const albums = baseGallery.albums.map(item => {
@@ -545,7 +546,7 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
       albums: [...albums, ...cmsAlbums.filter(item => !existingIds.has(item.id))],
       photos: [...baseGallery.photos, ...cmsAlbums.flatMap(item => item.photos)],
     };
-  })();
+  }, [baseGallery, cmsAlbums]);
   const [album, setAlbum] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
 
