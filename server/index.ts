@@ -2864,18 +2864,11 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'not found' });
     }
 
-    /* ---------- painel admin (nao vai para o dist publico) ---------- */
+    /* ---------- painel administrativo React ---------- */
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      try {
-        const html = await readFile(join(ROOT, 'server', 'admin.html'));
-        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
-        res.end(html);
-        return;
-      } catch {
-        res.writeHead(500);
-        res.end('Painel admin indisponivel');
-        return;
-      }
+      res.writeHead(302, { Location: '/app/admin/', 'Cache-Control': 'no-store' });
+      res.end();
+      return;
     }
 
     /* ---------- historico imutavel de interacoes ---------- */
