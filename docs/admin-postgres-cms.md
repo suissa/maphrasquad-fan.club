@@ -4,7 +4,7 @@ The Vite/React admin is available at `/app/admin/` and uses the existing adminis
 
 ## PostgreSQL
 
-Set `DATABASE_URL` on the API service. The CMS initializes the `cms_posts`, `cms_galleries` and `cms_gallery_photos` tables on startup. PostgreSQL stores bilingual blog content and gallery image bytes; uploaded images are limited to 8 MiB and JPEG, PNG, WebP or GIF. Configure TLS with `PGSSLMODE=require` when required by the provider.
+Set `DATABASE_URL` on the API service. The CMS creates the `cms_posts`, `cms_galleries` and `cms_gallery_photos` tables on the first CMS API request. PostgreSQL stores bilingual blog content and gallery image bytes; uploaded images are limited to 8 MiB and JPEG, PNG, WebP or GIF. Configure TLS with `PGSSLMODE=require` when required by the provider.
 
 The legacy site analytics and community tables are still SQLite today. The dashboard reads those existing endpoints rather than pretending that their records have already been migrated. PostgreSQL is the authoritative store for content created in this CMS. Existing generated JSON remains part of the current static build pipeline and is not overwritten by an admin request.
 
