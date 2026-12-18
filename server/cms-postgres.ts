@@ -132,6 +132,13 @@ export async function cmsAddPhoto(galleryId: string, input: Record<string, unkno
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw Object.assign(new Error('Invalid image payload'), { status: 400 });
   const data = Buffer.from(encoded, 'base64');
   if (!data.length || data.length > 8 * 1024 * 1024) throw Object.assign(new Error('Image must be between 1 byte and 8 MB'), { status: 413 });
+  const isPng = data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+  const isJpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  const isGif = data.subarray(0, 6).toString('ascii').startsWith('GIF8');
+  const isWebp = data.subarray(0, 4).toString('ascii') === 'RIFF' && data.subarray(8, 12).toString('ascii') === 'WEBP';
+  if (!({ 'image/png': isPng, 'image/jpeg': isJpeg, 'image/gif': isGif, 'image/webp': isWebp } as Record<string, boolean>)[mime]) {
+    throw Object.assign(new Error('Image content does not match its declared MIME type'), { status: 400 });
+  }
   const id = randomUUID();
   const result = await requirePool().unsafe(`
     INSERT INTO cms_gallery_photos (id,gallery_id,filename,mime_type,alt_en,alt_pt,image_data,size_bytes)
