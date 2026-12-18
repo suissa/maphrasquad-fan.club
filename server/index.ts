@@ -2543,7 +2543,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         await ensureCmsSchema();
         const photo = await cmsPhoto(cmsPhotoMatch[1]);
         if (!photo) return sendJSON(res, 404, { error: 'photo not found' });
-        res.writeHead(200, { 'Content-Type': photo.mime, 'Cache-Control': 'public, max-age=31536000, immutable' });
+        res.writeHead(200, { 'Content-Type': photo.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=31536000, immutable' });
         res.end(photo.data);
         return;
       } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
