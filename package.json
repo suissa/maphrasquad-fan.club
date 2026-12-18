@@ -62,12 +62,14 @@
     "@simplewebauthn/server": "^14.0.3",
     "better-sqlite3": "^11.7.0",
     "pngjs": "^7.0.0",
+    "pg": "^8.16.3",
     "three": "0.160.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.19.43",
+    "@types/pg": "^8.15.6",
     "@types/pngjs": "^6.0.5",
     "playwright": "^1.58.2",
     "typescript": "^5.9.3"
