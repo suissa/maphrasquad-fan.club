@@ -440,6 +440,7 @@ const ROTAS_DO_APP = [
   'official-likes',
   'mcp',
   'forum',
+  'admin',
 ] as const;
 
 /**
