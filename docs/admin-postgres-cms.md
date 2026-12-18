@@ -1,6 +1,6 @@
 # Admin dashboard and PostgreSQL content management
 
-The Vite/React admin is available at `/admin/` (redirects to `/app/admin/`) and uses the existing administrator session cookie. The existing analytics, account, event, reach, forum, ranking and community systems remain the source of truth for their current metrics.
+The Vite/React admin is available at `/admin/` (redirects to `/app/admin/`). On first access, when no active administrator exists, the page offers a one-time bootstrap form for a username and password. The first successful setup request is serialized in SQLite so concurrent requests cannot create multiple initial administrators. Usernames are stored in the existing account email field as `<username>@admin.local`; subsequent login accepts either that username or an existing account email. The initial password must contain at least 12 characters and is stored using the existing per-user scrypt password hash. Setup closes permanently once an active admin exists. The dashboard uses the existing HttpOnly, SameSite=Lax session cookie. The existing analytics, account, event, reach, forum, ranking and community systems remain the source of truth for their current metrics.
 
 ## PostgreSQL
 
@@ -10,13 +10,15 @@ The legacy site analytics and community tables are still SQLite today. The dashb
 
 ## Endpoints
 
+- `GET /api/auth/admin-setup/status` (public; reports whether initial setup is still available)
+- `POST /api/auth/admin-setup` (public only until the first active admin is created; creates the initial admin and signs it in)
 - `GET /api/admin/cms/overview`
 - `GET|POST /api/admin/cms/posts`
 - `GET|POST /api/admin/cms/galleries`
 - `POST /api/admin/cms/galleries/:id/photos`
 - `GET /api/cms/gallery-photos/:id`
 
-All write and admin-read endpoints require the existing `admin` role. Public photo reads return only image bytes and content type; private CMS metadata remains behind admin authentication.
+Every `/api/admin/*` endpoint, including analytics, exports, moderation and CMS operations, requires an authenticated session whose account has the `admin` role. The static admin route only serves the login/setup shell; no dashboard data is exposed until authentication succeeds. Public photo reads return only image bytes and content type; private CMS metadata remains behind admin authentication.
 
 ## Development
 
