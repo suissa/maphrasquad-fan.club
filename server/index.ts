@@ -2907,9 +2907,19 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 404, { error: 'not found' });
     }
 
-    /* ---------- painel administrativo React ---------- */
-    // Preserve /admin for the legacy HTML login page. The new CMS dashboard
-    // lives at /app/admin/ so existing links and integrations remain compatible.
+    /* ---------- painel admin (nao vai para o dist publico) ---------- */
+    if (url.pathname === '/admin' || url.pathname === '/admin/') {
+      try {
+        const html = await readFile(join(ROOT, 'server', 'admin.html'));
+        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+        res.end(html);
+        return;
+      } catch {
+        res.writeHead(500);
+        res.end('Painel admin indisponivel');
+        return;
+      }
+    }
 
     /* ---------- historico imutavel de interacoes ---------- */
     if (url.pathname === '/api/history' || url.pathname === '/api/history/verify') {
