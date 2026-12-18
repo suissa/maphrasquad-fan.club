@@ -520,6 +520,9 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
   const [cmsAlbums, setCmsAlbums] = useState<readonly GalleryAlbum[]>([]);
   useEffect(() => {
     const controller = new AbortController();
+    // CMS is optional for the public gallery. Bound the request so a
+    // slow/unavailable PostgreSQL instance cannot keep page navigation busy.
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
     void fetch('/api/gallery/cms', { credentials: 'same-origin', signal: controller.signal })
       .then(async response => response.ok ? await response.json() as { albums?: Array<{id:string;titleEn:string;titlePt:string;description:string|null;descriptionPt:string|null;photos:Array<{id:string;src:string;altEn:string;altPt:string}>}> } : null)
       .then(payload => {
@@ -530,7 +533,7 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
           photos: item.photos.map(photo => ({ id: photo.id, src: photo.src, alt: atual === 'en' ? photo.altEn : photo.altPt })),
         })));
       }).catch(() => undefined);
-    return () => controller.abort();
+    return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [atual]);
   const baseGallery = content.gallery;
   const gallery = useMemo(() => {
