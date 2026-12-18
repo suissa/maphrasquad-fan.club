@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import postgres from 'postgres';
 
 let cmsPool: ReturnType<typeof postgres> | null = null;
+let cmsSchemaReady: Promise<void> | null = null;
 
 function requirePool(): ReturnType<typeof postgres> {
   if (cmsPool) return cmsPool;
@@ -18,7 +19,9 @@ function requirePool(): ReturnType<typeof postgres> {
   return cmsPool;
 }
 
-export async function ensureCmsSchema(): Promise<void> {
+export function ensureCmsSchema(): Promise<void> {
+  if (cmsSchemaReady) return cmsSchemaReady;
+  cmsSchemaReady = (async () => {
   const db = requirePool();
   const statements = [
     `CREATE TABLE IF NOT EXISTS cms_posts (
@@ -49,6 +52,8 @@ export async function ensureCmsSchema(): Promise<void> {
     'CREATE INDEX IF NOT EXISTS cms_gallery_photos_gallery ON cms_gallery_photos(gallery_id, created_at DESC)',
   ];
   for (const statement of statements) await db.unsafe(statement);
+  })().catch(error => { cmsSchemaReady = null; throw error; });
+  return cmsSchemaReady;
 }
 
 const clean = (v: unknown, max = 12000) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, max);
