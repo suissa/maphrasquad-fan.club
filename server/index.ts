@@ -2908,11 +2908,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
 
     /* ---------- painel administrativo React ---------- */
-    if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      res.writeHead(302, { Location: '/app/admin/', 'Cache-Control': 'no-store' });
-      res.end();
-      return;
-    }
+    // Preserve /admin for the legacy HTML login page. The new CMS dashboard
+    // lives at /app/admin/ so existing links and integrations remain compatible.
 
     /* ---------- historico imutavel de interacoes ---------- */
     if (url.pathname === '/api/history' || url.pathname === '/api/history/verify') {
