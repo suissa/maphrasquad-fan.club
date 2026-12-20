@@ -90,6 +90,9 @@ export function pageTitle(path: string, lang: Lang): string | null {
   const capa = /^\/covers?\/([^/]+)\/$/.exec(rota);
   if (capa !== null) return `${tituloDoSlug(capa[1] ?? '')} (cover de MAPHRA) | ${NOME}`;
 
+  const galeria = /^\/gallery\/([^/]+)\/$/.exec(rota);
+  if (galeria !== null) return `${decodeURIComponent(galeria[1] ?? '')} — ${t('nav.gallery', lang)} — ${NOME}`;
+
   const chave = CHAVES[rota];
   return chave === undefined ? NOME : `${t(chave, lang)} — ${NOME}`;
 }

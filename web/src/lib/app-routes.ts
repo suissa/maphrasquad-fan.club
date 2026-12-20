@@ -40,6 +40,7 @@ const EXATAS: ReadonlySet<string> = new Set([
 /** Rotas com parâmetro que o app renderiza (cover do app e perfil público). */
 const PADROES: readonly RegExp[] = [
   /^\/covers?\/[^/]+\/$/,
+  /^\/gallery\/[^/]+\/$/,
   /^\/profile\/[a-z0-9_-]{2,32}\/$/,
   /^\/blog\/(?:en\/)?[^/]+\/$/,
   /^\/analysis\/[^/]+\/$/,

@@ -5,12 +5,72 @@
       "author": "acervo MAPHRA SQUAD",
       "license": "unknown",
       "description": "Album de teste da galeria — direitos de uso ainda nao confirmados.",
-      "hidden": false
+      "hidden": true
     },
     "test-album-two": {
       "author": "acervo MAPHRA SQUAD",
       "license": "unknown",
       "description": "Album de teste da galeria — direitos de uso ainda nao confirmados.",
+      "hidden": true
+    },
+    "Animes": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Cartoons": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Games": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Marvel": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Memes": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Memes-br": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Movies": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Reactions": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Series": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
+      "hidden": false
+    },
+    "Series-br": {
+      "author": "acervo MAPHRA SQUAD",
+      "license": "unknown",
+      "description": null,
       "hidden": false
     }
   },

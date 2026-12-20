@@ -342,7 +342,14 @@ function RouteView({
   if (path === '/gallery/')
     return (
       <Suspense fallback={<PageLoader />}>
-        <GalleryPage content={content} />
+        <GalleryPage content={content} albumId={null} />
+      </Suspense>
+    );
+  const galleryMatch = /^\/gallery\/([^/]+)\/$/.exec(path);
+  if (galleryMatch !== null)
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <GalleryPage content={content} albumId={decodeURIComponent(galleryMatch[1] ?? '')} />
       </Suspense>
     );
   if (path === '/analysis/')
