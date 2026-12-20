@@ -150,7 +150,12 @@ function ldCapa(song) {
 rota('/', "MAPHRASQUAD - Maphra's fan club", 'Arquivo de fãs sobre os covers vocais de MAPHRA: catálogo, reações, análises, biografia e galeria.', { ld: [ldSite, ldCovers] });
 rota('/biography/', `Biografia de MAPHRA — ${NOME}`, 'Trajetória de MAPHRA: do primeiro cover à Billboard, com a tabela completa de covers e visualizações.');
 rota('/vision/', `Minha visão — ${NOME}`, 'O manifesto do MAPHRA SQUAD sobre a artista, os covers e o que vem depois do Capítulo 1.');
-rota('/gallery/', `Galeria — ${NOME}`, 'Fotos de MAPHRA reunidas em álbuns pela comunidade.');
+rota('/gallery/', `Galeria — ${NOME}`, 'Fotos de MAPHRA reunidas em pastas pela comunidade.');
+for (const album of content.gallery?.albums ?? []) {
+  if (typeof album?.id !== 'string' || album.id === '') continue;
+  const folderName = album.titlePt ?? album.id;
+  rota(`/gallery/${encodeURIComponent(album.id.toLowerCase())}/`, `${folderName} — Galeria — ${NOME}`, `Fotos da pasta ${folderName} na galeria de MAPHRA.`);
+}
 rota('/analysis/', `Análises vocais — ${NOME}`, 'Análises técnicas da voz de MAPHRA feitas por canais de YouTube.');
 rota('/suggestions/', `Músicas para cover — ${NOME}`, 'Curadoria de músicas que combinam com a voz de MAPHRA, com o motivo de cada indicação.');
 rota('/rankings/', `Rankings — ${NOME}`, 'Rankings comunitários de reações, remixes, mashups e análises.');

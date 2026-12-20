@@ -10,5 +10,47 @@
     "FanArt",
     "Community",
     "Gallery"
+  ],
+  "Animes": [
+    "animes",
+    "maphra"
+  ],
+  "Cartoons": [
+    "cartoons",
+    "maphra"
+  ],
+  "Games": [
+    "games",
+    "maphra"
+  ],
+  "Memes": [
+    "memes",
+    "maphra"
+  ],
+  "Memes-br": [
+    "memes",
+    "br",
+    "maphra"
+  ],
+  "Movies": [
+    "movies",
+    "maphra"
+  ],
+  "Reactions": [
+    "reactions",
+    "maphra"
+  ],
+  "Series": [
+    "series",
+    "maphra"
+  ],
+  "Series-br": [
+    "series",
+    "br",
+    "maphra"
+  ],
+  "Marvel": [
+    "marvel",
+    "maphra"
   ]
 }

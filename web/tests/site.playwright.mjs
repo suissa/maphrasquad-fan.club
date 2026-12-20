@@ -237,24 +237,25 @@ test('app: remove vela decorativa e mantém as setas junto ao carrossel', async 
   await page.close();
 });
 
-test('app: galeria lista fotos, filtra por album e abre o lightbox', async () => {
+test('app: galeria lista pastas com URL propria e abre apenas as fotos da pasta', async () => {
   const page = await browser.newPage();
   await mockApi(page);
 
   await page.goto(`${BASE}/app/gallery/`);
+  await page.waitForSelector('.gal-folder');
+
+  assert.equal(await page.locator('.album-tabs button').count(), 0, 'nao deve ter botoes antigos de album');
+  assert.equal(await page.locator('.photo').count(), 0, 'raiz da galeria nao deve listar fotos');
+
+  const pasta = page.locator('.gal-folder').first();
+  const pastaHref = await pasta.getAttribute('href');
+  assert.ok(pastaHref?.startsWith('/gallery/'), 'pasta deve ter URL propria');
+  await pasta.click();
   await page.waitForSelector('.photo');
 
-  const total = await page.locator('.photo').count();
-  assert.ok(total > 10, `esperava fotos, achei ${total}`);
-
-  // filtro por album
-  const albumButton = page.locator('.album-tabs button').nth(1);
-  const albumName = (await albumButton.textContent())?.trim() ?? '';
-  await albumButton.click();
-  await page.waitForTimeout(300);
+  assert.ok(page.url().includes(pastaHref ?? '/gallery/'), 'URL deve mudar para a pasta clicada');
   const filtered = await page.locator('.photo').count();
-  assert.ok(filtered > 0 && filtered <= total, 'filtro deve reduzir a lista');
-  assert.match((await page.textContent('h2')) ?? '', new RegExp(albumName.slice(0, 8)));
+  assert.ok(filtered > 0, 'pasta deve mostrar suas fotos');
 
   // lightbox
   await page.locator('.photo').first().click();
@@ -329,34 +330,25 @@ test('dev: /data/* vem JSON do repositorio e /app/* serve o shell', async () => 
 
 /* ------------- galeria: coração, nota e setas (React) -------------------- */
 
-test('app: galeria tem coração, nota 1-5 e setas no lightbox', async () => {
+test('app: galeria tem coração e setas no lightbox dentro da pasta', async () => {
   const page = await browser.newPage();
   await mockApi(page);
 
   await page.goto(`${BASE}/app/gallery/`);
+  await page.waitForSelector('.gal-folder', { timeout: 20_000 });
+  await page.locator('.gal-folder').first().click();
   await page.waitForSelector('.photo-card', { timeout: 20_000 });
 
   const cards = await page.locator('.photo-card').count();
-  assert.ok(cards > 10, `esperava cards, achei ${cards}`);
+  assert.ok(cards > 0, `esperava cards na pasta, achei ${cards}`);
   assert.equal(await page.locator('.photo-card .heart-like').count(), cards, 'toda foto precisa de coração');
-  assert.equal(
-    await page.locator('.photo-card [data-rate]').count(),
-    cards * 5,
-    'toda foto precisa das 5 estrelas',
-  );
-
-  // nota: clicar em 4 estrelas marca exatamente uma e mostra a média
-  const primeiroCard = page.locator('.photo-card').first();
-  await primeiroCard.locator('[data-rate="4"]').click();
-  await page.waitForTimeout(400);
-  assert.equal(await primeiroCard.locator('[data-rate][aria-pressed="true"]').count(), 1);
 
   // lightbox com navegação
+  const primeiroCard = page.locator('.photo-card').first();
   await primeiroCard.locator('.photo').click();
   await page.waitForSelector('.lightbox');
   assert.match((await page.textContent('.lightbox__count')) ?? '', /1 de \d+/);
   assert.equal(await page.locator('.lightbox .heart-like').count(), 1, 'o lightbox também tem coração');
-  assert.equal(await page.locator('.lightbox [data-rate]').count(), 5);
 
   const antes = await page.getAttribute('.lightbox img', 'src');
   await page.keyboard.press('ArrowRight');

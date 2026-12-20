@@ -20,7 +20,6 @@ import { CountUpNumber } from '../components/CountUpNumber.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
 import { CoverFlow, MAPHRA_VIDEOS, type CoverFlowVideoInput } from '../components/CoverFlow.js';
 import { translate } from '../features/content.js';
-import { useInteractions } from '../features/interactions.js';
 import { useContentReady } from '../features/contentStatus.js';
 
 /* ------------------------------- comuns ---------------------------------- */
@@ -480,41 +479,44 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
 
 /* -------------------------------- GALERIA -------------------------------- */
 
-/** Nota 1–5 de uma foto: reaproveita `useInteractions` (features/interactions.ts). */
-function PhotoRating({
-  value,
-  media,
-  count,
-  onRate,
-}: {
-  value: number;
-  media: number;
-  count: number;
-  onRate: (nota: number) => void;
-}): React.ReactElement {
+function FolderIcon({ className }: { className?: string }): React.ReactElement {
   return (
-    <div className="photo__rating" data-rating>
-      {[1, 2, 3, 4, 5].map((nota) => (
-        <button
-          key={nota}
-          type="button"
-          className="photo__star"
-          aria-pressed={value === nota}
-          aria-label={`Dar nota ${nota} de 5`}
-          data-rate={nota}
-          onClick={() => onRate(nota)}
-        >
-          {value >= nota ? '★' : '☆'}
-        </button>
-      ))}
-      <span className="photo__avg" aria-hidden="true">
-        {count > 0 ? `${media.toFixed(1)} (${count})` : ''}
-      </span>
-    </div>
+    <svg
+      className={className}
+      viewBox="0 0 96 78"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M8 15C8 10.5817 11.5817 7 16 7H35C38.1 7 40.9 8.75 42.3 11.5L44.6 16H80C84.4183 16 88 19.5817 88 24V63C88 67.4183 84.4183 71 80 71H16C11.5817 71 8 67.4183 8 63V15Z"
+        fill="#E5E5E5"
+        stroke="#0A0A0A"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14 27C14 24.7909 15.7909 23 18 23H84.5C87.4 23 89.5 25.8 88.7 28.6L80.5 64.6C79.8 67.2 77.5 69 74.8 69H14C10.6863 69 8 66.3137 8 63V33C8 29.6863 10.6863 27 14 27Z"
+        fill="#FFFFFF"
+        stroke="#0A0A0A"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M78 69H14C10.6863 69 8 66.3137 8 63V59C8 62.3137 10.6863 65 14 65H74.5C77.2 65 79.5 63.2 80.2 60.6L87.8 27.5C88.3 28.1 88.6 28.9 88.4 29.8L80.5 64.6C79.8 67.2 77.5 69 74.8 69Z"
+        fill="#B5B5B5"
+      />
+    </svg>
   );
 }
 
-export function GalleryPage({ content }: { content: SiteContent }): React.ReactElement {
+export function GalleryPage({
+  content,
+  albumId = null,
+}: {
+  content: SiteContent;
+  albumId?: string | null;
+}): React.ReactElement {
   const atual = useLang();
   const ready = useContentReady();
   const [cmsAlbums, setCmsAlbums] = useState<readonly GalleryAlbum[]>([]);
@@ -550,28 +552,22 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
       photos: [...baseGallery.photos, ...cmsAlbums.flatMap(item => item.photos)],
     };
   }, [baseGallery, cmsAlbums]);
-  const [album, setAlbum] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
 
-  const todasAsFotos = useMemo<readonly GalleryPhoto[]>(
-    () => (gallery === null ? [] : gallery.photos),
-    [gallery],
-  );
-  const ids = useMemo(() => todasAsFotos.map((foto) => foto.id), [todasAsFotos]);
-  // O coração é o componente `HeartLike` (que cuida do seu próprio estado via API);
-  // aqui só precisamos das notas, que compartilham o mesmo store.
-  const { ratings, rate } = useInteractions('gallery', ids);
+  const selectedAlbum = useMemo<GalleryAlbum | undefined>(() => {
+    if (gallery === null || albumId === null) return undefined;
+    const needle = albumId.toLowerCase();
+    return gallery.albums.find((item) => item.id === albumId || item.id.toLowerCase() === needle);
+  }, [gallery, albumId]);
 
-  // Navegação do lightbox segue a lista visível (álbum filtrado), como no antigo.
-  // `GalleryPhoto` não carrega o álbum: o vínculo é o array dentro de cada álbum.
+  useEffect(() => {
+    setAberta(null);
+  }, [albumId]);
+
+  // Navegação do lightbox segue apenas as fotos da pasta aberta.
   const visiveis = useMemo<readonly GalleryPhoto[]>(
-    () =>
-      gallery === null
-        ? []
-        : album === null
-          ? gallery.photos
-          : (gallery.albums.find((item) => item.id === album)?.photos ?? []),
-    [gallery, album],
+    () => (selectedAlbum === undefined ? [] : selectedAlbum.photos),
+    [selectedAlbum],
   );
   const indice = aberta === null ? -1 : visiveis.findIndex((foto) => foto.id === aberta);
   const foto = indice >= 0 ? visiveis[indice] : undefined;
@@ -606,56 +602,71 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
     );
   }
 
-  const albums = album === null ? gallery.albums : gallery.albums.filter((item) => item.id === album);
+  if (albumId === null) {
+    return (
+      <article>
+        <h1 className="analysis__title fade-up">{atual === 'en' ? 'Gallery' : gallery.title}</h1>
+        <div className="gal-folders">
+          {gallery.albums.map((item) => {
+            const folderName = atual === 'en' ? item.titleEn ?? item.id : item.titlePt ?? item.id;
+            return (
+              <a
+                key={item.id}
+                href={`/gallery/${encodeURIComponent(item.id.toLowerCase())}/`}
+                className="gal-folder"
+              >
+                <FolderIcon className="gal-folder__icon" />
+                <span className="gal-folder__name">{folderName}</span>
+              </a>
+            );
+          })}
+        </div>
+      </article>
+    );
+  }
+
+  if (selectedAlbum === undefined) {
+    return (
+      <article>
+        <a className="gal-back-link" href="/gallery/">
+          ← {atual === 'en' ? 'Folders' : 'Pastas'}
+        </a>
+        <h1 className="analysis__title fade-up">{albumId}</h1>
+        <p className="analysis__lead fade-up">
+          {atual === 'en' ? 'Folder not found.' : 'Pasta não encontrada.'}
+        </p>
+      </article>
+    );
+  }
+
+  const folderTitle = atual === 'en' ? selectedAlbum.titleEn ?? selectedAlbum.id : selectedAlbum.titlePt ?? selectedAlbum.id;
 
   return (
     <article>
-      <h1 className="analysis__title fade-up">{atual === 'en' ? 'Gallery' : gallery.title}</h1>
-      <p className="analysis__lead fade-up">
-        <CountUpNumber value={gallery.photos.length} /> {atual === 'en' ? 'photos across' : 'fotos em'}{' '}
-        <CountUpNumber value={gallery.albums.length} /> {atual === 'en' ? 'albums' : 'álbuns'}.
-      </p>
+      <a className="gal-back-link" href="/gallery/">
+        ← {atual === 'en' ? 'Folders' : 'Pastas'}
+      </a>
+      <h1 className="analysis__title fade-up">{folderTitle}</h1>
 
-      <nav className="gal-albums album-tabs" aria-label={atual === 'en' ? 'Albums' : 'Álbuns'}>
-        <button type="button" onClick={() => setAlbum(null)} aria-pressed={album === null}>
-          {atual === 'en' ? 'All' : 'Todos'}
-        </button>
-        {gallery.albums.map((item) => (
-          <button key={item.id} type="button" onClick={() => setAlbum(item.id)} aria-pressed={album === item.id}>
-            {item.id}
-          </button>
-        ))}
-      </nav>
-
-      {albums.map((item) => (
-        <section key={item.id}>
-          <h2>{atual === 'en' ? item.titleEn ?? item.id : item.titlePt ?? item.id}</h2>
-          {item.description !== null ? <p className="meta">{item.description}</p> : null}
-          <div className="gal-grid">
-            {item.photos.map((picture) => (
-              <figure key={picture.id} className="card photo-card" data-photo={picture.id}>
-                <button
-                  type="button"
-                  className="photo"
-                  onClick={() => setAberta(picture.id)}
-                  aria-label={`Ampliar ${picture.alt}`}
-                >
-                  <img src={picture.src} alt={picture.alt} loading="lazy" />
-                </button>
-                <div className="photo-card__bar">
-                  <HeartLike scope="gallery" target={picture.id} label={picture.alt} size={34} />
-                  <PhotoRating
-                    value={ratings(picture.id).mine}
-                    media={ratings(picture.id).avg}
-                    count={ratings(picture.id).count}
-                    onRate={(nota) => rate(picture.id, nota)}
-                  />
-                </div>
-              </figure>
-            ))}
-          </div>
-        </section>
-      ))}
+      <section key={selectedAlbum.id}>
+        <div className="gal-grid">
+          {selectedAlbum.photos.map((picture) => (
+            <figure key={picture.id} className="card photo-card" data-photo={picture.id}>
+              <button
+                type="button"
+                className="photo"
+                onClick={() => setAberta(picture.id)}
+                aria-label={`Ampliar ${picture.alt}`}
+              >
+                <img src={picture.src} alt={picture.alt} loading="lazy" />
+              </button>
+              <div className="photo-card__bar">
+                <HeartLike scope="gallery" target={picture.id} label={picture.alt} size={34} />
+              </div>
+            </figure>
+          ))}
+        </div>
+      </section>
 
       {foto !== undefined ? (
         <div className="gal-lightbox lightbox" role="dialog" aria-modal="true" onClick={() => setAberta(null)}>
@@ -692,12 +703,6 @@ export function GalleryPage({ content }: { content: SiteContent }): React.ReactE
           </p>
           <div className="lightbox__bar" onClick={(event) => event.stopPropagation()}>
             <HeartLike scope="gallery" target={foto.id} label={foto.alt} size={38} />
-            <PhotoRating
-              value={ratings(foto.id).mine}
-              media={ratings(foto.id).avg}
-              count={ratings(foto.id).count}
-              onRate={(nota) => rate(foto.id, nota)}
-            />
           </div>
         </div>
       ) : null}

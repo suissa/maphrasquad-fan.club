@@ -645,7 +645,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     rel === '/app' ||
     rel.startsWith('/app/') ||
     new RegExp('^/(' + ROTAS_DO_APP.join('|') + ')/$').test(cleanRoute) ||
-    /^\/(covers?|profile)\/[^/]+\/$/.test(cleanRoute);
+    /^\/(covers?|profile|gallery)\/[^/]+\/$/.test(cleanRoute);
   if (isReactRoute) {
     // O HTML prerenderizado da rota vem antes da casca do app: desde o site em
     // React (`npm run build:site`) cada rota tem seu arquivo com o conteudo
