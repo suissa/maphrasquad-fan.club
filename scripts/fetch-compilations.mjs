@@ -93,7 +93,11 @@ function candidateIds(raw, errors) {
 async function main() {
   const existing = readJson(CATALOG, []);
   const errors = [];
-  const ids = candidateIds(readJson(CANDIDATES, []), errors);
+  const rawCandidates = readJson(CANDIDATES, []);
+  const ids = candidateIds(rawCandidates, errors);
+  const manualEntries = !Array.isArray(rawCandidates) && rawCandidates && Array.isArray(rawCandidates.manual)
+    ? rawCandidates.manual
+    : [];
 
   if (!ids.length) {
     console.error('nenhum candidato em data/compilation-candidates.json');
@@ -138,6 +142,18 @@ async function main() {
         }
       }
       errors.push(id + ': falha na coleta (' + error.message + ')');
+    }
+  }
+
+  for (const entry of manualEntries) {
+    const record = normalizeCompilation({ ...entry, manual: true });
+    if (!record) {
+      errors.push('excecao manual invalida: ' + JSON.stringify(entry));
+      continue;
+    }
+    collected.push(record);
+    if (!checkOnly) {
+      console.log('ok* ' + record.id + '  ' + record.song + ' / ' + record.band + '  (' + record.channel + ', manual)');
     }
   }
 
