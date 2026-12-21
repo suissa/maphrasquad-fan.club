@@ -78,11 +78,30 @@ export function normalizeCompilation(input = {}) {
   const id = canonicalVideoId(input.id || input.url);
   if (!id) return null;
   const title = clean(input.title);
-  const parsed = parseCompilationTitle(title);
-  if (!parsed) return null;
   const channel = clean(input.channel);
   if (isOfficialChannel(channel)) return null;
   const publishedAt = clean(input.publishedAt);
+  if (input.manual === true) {
+    const song = clean(input.song);
+    const band = clean(input.band);
+    if (!title || !song || !band || !channel) return null;
+    return {
+      id,
+      title,
+      song,
+      band,
+      channel,
+      channelUrl: clean(input.channelUrl),
+      publishedAt: /^\d{4}-\d{2}-\d{2}/.test(publishedAt) ? publishedAt : '',
+      url: canonicalUrl(id),
+      embed: embedUrl(id),
+      thumbnail: thumbnailUrl(id),
+      rule: 'manual',
+      manual: true
+    };
+  }
+  const parsed = parseCompilationTitle(title);
+  if (!parsed) return null;
   return {
     id,
     title,
@@ -139,10 +158,15 @@ export function validateCatalog(list) {
     if (!id) { errors.push(at + ': id de video invalido'); return; }
     if (seen.has(id)) errors.push(at + ': id duplicado');
     seen.add(id);
-    const parsed = parseCompilationTitle(item.title);
-    if (!parsed) { errors.push(at + ': titulo fora do padrao MAPHRA\'s "{musica} ({banda} Vocal Cover)"'); return; }
-    if (!sameText(item.song, parsed.song)) errors.push(at + ': campo song nao confere com o titulo');
-    if (!sameText(item.band, parsed.band)) errors.push(at + ': campo band nao confere com o titulo');
+    if (item.manual === true) {
+      if (!clean(item.song)) errors.push(at + ': campo song obrigatorio em excecao manual');
+      if (!clean(item.band)) errors.push(at + ': campo band obrigatorio em excecao manual');
+    } else {
+      const parsed = parseCompilationTitle(item.title);
+      if (!parsed) { errors.push(at + ': titulo fora do padrao MAPHRA\'s "{musica} ({banda} Vocal Cover)"'); return; }
+      if (!sameText(item.song, parsed.song)) errors.push(at + ': campo song nao confere com o titulo');
+      if (!sameText(item.band, parsed.band)) errors.push(at + ': campo band nao confere com o titulo');
+    }
     if (clean(item.url) !== canonicalUrl(id)) errors.push(at + ': url deve ser a canonica ' + canonicalUrl(id));
     if (!clean(item.channel)) errors.push(at + ': canal obrigatorio');
     if (isOfficialChannel(item.channel)) errors.push(at + ': canal oficial da MAPHRA nao entra como compilacao');

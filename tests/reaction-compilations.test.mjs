@@ -99,12 +99,17 @@ test('catalogo versionado respeita a regra, a URL canonica e os metadados', () =
     assert.equal(item.url, canonicalUrl(item.id));
     assert.ok(item.channel, item.id + ' precisa de canal');
     assert.ok(item.publishedAt, item.id + ' precisa de data de publicacao');
-    assert.equal(parseCompilationTitle(item.title).song, item.song);
+    if (item.manual === true) {
+      assert.ok(item.song, item.id + ' manual precisa de song');
+      assert.ok(item.band, item.id + ' manual precisa de band');
+    } else {
+      assert.equal(parseCompilationTitle(item.title).song, item.song);
+    }
   }
 });
 
 test('validacao pega adulteracao, duplicidade e url nao canonica', () => {
-  const base = catalog[0];
+  const base = catalog.find((item) => item.manual !== true);
   const tampered = [
     [{ ...base, song: 'Outra Musica' }],
     [{ ...base, url: 'https://youtu.be/' + base.id }],
