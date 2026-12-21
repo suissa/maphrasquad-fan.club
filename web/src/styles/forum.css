@@ -314,6 +314,122 @@
   margin-bottom: 1.25rem;
 }
 
+.forum-manifesto {
+  position: relative;
+  margin: 0 0 1.75rem;
+  padding: 22px 24px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 4px solid var(--a1, #e63946);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at top right, rgba(230, 57, 70, 0.12), transparent 52%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.forum-manifesto__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.forum-manifesto__kicker {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #b5b5c0);
+}
+
+.forum-manifesto__kicker strong {
+  color: var(--a1, #e63946);
+}
+
+.forum-manifesto__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.forum-manifesto__pills li {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.74rem;
+  color: var(--bone, #f1f1f4);
+}
+
+.forum-manifesto__title {
+  margin: 0 0 12px;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  line-height: 1.2;
+}
+
+.forum-manifesto__copy {
+  display: grid;
+  gap: 10px;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 247, 0.9);
+}
+
+.forum-manifesto__copy p {
+  margin: 0;
+}
+
+.forum-manifesto__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.forum-manifesto__tag {
+  font-size: 0.78rem;
+  color: var(--muted, #9e9ea9);
+}
+
+.forum-manifesto__tag em {
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.forum-manifesto__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid var(--a1, #e63946);
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--bone, #ffffff);
+  text-decoration: none;
+  background: rgba(230, 57, 70, 0.14);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.forum-manifesto__cta:hover {
+  background: rgba(230, 57, 70, 0.28);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .forum-manifesto {
+    padding: 16px 16px 14px;
+  }
+}
+
 /*
  * Celular: barra de topo igual a da home — logo da marca a esquerda, acoes a
  * direita. `main.css` esconde `.brand` no mobile em todas as telas; aqui ele

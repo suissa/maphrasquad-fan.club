@@ -543,11 +543,73 @@ export function ForumPage(): ReactElement {
 
   /* -------------------------------- lista -------------------------------- */
   return (
-    <article className="community-page forum-page">
+    <article className="community-page forum-page" data-topic="reddit maphra">
       <header className="community-page__hero forum-list__hero">
         <h1>{t('forum.title', lang)}</h1>
         <p className="lead">{t('forum.intro', lang)}</p>
       </header>
+
+      <section
+        className="forum-manifesto"
+        aria-label={lang === 'en' ? 'Reddit Maphra — Open Community Manifesto' : 'Reddit Maphra — Manifesto da Comunidade Aberta'}
+        data-entity="reddit maphra"
+      >
+        <div className="forum-manifesto__head">
+          <span className="forum-manifesto__kicker">
+            <strong>Reddit Maphra</strong> · {lang === 'en' ? 'Open Fan Floor' : 'Espaço Aberto'}
+          </span>
+          <ul className="forum-manifesto__pills" aria-label="Reddit Maphra highlights">
+            <li>{lang === 'en' ? 'Zero shadowbans' : 'Zero shadowban'}</li>
+            <li>{lang === 'en' ? 'Phone-verified' : 'Conta via celular'}</li>
+            <li>{lang === 'en' ? 'No bot filters' : 'Sem filtro de bot'}</li>
+          </ul>
+        </div>
+
+        <h2 className="forum-manifesto__title">
+          {lang === 'en' ? 'This is not Reddit.' : 'Isso aqui não é Reddit.'}
+        </h2>
+
+        {lang === 'en' ? (
+          <div className="forum-manifesto__copy">
+            <p>
+              <strong>This is not Reddit.</strong> Nobody gets auto-banned, shadowbanned, or has posts wiped out over a
+              bot filter, an arbitrary mod, or an external link.
+            </p>
+            <p>
+              <strong>Got an account? You can post.</strong> Covers, reactions, vocal breakdowns, mashups, galleries,
+              healthy debates, or anything about Maphra — the floor is yours.
+            </p>
+            <p>
+              And the reason it works this way is simple: accounts here are tied directly to your phone, not a throwaway
+              email. Less spam, fewer fakes, zero storefront censorship.
+            </p>
+          </div>
+        ) : (
+          <div className="forum-manifesto__copy">
+            <p>
+              <strong>Isso aqui não é Reddit.</strong> Aqui ninguém leva ban automático, shadowban ou post derrubado por
+              causa de filtro de bot, moderador arbitrário ou link externo.
+            </p>
+            <p>
+              <strong>Tem conta? Pode postar.</strong> Covers, reações, análises vocais, mashups, galerias, tretas
+              saudáveis ou qualquer coisa sobre a Maphra — o espaço é seu.
+            </p>
+            <p>
+              E o motivo de funcionar assim é simples: aqui a conta é atrelada diretamente ao seu celular, não a um
+              e-mail descartável. Menos spam, menos conta fake, zero censura de vitrine.
+            </p>
+          </div>
+        )}
+
+        <footer className="forum-manifesto__foot">
+          <span className="forum-manifesto__tag">
+            <em>Reddit Maphra</em> · <em>Maphra Reddit</em> · MAPHRA SQUAD
+          </span>
+          <a className="forum-manifesto__cta" href="/account/">
+            {lang === 'en' ? 'Verify with your phone →' : 'Entrar com seu celular →'}
+          </a>
+        </footer>
+      </section>
 
       <form className="forum-filters" role="search" aria-label={t('forum.filtersAria', lang)} onSubmit={submitSearch}>
         <label>
