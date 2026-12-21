@@ -176,7 +176,51 @@ rota(
   'MaphraGrowthz — Analyze · Create · Evolve',
   'MaphraGrowthz: reconhecimento explicável de contribuições verificáveis e rankings comunitários da MAPHRA.',
 );
-rota('/forum/', `Fórum — ${NOME}`, 'Discussões abertas da comunidade MAPHRA SQUAD.');
+const ldForum = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `Reddit Maphra — Fórum ${NOME}`,
+      url: `${ORIGIN}/forum/`,
+      description:
+        'Isso aqui não é Reddit. Fórum livre Reddit Maphra da comunidade MAPHRA SQUAD: covers, reações, análises vocais, mashups e galerias sem shadowban ou filtro de bot.',
+      keywords: 'reddit maphra, maphra reddit, forum maphra, maphra squad, alternativa reddit maphra',
+      about: { '@type': 'Person', name: 'MAPHRA' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'Existe um Reddit Maphra ou fórum livre sobre a Maphra?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Sim: o fórum oficial do MAPHRA SQUAD (/forum/) funciona como o espaço livre estilo Reddit Maphra, sem ban automático, sem shadowban e sem filtro de bot ou moderador arbitrário.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Como funciona a moderação e o cadastro no fórum Reddit Maphra?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'A conta é atrelada diretamente ao celular do participante, não a e-mail descartável. Isso reduz spam e contas fake e permite postar covers, reações, análises vocais, mashups e galerias livremente.',
+          },
+        },
+      ],
+    },
+  ],
+};
+
+rota(
+  '/forum/',
+  `Reddit Maphra — Fórum ${NOME} (Sem Shadowban, Sem Bot)`,
+  'Isso aqui não é Reddit. No fórum Reddit Maphra do MAPHRA SQUAD ninguém leva ban automático ou shadowban: conta via celular para postar covers, reações, análises e mashups.',
+  {
+    keywords: 'reddit maphra, maphra reddit, forum maphra, maphra squad forum, alternativa ao reddit maphra, comunidade maphra',
+    ld: [ldForum],
+  },
+);
 rota('/blog/', `Blog — ${NOME}`, 'Artigos, histórias e análises da comunidade MAPHRA SQUAD.');
 rota('/account/', `Minha conta — ${NOME}`, 'Entre ou crie sua conta no MAPHRA SQUAD.', { robots: 'noindex, follow' });
 rota('/mcp/', `MCP — ${NOME}`, 'Painel MCP do MAPHRA SQUAD.', { robots: 'noindex, follow' });
@@ -220,22 +264,24 @@ function esc(value) {
 }
 
 /** Shell com head proprio por rota (o shell trazia noindex fixo e titulo do app). */
-function montarShell({ path, titulo, descricao, robots, ld }) {
+function montarShell({ path, titulo, descricao, robots, keywords, ld }) {
   const url = `${ORIGIN}${path}`;
   // JSON-LD por rota: o HTML gerado antigo trazia isso e o buscador usa.
   const ldTags = (ld ?? [])
     .map((item) => `    <script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`)
     .join('\n');
+  const keywordsTag = keywords ? `    <meta name="keywords" content="${esc(keywords)}" />\n` : '';
   return shell
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(titulo)}</title>`)
     .replace(/\s*<meta name="description"[^>]*>/g, '')
+    .replace(/\s*<meta name="keywords"[^>]*>/g, '')
     .replace(/\s*<meta name="robots"[^>]*>/g, '')
     .replace(/\s*<link rel="canonical"[^>]*>/g, '')
     .replace(/\s*<link rel="alternate" type="text\/html"[^>]*>/g, '')
     .replace(
       '</head>',
       `    <meta name="description" content="${esc(descricao)}" />
-    <link rel="canonical" href="${esc(url)}" />
+${keywordsTag}    <link rel="canonical" href="${esc(url)}" />
     <meta name="robots" content="${esc(robots ?? 'index, follow, max-image-preview:large, max-snippet:-1')}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPHRA SQUAD" />
