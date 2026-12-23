@@ -324,11 +324,11 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
             <span>{t('stats.covers', atual)}</span>
           </div>
           <div className="stat">
-            <CountUpNumber as="b" value={views} duration={30} />
+            <CountUpNumber as="b" value={views} duration={10} />
             <span>{t('stats.views', atual)}</span>
           </div>
           <div className="stat">
-            <CountUpNumber as="b" value={reactions} />
+            <CountUpNumber as="b" value={reactions} duration={10} />
             <span>{t('stats.reactions', atual)}</span>
           </div>
           </div>
@@ -339,7 +339,7 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
       <section className="mobile-home" aria-label={t('nav.home', atual)}>
         <div className="mobile-home__stats">
           <div className="stat mobile-home__stat mobile-home__stat--views">
-            <CountUpNumber as="b" value={views} duration={30} />
+            <CountUpNumber as="b" value={views} duration={10} />
             <span>{t('stats.views', atual)}</span>
           </div>
           <div className="mobile-home__stats-row">
@@ -348,7 +348,7 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
               <span>{t('stats.covers', atual)}</span>
             </div>
             <div className="stat mobile-home__stat">
-              <CountUpNumber as="b" value={reactions} />
+              <CountUpNumber as="b" value={reactions} duration={10} />
               <span>{t('stats.reactions', atual)}</span>
             </div>
           </div>
@@ -418,11 +418,11 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
               <span>{t('stats.covers', atual)}</span>
             </div>
             <div className="stat">
-              <CountUpNumber as="b" value={views} duration={30} />
+              <CountUpNumber as="b" value={views} duration={10} />
               <span>{t('stats.views', atual)}</span>
             </div>
             <div className="stat">
-              <CountUpNumber as="b" value={reactions} />
+              <CountUpNumber as="b" value={reactions} duration={10} />
               <span>{t('stats.reactions', atual)}</span>
             </div>
           </div>
@@ -445,7 +445,7 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
       <section className="mobile-home" aria-label={t('nav.home', atual)}>
         <div className="mobile-home__stats">
           <div className="stat mobile-home__stat mobile-home__stat--views">
-            <CountUpNumber as="b" value={views} duration={30} />
+            <CountUpNumber as="b" value={views} duration={10} />
             <span>{t('stats.views', atual)}</span>
           </div>
           <div className="mobile-home__stats-row">
@@ -454,7 +454,7 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
               <span>{t('stats.covers', atual)}</span>
             </div>
             <div className="stat mobile-home__stat">
-              <CountUpNumber as="b" value={reactions} />
+              <CountUpNumber as="b" value={reactions} duration={10} />
               <span>{t('stats.reactions', atual)}</span>
             </div>
           </div>
