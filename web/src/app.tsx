@@ -146,9 +146,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
         { href: '/analysis/', label: t('nav.analysis', lang) },
         { href: '/reactions/', label: t('nav.reactions', lang) },
         { href: '/compilations/', label: t('nav.compilations', lang) },
-        // Galeria fora do menu a pedido: a rota /gallery/ continua existindo,
-        // so nao aparece link para ela.
-        // { href: '/gallery/', label: t('nav.gallery', lang) },
+        { href: '/gallery/', label: t('nav.gallery', lang) },
         { href: '/timeline/', label: t('nav.news', lang) },
         { href: '/rankings/', label: t('nav.rankings', lang) },
         { href: '/challenges/', label: t('nav.challenges', lang) },
