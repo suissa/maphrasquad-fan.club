@@ -603,9 +603,12 @@ export function GalleryPage({
   }
 
   if (albumId === null) {
+    const totalPhotos = gallery.albums.reduce((sum, item) => sum + item.photos.length, 0);
     return (
       <article>
-        <h1 className="analysis__title fade-up">{atual === 'en' ? 'Gallery' : gallery.title}</h1>
+        <h1 className="analysis__title fade-up">
+          {atual === 'en' ? 'Gallery' : gallery.title} ({totalPhotos})
+        </h1>
         <div className="gal-folders">
           {gallery.albums.map((item) => {
             const folderName = atual === 'en' ? item.titleEn ?? item.id : item.titlePt ?? item.id;
@@ -616,7 +619,9 @@ export function GalleryPage({
                 className="gal-folder"
               >
                 <FolderIcon className="gal-folder__icon" />
-                <span className="gal-folder__name">{folderName}</span>
+                <span className="gal-folder__name">
+                  {folderName} ({item.photos.length})
+                </span>
               </a>
             );
           })}
