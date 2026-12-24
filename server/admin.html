@@ -58,9 +58,13 @@
   .cmt__author{color:var(--amethyst-bright);font-weight:600;font-size:13.5px}
   .cmt__scope{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--teal)}
   .cmt__body{font-family:var(--font-body);font-size:15.5px;color:var(--silver);margin:6px 0 10px;white-space:pre-wrap;word-break:break-word}
-  .reach-list{display:grid;gap:7px}\n  .reach-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:12px;overflow-wrap:anywhere}\n  .reach-row b{color:var(--amethyst-bright);white-space:nowrap}\n  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}\n  .hidden{display:none}
+  .reach-list{display:grid;gap:7px}
+  .reach-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);font-size:12px;overflow-wrap:anywhere}
+  .reach-row b{color:var(--amethyst-bright);white-space:nowrap}
+  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}
+  .hidden{display:none !important}
   .ranking-review__image{display:block;max-width:min(100%,520px);max-height:300px;object-fit:contain;border-radius:10px;margin:10px 0}
-  .ranking-review__description{white-space:pre-wrap;overflow-wrap:anywhere}\n  .card h3{font-size:13px;color:var(--silver-dim);font-weight:600;margin:14px 0 8px}\n  .hidden{display:none}
+  .ranking-review__description{white-space:pre-wrap;overflow-wrap:anywhere}
   a{color:var(--amethyst-bright)}
 </style>
 </head>
@@ -200,7 +204,7 @@
     return b;
   }
   function loadStats() {
-    api('api/admin/community').then(function (c) {
+    api('/api/admin/community').then(function (c) {
       var box = el('stats-comunidade'); box.innerHTML = '';
       box.appendChild(card('comentarios', c.comments));
       box.appendChild(card('apagados', c.deleted));
@@ -208,7 +212,7 @@
       box.appendChild(card('alvos com coracao', c.targets));
       box.appendChild(card('comentarios 24h', c.last24h));
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
-    api('api/admin/stats').then(function (s) {
+    api('/api/admin/stats').then(function (s) {
       var box = el('stats-site'); box.innerHTML = '';
       box.appendChild(card('eventos', s.total));
       box.appendChild(card('visitantes', s.visitors));
@@ -233,7 +237,7 @@
   }
   function loadReach() {
     var days = Number(el('reach-days').value || 30);
-    api('api/admin/reach?days=' + encodeURIComponent(days)).then(function (d) {
+    api('/api/admin/reach?days=' + encodeURIComponent(days)).then(function (d) {
       var box = el('stats-reach'); box.innerHTML = '';
       box.appendChild(card('visitantes únicos (1ª parte)', d.totals.uniqueVisitors));
       box.appendChild(card('visualizações de página', d.totals.pageViews));
@@ -282,7 +286,7 @@
         b.textContent = c.deleted_at ? 'Restaurar' : 'Excluir';
         b.onclick = function () {
           b.disabled = true;
-          api('api/admin/comments/' + c.id, { method: 'POST', body: { action: c.deleted_at ? 'restore' : 'delete' } })
+          api('/api/admin/comments/' + c.id, { method: 'POST', body: { action: c.deleted_at ? 'restore' : 'delete' } })
             .then(function () { loadComments(); loadStats(); })
             .catch(function (e) { el('cmt-erro').textContent = e.message; b.disabled = false; });
         };
@@ -293,7 +297,7 @@
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
   }
   function loadRankingQueue() {
-    api('api/admin/rankings?status=pending&limit=100').then(function (data) {
+    api('/api/admin/rankings?status=pending&limit=100').then(function (data) {
       var box = el('ranking-queue'); box.replaceChildren();
       (data.entries || []).forEach(function (entry) {
         var card = document.createElement('article'); card.className = 'cmt';
@@ -322,7 +326,7 @@
           button.className = pair[0] === 'reject' ? 'danger' : '';
           button.onclick = function () {
             button.disabled = true;
-            api('api/admin/rankings/moderate', { method: 'POST', body: { id: entry.id, action: pair[0] } })
+            api('/api/admin/rankings/moderate', { method: 'POST', body: { id: entry.id, action: pair[0] } })
               .then(function () { loadRankingQueue(); loadRankingEvents(); })
               .catch(function (error) { el('ranking-queue-error').textContent = error.message; button.disabled = false; });
           };
@@ -338,7 +342,7 @@
     }).catch(function (error) { el('ranking-queue-error').textContent = error.message; });
   }
   function loadRankingEvents() {
-    api('api/admin/rankings/events?limit=50').then(function (data) {
+    api('/api/admin/rankings/events?limit=50').then(function (data) {
       var box = el('ranking-moderation-events'); box.replaceChildren();
       (data.events || []).forEach(function (event) {
         var row = document.createElement('div'); row.className = 'reach-row';
@@ -373,7 +377,7 @@
             var resolve = document.createElement('button'); resolve.textContent = pair[1]; resolve.className = 'ghost';
             resolve.onclick = function () {
               resolve.disabled = true;
-              api('api/admin/forum/reports/resolve', { method: 'POST', body: { reportId: r.id, action: pair[0] } })
+              api('/api/admin/forum/reports/resolve', { method: 'POST', body: { reportId: r.id, action: pair[0] } })
                 .then(function () { loadForumReports(); loadForumEvents(); })
                 .catch(function (e) { el('forum-report-error').textContent = e.message; resolve.disabled = false; });
             };
@@ -385,7 +389,7 @@
           b.className = pair[0] === 'remove' ? 'danger' : 'ghost';
           b.onclick = function () {
             b.disabled = true;
-            api('api/admin/forum/moderate', { method: 'POST', body: {
+            api('/api/admin/forum/moderate', { method: 'POST', body: {
               targetType: r.targetType, targetId: r.targetId, action: pair[0], note: 'Ação iniciada pelo painel de denúncias'
             }}).then(function () { loadForumReports(); loadForumEvents(); })
               .catch(function (e) { el('forum-report-error').textContent = e.message; b.disabled = false; });
@@ -399,7 +403,7 @@
     }).catch(function (e) { el('forum-report-error').textContent = e.message; });
   }
   function loadForumEvents() {
-    api('api/admin/forum/events?limit=50').then(function (data) {
+    api('/api/admin/forum/events?limit=50').then(function (data) {
       var box = el('forum-moderation-events'); box.replaceChildren();
       (data.events || []).forEach(function (event) {
         var row = document.createElement('div'); row.className = 'reach-row';
@@ -419,7 +423,7 @@
   }
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
-    api('api/auth/login', { method: 'POST', body: { email: el('email').value.trim(), password: el('senha').value } })
+    api('/api/auth/login', { method: 'POST', body: { email: el('email').value.trim(), password: el('senha').value } })
       .then(function (d) {
         if (!d.user) throw new Error('login falhou');
         if (d.user.role !== 'admin') throw new Error('conta sem acesso admin');
@@ -428,7 +432,7 @@
       .catch(function (e) { el('login-erro').textContent = e.message; });
   };
   el('btn-sair').onclick = function () {
-    api('api/auth/logout', { method: 'POST' }).catch(function () {}).then(function () { location.reload(); });
+    api('/api/auth/logout', { method: 'POST' }).catch(function () {}).then(function () { location.reload(); });
   };
   el('btn-reach').onclick = loadReach;
   el('btn-ranking-queue').onclick = loadRankingQueue;
@@ -436,7 +440,7 @@
   el('forum-report-status').onchange = loadForumReports;
   el('btn-filtrar').onclick = loadComments;
   el('btn-recarregar').onclick = function () { loadStats(); loadComments(); };
-  api('api/auth/me').then(function (d) {
+  api('/api/auth/me').then(function (d) {
     if (d && d.user) {
       if (d.user.role !== 'admin') { el('login-erro').textContent = 'conta sem acesso admin'; return; }
       enter(d.user);
