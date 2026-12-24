@@ -50,7 +50,7 @@
   .erro{color:#ff9f9f;font-size:13px;min-height:18px}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
   .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
-  .stat b{display:block;font-family:var(--font-display);font-size:30px;color:var(--amethyst-bright);line-height:1.1;letter-spacing:.02em}
+  .stat b{display:block;font-family:var(--font-body);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--amethyst-bright);line-height:1.15;letter-spacing:0}
   .stat span{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--silver-dim)}
   .cmt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel-2)}
   .cmt.deleted{opacity:.5}
@@ -97,6 +97,16 @@
     <h2>Movimento do site</h2>
     <div class="stats" id="stats-site"></div>
 
+    <h2>Contas cadastradas</h2>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <p class="sub" id="users-count" style="margin:0"></p>
+        <button class="ghost" id="btn-users">Atualizar contas</button>
+      </div>
+      <p class="erro" id="users-erro"></p>
+      <div id="users-list" class="reach-list"></div>
+    </div>
+
     <h2>Descoberta e alcance observado</h2>
     <div class="card">
       <div class="row" style="margin-bottom:12px">
@@ -131,7 +141,10 @@
       <div id="ranking-queue"></div>
     </div>
     <h2>Auditoria dos rankings</h2>
-    <div class="card"><div id="ranking-moderation-events"></div></div>
+    <div class="card">
+      <p class="sub" style="margin:0 0 12px">Histórico de ações de moderação (quem foi aprovado, rejeitado ou alterado nos rankings).</p>
+      <div id="ranking-moderation-events" class="reach-list"></div>
+    </div>
 
     <h2>Comentarios</h2>
     <div class="card">
@@ -341,14 +354,82 @@
       el('ranking-queue-error').textContent = '';
     }).catch(function (error) { el('ranking-queue-error').textContent = error.message; });
   }
+  function loadUsers() {
+    el('users-erro').textContent = '';
+    api('/api/admin/users').then(function (d) {
+      var box = el('users-list'); box.replaceChildren();
+      var list = d.users || [];
+      el('users-count').textContent = list.length + (list.length === 1 ? ' conta cadastrada' : ' contas cadastradas');
+      if (!list.length) {
+        var empty = document.createElement('p'); empty.className = 'sub';
+        empty.textContent = 'Nenhuma conta cadastrada.'; box.appendChild(empty);
+        return;
+      }
+      list.forEach(function (u) {
+        var row = document.createElement('div'); row.className = 'reach-row';
+        var left = document.createElement('div');
+        left.style.display = 'grid'; left.style.gap = '2px';
+        var title = document.createElement('span');
+        var apelido = u.name || 'Sem apelido';
+        title.textContent = apelido + (u.role === 'admin' ? ' (admin)' : '');
+        title.style.fontWeight = '600'; title.style.color = 'var(--bone)';
+        var meta = document.createElement('span');
+        meta.style.color = 'var(--silver-dim)';
+        var parts = [];
+        if (u.phone) parts.push('WhatsApp: ' + u.phone);
+        if (u.email) parts.push(u.email);
+        if (u.country) parts.push(u.country);
+        meta.textContent = parts.length ? parts.join(' · ') : 'Sem contato';
+        left.appendChild(title); left.appendChild(meta);
+        var right = document.createElement('b');
+        right.textContent = when(u.created_at);
+        row.appendChild(left); row.appendChild(right);
+        box.appendChild(row);
+      });
+    }).catch(function (e) { el('users-erro').textContent = e.message; });
+  }
   function loadRankingEvents() {
+    var actionLabels = {
+      approve: 'Aprovado',
+      reject: 'Rejeitado',
+      submit: 'Enviado',
+      resubmit: 'Reenviado',
+      delete: 'Removido',
+      remove: 'Removido',
+      hide: 'Ocultado',
+      restore: 'Restaurado',
+      edit: 'Editado'
+    };
     api('/api/admin/rankings/events?limit=50').then(function (data) {
       var box = el('ranking-moderation-events'); box.replaceChildren();
       (data.events || []).forEach(function (event) {
+        var snap = {};
+        if (typeof event.contentSnapshot === 'string') {
+          try { snap = JSON.parse(event.contentSnapshot) || {}; } catch (e) { snap = {}; }
+        } else if (event.contentSnapshot && typeof event.contentSnapshot === 'object') {
+          snap = event.contentSnapshot;
+        }
         var row = document.createElement('div'); row.className = 'reach-row';
-        var label = document.createElement('span'); label.textContent = event.action + ' · ' + event.contentId;
+        var left = document.createElement('div');
+        left.style.display = 'grid'; left.style.gap = '2px';
+        var label = document.createElement('span');
+        var act = actionLabels[event.action] || event.action;
+        var titulo = event.title || snap.title || 'Item sem título';
+        label.textContent = act + ' · ' + titulo;
+        label.style.color = 'var(--bone)'; label.style.fontWeight = '600';
+        left.appendChild(label);
+        var details = [];
+        if (snap.kind) details.push(snap.kind);
+        if (snap.author) details.push(snap.author);
+        if (event.reason) details.push('Motivo: ' + event.reason);
+        if (details.length) {
+          var meta = document.createElement('span');
+          meta.style.color = 'var(--silver-dim)';
+          meta.textContent = details.join(' · ');
+          left.appendChild(meta);
+        }
         var date = document.createElement('b'); date.textContent = when(event.createdAt);
-        row.appendChild(label); row.appendChild(date); box.appendChild(row);
+        row.appendChild(left); row.appendChild(date); box.appendChild(row);
       });
       if (!box.children.length) {
         var empty = document.createElement('p'); empty.className = 'sub';
@@ -419,8 +500,9 @@
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
     el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
-    loadStats(); loadReach(); loadComments(); loadForumReports(); loadForumEvents(); loadRankingQueue(); loadRankingEvents();
+    loadStats(); loadUsers(); loadReach(); loadComments(); loadForumReports(); loadForumEvents(); loadRankingQueue(); loadRankingEvents();
   }
+  el('btn-users').onclick = loadUsers;
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
     api('/api/auth/login', { method: 'POST', body: { email: el('email').value.trim(), password: el('senha').value } })

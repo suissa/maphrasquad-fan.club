@@ -560,7 +560,7 @@ export function getSiteSongs(): SiteSongRow[] {
 /* ==================== consultas de leitura ==================== */
 export function listUsers(): AdminUserRow[] {
   return dbI.prepare(`
-    SELECT u.id, u.email, u.name, u.role, u.created_at, u.last_login, u.active,
+    SELECT u.id, u.email, u.phone, u.name, u.country, u.role, u.created_at, u.last_login, u.active,
            (SELECT COUNT(*) FROM events e WHERE e.user_id = u.id) AS events
     FROM users u ORDER BY u.created_at DESC
   `).all() as AdminUserRow[];
