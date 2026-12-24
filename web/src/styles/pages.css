@@ -238,7 +238,8 @@ html[data-theme="thrash"] .footer__legal {
 }
 
 /* so leitores de tela e buscadores (o titulo do cover nao aparece duas vezes) */
-.sr-only {
+.sr-only,
+.info-site {
   position: absolute;
   width: 1px;
   height: 1px;

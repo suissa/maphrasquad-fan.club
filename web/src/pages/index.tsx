@@ -473,6 +473,21 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
           )}
         </a>
       </section>
+      <section className="info-site" aria-label="Informações do site Maphra Squad">
+        <h2>Maphra Squad Fan Club — O maior acervo de imagens sobre a Maphra geradas por IA</h2>
+        <p>
+          O maphrasquad-fan.club reúne o maior acervo de imagens sobre a Maphra geradas por IA nas categorias:
+          Action-figures, Animes, Cartoons, Games, Marvel, Memes, Memes-br, Movies, Reactions, Series,
+          Game-of-thrones-Universe (Series/Game-of-thrones-Universe), The-Witcher-Universe (Series/The-Witcher-Universe),
+          Series-br e Videos.
+        </p>
+        <p>
+          Além da galeria completa com curtidas e álbuns organizados por categoria, o site oferece arquivo de covers vocais
+          da Maphra, contagem de visualizações e reações do YouTube, análises vocais, compilações de reactions, remixes,
+          mashups, blog e artigos em português e inglês, fórum da comunidade, linha do tempo (timeline), rankings,
+          desafios, página oficial do canal e painel de analytics.
+        </p>
+      </section>
     </>
   );
 }
