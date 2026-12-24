@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T13:20:29.387Z",
+  "generatedAt": "2026-12-24T20:08:53.265Z",
   "channel": {
     "name": "MAPHRA",
     "channelId": "UCaUbhZHASlYW9TlrKt1rLYg",
@@ -7,8 +7,8 @@
   },
   "totals": {
     "songs": 10,
-    "reactions": 1770,
-    "views": 115524841
+    "reactions": 1884,
+    "views": 118668628
   },
   "songs": [
     {
@@ -17,7 +17,7 @@
       "title": "Sleep Token - Take Me Back To Eden",
       "artist": "Sleep Token",
       "song": "Take Me Back To Eden",
-      "views": 2257522,
+      "views": 3826690,
       "lengthSeconds": 497,
       "publish": "2026-11-29T20:11:08-08:00",
       "channel": "MAPHRA",
@@ -27,7 +27,7 @@
       "thumbFallback": "https://i.ytimg.com/vi/ILR4LQiLDE4/hqdefault.jpg",
       "url": "https://www.youtube.com/watch?v=ILR4LQiLDE4",
       "embed": "https://www.youtube.com/embed/ILR4LQiLDE4?rel=0&modestbranding=1&playsinline=1",
-      "totalReactions": 147,
+      "totalReactions": 223,
       "totalViewsReactions": 1150838,
       "reactions": [
         {
@@ -2537,7 +2537,7 @@
       "title": "Jutes - Kill or be Killed",
       "artist": "Jutes",
       "song": "Kill or be Killed",
-      "views": 8883842,
+      "views": 9536351,
       "lengthSeconds": 202,
       "publish": "2026-08-22T18:58:12-07:00",
       "channel": "MAPHRA",
@@ -2547,7 +2547,7 @@
       "thumbFallback": "https://i.ytimg.com/vi/sZALWV6Af_A/hqdefault.jpg",
       "url": "https://www.youtube.com/watch?v=sZALWV6Af_A",
       "embed": "https://www.youtube.com/embed/sZALWV6Af_A?rel=0&modestbranding=1&playsinline=1",
-      "totalReactions": 232,
+      "totalReactions": 252,
       "totalViewsReactions": 5292342,
       "reactions": [
         {
@@ -6502,7 +6502,7 @@
       "title": "Faouzia - Unethical",
       "artist": "Faouzia",
       "song": "Unethical",
-      "views": 13016150,
+      "views": 13938260,
       "lengthSeconds": 218,
       "publish": "2026-06-04T19:44:55-07:00",
       "channel": "MAPHRA",
@@ -6512,7 +6512,7 @@
       "thumbFallback": "https://i.ytimg.com/vi/uGSxkRifGPc/hqdefault.jpg",
       "url": "https://www.youtube.com/watch?v=uGSxkRifGPc",
       "embed": "https://www.youtube.com/embed/uGSxkRifGPc?rel=0&modestbranding=1&playsinline=1",
-      "totalReactions": 219,
+      "totalReactions": 237,
       "totalViewsReactions": 4818019,
       "reactions": [
         {
