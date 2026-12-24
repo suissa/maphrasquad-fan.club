@@ -79,7 +79,9 @@ export interface NamedCountRow {
 export interface AdminUserRow {
   id: string;
   email: string;
+  phone: string | null;
   name: string | null;
+  country: string | null;
   role: Role;
   created_at: string;
   last_login: string | null;
