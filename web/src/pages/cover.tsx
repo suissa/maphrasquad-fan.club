@@ -13,6 +13,7 @@
  *      - `#reacoes` (`.count-hero` + `.section__head` + `.rx-grid` + `.rx`)
  */
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
+import { BestReactionNotice } from '../components/BestReactionNotice.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { useFavorite } from '../features/favorite.js';
@@ -472,6 +473,8 @@ export function CoverPage({
               <span className="pill pill--accent">{atual === 'en' ? 'Most viewed first' : 'Mais vistos primeiro'}</span>
             </div>
           </div>
+
+          <BestReactionNotice />
 
           <div className="rx-grid" id="rx-grid">
             {reactions.length === 0 ? (

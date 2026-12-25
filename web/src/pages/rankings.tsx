@@ -13,6 +13,7 @@
  *  - conteúdo moderado/oculto não aparece.
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
+import { BestReactionNotice } from '../components/BestReactionNotice.js';
 import { PageLoader } from '../components/PageLoader.js';
 import { useSession } from '../components/SessionBox.js';
 import { api } from '../lib/api.js';
@@ -184,6 +185,8 @@ export function RankingsPage(): ReactElement {
           </button>
         ))}
       </nav>
+
+      {kind === 'reaction' ? <BestReactionNotice /> : null}
 
       {state.kind === 'loading' ? <PageLoader /> : null}
       {state.kind === 'error' ? <p className="empty">{state.message}</p> : null}

@@ -416,6 +416,9 @@ export const PT: Dict = {
   'forum.reason.violence': 'Violência',
   'forum.reason.misinformation': 'Desinformação',
   'forum.reason.other': 'Outro',
+  'bestReaction.ruleTitle': 'Aviso importante: regra de imagens do Best Reaction',
+  'bestReaction.ruleBody': 'Não pode mostrar o vídeo da Maphra nas imagens ou prints cadastrados no Best Reaction. Recorte o print para exibir apenas a reação/expressão dos reactors.',
+  'bestReaction.reportNotice': 'Denuncie imagens que possuem parte do vídeo da Maphra.',
 } as const;
 
 export const EN: Dict = {
@@ -821,6 +824,9 @@ export const EN: Dict = {
   'forum.reason.violence': 'Violence',
   'forum.reason.misinformation': 'Misinformation',
   'forum.reason.other': 'Other',
+  'bestReaction.ruleTitle': 'Important notice: Best Reaction image rule',
+  'bestReaction.ruleBody': "Images and screenshots submitted to Best Reaction must not show Maphra's video. Crop the screenshot to display only the reactors' reaction/expression.",
+  'bestReaction.reportNotice': "Report images that contain part of Maphra's video.",
 } as const;
 
 const DICTS: Readonly<Record<Lang, Dict>> = { pt: PT, en: EN };

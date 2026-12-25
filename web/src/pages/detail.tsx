@@ -8,6 +8,7 @@
  */
 import type { ReactElement, ReactNode } from 'react';
 import { compact, datePt, duration } from '../lib/format.js';
+import { BestReactionNotice } from '../components/BestReactionNotice.js';
 import { t, useLang } from '../lib/i18n.js';
 import type { AnalysisEntry, Reaction, SiteCatalog, Suggestion } from '../types/domain.js';
 import type { SiteContent } from '../types/content.js';
@@ -250,6 +251,7 @@ export function SongReactionsPage({
       }
       meta={`${compact(song.totalViewsReactions)} views ${t('detail.inReactions', lang)}`}
     >
+      <BestReactionNotice />
       <ul className="detail-page__list">
         {song.reactions.map((reaction) => (
           <li key={reaction.id} className="detail-page__item">
