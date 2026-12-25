@@ -44,6 +44,7 @@ import { ProfilePage } from './pages/profile.js';
 import { RankingsPage } from './pages/rankings.js';
 import { CompilationsPage } from './pages/compilations.js';
 import { ChallengesPage } from './pages/challenges.js';
+import { DuelsPage } from './pages/duels.js';
 import { InvitesPage } from './pages/invites.js';
 import { OfficialLikesPage } from './pages/official-likes.js';
 import { CommunityCatalogPage } from './pages/community-catalog.js';
@@ -150,6 +151,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
         { href: '/timeline/', label: t('nav.news', lang) },
         { href: '/rankings/', label: t('nav.rankings', lang) },
         { href: '/challenges/', label: t('nav.challenges', lang) },
+        { href: '/duels/', label: t('nav.duels', lang) },
       ],
     },
     {
@@ -390,6 +392,7 @@ function RouteView({
   if (path === '/account/') return <AccountPage />;
   if (path === '/compilations/' || path === '/compilations') return <CompilationsPage />;
   if (path === '/challenges/' || path === '/challenges') return <ChallengesPage />;
+  if (path === '/duels/' || path === '/duels') return <DuelsPage />;
   if (path === '/invites/' || path === '/invites') return <InvitesPage />;
   if (path === '/official-likes/' || path === '/official-likes') return <OfficialLikesPage />;
 
