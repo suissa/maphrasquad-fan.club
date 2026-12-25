@@ -69,7 +69,7 @@ test('paginas /remixes/, /mashups/, /reactions/, /account/ e 4 abas em /rankings
     const tabs = await page.locator('.rankings__tabs button[data-rank-kind]').evaluateAll((items) =>
       items.map((item) => item.getAttribute('data-rank-kind')),
     );
-    assert.deepEqual(tabs, ['technical_analysis', 'remix', 'mashup', 'reaction']);
+    assert.deepEqual(tabs, ['technical_analysis', 'remix', 'mashup', 'reaction', 'music_video']);
 
     const apiCheck = await fetch(`${API}/api/rankings/reaction`);
     assert.equal(apiCheck.status, 200);

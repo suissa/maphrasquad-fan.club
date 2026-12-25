@@ -91,7 +91,7 @@ test('rankings: três abas independentes (análise técnica, remix, mashup)', as
   const kinds = await page.locator('.rankings__tabs button').evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('data-rank-kind')),
   );
-  assert.deepEqual(kinds, ['technical_analysis', 'remix', 'mashup', 'reaction']);
+  assert.deepEqual(kinds, ['technical_analysis', 'remix', 'mashup', 'reaction', 'music_video']);
 
   // a lista carrega o tipo escolhido; trocar de aba troca o ranking, não mistura
   await page.locator('button[data-rank-kind="remix"]').click();
