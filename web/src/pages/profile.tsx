@@ -12,12 +12,13 @@
 import { useEffect, useState } from 'react';
 import { HeartLike } from '../components/HeartLike.js';
 import { ProfileDuels } from '../components/ProfileDuels.js';
+import { ProfileDreamCard } from '../components/ProfileDreamCard.js';
 import { ProfileFavorite } from '../components/ProfileFavorite.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { PageLoader } from '../components/PageLoader.js';
 import { api } from '../lib/api.js';
 import { useLang } from '../lib/i18n.js';
-import type { ProfileDuelPicksSummary, ProfileFavorite as Favorite } from '../types/domain.js';
+import type { ProfileDreamSummary, ProfileDuelPicksSummary, ProfileFavorite as Favorite } from '../types/domain.js';
 
 interface ArtRow {
   readonly id: string;
@@ -41,6 +42,7 @@ interface Perfil {
 interface PerfilPayload {
   readonly profile: Perfil;
   readonly favorite?: Favorite | null;
+  readonly dream?: ProfileDreamSummary | null;
   readonly duelPicks?: ProfileDuelPicksSummary | null;
   readonly arts?: readonly ArtRow[];
   readonly songs?: readonly SongRow[];
@@ -75,12 +77,18 @@ function extrairPerfil(value: unknown): PerfilPayload | null {
     typeof rawDuelPicks === 'object' && rawDuelPicks !== null
       ? (rawDuelPicks as ProfileDuelPicksSummary)
       : null;
+  const rawDream = record['dream'];
+  const dream =
+    typeof rawDream === 'object' && rawDream !== null && typeof (rawDream as Record<string, unknown>)['headline'] === 'string'
+      ? (rawDream as ProfileDreamSummary)
+      : null;
   const arts = Array.isArray(record['arts']) ? (record['arts'] as readonly ArtRow[]) : [];
   const songs = Array.isArray(record['songs']) ? (record['songs'] as readonly SongRow[]) : [];
 
   return {
     profile: perfil,
     favorite: typeof favorite === 'object' && favorite !== null ? (favorite as Favorite) : null,
+    dream,
     duelPicks,
     arts,
     songs,
@@ -130,7 +138,7 @@ export function ProfilePage({ nick }: { nick: string }): React.ReactElement {
     );
   }
 
-  const { profile, favorite, duelPicks, arts, songs } = estado.dados;
+  const { profile, favorite, dream, duelPicks, arts, songs } = estado.dados;
 
   return (
     <article className="profile" data-profile={profile.nick ?? nick}>
@@ -139,6 +147,8 @@ export function ProfilePage({ nick }: { nick: string }): React.ReactElement {
         {profile.nick === null ? null : <p className="meta">@{profile.nick}</p>}
         {profile.bio === null || profile.bio.length === 0 ? null : <p className="lead">{profile.bio}</p>}
       </header>
+
+      <ProfileDreamCard dream={dream} nick={profile.nick} isOwner={profile.owner === true} />
 
       <ProfileFavorite favorite={favorite} nick={profile.nick} />
 

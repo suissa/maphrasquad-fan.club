@@ -82,6 +82,7 @@ import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
 import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto, cmsPublicPosts, cmsPublicGalleries } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
+import { asDreamUserId, createDreamStore, DreamValidationError, parseDreamInput } from './dream.js';
 import { asDuelUserId, createVocalDuelStore, findDuel, isDuelChoice } from './vocal-duels.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
@@ -132,6 +133,7 @@ const challenges = createChallengeStore(dbI);
 const invites = createInviteStore(dbI);
 const officialLikes = createOfficialLikeStore(dbI);
 const vocalDuels = createVocalDuelStore(dbI);
+const dreamStore = createDreamStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -442,6 +444,7 @@ const ROTAS_DO_APP = [
   'invites',
   'official-likes',
   'duels',
+  'my-dream',
   'mcp',
   'forum',
   'admin',
@@ -653,7 +656,8 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
     rel === '/app' ||
     rel.startsWith('/app/') ||
     new RegExp('^/(' + ROTAS_DO_APP.join('|') + ')/$').test(cleanRoute) ||
-    /^\/(covers?|profile|gallery)\/[^/]+\/$/.test(cleanRoute);
+    /^\/(covers?|profile|gallery)\/[^/]+\/$/.test(cleanRoute) ||
+    /^\/profile\/[a-z0-9_-]{2,32}\/(my-dream|dream)\/$/.test(cleanRoute);
   if (isReactRoute) {
     // O HTML prerenderizado da rota vem antes da casca do app: desde o site em
     // React (`npm run build:site`) cada rota tem seu arquivo com o conteudo
@@ -686,6 +690,14 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, pathname: 
   // so responde quando nao existe `dist/<rota>.html` nem `dist/<rota>/index.html`.
   const nickEhPagina =
     resolveArquivo(nickPath + '.html') !== null || resolveArquivo(nickPath + '/index.html') !== null;
+  // `/profile/<nick>/dream/` redireciona para a rota canonica `/profile/<nick>/my-dream/`.
+  const dreamAlias = nickPath.match(/^\/profile\/([a-z0-9_-]{2,32})\/dream$/);
+  if (dreamAlias) {
+    const busca = new URL(req.url ?? '/', 'http://localhost').search;
+    res.writeHead(301, { Location: '/profile/' + dreamAlias[1] + '/my-dream/' + busca });
+    res.end();
+    return;
+  }
   // `/u/<nick>/` foi o endereco que o menu do app usou por um tempo.
   if (/^\/u\/[a-z0-9][a-z0-9_-]{1,31}$/.test(nickPath)) {
     const busca = new URL(req.url ?? '/', 'http://localhost').search;
@@ -2030,12 +2042,36 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         matchingFans: isOwner || rankingPublic ? matchingFans : null,
         favorite: isOwner || !prof.is_private ? favoriteCoverOf(prof.user_id) : null,
         duelPicks: isOwner || !prof.is_private ? vocalDuels.profilePicks(asDuelUserId(prof.user_id)) : null,
+        dream: isOwner || !prof.is_private ? dreamStore.getSummary(asDreamUserId(prof.user_id)) : null,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
         })),
         moments: moments,
         songs: getSiteSongs()
+      });
+    }
+
+    /* ---------- pagina MY DREAM no perfil publico ---------- */
+    const publicDreamMatch = url.pathname.match(/^\/api\/profiles\/([a-z0-9_-]{2,32})\/dream$/);
+    if (publicDreamMatch && req.method === 'GET') {
+      const nick = publicDreamMatch[1];
+      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; is_private: number } | undefined;
+      if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      const viewer = session ? session.user.id : null;
+      const isOwner = viewer === prof.user_id;
+      if (prof.is_private && !isOwner) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      if (viewer && blockedBetween(prof.user_id, viewer)) {
+        return sendJSON(res, 404, { error: 'perfil nao encontrado' });
+      }
+      return sendJSON(res, 200, {
+        profile: {
+          nick,
+          displayName: prof.display_name || '',
+          isPrivate: !!prof.is_private,
+          owner: isOwner,
+        },
+        dream: dreamStore.get(asDreamUserId(prof.user_id)),
       });
     }
 
@@ -2139,6 +2175,32 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             ok: true,
             profile: { displayName: name, bio: bio, nick: nick, isPrivate: !!isPrivate }
           });
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      if (url.pathname === '/api/profile/dream') {
+        const dreamUid = asDreamUserId(userId);
+        if (req.method === 'GET') {
+          const nick = ensureNick(userId, session.user.email, session.user.name || '');
+          return sendJSON(res, 200, { nick, dream: dreamStore.get(dreamUid) });
+        }
+        if (req.method === 'PUT') {
+          try {
+            const body = await readBody(req, 32 * 1024);
+            const parsed = parseDreamInput(body);
+            const dream = dreamStore.save(dreamUid, parsed);
+            return sendJSON(res, 200, { ok: true, dream });
+          } catch (error) {
+            if (error instanceof DreamValidationError) {
+              return sendJSON(res, error.status, { error: error.message });
+            }
+            throw error;
+          }
+        }
+        if (req.method === 'DELETE') {
+          dreamStore.remove(dreamUid);
+          return sendJSON(res, 200, { ok: true });
         }
         return sendJSON(res, 405, { error: 'method not allowed' });
       }

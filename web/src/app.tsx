@@ -41,6 +41,7 @@ import {
 } from './pages/detail.js';
 import { CoverPage } from './pages/cover.js';
 import { ProfilePage } from './pages/profile.js';
+import { MyDreamPage, MyDreamRedirectPage } from './pages/my-dream.js';
 import { RankingsPage } from './pages/rankings.js';
 import { CompilationsPage } from './pages/compilations.js';
 import { ChallengesPage } from './pages/challenges.js';
@@ -79,6 +80,7 @@ import './styles/blog.css';
 import './styles/detail.css';
 import './styles/page-transition.css';
 import './styles/admin.css';
+import './styles/dream.css';
 
 // Import estatico de proposito: o prerender precisa do componente de verdade
 // rodando no Node. Com `lazy`, o HTML de cada rota saia so com o esqueleto.
@@ -376,6 +378,15 @@ function RouteView({
   const cover = path.match(/^\/covers?\/([^/]+)\/$/);
   if (cover !== null && cover[1] !== undefined) {
     return <CoverPage catalog={site} content={content} songKey={cover[1]} />;
+  }
+
+  // página MY DREAM de cada usuário: `/profile/<nick>/my-dream/` (e alias `/dream/`)
+  const perfilDream = path.match(/^\/profile\/([a-z0-9_-]{2,32})\/(?:my-dream|dream)\/$/);
+  if (perfilDream !== null && perfilDream[1] !== undefined) {
+    return <MyDreamPage nick={perfilDream[1]} />;
+  }
+  if (path === '/my-dream/' || path === '/my-dream') {
+    return <MyDreamRedirectPage />;
   }
 
   // perfil público: usa a favorita que a API já entrega no payload

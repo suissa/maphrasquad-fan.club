@@ -104,8 +104,10 @@ export function AccountMenu({ path }: { readonly path: string }): ReactElement {
   // padrao). O menu chegou a apontar para `/u/<nick>/`, que nao existe, e o dono
   // do site caia no "Page not found" ao clicar no proprio perfil.
   const profileHref = user.nick ? `/profile/${encodeURIComponent(user.nick)}/` : '/timeline/';
+  const dreamHref = user.nick ? `/profile/${encodeURIComponent(user.nick)}/my-dream/` : '/my-dream/';
   const accountLinks: readonly Links[] = [
     { href: profileHref, label: t('nav.profile', atual) },
+    { href: dreamHref, label: t('nav.myDream', atual) },
     { href: '/account/', label: t('nav.myAccount', atual) },
     { href: '/invites/', label: t('nav.invites', atual) },
     { href: '/rankings/', label: t('nav.mySubmissions', atual) },

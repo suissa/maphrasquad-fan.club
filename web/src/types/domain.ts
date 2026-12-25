@@ -249,11 +249,46 @@ export interface ProfileFavorite {
 }
 
 /** Resposta de GET /api/profiles/:nick (JSON da API, camelCase). */
+export interface ProfileDreamSummary {
+  readonly headline: string;
+  readonly referenceVideoId: string | null;
+  readonly dreamFeat: readonly string[];
+  readonly bonusFeat: readonly string[];
+  readonly updatedAt: string;
+}
+
+export interface ProfileDream extends ProfileDreamSummary {
+  readonly story: string;
+  readonly referenceUrl: string | null;
+  readonly referenceTitle: string | null;
+}
+
+export interface ProfileDreamPayload {
+  readonly profile: {
+    readonly nick: string;
+    readonly displayName: string;
+    readonly isPrivate: boolean;
+    readonly owner: boolean;
+  };
+  readonly dream: ProfileDream | null;
+}
+
+export interface SaveProfileDreamInput {
+  readonly headline: string;
+  readonly story: string;
+  readonly dreamFeat: readonly string[];
+  readonly bonusFeat: readonly string[];
+  readonly referenceUrl: string | null;
+  readonly referenceTitle: string | null;
+}
+
 export interface PublicProfile extends ProfileSummary {
   readonly joinedAt?: string;
   readonly favoriteSongId?: string | null;
   /** Favorita atual da pessoa (null quando não escolheu). */
   readonly favorite?: ProfileFavorite | null;
+  /** Resumo do "MY DREAM" do perfil (null quando ainda não escreveu). */
+  readonly dream?: ProfileDreamSummary | null;
 }
 
 /** Resposta de GET /api/alias/check. */
@@ -646,55 +681,107 @@ export interface OnboardingResponse {
   };
   readonly route: string;
 }
-
-/* ------------------------- duelos vocais (/duels/) ----------------------- */
-
-export type DuelChoice = 'rival' | 'maphra';
-export type DuelCategory = 'nu-metal' | 'modern-metal' | 'symphonic-metal' | 'metalcore' | 'rock-metal';
-
-export interface VocalDuelView {
-  readonly id: string;
-  readonly order: number;
-  readonly rivalName: string;
-  readonly band: string;
-  readonly category: DuelCategory;
-  readonly stylePt: string;
-  readonly styleEn: string;
-  readonly country: string;
-  readonly rivalVotes: number;
-  readonly maphraVotes: number;
-  readonly totalVotes: number;
-  readonly rivalPercent: number;
-  readonly maphraPercent: number;
-  readonly myChoice: DuelChoice | null;
-}
-
-export interface VocalDuelSummary {
-  readonly totalDuels: number;
-  readonly totalVotes: number;
-  readonly maphraVotes: number;
-  readonly rivalVotes: number;
-  readonly myVotes: number;
-}
-
-export interface VocalDuelPayload {
-  readonly summary: VocalDuelSummary;
-  readonly duels: readonly VocalDuelView[];
-}
-
-export interface ProfileDuelPick {
-  readonly duelId: string;
-  readonly order: number;
-  readonly rivalName: string;
-  readonly band: string;
-  readonly category: DuelCategory;
-  readonly choice: DuelChoice;
-  readonly updatedAt: string;
-}
-
-export interface ProfileDuelPicksSummary {
-  readonly total: number;
-  readonly maphraCount: number;
-  readonly rivalCount: number;
-  readonly items: readonly ProfileDuelPick[];
-}
+
+
+/* ------------------------- duelos vocais (/duels/) ----------------------- */
+
+
+
+export type DuelChoice = 'rival' | 'maphra';
+
+export type DuelCategory = 'nu-metal' | 'modern-metal' | 'symphonic-metal' | 'metalcore' | 'rock-metal';
+
+
+
+export interface VocalDuelView {
+
+  readonly id: string;
+
+  readonly order: number;
+
+  readonly rivalName: string;
+
+  readonly band: string;
+
+  readonly category: DuelCategory;
+
+  readonly stylePt: string;
+
+  readonly styleEn: string;
+
+  readonly country: string;
+
+  readonly rivalVotes: number;
+
+  readonly maphraVotes: number;
+
+  readonly totalVotes: number;
+
+  readonly rivalPercent: number;
+
+  readonly maphraPercent: number;
+
+  readonly myChoice: DuelChoice | null;
+
+}
+
+
+
+export interface VocalDuelSummary {
+
+  readonly totalDuels: number;
+
+  readonly totalVotes: number;
+
+  readonly maphraVotes: number;
+
+  readonly rivalVotes: number;
+
+  readonly myVotes: number;
+
+}
+
+
+
+export interface VocalDuelPayload {
+
+  readonly summary: VocalDuelSummary;
+
+  readonly duels: readonly VocalDuelView[];
+
+}
+
+
+
+export interface ProfileDuelPick {
+
+  readonly duelId: string;
+
+  readonly order: number;
+
+  readonly rivalName: string;
+
+  readonly band: string;
+
+  readonly category: DuelCategory;
+
+  readonly choice: DuelChoice;
+
+  readonly updatedAt: string;
+
+}
+
+
+
+export interface ProfileDuelPicksSummary {
+
+  readonly total: number;
+
+  readonly maphraCount: number;
+
+  readonly rivalCount: number;
+
+  readonly items: readonly ProfileDuelPick[];
+
+}
+
