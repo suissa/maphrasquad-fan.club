@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactElement } f
 import { api } from '../lib/api.js';
 import { loadCatalog } from '../features/catalog.js';
 import { useLang } from '../lib/i18n.js';
+import { BestReactionNotice } from '../components/BestReactionNotice.js';
 import { PageLoader } from '../components/PageLoader.js';
 import { useSession } from '../components/SessionBox.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
@@ -204,6 +205,8 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
           </a>
         </div>
       </header>
+
+      {kind === 'reaction' ? <BestReactionNotice /> : null}
 
       {submitMessage ? <p className="notice" role="status" data-catalog-message>{submitMessage}</p> : null}
 

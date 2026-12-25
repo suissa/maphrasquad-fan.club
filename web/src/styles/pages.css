@@ -1185,3 +1185,34 @@ main.index {
 .ranking__field span { display: block; font-size: .85rem; opacity: .8; margin-bottom: .2rem; }
 .ranking__field input { width: 100%; padding: .5rem .6rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; font: inherit; }
 .ranking__note { font-size: .8rem; opacity: .7; margin-top: .6rem; }
+
+/* Aviso claro sobre a regra de imagens/prints do Best Reaction */
+.best-reaction-notice {
+  margin: 1rem 0 1.25rem;
+  padding: 0.95rem 1.15rem;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-left: 4px solid #fbbf24;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fef3c7;
+  line-height: 1.5;
+}
+.best-reaction-notice__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+.best-reaction-notice__body {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  color: #fef3c7;
+}
+.best-reaction-notice__report {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+}
