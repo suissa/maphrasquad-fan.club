@@ -646,3 +646,55 @@ export interface OnboardingResponse {
   };
   readonly route: string;
 }
+
+/* ------------------------- duelos vocais (/duels/) ----------------------- */
+
+export type DuelChoice = 'rival' | 'maphra';
+export type DuelCategory = 'nu-metal' | 'modern-metal' | 'symphonic-metal' | 'metalcore' | 'rock-metal';
+
+export interface VocalDuelView {
+  readonly id: string;
+  readonly order: number;
+  readonly rivalName: string;
+  readonly band: string;
+  readonly category: DuelCategory;
+  readonly stylePt: string;
+  readonly styleEn: string;
+  readonly country: string;
+  readonly rivalVotes: number;
+  readonly maphraVotes: number;
+  readonly totalVotes: number;
+  readonly rivalPercent: number;
+  readonly maphraPercent: number;
+  readonly myChoice: DuelChoice | null;
+}
+
+export interface VocalDuelSummary {
+  readonly totalDuels: number;
+  readonly totalVotes: number;
+  readonly maphraVotes: number;
+  readonly rivalVotes: number;
+  readonly myVotes: number;
+}
+
+export interface VocalDuelPayload {
+  readonly summary: VocalDuelSummary;
+  readonly duels: readonly VocalDuelView[];
+}
+
+export interface ProfileDuelPick {
+  readonly duelId: string;
+  readonly order: number;
+  readonly rivalName: string;
+  readonly band: string;
+  readonly category: DuelCategory;
+  readonly choice: DuelChoice;
+  readonly updatedAt: string;
+}
+
+export interface ProfileDuelPicksSummary {
+  readonly total: number;
+  readonly maphraCount: number;
+  readonly rivalCount: number;
+  readonly items: readonly ProfileDuelPick[];
+}

@@ -82,6 +82,7 @@ import { createOfficialIntegrations } from './integrations.js';
 import { getReachMetrics } from './reach.js';
 import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto, cmsPublicPosts, cmsPublicGalleries } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
+import { asDuelUserId, createVocalDuelStore, findDuel, isDuelChoice } from './vocal-duels.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
 import { asCoverId, coverView, findCover } from './covers.js';
@@ -130,6 +131,7 @@ const rankings = createRankingStore(dbI);
 const challenges = createChallengeStore(dbI);
 const invites = createInviteStore(dbI);
 const officialLikes = createOfficialLikeStore(dbI);
+const vocalDuels = createVocalDuelStore(dbI);
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -438,6 +440,7 @@ const ROTAS_DO_APP = [
   'challenges',
   'invites',
   'official-likes',
+  'duels',
   'mcp',
   'forum',
   'admin',
@@ -453,6 +456,8 @@ const PAGINAS_RENOMEADAS: Record<string, string> = {
   'analises-tecnicas': 'analysis',
   convites: 'invites',
   desafios: 'challenges',
+  duelos: 'duels',
+  melhor: 'duels',
   'maphra-like': 'official-likes',
   'musicas-para-cover': 'suggestions',
   'reaction-compilations': 'compilations',
@@ -1413,6 +1418,27 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
 
     /* ---------- MAPHRA LIKE: interacao oficial verificada ---------- */
+    /* ---------- duelos vocais: Qual e a melhor para voce? ---------- */
+    if (url.pathname === '/api/duels' && req.method === 'GET') {
+      const duelUser = session ? asDuelUserId(session.user.id) : null;
+      return sendJSON(res, 200, vocalDuels.list(duelUser));
+    }
+    if (url.pathname === '/api/duels/vote' && req.method === 'POST') {
+      if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para salvar sua escolha no perfil' });
+      let body: Record<string, unknown>; try { body = await readBody(req, 4 * 1024); } catch (err) { return sendJSON(res, errMsg(err) === 'payload too large' ? 413 : 400, { error: errMsg(err) }); }
+      const duelId = findDuel(body.duelId);
+      if (!duelId) return sendJSON(res, 400, { error: 'duelo invalido' });
+      if (!isDuelChoice(body.choice)) return sendJSON(res, 400, { error: 'escolha invalida' });
+      return sendJSON(res, 200, vocalDuels.vote(asDuelUserId(session.user.id), duelId, body.choice));
+    }
+    const duelClearMatch = url.pathname.match(/^\/api\/duels\/vote\/([a-z0-9-]+)$/);
+    if (duelClearMatch && req.method === 'DELETE') {
+      if (!session) return sendJSON(res, 401, { error: 'entre na sua conta para alterar sua escolha' });
+      const duelId = findDuel(duelClearMatch[1]);
+      if (!duelId) return sendJSON(res, 404, { error: 'duelo nao encontrado' });
+      return sendJSON(res, 200, vocalDuels.clearVote(asDuelUserId(session.user.id), duelId));
+    }
+
     if (url.pathname === '/api/official-likes' && req.method === 'GET') {
       const who = identityOf(url.searchParams.get('visitorId'), session ? session.user.id : null);
       if (!who) return sendJSON(res, 200, { likes: [] });
@@ -2000,6 +2026,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         ranking: ranking,
         matchingFans: isOwner || rankingPublic ? matchingFans : null,
         favorite: isOwner || !prof.is_private ? favoriteCoverOf(prof.user_id) : null,
+        duelPicks: isOwner || !prof.is_private ? vocalDuels.profilePicks(asDuelUserId(prof.user_id)) : null,
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'

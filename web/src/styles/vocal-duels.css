@@ -1,0 +1,481 @@
+/* Estilos da pagina "Qual e a melhor para voce?" (/duels/) e da secao de escolhas no perfil */
+
+.duels-page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.duels-hero {
+  position: relative;
+  padding: clamp(1.35rem, 3vw, 2.2rem);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(168, 85, 247, 0.22), transparent 46%),
+    radial-gradient(circle at 12% 85%, rgba(251, 191, 36, 0.12), transparent 42%),
+    rgba(12, 11, 19, 0.9);
+}
+
+.duels-hero__kicker {
+  margin: 0 0 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.duels-hero h1 {
+  margin: 0 0 0.65rem;
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  line-height: 1.08;
+}
+
+.duels-hero__lead {
+  margin: 0;
+  max-width: 72ch;
+  color: rgba(244, 244, 245, 0.82);
+  line-height: 1.55;
+}
+
+.duels-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.duels-stat {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.duels-stat__value {
+  display: block;
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.duels-stat__label {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  color: rgba(244, 244, 245, 0.68);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.duels-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(192, 132, 252, 0.42);
+  background: rgba(168, 85, 247, 0.12);
+  color: #f3e8ff;
+}
+
+.duels-banner p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.duels-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0b0a10;
+  font-weight: 700;
+  font-size: 0.84rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.duels-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.duels-filter {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 244, 245, 0.85);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.duels-filter:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.duels-filter.is-active {
+  border-color: #fde68a;
+  background: rgba(251, 191, 36, 0.18);
+  color: #fef3c7;
+}
+
+.duels-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duel-card {
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(14, 13, 21, 0.92);
+}
+
+.duel-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.76rem;
+  color: rgba(244, 244, 245, 0.68);
+}
+
+.duel-card__num {
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fde68a;
+}
+
+.duel-card__badge {
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 244, 245, 0.86);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.duel-card__arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.duel-vs {
+  align-self: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: rgba(244, 244, 245, 0.48);
+  text-transform: uppercase;
+}
+
+.duel-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.035);
+  color: #f4f4f5;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.duel-option--maphra {
+  text-align: right;
+  border-color: rgba(192, 132, 252, 0.3);
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.18), rgba(168, 85, 247, 0.1));
+}
+
+.duel-option:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.duel-option--maphra:hover:not(:disabled) {
+  border-color: rgba(216, 180, 254, 0.72);
+}
+
+.duel-option:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.duel-option.is-picked {
+  border-width: 2px;
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.duel-option--maphra.is-picked {
+  border-color: #c084fc;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.32), rgba(192, 132, 252, 0.22));
+}
+
+.duel-option__name {
+  font-size: clamp(1rem, 2.2vw, 1.18rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.duel-option__sub {
+  font-size: 0.82rem;
+  color: rgba(244, 244, 245, 0.72);
+}
+
+.duel-option__pct {
+  margin-top: 0.25rem;
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 244, 245, 0.9);
+}
+
+.duel-option__picked {
+  display: inline-block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.duel-option--maphra .duel-option__picked {
+  color: #e9d5ff;
+}
+
+.duel-bar {
+  display: flex;
+  height: 6px;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.duel-bar__rival {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 220ms ease;
+}
+
+.duel-bar__maphra {
+  height: 100%;
+  background: linear-gradient(90deg, #9333ea, #c084fc);
+  transition: width 220ms ease;
+}
+
+.duel-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  color: rgba(244, 244, 245, 0.65);
+}
+
+.duel-clear {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: rgba(244, 244, 245, 0.68);
+  font: inherit;
+  font-size: 0.76rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.duel-clear:hover {
+  color: #fff;
+}
+
+.duels-status {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f4f4f5;
+  font-size: 0.9rem;
+}
+
+/* ---------------- Secao de escolhas no perfil publico ---------------- */
+
+.profile-duels {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  background:
+    radial-gradient(circle at 92% 8%, rgba(168, 85, 247, 0.16), transparent 44%),
+    rgba(14, 13, 21, 0.88);
+}
+
+.profile-duels__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.profile-duels__head h2 {
+  margin: 0;
+  font-size: 1.28rem;
+}
+
+.profile-duels__sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  color: rgba(244, 244, 245, 0.72);
+}
+
+.profile-duels__link {
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f4f5;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.profile-duels__link:hover {
+  border-color: rgba(216, 180, 254, 0.7);
+}
+
+.profile-duels__score {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.profile-duels__score-card {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.profile-duels__score-card b {
+  display: block;
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-duels__score-card span {
+  font-size: 0.72rem;
+  color: rgba(244, 244, 245, 0.66);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.profile-duels__score-card--maphra b {
+  color: #d8b4fe;
+}
+
+.profile-duels__score-card--rival b {
+  color: #fde68a;
+}
+
+.profile-duels__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-duels__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.profile-duels__item--maphra {
+  border-color: rgba(192, 132, 252, 0.42);
+  background: rgba(147, 51, 234, 0.12);
+}
+
+.profile-duels__item--rival {
+  border-color: rgba(251, 191, 36, 0.38);
+  background: rgba(245, 158, 11, 0.09);
+}
+
+.profile-duels__matchup {
+  font-size: 0.76rem;
+  color: rgba(244, 244, 245, 0.7);
+}
+
+.profile-duels__winner {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.profile-duels__item--maphra .profile-duels__winner {
+  color: #e9d5ff;
+}
+
+.profile-duels__item--rival .profile-duels__winner {
+  color: #fde68a;
+}
+
+.profile-duels__band {
+  font-size: 0.72rem;
+  color: rgba(244, 244, 245, 0.6);
+}
+
+@media (max-width: 680px) {
+  .duel-card__arena {
+    grid-template-columns: 1fr;
+  }
+
+  .duel-vs {
+    justify-self: center;
+    padding: 0.1rem 0;
+  }
+
+  .duel-option--maphra {
+    text-align: left;
+  }
+}

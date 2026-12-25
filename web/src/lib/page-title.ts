@@ -34,6 +34,7 @@ const CHAVES: Readonly<Record<string, string>> = {
   '/reactions/': 'nav.reactions',
   '/compilations/': 'nav.compilations',
   '/challenges/': 'nav.challenges',
+  '/duels/': 'nav.duels',
   '/invites/': 'nav.invites',
   '/official-likes/': 'nav.officialLikes',
   '/forum/': 'nav.forum',

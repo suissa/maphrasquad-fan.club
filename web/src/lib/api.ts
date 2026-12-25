@@ -45,6 +45,10 @@ import type {
   WebAuthnCredentialPayload,
   OnboardingInput,
   OnboardingResponse,
+  DuelChoice,
+  VocalDuelPayload,
+  VocalDuelSummary,
+  VocalDuelView,
 } from '../types/domain.js';
 import type { AliasCheck } from '../types/domain.js';
 import type { ChannelSnapshot } from '../types/channel.js';
@@ -616,6 +620,24 @@ export const api = {
 
   blogShare(input: { slug: string; publication: string }): Promise<Result<unknown>> {
     return request<unknown>('/api/blog/share', { method: 'POST', body: input });
+  },
+
+  duels(signal?: AbortSignal): Promise<Result<VocalDuelPayload>> {
+    return request<VocalDuelPayload>('/api/duels', withSignal(signal));
+  },
+
+  voteDuel(input: { readonly duelId: string; readonly choice: DuelChoice }): Promise<Result<{ readonly duel: VocalDuelView; readonly summary: VocalDuelSummary }>> {
+    return request<{ readonly duel: VocalDuelView; readonly summary: VocalDuelSummary }>('/api/duels/vote', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  clearDuelVote(duelId: string): Promise<Result<{ readonly duel: VocalDuelView; readonly summary: VocalDuelSummary }>> {
+    return request<{ readonly duel: VocalDuelView; readonly summary: VocalDuelSummary }>(
+      `/api/duels/vote/${encodeURIComponent(duelId)}`,
+      { method: 'DELETE' },
+    );
   },
 } as const;
 

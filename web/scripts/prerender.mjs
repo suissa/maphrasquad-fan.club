@@ -166,6 +166,7 @@ rota('/analytics/', `Analytics @MaphraMusic — ${NOME}`, 'Crescimento mensal re
 rota('/reactions/', `Reações — ${NOME}`, 'Todas as reações em vídeo aos covers de MAPHRA, por cover e por canal.');
 rota('/compilations/', `Compilações — ${NOME}`, 'Compilações de reações organizadas por música, banda e canal.');
 rota('/challenges/', `Desafios — ${NOME}`, 'Desafios criativos da comunidade MAPHRA SQUAD.');
+rota('/duels/', `Qual é a melhor para você? — ${NOME}`, 'Compare vocalistas de nu metal, metal moderno, metalcore e metal sinfônico com a MAPHRA e mostre suas escolhas no seu perfil.');
 rota('/invites/', `Convites — ${NOME}`, 'Convites para a comunidade MAPHRA SQUAD.');
 rota('/official-likes/', `MAPHRA LIKE — ${NOME}`, 'Publicações oficiais curtidas pela comunidade.');
 rota('/timeline/', `Novidades — ${NOME}`, 'A linha do tempo da comunidade: novos covers, reações e novidades.');
