@@ -152,10 +152,10 @@ function cmdCreateAdmin(): void {
 
 function cmdAdmins(): void {
   const rows = dbI.prepare(
-    "SELECT id, email, name, created_at FROM users WHERE role = 'admin' ORDER BY created_at"
+    "SELECT id, email, phone, name, role, created_at FROM users WHERE role IN ('admin', 'reviewer') ORDER BY created_at"
   ).all() as Array<Record<string, unknown>>;
-  table(rows.map((r) => ({ id: r.id, email: r.email, nome: r.name ?? '', criado: r.created_at })),
-    ['id', 'email', 'nome', 'criado']);
+  table(rows.map((r) => ({ id: r.id, email: r.email ?? '', phone: r.phone ?? '', nome: r.name ?? '', papel: r.role, criado: r.created_at })),
+    ['id', 'email', 'phone', 'nome', 'papel', 'criado']);
 }
 
 function cmdOnlyAdmin(): void {
