@@ -16,7 +16,7 @@ import { useSession } from '../components/SessionBox.js';
 import type { CommunityRankingEntry, CommunityRankingKind } from '../types/domain.js';
 
 export interface CommunityCatalogPageProps {
-  readonly kind: Extract<CommunityRankingKind, 'remix' | 'mashup' | 'reaction'>;
+  readonly kind: Extract<CommunityRankingKind, 'remix' | 'mashup' | 'reaction' | 'music_video'>;
 }
 
 interface SongOption {
@@ -89,6 +89,24 @@ const COPY: Record<
       login: 'Sign in to add',
       added: 'Video added:',
       empty: 'No reactions registered for this filter yet.',
+    },
+  },
+  music_video: {
+    pt: {
+      title: 'Best Music Videos',
+      lead: 'Indicações da comunidade para os melhores videoclipes. Para indicar um clipe, entre na sua conta e cole o link do YouTube: o sistema busca título, canal, capa e visualizações reais automaticamente.',
+      cta: 'Indicar videoclipe por link',
+      login: 'Entrar para indicar',
+      added: 'Videoclipe indicado:',
+      empty: 'Nenhum videoclipe indicado ainda.',
+    },
+    en: {
+      title: 'Best Music Videos',
+      lead: 'Community nominations for the best music videos. To nominate one, sign in and paste the YouTube link: the system fetches the real title, channel, thumbnail and views automatically.',
+      cta: 'Nominate music video by link',
+      login: 'Sign in to nominate',
+      added: 'Music video nominated:',
+      empty: 'No music videos nominated yet.',
     },
   },
 };
@@ -225,9 +243,13 @@ export function CommunityCatalogPage({ kind }: CommunityCatalogPageProps): React
             />
           </label>
           <p className="form-note">
-            {lang === 'pt'
-              ? 'O sistema busca o título e o canal e confere se o vídeo é da MAPHRA. Se não for, ele avisa e não cadastra.'
-              : 'The system reads the title and channel and checks that the video is MAPHRA. If it is not, it says so and adds nothing.'}
+            {kind === 'music_video'
+              ? lang === 'pt'
+                ? 'O sistema busca o título, o canal, a capa e as visualizações reais no YouTube e adiciona a indicação (sem restrição de artista).'
+                : 'The system fetches the real title, channel, thumbnail and views from YouTube and adds the nomination (any artist).'
+              : lang === 'pt'
+                ? 'O sistema busca o título e o canal e confere se o vídeo é da MAPHRA. Se não for, ele avisa e não cadastra.'
+                : 'The system reads the title and channel and checks that the video is MAPHRA. If it is not, it says so and adds nothing.'}
           </p>
           <button type="submit" className="btn btn--primary" disabled={submitting}>
             {submitting

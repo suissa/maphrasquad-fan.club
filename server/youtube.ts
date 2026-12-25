@@ -182,6 +182,7 @@ const CATEGORY_MARKERS: Readonly<Record<CatalogKind, readonly RegExp[]>> = {
     /\bproduction\b/,
     /\breview\b/,
   ],
+  music_video: [],
 };
 
 /** Título de música como aparece no site: "Sleep Token - Doomed" → "doomed". */
@@ -229,6 +230,7 @@ const KIND_LABEL: Readonly<Record<CatalogKind, string>> = {
   mashup: 'mashup',
   reaction: 'reação',
   technical_analysis: 'análise técnica',
+  music_video: 'clipe',
 };
 
 /**
@@ -243,6 +245,9 @@ export function validateVideoTitle(
   const clean = title.replace(/\s+/g, ' ').trim();
   if (clean.length < 3) throw new VideoRejection('unavailable', 'o vídeo está sem título no YouTube');
   const song = matchSong(clean, songs);
+  if (kind === 'music_video') {
+    return { songKey: song?.key ?? null, marker: 'music_video' };
+  }
   const mentionsArtist = /\bmaphra\b/.test(normalizeTitle(clean));
   if (!mentionsArtist && song === null) {
     throw new VideoRejection(

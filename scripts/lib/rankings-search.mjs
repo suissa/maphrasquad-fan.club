@@ -20,7 +20,9 @@ const DB_FILE = process.env.MAPHRA_RANKINGS_DB || join(ROOT, 'data', 'interactio
 const TYPE_LABEL = {
   technical_analysis: 'Technical analysis',
   remix: 'Remix',
-  mashup: 'Mashup'
+  mashup: 'Mashup',
+  reaction: 'Reaction',
+  music_video: 'Best Music Videos'
 };
 
 /** Consulta tolerante a bancos antigos, sem as colunas novas (#66). */

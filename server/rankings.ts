@@ -20,7 +20,7 @@ import type BetterSqlite3 from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import { nowISO } from './db.js';
 
-export const RANKING_KINDS = ['technical_analysis', 'remix', 'mashup', 'reaction'] as const;
+export const RANKING_KINDS = ['technical_analysis', 'remix', 'mashup', 'reaction', 'music_video'] as const;
 export type RankingKind = (typeof RANKING_KINDS)[number];
 
 export const MIN_CONSENSUS = 3;
@@ -41,6 +41,7 @@ export const SONG_LIMITS: Readonly<Record<RankingKind, { readonly min: number; r
   remix: { min: 0, max: 3 },
   mashup: { min: 0, max: 6 },
   reaction: { min: 0, max: 3 },
+  music_video: { min: 0, max: 3 },
 };
 
 export interface RankingMetadata {
@@ -194,7 +195,7 @@ export function cleanViews(value: unknown): number {
   return views;
 }
 
-const KINDS_SQL = "('technical_analysis','remix','mashup','reaction')";
+const KINDS_SQL = `(${RANKING_KINDS.map((kind) => `'${kind}'`).join(',')})`;
 
 function clean(value: unknown, max: number): string {
   return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -460,7 +461,10 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
   const existingTable = db
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ranking_content'")
     .get() as { sql?: string } | undefined;
-  if (existingTable?.sql && !existingTable.sql.includes("'reaction'")) {
+  if (existingTable?.sql && !existingTable.sql.includes("'music_video'")) {
+    if (!columns.has('views')) {
+      db.exec('ALTER TABLE ranking_content ADD COLUMN views INTEGER NOT NULL DEFAULT 0');
+    }
     db.exec(`
       CREATE TABLE ranking_content_v2 (
         id          TEXT PRIMARY KEY,
@@ -474,6 +478,7 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
         description TEXT NOT NULL DEFAULT '',
         credits     TEXT NOT NULL DEFAULT '',
         metadata    TEXT NOT NULL DEFAULT '{}',
+        views       INTEGER NOT NULL DEFAULT 0,
         presentation_image TEXT,
         song_key    TEXT,
         status      TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published','hidden')),
@@ -488,12 +493,12 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       );
       INSERT INTO ranking_content_v2 (
         id, kind, title, author, url, normalized_url, platform, external_id, description, credits, metadata,
-        presentation_image, song_key, status, review_status, reviewed_at, reviewed_by, deleted_at,
+        views, presentation_image, song_key, status, review_status, reviewed_at, reviewed_by, deleted_at,
         submitted_by, created_at, updated_at
       )
       SELECT
         id, kind, title, author, url, normalized_url, platform, external_id, description, credits, metadata,
-        presentation_image, song_key, status, review_status, reviewed_at, reviewed_by, deleted_at,
+        views, presentation_image, song_key, status, review_status, reviewed_at, reviewed_by, deleted_at,
         submitted_by, created_at, updated_at
       FROM ranking_content;
       DROP TABLE ranking_content;
@@ -1010,7 +1015,8 @@ export function createRankingStore(db: BetterSqlite3.Database): RankingStore {
       technical_analysis: top('technical_analysis', { songKey: key, who }),
       remix: top('remix', { songKey: key, who }),
       mashup: top('mashup', { songKey: key, who }),
-      reaction: top('reaction', { songKey: key, who })
+      reaction: top('reaction', { songKey: key, who }),
+      music_video: top('music_video', { songKey: key, who })
     };
   }
 

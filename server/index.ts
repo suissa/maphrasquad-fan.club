@@ -433,6 +433,7 @@ const ROTAS_DO_APP = [
   'rankings',
   'remixes',
   'mashups',
+  'music-videos',
   'reactions',
   'account',
   'timeline',
@@ -458,6 +459,8 @@ const PAGINAS_RENOMEADAS: Record<string, string> = {
   desafios: 'challenges',
   duelos: 'duels',
   melhor: 'duels',
+  'best-music-videos': 'music-videos',
+  clipes: 'music-videos',
   'maphra-like': 'official-likes',
   'musicas-para-cover': 'suggestions',
   'reaction-compilations': 'compilations',
@@ -1049,7 +1052,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
 
     /* ---------- rankings da comunidade: analise tecnica, remix, mashup, reaction ---------- */
-    const rankingTopMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup|reaction)$/);
+    const rankingTopMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup|reaction|music_video)$/);
     if (rankingTopMatch) {
       const kind = rankingTopMatch[1];
       if (!isRankingKind(kind)) return sendJSON(res, 400, { error: 'categoria invalida' });
@@ -1122,7 +1125,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
      * dados vem do proprio YouTube. O titulo decide se o video e da MAPHRA e se
      * pertence a categoria. Sem sessao nada e cadastrado.
      */
-    const rankingYoutubeMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup|reaction)\/youtube$/);
+    const rankingYoutubeMatch = url.pathname.match(/^\/api\/rankings\/(technical_analysis|remix|mashup|reaction|music_video)\/youtube$/);
     if (rankingYoutubeMatch) {
       const kind = rankingYoutubeMatch[1];
       if (!isRankingKind(kind)) return sendJSON(res, 400, { error: 'categoria invalida', code: 'validation' });

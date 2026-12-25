@@ -144,6 +144,7 @@ function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
         { href: '/blog/', label: t('nav.articles', lang) },
         { href: '/remixes/', label: t('nav.remixes', lang) },
         { href: '/mashups/', label: t('nav.mashups', lang) },
+        { href: '/music-videos/', label: t('nav.musicVideos', lang) },
         { href: '/analysis/', label: t('nav.analysis', lang) },
         { href: '/reactions/', label: t('nav.reactions', lang) },
         { href: '/compilations/', label: t('nav.compilations', lang) },
@@ -386,6 +387,7 @@ function RouteView({
   if (path === '/rankings/' || path === '/rankings') return <RankingsPage />;
   if (path === '/remixes/' || path === '/remixes') return <CommunityCatalogPage kind="remix" />;
   if (path === '/mashups/' || path === '/mashups') return <CommunityCatalogPage kind="mashup" />;
+  if (path === '/music-videos/' || path === '/music-videos' || path === '/best-music-videos/' || path === '/best-music-videos' || path === '/clipes/' || path === '/clipes') return <CommunityCatalogPage kind="music_video" />;
   if (path === '/channel/' || path === '/channel') return <ChannelPage initial={channel} />;
   if (path === '/analytics/' || path === '/analytics') return <AnalyticsPage initial={analytics} />;
   if (path === '/reactions/') return <CommunityCatalogPage kind="reaction" />;

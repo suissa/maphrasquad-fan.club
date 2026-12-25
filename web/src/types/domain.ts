@@ -446,7 +446,7 @@ export interface CommunityTarget {
  * Rankings independentes da comunidade (#38). Cada tipo e um ranking proprio —
  * nunca se misturam. Espelha `RANKING_KINDS` de `server/rankings.ts`.
  */
-export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup' | 'reaction';
+export type CommunityRankingKind = 'technical_analysis' | 'remix' | 'mashup' | 'reaction' | 'music_video';
 
 /** Plataformas reconhecidas na normalizacao de URL (`server/rankings.ts`). */
 export type CommunityRankingPlatform =
