@@ -74,19 +74,35 @@
   <p class="sub">maphrasquad — comentarios, coracoes e movimento do site</p>
 
   <div class="card" id="login">
+    <h3 style="margin-top:0">Entrar com código no WhatsApp</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="wa-phone" type="tel" placeholder="WhatsApp com DDI (ex.: 557391152296)" autocomplete="tel" style="min-width:250px" />
+      <input id="wa-country" type="text" value="BR" maxlength="2" aria-label="País (ISO-2)" style="width:70px;text-transform:uppercase" />
+      <button id="btn-wa-send" type="button">Receber código</button>
+    </div>
+    <div class="row" style="margin-bottom:14px">
+      <input id="wa-code" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" autocomplete="one-time-code" style="width:190px" />
+      <button id="btn-wa-enter" type="button">Entrar com código</button>
+    </div>
+    <p class="sub" id="wa-status" style="margin:0 0 14px"></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+    <h3 style="margin-top:0">Ou entrar com e-mail e senha</h3>
     <div class="row">
       <input id="email" type="email" placeholder="e-mail do admin" autocomplete="username" />
       <input id="senha" type="password" placeholder="senha" autocomplete="current-password" />
-      <button id="btn-login">Entrar</button>
+      <button id="btn-login" type="button">Entrar</button>
     </div>
     <p class="erro" id="login-erro"></p>
-    <p class="sub" style="margin:8px 0 0">Crie o admin com: <code>npm run admin -- create-admin --email X --senha Y --nome Z</code></p>
+    <p class="sub" style="margin:8px 0 0">Acesso restrito a administradores e aprovadores cadastrados.</p>
   </div>
 
   <div id="painel" class="hidden">
     <div class="card">
       <div class="row" style="justify-content:space-between">
-        <span class="sub" id="quem" style="margin:0"></span>
+        <div>
+          <span class="sub" id="quem" style="margin:0"></span>
+          <span class="cmt__scope" style="margin-left:8px">Somente visualização e aprovação/rejeição</span>
+        </div>
         <button class="ghost" id="btn-sair">Sair</button>
       </div>
     </div>
@@ -293,18 +309,12 @@
         art.appendChild(head);
         var bd = document.createElement('p'); bd.className = 'cmt__body'; bd.textContent = c.body;
         art.appendChild(bd);
-        var row = document.createElement('div'); row.className = 'row';
-        var b = document.createElement('button');
-        b.className = c.deleted_at ? 'ghost' : 'danger';
-        b.textContent = c.deleted_at ? 'Restaurar' : 'Excluir';
-        b.onclick = function () {
-          b.disabled = true;
-          api('/api/admin/comments/' + c.id, { method: 'POST', body: { action: c.deleted_at ? 'restore' : 'delete' } })
-            .then(function () { loadComments(); loadStats(); })
-            .catch(function (e) { el('cmt-erro').textContent = e.message; b.disabled = false; });
-        };
-        row.appendChild(b);
-        art.appendChild(row);
+        if (c.deleted_at) {
+          var statusNote = document.createElement('span');
+          statusNote.className = 'sub';
+          statusNote.textContent = 'Comentário ocultado anteriormente';
+          art.appendChild(statusNote);
+        }
         box.appendChild(art);
       });
     }).catch(function (e) { el('cmt-erro').textContent = e.message; });
@@ -338,8 +348,14 @@
           var button = document.createElement('button'); button.textContent = pair[1];
           button.className = pair[0] === 'reject' ? 'danger' : '';
           button.onclick = function () {
+            var payload = { id: entry.id, action: pair[0] };
+            if (pair[0] === 'reject') {
+              var motivo = window.prompt('Motivo da rejeição (mín. 3 caracteres):', '');
+              if (motivo === null) return;
+              payload.reason = motivo.trim();
+            }
             button.disabled = true;
-            api('/api/admin/rankings/moderate', { method: 'POST', body: { id: entry.id, action: pair[0] } })
+            api('/api/admin/rankings/moderate', { method: 'POST', body: payload })
               .then(function () { loadRankingQueue(); loadRankingEvents(); })
               .catch(function (error) { el('ranking-queue-error').textContent = error.message; button.disabled = false; });
           };
@@ -371,7 +387,8 @@
         left.style.display = 'grid'; left.style.gap = '2px';
         var title = document.createElement('span');
         var apelido = u.name || 'Sem apelido';
-        title.textContent = apelido + (u.role === 'admin' ? ' (admin)' : '');
+        var papelLabel = u.role === 'admin' ? ' (admin)' : (u.role === 'reviewer' ? ' (admin · aprovador)' : '');
+        title.textContent = apelido + papelLabel;
         title.style.fontWeight = '600'; title.style.color = 'var(--bone)';
         var meta = document.createElement('span');
         meta.style.color = 'var(--silver-dim)';
@@ -465,18 +482,7 @@
             actions.appendChild(resolve);
           });
         }
-        [['hide','Ocultar'],['restore','Restaurar'],['remove','Remover']].forEach(function (pair) {
-          var b = document.createElement('button'); b.textContent = pair[1];
-          b.className = pair[0] === 'remove' ? 'danger' : 'ghost';
-          b.onclick = function () {
-            b.disabled = true;
-            api('/api/admin/forum/moderate', { method: 'POST', body: {
-              targetType: r.targetType, targetId: r.targetId, action: pair[0], note: 'Ação iniciada pelo painel de denúncias'
-            }}).then(function () { loadForumReports(); loadForumEvents(); })
-              .catch(function (e) { el('forum-report-error').textContent = e.message; b.disabled = false; });
-          };
-          actions.appendChild(b);
-        });
+        // Painel somente visualizacao + aprovacao/rejeicao (sem ocultar ou remover conteudos).
         art.appendChild(actions); box.appendChild(art);
       });
       if (!box.children.length) { var empty = document.createElement('p'); empty.className = 'sub'; empty.textContent = 'Nenhuma denúncia neste filtro.'; box.appendChild(empty); }
@@ -496,19 +502,50 @@
       if (!box.children.length) { var empty = document.createElement('p'); empty.className = 'sub'; empty.textContent = 'Nenhuma ação de moderação registrada.'; box.appendChild(empty); }
     }).catch(function (e) { el('forum-report-error').textContent = e.message; });
   }
+  function isAllowedRole(role) {
+    return role === 'admin' || role === 'reviewer';
+  }
   function enter(u) {
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
-    el('quem').textContent = 'Sessao: ' + (u.name || u.email) + ' (' + u.role + ')';
+    var roleText = u.role === 'reviewer' ? 'admin aprovador' : u.role;
+    el('quem').textContent = 'Sessão: ' + (u.name || u.email || u.phone) + ' (' + roleText + ')';
     loadStats(); loadUsers(); loadReach(); loadComments(); loadForumReports(); loadForumEvents(); loadRankingQueue(); loadRankingEvents();
   }
   el('btn-users').onclick = loadUsers;
+  el('btn-wa-send').onclick = function () {
+    el('login-erro').textContent = '';
+    el('wa-status').textContent = 'Enviando código...';
+    var phone = el('wa-phone').value.trim();
+    var country = (el('wa-country').value.trim() || 'BR').toUpperCase();
+    api('/api/2fa/code/send', { method: 'POST', body: { phone: phone, country: country } })
+      .then(function () {
+        el('wa-status').textContent = 'Código enviado no WhatsApp! Ele vale por 10 minutos.';
+      })
+      .catch(function (e) {
+        el('wa-status').textContent = '';
+        el('login-erro').textContent = e.message;
+      });
+  };
+  el('btn-wa-enter').onclick = function () {
+    el('login-erro').textContent = '';
+    var phone = el('wa-phone').value.trim();
+    var country = (el('wa-country').value.trim() || 'BR').toUpperCase();
+    var code = el('wa-code').value.trim();
+    api('/api/2fa/code/enter', { method: 'POST', body: { phone: phone, country: country, code: code } })
+      .then(function (d) {
+        if (!d.user) throw new Error('login falhou');
+        if (!isAllowedRole(d.user.role)) throw new Error('conta sem acesso ao painel');
+        enter(d.user);
+      })
+      .catch(function (e) { el('login-erro').textContent = e.message; });
+  };
   el('btn-login').onclick = function () {
     el('login-erro').textContent = '';
     api('/api/auth/login', { method: 'POST', body: { email: el('email').value.trim(), password: el('senha').value } })
       .then(function (d) {
         if (!d.user) throw new Error('login falhou');
-        if (d.user.role !== 'admin') throw new Error('conta sem acesso admin');
+        if (!isAllowedRole(d.user.role)) throw new Error('conta sem acesso ao painel');
         enter(d.user);
       })
       .catch(function (e) { el('login-erro').textContent = e.message; });
@@ -524,7 +561,7 @@
   el('btn-recarregar').onclick = function () { loadStats(); loadComments(); };
   api('/api/auth/me').then(function (d) {
     if (d && d.user) {
-      if (d.user.role !== 'admin') { el('login-erro').textContent = 'conta sem acesso admin'; return; }
+      if (!isAllowedRole(d.user.role)) { el('login-erro').textContent = 'conta sem acesso ao painel'; return; }
       enter(d.user);
     }
   }).catch(function () {});

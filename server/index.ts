@@ -88,7 +88,7 @@ import { asHistoryIdentity, createInteractionHistory } from './interaction-histo
 import { asCoverId, coverView, findCover } from './covers.js';
 import {
   COOKIE, clearCookie, clearAttempts, createSession, createUser, createUser2FA, destroySession,
-  findUserByEmail, findUserById, findUserByPhone, getSession, normalizePhone, parseCookies, publicUser,
+  findUserByEmail, findUserById, findUserByPhone, getSession, isPanelRole, normalizePhone, parseCookies, publicUser,
   purgeExpiredSessions, registerAttempt, sessionCookie, setActive, setRole, tooManyAttempts,
   touchLogin, validEmail, validPassword, verifyPassword
 } from './auth.js';
@@ -1364,7 +1364,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     const challengeEventsMatch = url.pathname.match(/^\/api\/challenges\/([a-f0-9-]{36})\/events$/);
     if (challengeEventsMatch) {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
-      if (!session || session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (!session || !isPanelRole(session.user.role)) return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
       return sendJSON(res, 200, { events: challenges.events(challengeEventsMatch[1], Number(url.searchParams.get('limit') || 50)) });
     }
 
@@ -2296,7 +2296,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     }
     if (url.pathname.startsWith('/api/admin/karma/reactions')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
-      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (!isPanelRole(session.user.role)) return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
       if (url.pathname === '/api/admin/karma/reactions' && req.method === 'GET') {
         const status = url.searchParams.get('status') || 'pending';
         return sendJSON(res, 200, { reactions: karma.listReactions({ status, limit: Number(url.searchParams.get('limit') || 50) }) });
@@ -2305,6 +2305,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (reactionAdminMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
+          if (body.featured === true && session.user.role !== 'admin') {
+            return sendJSON(res, 403, { error: 'acao nao permitida neste painel: apenas visualizacao e aprovacao/rejeicao' });
+          }
           const result = body.featured === true
             ? karma.featureReaction(reactionAdminMatch[1], session.user.id)
             : karma.reviewReaction(reactionAdminMatch[1], session.user.id, body.approve === true, String(body.note || ''));
@@ -2378,7 +2381,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
 
     if (url.pathname.startsWith('/api/admin/karma/claims')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
-      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (!isPanelRole(session.user.role)) return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
       if (url.pathname === '/api/admin/karma/claims' && req.method === 'GET') {
         return sendJSON(res, 200, {
           claims: karma.listClaims(url.searchParams.get('status') || 'pending',
@@ -2622,7 +2625,9 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     /* ---------- admin ---------- */
     if (url.pathname.startsWith('/api/admin')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
-      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (!isPanelRole(session.user.role)) return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      const isFullAdmin = session.user.role === 'admin';
+      const denyReviewer = () => sendJSON(res, 403, { error: 'acao nao permitida neste painel: apenas visualizacao e aprovacao/rejeicao' });
 
 
       if (url.pathname.startsWith('/api/admin/cms/')) {
@@ -2635,6 +2640,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             return sendJSON(res, 200, { posts: await cmsListPosts() });
           }
           if (url.pathname === '/api/admin/cms/posts' && req.method === 'POST') {
+            if (!isFullAdmin) return denyReviewer();
             const body = await readBody(req, 256 * 1024);
             return sendJSON(res, 201, { post: await cmsSavePost(body) });
           }
@@ -2642,11 +2648,13 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
             return sendJSON(res, 200, { galleries: await cmsListGalleries() });
           }
           if (url.pathname === '/api/admin/cms/galleries' && req.method === 'POST') {
+            if (!isFullAdmin) return denyReviewer();
             const body = await readBody(req, 16 * 1024);
             return sendJSON(res, 201, { gallery: await cmsCreateGallery(body) });
           }
           const photoUploadMatch = url.pathname.startsWith('/api/admin/cms/galleries/') && url.pathname.endsWith('/photos') ? [url.pathname, url.pathname.slice('/api/admin/cms/galleries/'.length, -'/photos'.length)] : null;
           if (photoUploadMatch && req.method === 'POST') {
+            if (!isFullAdmin) return denyReviewer();
             const body = await readBody(req, 12 * 1024 * 1024);
             return sendJSON(res, 201, { photo: await cmsAddPhoto(photoUploadMatch[1], body) });
           }
@@ -2661,12 +2669,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/admin/forum/reports/resolve' && req.method === 'POST') {
         try {
           const body = await readBody(req, 8 * 1024);
+          if (!isFullAdmin && body.action !== 'review' && body.action !== 'dismiss') return denyReviewer();
           return sendJSON(res, 200, forum.resolveReport(body.reportId, body.action, session.user.id));
         } catch (err) {
           return sendJSON(res, err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)), { error: errMsg(err) });
         }
       }
       if (url.pathname === '/api/admin/forum/moderate' && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         try {
           const body = await readBody(req, 8 * 1024);
           const result = forum.moderateContent(body.targetType, body.targetId, body.action, session.user.id, body.note);
@@ -2702,6 +2712,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/admin/rankings/moderate' && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
+          if (!isFullAdmin && body.action !== 'approve' && body.action !== 'reject') return denyReviewer();
           const entry = rankings.moderate(String(body.id || ''), body.action, 'u:' + session.user.id, body.reason);
           if (body.action === 'approve' && entry.submittedByUserId) {
             try {
@@ -2738,6 +2749,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (adminOfficialLikeMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
+          if (!isFullAdmin && body.action !== 'approve' && body.action !== 'reject') return denyReviewer();
           const like = officialLikes.review(adminOfficialLikeMatch[1], body.action, 'u:' + session.user.id, {
             rewardPoints: body.rewardPoints,
             note: body.note
@@ -2775,6 +2787,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (adminInviteClaimMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
+          if (!isFullAdmin && body.action !== 'approve' && body.action !== 'reject') return denyReviewer();
           const actor = 'u:' + session.user.id;
           const claim = body.action === 'reject'
             ? invites.reject(adminInviteClaimMatch[1], actor, String(body.reason ?? ''))
@@ -2808,6 +2821,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
       }
       if (url.pathname === '/api/admin/challenges' && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         try {
           const body = await readBody(req, 16 * 1024);
           if (!isChallengeKind(body.kind)) return sendJSON(res, 400, { error: 'tipo de desafio invalido' });
@@ -2828,6 +2842,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       const adminChallengeStatusMatch = url.pathname.match(/^\/api\/admin\/challenges\/([a-f0-9-]{36})\/status$/);
       if (adminChallengeStatusMatch && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         try {
           const body = await readBody(req, 4 * 1024);
           const challenge = challenges.setStatus(adminChallengeStatusMatch[1], body.status, 'u:' + session.user.id, String(body.note ?? ''));
@@ -2840,6 +2855,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (adminChallengeEntryMatch && req.method === 'POST') {
         try {
           const body = await readBody(req, 4 * 1024);
+          if (!isFullAdmin && body.action !== 'approve' && body.action !== 'reject') return denyReviewer();
           const entry = challenges.moderateEntry(adminChallengeEntryMatch[1], body.action, 'u:' + session.user.id, String(body.note ?? ''));
           return sendJSON(res, 200, { ok: true, entry });
         } catch (err) {
@@ -2850,6 +2866,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 200, reactionMetrics.status());
       }
       if (url.pathname === '/api/admin/reaction-views/sync' && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         return sendJSON(res, 200, await reactionMetrics.sync());
       }
       if (url.pathname === '/api/admin/reach' && req.method === 'GET') {
@@ -2860,6 +2877,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         return sendJSON(res, 200, { integrations: officialIntegrations.status() });
       }
       if (url.pathname === '/api/admin/integrations/sync' && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         return sendJSON(res, 200, await officialIntegrations.syncAll());
       }
       if (url.pathname === '/api/admin/stats') {
@@ -2910,6 +2928,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       const mc = url.pathname.match(/^\/api\/admin\/comments\/(\d+)$/);
       if (mc && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         const body = await readBody(req);
         const action = body.action === 'restore' ? 'restore' : body.action === 'delete' ? 'delete' : null;
         if (!action) return sendJSON(res, 400, { error: 'action invalida' });
@@ -2919,11 +2938,12 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       }
       const m = url.pathname.match(/^\/api\/admin\/users\/([a-f0-9-]+)$/);
       if (m && req.method === 'POST') {
+        if (!isFullAdmin) return denyReviewer();
         const body = await readBody(req);
         const target = findUserById(m[1]);
         if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
         if (body.role) {
-          if (body.role !== 'admin' && body.role !== 'visitor') return sendJSON(res, 400, { error: 'role invalido' });
+          if (body.role !== 'admin' && body.role !== 'reviewer' && body.role !== 'visitor') return sendJSON(res, 400, { error: 'role invalido' });
           return sendJSON(res, 200, { ok: true, user: publicUser(setRole(target.id, body.role)) });
         }
         if (body.active !== undefined) {
@@ -2969,7 +2989,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
 
     if (url.pathname === '/api/admin/history') {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
-      if (session.user.role !== 'admin') return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
+      if (!isPanelRole(session.user.role)) return sendJSON(res, 403, { error: 'acesso restrito ao admin' });
       const who = asHistoryIdentity(url.searchParams.get('who'));
       if (!who) return sendJSON(res, 400, { error: 'informe who=u:<userId> ou v:<visitorId>' });
       return sendJSON(res, 200, {

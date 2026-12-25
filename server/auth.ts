@@ -146,6 +146,10 @@ export function touchLogin(userId: string): void {
   stmtUserLogin.run(nowISO(), userId);
 }
 
+export function isPanelRole(role: Role): boolean {
+  return role === 'admin' || role === 'reviewer';
+}
+
 export function setRole(userId: string, role: Role): UserRow | null {
   stmtUserRole.run(role, userId);
   return findUserById(userId);

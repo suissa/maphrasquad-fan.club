@@ -1,6 +1,6 @@
 /** Tipos compartilhados da API do maphrasquad. */
 
-export type Role = 'admin' | 'visitor';
+export type Role = 'admin' | 'reviewer' | 'visitor';
 
 export interface UserRow {
   id: string;
