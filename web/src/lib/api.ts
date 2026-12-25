@@ -23,7 +23,10 @@ import type {
   PhoneNumber,
   CountryCode,
   ProfileSummary,
+  ProfileDream,
+  ProfileDreamPayload,
   PublicProfile,
+  SaveProfileDreamInput,
   CommunityRankingEntry,
   CommunityRankingKind,
   CommunityRankingPage,
@@ -206,6 +209,33 @@ export const api = {
 
   publicProfile(nick: string, signal?: AbortSignal): Promise<Result<PublicProfile>> {
     return request<PublicProfile>(`/api/profiles/${encodeURIComponent(nick)}`, withSignal(signal));
+  },
+
+  publicProfileDream(nick: string, signal?: AbortSignal): Promise<Result<ProfileDreamPayload>> {
+    return request<ProfileDreamPayload>(
+      `/api/profiles/${encodeURIComponent(nick)}/dream`,
+      withSignal(signal),
+    );
+  },
+
+  myDream(signal?: AbortSignal): Promise<Result<{ readonly nick: string; readonly dream: ProfileDream | null }>> {
+    return request<{ readonly nick: string; readonly dream: ProfileDream | null }>(
+      '/api/profile/dream',
+      withSignal(signal),
+    );
+  },
+
+  saveMyDream(input: SaveProfileDreamInput): Promise<Result<{ readonly ok: true; readonly dream: ProfileDream }>> {
+    return request<{ readonly ok: true; readonly dream: ProfileDream }>('/api/profile/dream', {
+      method: 'PUT',
+      body: input,
+    });
+  },
+
+  deleteMyDream(): Promise<Result<{ readonly ok: true }>> {
+    return request<{ readonly ok: true }>('/api/profile/dream', {
+      method: 'DELETE',
+    });
   },
 
   async countriesList(signal?: AbortSignal): Promise<Result<readonly Country[]>> {

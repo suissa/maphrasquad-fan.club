@@ -35,6 +35,7 @@ const CHAVES: Readonly<Record<string, string>> = {
   '/compilations/': 'nav.compilations',
   '/challenges/': 'nav.challenges',
   '/duels/': 'nav.duels',
+  '/my-dream/': 'nav.myDream',
   '/invites/': 'nav.invites',
   '/official-likes/': 'nav.officialLikes',
   '/forum/': 'nav.forum',
@@ -84,6 +85,9 @@ export function pageTitle(path: string, lang: Lang): string | null {
   const rota = comBarraFinal(semPrefixoApp(path));
 
   if (rota === '/') return t('page.home', lang);
+
+  const dream = /^\/profile\/([a-z0-9_-]{2,32})\/(?:my-dream|dream)\/$/.exec(rota);
+  if (dream !== null) return `My Dream — @${dream[1] ?? ''} — ${NOME}`;
 
   const perfil = /^\/profile\/([a-z0-9_-]{2,32})\/$/.exec(rota);
   if (perfil !== null) return `@${perfil[1] ?? ''} — ${NOME}`;

@@ -475,7 +475,7 @@ export const RESERVED_NICKS = new Set([
   'api', 'admin', 'assets', 'conta', 'perfil', 'index', 'home', 'www', 'static',
   'images', 'img', 'data', 'docs', 'fonts', 'covers', 'login', 'logout', 'entrar',
   'sair', 'sobre', 'musicas', 'musica', 'reacoes', 'analise', 'visao', 'contato',
-  'favicon', 'robots', 'sitemap', 'wp-admin', 'wp-content'
+  'favicon', 'robots', 'sitemap', 'wp-admin', 'wp-content', 'my-dream', 'music-videos'
 ]);
 
 /** Normaliza um texto para nick (minusculas, sem acento, so [a-z0-9_-]). */
