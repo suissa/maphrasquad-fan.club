@@ -60,6 +60,7 @@ import { ForumPage } from './pages/forum.js';
 import { AdminPage } from './pages/admin.js';
 import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
+import { NotificationBell } from './components/NotificationBell.js';
 import { PageLoader } from './components/PageLoader.js';
 import { t, useLang } from './lib/i18n.js';
 import { pageTitle } from './lib/page-title.js';
@@ -262,6 +263,7 @@ function Nav(): ReactElement {
       </nav>
       <div className="header-right">
         <UniversalSearch />
+        <NotificationBell />
         <AccountMenu path={path} />
         <LangSwitch />
         <MobileMenu groups={groups} path={path} />

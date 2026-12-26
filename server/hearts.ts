@@ -27,6 +27,7 @@ export interface HeartStore {
   mine(who: string, scope: HeartScope, target: string): boolean;
   counts(scope: HeartScope): Map<string, number>;
   mineAll(who: string, scope: HeartScope): string[];
+  mineAllDetailed(who: string, scope: HeartScope): Array<{ targetId: string; createdAt: string }>;
   toggle(who: string, scope: HeartScope, target: string, on?: boolean): HeartState;
   /** Mantém só o coração mais recente de cada identidade no escopo exclusivo. */
   pruneExclusive(): number;
@@ -59,6 +60,7 @@ export function createHeartStore(db: HeartDb): HeartStore {
   const stmtMine = db.prepare('SELECT 1 AS x FROM hearts WHERE who = ? AND scope = ? AND target_id = ?');
   const stmtAll = db.prepare('SELECT target_id, COUNT(*) AS n FROM hearts WHERE scope = ? GROUP BY target_id');
   const stmtMineAll = db.prepare('SELECT target_id FROM hearts WHERE who = ? AND scope = ?');
+  const stmtMineAllDetailed = db.prepare('SELECT target_id, created_at FROM hearts WHERE who = ? AND scope = ? ORDER BY created_at DESC, rowid DESC');
   const stmtInsert = db.prepare('INSERT OR IGNORE INTO hearts (who, scope, target_id, created_at) VALUES (?, ?, ?, ?)');
   const stmtDelete = db.prepare('DELETE FROM hearts WHERE who = ? AND scope = ? AND target_id = ?');
   const stmtDeleteOtherInScope = db.prepare(
@@ -82,6 +84,14 @@ export function createHeartStore(db: HeartDb): HeartStore {
   function mineAll(who: string, scope: HeartScope): string[] {
     if (!who) return [];
     return (stmtMineAll.all(who, scope) as Array<{ target_id: string }>).map((row) => row.target_id);
+  }
+
+  function mineAllDetailed(who: string, scope: HeartScope): Array<{ targetId: string; createdAt: string }> {
+    if (!who) return [];
+    return (stmtMineAllDetailed.all(who, scope) as Array<{ target_id: string; created_at: string }>).map((row) => ({
+      targetId: row.target_id,
+      createdAt: row.created_at,
+    }));
   }
 
   /**
@@ -126,5 +136,5 @@ export function createHeartStore(db: HeartDb): HeartStore {
     return Number(result.changes) || 0;
   }
 
-  return { count, mine, counts, mineAll, toggle, pruneExclusive };
+  return { count, mine, counts, mineAll, mineAllDetailed, toggle, pruneExclusive };
 }

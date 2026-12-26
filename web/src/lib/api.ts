@@ -23,6 +23,8 @@ import type {
   PhoneNumber,
   CountryCode,
   ProfileSummary,
+  NotificationsPayload,
+  ProfileArtUploadResult,
   ProfileDream,
   ProfileDreamPayload,
   PublicProfile,
@@ -209,6 +211,53 @@ export const api = {
 
   publicProfile(nick: string, signal?: AbortSignal): Promise<Result<PublicProfile>> {
     return request<PublicProfile>(`/api/profiles/${encodeURIComponent(nick)}`, withSignal(signal));
+  },
+
+  updateProfile(input: {
+    readonly displayName?: string;
+    readonly bio?: string;
+    readonly isPrivate?: boolean;
+    readonly likedGalleryPublic?: boolean;
+  }): Promise<Result<{ readonly ok: true; readonly profile: { readonly likedGalleryPublic: boolean } }>> {
+    return request<{ readonly ok: true; readonly profile: { readonly likedGalleryPublic: boolean } }>('/api/profile', {
+      method: 'PUT',
+      body: input,
+    });
+  },
+
+  uploadProfileArt(input: {
+    readonly filename: string;
+    readonly mime: string;
+    readonly data: string;
+  }): Promise<Result<ProfileArtUploadResult>> {
+    return request<ProfileArtUploadResult>('/api/profile/arts', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  deleteProfileArt(id: string): Promise<Result<{ readonly ok: true }>> {
+    return request<{ readonly ok: true }>(`/api/profile/arts/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  notifications(limit = 30, signal?: AbortSignal): Promise<Result<NotificationsPayload>> {
+    return request<NotificationsPayload>(`/api/notifications?limit=${limit}`, withSignal(signal));
+  },
+
+  markNotificationRead(id: string): Promise<Result<{ readonly ok: true; readonly marked: boolean; readonly unreadCount: number }>> {
+    return request<{ readonly ok: true; readonly marked: boolean; readonly unreadCount: number }>('/api/notifications/read', {
+      method: 'POST',
+      body: { id },
+    });
+  },
+
+  markAllNotificationsRead(): Promise<Result<{ readonly ok: true; readonly marked: number; readonly unreadCount: number }>> {
+    return request<{ readonly ok: true; readonly marked: number; readonly unreadCount: number }>('/api/notifications/read-all', {
+      method: 'POST',
+      body: {},
+    });
   },
 
   publicProfileDream(nick: string, signal?: AbortSignal): Promise<Result<ProfileDreamPayload>> {
