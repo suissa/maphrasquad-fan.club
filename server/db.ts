@@ -317,6 +317,7 @@ ensureColumn('users', 'country', 'TEXT');
 ensureColumn('users', 'phone', 'TEXT');
 ensureColumn('profiles', 'friends_visibility', "TEXT NOT NULL DEFAULT 'public'");
 ensureColumn('profiles', 'ranking_public', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('profiles', 'liked_gallery_public', 'INTEGER NOT NULL DEFAULT 1');
 
 /** Reconstroi a tabela users quando email/senha ainda sao NOT NULL (2FA). */
 function migrateUsersFor2FA(): void {
@@ -465,6 +466,15 @@ export const stmtProfileUpsert = dbI.prepare(`
 `);
 export const stmtProfileSetPrivate = dbI.prepare(
   'UPDATE profiles SET is_private = ?, updated_at = ? WHERE user_id = ?'
+);
+export const stmtProfileSetLikedGalleryPublic = dbI.prepare(
+  'UPDATE profiles SET liked_gallery_public = ?, updated_at = ? WHERE user_id = ?'
+);
+export const stmtProfileNickByUser = dbI.prepare(
+  'SELECT nick FROM profiles WHERE user_id = ?'
+);
+export const stmtArtMeta = dbI.prepare(
+  'SELECT id, user_id, filename, mime, size, created_at FROM profile_arts WHERE id = ?'
 );
 export const stmtProfileByNick = dbI.prepare('SELECT * FROM profiles WHERE nick = ?');
 export const stmtNickOwner = dbI.prepare('SELECT user_id FROM profiles WHERE nick = ?');

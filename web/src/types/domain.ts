@@ -785,3 +785,55 @@ export interface ProfileDuelPicksSummary {
 
 }
 
+
+
+export interface LikedGalleryItem {
+  readonly id: string;
+  readonly src: string;
+  readonly alt: string;
+  readonly album: string | null;
+  readonly likedAt: string;
+  readonly kind: 'gallery' | 'art';
+}
+
+export interface ProfileArtUploadResult {
+  readonly ok: true;
+  readonly art: {
+    readonly id: string;
+    readonly filename: string;
+    readonly mime: 'image/webp' | 'image/jpeg';
+    readonly size: number;
+    readonly originalSize: number;
+    readonly savedBytes: number;
+    readonly width: number;
+    readonly height: number;
+    readonly format: 'webp' | 'jpeg';
+    readonly originalDeleted: boolean;
+    readonly created_at: string;
+    readonly url: string;
+  };
+}
+
+export type NotificationKind =
+  | 'gallery_like'
+  | 'friend_request'
+  | 'friend_accepted'
+  | 'forum_reply'
+  | 'system';
+
+export interface NotificationItem {
+  readonly id: string;
+  readonly recipientId: string;
+  readonly actorId: string | null;
+  readonly kind: NotificationKind;
+  readonly title: string;
+  readonly body: string;
+  readonly href: string | null;
+  readonly readAt: string | null;
+  readonly createdAt: string;
+}
+
+export interface NotificationsPayload {
+  readonly notifications: readonly NotificationItem[];
+  readonly unreadCount: number;
+}

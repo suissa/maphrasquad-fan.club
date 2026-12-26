@@ -242,6 +242,10 @@ export function toggleHeart(
   return heartStore.toggle(who, scope, target, on);
 }
 
+export function likedGalleryEntriesOf(who: string): Array<{ targetId: string; createdAt: string }> {
+  return heartStore.mineAllDetailed(who, 'gallery');
+}
+
 /* ---------- avaliacoes (1..5 estrelas) ---------- */
 const stmtRateUpsert = dbC.prepare(
   `INSERT INTO ratings (who, scope, target_id, rating, updated_at) VALUES (?, ?, ?, ?, ?)

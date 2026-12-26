@@ -28,20 +28,21 @@ import {
 import type {
   AuthenticationResponseJSON, AuthenticatorTransport, RegistrationResponseJSON
 } from '@simplewebauthn/server';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   PUBLIC, ROOT, countBy, countRows, dbI, getSiteSongs, listEvents, listUsers, nowISO, readPrefs,
   readState, savePrefs, RESERVED_NICKS, countryExists, ensureNick, getCountries, isValidNick,
-  stmtArtDel, stmtArtGet, stmtArtGetAny,
+  stmtArtDel, stmtArtGet, stmtArtGetAny, stmtArtMeta,
   stmtArtInsert, stmtArtList, stmtEvent, stmtMomentDel,
   stmtChallengeByValue, stmtChallengeInsert, stmtChallengePurge,
   stmtCodeAttempt, stmtCodeInsert, stmtCodeLatest, stmtCodePurge, stmtCodeUse,
   stmtMomentGet, stmtMomentInsert, stmtMomentList, stmtMomentUpdate, stmtNickOwner,
   stmtPasskeyById, stmtPasskeyByUser, stmtPasskeyInsert, stmtPasskeyTouch,
-  stmtProfileByNick, stmtProfileGet, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
+  stmtProfileByNick, stmtProfileGet, stmtProfileNickByUser, stmtProfileSetLikedGalleryPublic, stmtProfileUpsert, stmtUserById, stmtUserByPhone, stmtUserSetCountry,
   stmtRankAll, stmtRankClear, stmtRankSet, stmtVisitor,
   asFavoriteIdentity, favoriteIdentityOfUser, readFavoritePick, setFavorite
 } from './db.js';
@@ -49,7 +50,7 @@ import { channelSnapshotPath, readSocialSnapshot } from './social-snapshot.js';
 import { readAnalyticsSnapshot } from './analytics.js';
 import {
   MAX_AUTHOR, MAX_BODY, addComment, adminListComments, adminModerate, authorOf, checkComment,
-  cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, rateCheck, ratePurge,
+  cleanText, commentsFor, communitySummary, countsFor, galleryStateFor, identityOf, likedGalleryEntriesOf, rateCheck, ratePurge,
   ratingSummary, setRating, toggleHeart, validScope, validTarget, reactionCreatorRankings, dbC
 } from './community.js';
 import { cleanFavoriteIdentity, cleanFavoriteTarget, createFavoriteStore, isFavoriteScope } from './favorites.js';
@@ -83,6 +84,12 @@ import { getReachMetrics } from './reach.js';
 import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto, cmsPublicPosts, cmsPublicGalleries } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { asDreamUserId, createDreamStore, DreamValidationError, parseDreamInput } from './dream.js';
+import { asOriginalTempPath, asRawImageBuffer, ImageOptimizationError, optimizeGalleryImage } from './image-optimizer.js';
+import { asLikedGalleryUserId, createLikedGalleryResolver } from './liked-gallery.js';
+import {
+  asNotificationActorId, asNotificationBody, asNotificationHref, asNotificationId,
+  asNotificationRecipientId, asNotificationTitle, createNotificationStore, type NotificationStreamEvent
+} from './notifications.js';
 import { asDuelUserId, createVocalDuelStore, findDuel, isDuelChoice } from './vocal-duels.js';
 import { createReactionMetrics } from './reaction-metrics.js';
 import { asHistoryIdentity, createInteractionHistory } from './interaction-history.js';
@@ -134,6 +141,13 @@ const invites = createInviteStore(dbI);
 const officialLikes = createOfficialLikeStore(dbI);
 const vocalDuels = createVocalDuelStore(dbI);
 const dreamStore = createDreamStore(dbI);
+const notifications = createNotificationStore(dbI);
+const likedGallery = createLikedGalleryResolver({
+  repoRoot: ROOT,
+  listHeartEntries: (uid) => likedGalleryEntriesOf(identityOf(null, uid)),
+  findArtMeta: (artId) => stmtArtMeta.get(artId) as { id: string; user_id: string; filename: string | null } | undefined,
+  findNickByUserId: (uid) => (stmtProfileNickByUser.get(uid) as { nick: string | null } | undefined)?.nick ?? null,
+});
 officialIntegrations.scheduleDaily();
 const reactionMetrics = createReactionMetrics(dbI, getSiteSongs());
 reactionMetrics.scheduleDaily();
@@ -972,7 +986,23 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         try {
           const body = await readBody(req, 16 * 1024);
           const profile = stmtProfileGet.get(session.user.id) as { display_name: string | null; nick: string | null } | undefined;
-          const reply = forum.createReply(topicId, body.parentId, body.body, { id: session.user.id, name: profile?.display_name || session.user.name || 'Fã', nick: profile?.nick || null });
+          const topicBefore = forum.getTopic(topicId, false, session.user.id);
+          const actorName = profile?.display_name || session.user.name || 'Fã';
+          const reply = forum.createReply(topicId, body.parentId, body.body, { id: session.user.id, name: actorName, nick: profile?.nick || null });
+          const topicAuthorId = topicBefore && typeof topicBefore.author === 'object' && topicBefore.author !== null
+            ? String((topicBefore.author as { id?: unknown }).id || '')
+            : '';
+          const topicTitle = topicBefore ? String(topicBefore.title || 'Discussão') : 'Discussão';
+          if (topicAuthorId && topicAuthorId !== session.user.id) {
+            notifications.notify({
+              recipientId: asNotificationRecipientId(topicAuthorId),
+              actorId: asNotificationActorId(session.user.id),
+              kind: 'forum_reply',
+              title: asNotificationTitle(`${actorName} respondeu sua discussão`),
+              body: asNotificationBody(topicTitle),
+              href: asNotificationHref(`/forum/?topic=${encodeURIComponent(topicId)}`),
+            });
+          }
           return sendJSON(res, 201, { ok: true, reply });
         } catch (err) { const status = err instanceof ForumError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)); return sendJSON(res, status, { error: errMsg(err) }); }
       }
@@ -1569,6 +1599,22 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (!who) return sendJSON(res, 400, { error: 'visitorId obrigatorio' });
       const on = typeof body.on === 'boolean' ? body.on : undefined;
       const hearts = toggleHeart(who, scope, target, on);
+      if (scope === 'gallery' && hearts.mine) {
+        const likedArt = stmtArtMeta.get(target) as { id: string; user_id: string; filename: string | null } | undefined;
+        if (likedArt && likedArt.user_id !== userId) {
+          const likerProf = userId ? (stmtProfileGet.get(userId) as { display_name: string | null; nick: string | null } | undefined) : undefined;
+          const likerLabel = likerProf?.nick ? `@${likerProf.nick}` : (likerProf?.display_name || session?.user.name || 'Um fã');
+          const ownerNick = (stmtProfileNickByUser.get(likedArt.user_id) as { nick: string | null } | undefined)?.nick;
+          notifications.notify({
+            recipientId: asNotificationRecipientId(likedArt.user_id),
+            actorId: userId ? asNotificationActorId(userId) : null,
+            kind: 'gallery_like',
+            title: asNotificationTitle(`${likerLabel} curtiu uma imagem sua`),
+            body: asNotificationBody(likedArt.filename || 'Sua arte na galeria recebeu uma curtida'),
+            href: asNotificationHref(ownerNick ? `/profile/${encodeURIComponent(ownerNick)}/` : '/account/'),
+          });
+        }
+      }
       if (scope === 'blog' && userId && hearts.mine) karma.award({
         userId, eventType: 'blog_like', sourceId: target, eventKey: 'blog-like:' + userId + ':' + target,
         metadata: { evidenceRef: 'blog-like:' + userId + ':' + target, verificationMethod: 'trusted_server_event',
@@ -2011,7 +2057,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
     if (publicProfileMatch) {
       if (req.method !== 'GET') return sendJSON(res, 405, { error: 'method not allowed' });
       const nick = publicProfileMatch[1];
-      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number; ranking_public?: number } | undefined;
+      const prof = stmtProfileByNick.get(nick) as { user_id: string; display_name: string | null; bio: string | null; is_private: number; ranking_public?: number; liked_gallery_public?: number } | undefined;
       if (!prof) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
       const isOwner = !!session && session.user.id === prof.user_id;
       if (prof.is_private && !isOwner) return sendJSON(res, 404, { error: 'perfil nao encontrado' });
@@ -2020,6 +2066,8 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         ? (stmtRankAll.all(prof.user_id) as Array<{ cover_id: string }>).map((r) => r.cover_id)
         : [];
       const rankingPublic = !!prof.ranking_public;
+      const likedGalleryPublic = prof.liked_gallery_public === undefined ? true : Boolean(prof.liked_gallery_public);
+      const canSeeLikedGallery = isOwner || (!prof.is_private && likedGalleryPublic);
       const topThree = ranking.slice(0, 3);
       const rankingRows = dbI.prepare('SELECT user_id, cover_id, position FROM profile_covers WHERE position <= 3 ORDER BY user_id, position').all() as Array<{ user_id: string; cover_id: string; position: number }>;
       const signatures = new Map<string, string[]>();
@@ -2036,13 +2084,15 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           country: ownerUser?.country || null,
           isPrivate: !!prof.is_private,
           owner: isOwner,
-          rankingPublic: rankingPublic
+          rankingPublic: rankingPublic,
+          likedGalleryPublic: likedGalleryPublic
         },
         ranking: ranking,
         matchingFans: isOwner || rankingPublic ? matchingFans : null,
         favorite: isOwner || !prof.is_private ? favoriteCoverOf(prof.user_id) : null,
         duelPicks: isOwner || !prof.is_private ? vocalDuels.profilePicks(asDuelUserId(prof.user_id)) : null,
         dream: isOwner || !prof.is_private ? dreamStore.getSummary(asDreamUserId(prof.user_id)) : null,
+        likedGallery: canSeeLikedGallery ? likedGallery.resolveForUser(asLikedGalleryUserId(prof.user_id)) : [],
         arts: arts.map((a) => ({
           id: a.id, filename: a.filename, mime: a.mime, size: a.size, created_at: a.created_at,
           url: 'api/profiles/' + nick + '/arts/' + a.id + '/img'
@@ -2112,7 +2162,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
 
       if (url.pathname === '/api/profile') {
         if (req.method === 'GET') {
-          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null; is_private: number } | undefined;
+          const p = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null; is_private: number; liked_gallery_public?: number } | undefined;
           const nick = ensureNick(userId, session.user.email, session.user.name || '');
           const me = findUserById(userId);
           const ranking = (stmtRankAll.all(userId) as Array<{ cover_id: string }>).map((r) => r.cover_id);
@@ -2126,6 +2176,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
               country: me?.country || null,
               isPrivate: !!p?.is_private,
               rankingPublic: !!(p as { ranking_public?: number } | undefined)?.ranking_public,
+              likedGalleryPublic: p?.liked_gallery_public === undefined ? true : Boolean(p.liked_gallery_public),
               email: session.user.email
             },
             ranking,
@@ -2137,7 +2188,7 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         }
         if (req.method === 'PUT') {
           const body = await readBody(req);
-          const current = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null; is_private: number } | undefined;
+          const current = stmtProfileGet.get(userId) as { display_name: string | null; bio: string | null; nick: string | null; is_private: number; liked_gallery_public?: number } | undefined;
           const name = body.displayName === undefined
             ? (current?.display_name || session.user.name || '')
             : String(body.displayName || '').trim().slice(0, 80);
@@ -2170,10 +2221,14 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
           const isPrivate = body.isPrivate === undefined
             ? (current?.is_private || 0)
             : (body.isPrivate ? 1 : 0);
+          const likedGalleryPublic = body.likedGalleryPublic === undefined
+            ? (current?.liked_gallery_public === undefined ? 1 : current.liked_gallery_public)
+            : (body.likedGalleryPublic ? 1 : 0);
           stmtProfileUpsert.run(userId, name || null, bio || null, nick || null, isPrivate, nowISO());
+          stmtProfileSetLikedGalleryPublic.run(likedGalleryPublic, nowISO(), userId);
           return sendJSON(res, 200, {
             ok: true,
-            profile: { displayName: name, bio: bio, nick: nick, isPrivate: !!isPrivate }
+            profile: { displayName: name, bio: bio, nick: nick, isPrivate: !!isPrivate, likedGalleryPublic: !!likedGalleryPublic }
           });
         }
         return sendJSON(res, 405, { error: 'method not allowed' });
@@ -2255,19 +2310,47 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       if (url.pathname === '/api/profile/arts') {
         if (req.method === 'GET') return sendJSON(res, 200, { arts: stmtArtList.all(userId) });
         if (req.method === 'POST') {
-          const body = await readBody(req, 9e6);
-          const mime = String(body.mime || 'image/jpeg');
+          const body = await readBody(req, 18e6);
+          const declaredMime = String(body.mime || 'image/jpeg');
           const dataUrl = String(body.data || '');
-          if (!mime.startsWith('image/')) return sendJSON(res, 400, { error: 'apenas imagens' });
+          if (!declaredMime.startsWith('image/')) return sendJSON(res, 400, { error: 'apenas imagens' });
           const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
-          let buf: Buffer;
-          try { buf = Buffer.from(b64, 'base64'); } catch { buf = Buffer.alloc(0); }
-          if (!buf.length) return sendJSON(res, 400, { error: 'imagem invalida' });
-          if (buf.length > 6 * 1024 * 1024) return sendJSON(res, 413, { error: 'imagem grande demais (max 6 MB)' });
+          let rawBuf: Buffer;
+          try { rawBuf = Buffer.from(b64, 'base64'); } catch { rawBuf = Buffer.alloc(0); }
+          if (!rawBuf.length) return sendJSON(res, 400, { error: 'imagem invalida' });
           const id = randomUUID();
-          const filename = String(body.filename || 'arte').slice(0, 120);
-          stmtArtInsert.run(id, userId, filename, mime, buf.length, buf, nowISO());
-          return sendJSON(res, 200, { ok: true, art: { id, filename, mime, size: buf.length, created_at: nowISO() } });
+          const rawFilename = String(body.filename || 'arte').slice(0, 120);
+          const tmpOriginalPath = join(tmpdir(), `maphra-art-orig-${id}`);
+          await writeFile(tmpOriginalPath, rawBuf);
+          let optimized;
+          try {
+            optimized = await optimizeGalleryImage(asRawImageBuffer(rawBuf), rawFilename, {
+              originalTempPath: asOriginalTempPath(tmpOriginalPath),
+            });
+          } catch (err) {
+            const status = err instanceof ImageOptimizationError ? err.status : 400;
+            return sendJSON(res, status, { error: err instanceof Error ? err.message : 'imagem invalida' });
+          }
+          const createdAt = nowISO();
+          stmtArtInsert.run(id, userId, optimized.filename, optimized.mime, optimized.size, optimized.data, createdAt);
+          const ownerNick = (stmtProfileNickByUser.get(userId) as { nick: string | null } | undefined)?.nick;
+          return sendJSON(res, 200, {
+            ok: true,
+            art: {
+              id,
+              filename: optimized.filename,
+              mime: optimized.mime,
+              size: optimized.size,
+              originalSize: optimized.originalSize,
+              savedBytes: optimized.savedBytes,
+              width: optimized.width,
+              height: optimized.height,
+              format: optimized.format,
+              originalDeleted: optimized.originalDeleted,
+              created_at: createdAt,
+              url: ownerNick ? `/api/profiles/${encodeURIComponent(ownerNick)}/arts/${encodeURIComponent(id)}/img` : `/api/profile/arts/${encodeURIComponent(id)}/img`,
+            }
+          });
         }
         return sendJSON(res, 405, { error: 'method not allowed' });
       }
@@ -2467,6 +2550,56 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       return sendJSON(res, 405, { error: 'method not allowed' });
     }
 
+    /* ---------- notificacoes em tempo real (SSE + REST) ---------- */
+    if (url.pathname.startsWith('/api/notifications')) {
+      if (!session) return sendJSON(res, 401, { error: 'nao autenticado' });
+      const recipientId = asNotificationRecipientId(session.user.id);
+
+      if (url.pathname === '/api/notifications' && req.method === 'GET') {
+        const limit = Number(url.searchParams.get('limit') || 30);
+        return sendJSON(res, 200, notifications.list(recipientId, Number.isFinite(limit) ? limit : 30));
+      }
+
+      if (url.pathname === '/api/notifications/stream' && req.method === 'GET') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'Connection': 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        });
+        res.flushHeaders?.();
+        const writeEvent = (event: NotificationStreamEvent): void => {
+          res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+        };
+        const unsubscribe = notifications.subscribe(recipientId, writeEvent);
+        const keepAlive = setInterval(() => {
+          res.write(': ping\n\n');
+        }, 25_000);
+        const cleanup = (): void => {
+          clearInterval(keepAlive);
+          unsubscribe();
+        };
+        req.on('close', cleanup);
+        req.on('error', cleanup);
+        return;
+      }
+
+      if (url.pathname === '/api/notifications/read' && req.method === 'POST') {
+        const body = await readBody(req);
+        const id = String(body.id || '').trim();
+        if (!id) return sendJSON(res, 400, { error: 'id obrigatorio' });
+        const marked = notifications.markRead(recipientId, asNotificationId(id));
+        return sendJSON(res, 200, { ok: true, marked, unreadCount: notifications.unreadCount(recipientId) });
+      }
+
+      if (url.pathname === '/api/notifications/read-all' && req.method === 'POST') {
+        const marked = notifications.markAllRead(recipientId);
+        return sendJSON(res, 200, { ok: true, marked, unreadCount: 0 });
+      }
+
+      return sendJSON(res, 404, { error: 'rota de notificacoes nao encontrada' });
+    }
+
     /* ---------- rede social: amigos, bloqueios e timeline ---------- */
     if (url.pathname.startsWith('/api/social')) {
       if (!session) return sendJSON(res, 401, { error: 'nao autenticado — faca login em /conta.html' });
@@ -2510,6 +2643,18 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         } catch (err) {
           return sendJSON(res, errCode(err), { error: errMsg(err) });
         }
+        if (target !== me) {
+          const senderProf = stmtProfileGet.get(me) as { display_name: string | null; nick: string | null } | undefined;
+          const senderLabel = senderProf?.nick ? `@${senderProf.nick}` : (senderProf?.display_name || session.user.name || 'Um fã');
+          notifications.notify({
+            recipientId: asNotificationRecipientId(target),
+            actorId: asNotificationActorId(me),
+            kind: 'friend_request',
+            title: asNotificationTitle(`${senderLabel} enviou um pedido de amizade`),
+            body: asNotificationBody('Confira seus pedidos de amizade na timeline.'),
+            href: asNotificationHref('/timeline/'),
+          });
+        }
         return sendJSON(res, 200, { ok: true });
       }
 
@@ -2517,10 +2662,23 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
         const body = await readBody(req);
         const target = resolveUserId(body.userId);
         if (!target) return sendJSON(res, 404, { error: 'usuário não encontrado' });
+        const accepted = body.accept !== false;
         try {
-          respondFriendRequest(me, target, body.accept !== false);
+          respondFriendRequest(me, target, accepted);
         } catch (err) {
           return sendJSON(res, errCode(err), { error: errMsg(err) });
+        }
+        if (accepted && target !== me) {
+          const accepterProf = stmtProfileGet.get(me) as { display_name: string | null; nick: string | null } | undefined;
+          const accepterLabel = accepterProf?.nick ? `@${accepterProf.nick}` : (accepterProf?.display_name || session.user.name || 'Um fã');
+          notifications.notify({
+            recipientId: asNotificationRecipientId(target),
+            actorId: asNotificationActorId(me),
+            kind: 'friend_accepted',
+            title: asNotificationTitle(`${accepterLabel} aceitou seu pedido de amizade`),
+            body: asNotificationBody('Vocês agora estão conectados na Maphra Squad.'),
+            href: asNotificationHref(accepterProf?.nick ? `/profile/${encodeURIComponent(accepterProf.nick)}/` : '/timeline/'),
+          });
         }
         return sendJSON(res, 200, { ok: true });
       }
