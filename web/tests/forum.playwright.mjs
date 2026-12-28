@@ -331,11 +331,11 @@ test('lista: tipografia, categorias, busca, ordenação e paginação', async (t
   assert.equal(await page.locator('.forum-topic h2').first().innerText(), 'Tópico 01');
 
   // idioma: a tela inteira troca para inglês e volta
-  await page.getByRole('button', { name: 'English' }).first().click();
+  await page.getByRole('link', { name: 'English' }).first().click();
   await page.getByRole('heading', { name: 'Forum' }).waitFor();
   await page.getByPlaceholder('Search discussions…').waitFor();
   await page.getByText('25 discussion(s) found.').waitFor();
-  await page.getByRole('button', { name: 'Português' }).first().click();
+  await page.getByRole('link', { name: 'Português' }).first().click();
   await page.getByRole('heading', { name: 'Fórum' }).waitFor();
 
   // deslogado: sem formulário de publicação, com convite para entrar

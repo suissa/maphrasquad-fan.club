@@ -38,12 +38,12 @@ test('o título muda ao navegar dentro do app, sem recarregar', async () => {
 
     // navegação pelo menu, como o usuário faz: abre "Conteúdos" e clica em Compilações
     await page.locator('header summary', { hasText: /CONTE[UÚ]DOS/i }).click();
-    await page.locator('a[href="/compilations/"]:visible').first().click();
+    await page.locator('a[href="/pt/compilations/"]:visible').first().click();
     await page.waitForFunction(() => document.title.startsWith('Compilações'));
     assert.equal(await page.title(), 'Compilações — MAPHRA SQUAD');
 
     await page.locator('header summary', { hasText: /MAPHRA/i }).first().click();
-    await page.locator('a[href="/biography/"]:visible').first().click();
+    await page.locator('a[href="/pt/biography/"]:visible').first().click();
     await page.waitForFunction(() => document.title.startsWith('Biografia'));
     assert.equal(await page.title(), 'Biografia — MAPHRA SQUAD');
 

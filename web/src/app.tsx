@@ -529,6 +529,12 @@ function Casca({ initial, articles, search }: {
   // Transição entre rotas (preset `fadeFromRight` / `fadeFromLeft`).
   useLayoutEffect(() => {
     if (path === displayPath) return;
+    // Troca apenas de idioma na mesma rota (/x/ <-> /pt/x/): atualiza no lugar
+    // sem clonar a pagina inteira na transicao de saida.
+    if (stripLangPrefix(path) === stripLangPrefix(displayPath)) {
+      setDisplayPath(path);
+      return;
+    }
     const el = mainRef.current;
     const html = el?.innerHTML ?? '';
     const dir = directionRef.current;

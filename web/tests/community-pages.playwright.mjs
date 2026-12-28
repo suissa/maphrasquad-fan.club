@@ -355,13 +355,13 @@ test('menu and universal search link to all new community routes', async (t) => 
 
   const contentsMenu = page.locator('header.site-header > nav.nav details', { has: page.locator('summary', { hasText: 'Conteúdos' }) });
   await contentsMenu.locator('summary').click();
-  for (const route of ['/compilations/', '/challenges/']) {
+  for (const route of ['/pt/compilations/', '/pt/challenges/']) {
     assert.equal(await contentsMenu.locator(`a[href="${route}"]`).count(), 1);
   }
 
   const growthMenu = page.locator('header.site-header > nav.nav details', { has: page.locator('summary', { hasText: 'MaphraGrowthz' }) });
   await growthMenu.locator('summary').click();
-  assert.equal(await growthMenu.locator('a[href="/official-likes/"]').count(), 1);
+  assert.equal(await growthMenu.locator('a[href="/pt/official-likes/"]').count(), 1);
 
   for (const [query, title, route] of [
     ['compilações', 'Compilações de reactions', '/app/compilations/'],
