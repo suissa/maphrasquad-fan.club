@@ -13,23 +13,26 @@ function imageOf(entry) {
 }
 
 /**
- * @param {Array<{path:string,lastmod:string,priority:number,changefreq:string,images?:string[]}>} urls
+ * @param {Array<{path:string,lastmod:string,priority:number,changefreq:string,images?:string[],alternates?:Array<{hreflang:string,href:string}>}>} urls
  */
 export function renderSitemap(urls) {
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls
   .map((url) => {
+    const alternates = (url.alternates ?? [])
+      .map((alt) => `    <xhtml:link rel="alternate" hreflang="${esc(alt.hreflang)}" href="${esc(alt.href)}" />`)
+      .join('\n');
     const images = (url.images ?? [])
       .filter(Boolean)
       .slice(0, 5)
       .map((image) => `    <image:image><image:loc>${esc(image)}</image:loc></image:image>`)
       .join('\n');
+    const extras = [alternates, images].filter(Boolean).join('\n');
     return `  <url>
     <loc>${esc(absolute(url.path))}</loc>
 ${url.lastmod ? `    <lastmod>${esc(url.lastmod)}</lastmod>\n` : ''}    <changefreq>${esc(url.changefreq)}</changefreq>
-    <priority>${url.priority.toFixed(2)}</priority>
-${images}
+    <priority>${url.priority.toFixed(2)}</priority>${extras ? `\n${extras}` : ''}
   </url>`;
   })
   .join('\n')}
@@ -84,6 +87,7 @@ User-agent: Bingbot
 Allow: /
 
 Sitemap: ${absolute('/sitemap.xml')}
+Sitemap: ${absolute('/sitemaps/pages.xml')}
 Sitemap: ${absolute('/sitemaps/covers.xml')}
 Sitemap: ${absolute('/sitemaps/reacoes.xml')}
 `;

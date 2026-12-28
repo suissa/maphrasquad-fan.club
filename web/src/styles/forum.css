@@ -462,7 +462,8 @@
     gap: 6px;
   }
 
-  body.page-forum .lang-toggle button img {
+  body.page-forum .lang-toggle button img,
+  body.page-forum .lang-toggle a img {
     width: 18px;
     height: 18px;
   }

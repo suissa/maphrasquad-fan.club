@@ -1,10 +1,10 @@
-﻿/**
+/**
  * Numero animado com CountUp.js (`autoAnimate: true` via IntersectionObserver).
  *
- * Regra de duracao:
- *  - ate 1.000 -> 10s
- *  - ate 1.000.000 -> 20s
- *  - acima de 1.000.000 -> 30s
+ * SEO / SSR: o HTML inicial sempre traz o valor real formatado (nunca `0`),
+ * evitando ruído como `0 10 Covers` ou `0 121,158,856 Views` para crawlers
+ * e leitores de tela. A animação roda apenas no cliente e respeita
+ * `prefers-reduced-motion`.
  */
 import { useEffect, useRef, type ReactElement } from 'react';
 import { CountUp, type CountUpOptions } from 'countup.js';
@@ -29,6 +29,24 @@ export interface CountUpNumberProps {
   readonly formattingFn?: (n: number) => string;
 }
 
+function formatStatic(
+  value: number,
+  lang: Lang,
+  decimalPlaces: number,
+  prefix: string | undefined,
+  suffix: string | undefined,
+  formattingFn: ((n: number) => string) | undefined,
+): string {
+  const formatted =
+    formattingFn !== undefined
+      ? formattingFn(value)
+      : value.toLocaleString(lang === 'en' ? 'en-US' : 'pt-BR', {
+          minimumFractionDigits: decimalPlaces,
+          maximumFractionDigits: decimalPlaces,
+        });
+  return `${prefix ?? ''}${formatted}${suffix ?? ''}`;
+}
+
 export function CountUpNumber({
   value,
   as = 'span',
@@ -43,16 +61,27 @@ export function CountUpNumber({
   const activeLang = useLang();
   const resolvedLang = lang ?? activeLang;
   const elRef = useRef<HTMLElement | null>(null);
+  const safeValue = Number.isFinite(value) ? value : 0;
+  const initialText = formatStatic(safeValue, resolvedLang, decimalPlaces, prefix, suffix, formattingFn);
 
   useEffect(() => {
     const el = elRef.current;
     if (el === null) return;
 
-    const safeValue = Number.isFinite(value) ? value : 0;
     if (safeValue === 0) {
-      el.textContent = '0';
+      el.textContent = initialText;
       return;
     }
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      el.textContent = initialText;
+      return;
+    }
+
     const options: CountUpOptions = {
       startVal: 0,
       decimalPlaces,
@@ -71,7 +100,7 @@ export function CountUpNumber({
     return () => {
       instance.onDestroy();
     };
-  }, [value, decimalPlaces, duration, resolvedLang, prefix, suffix, formattingFn]);
+  }, [safeValue, initialText, decimalPlaces, duration, resolvedLang, prefix, suffix, formattingFn]);
 
   const setRef = (node: HTMLElement | null): void => {
     elRef.current = node;
@@ -79,21 +108,21 @@ export function CountUpNumber({
 
   if (as === 'b') {
     return (
-      <b ref={setRef} className={className} data-count-to={value}>
-        0
+      <b ref={setRef} className={className} data-count-to={safeValue} suppressHydrationWarning>
+        {initialText}
       </b>
     );
   }
   if (as === 'div') {
     return (
-      <div ref={setRef} className={className} data-count-to={value}>
-        0
+      <div ref={setRef} className={className} data-count-to={safeValue} suppressHydrationWarning>
+        {initialText}
       </div>
     );
   }
   return (
-    <span ref={setRef} className={className} data-count-to={value}>
-      0
+    <span ref={setRef} className={className} data-count-to={safeValue} suppressHydrationWarning>
+      {initialText}
     </span>
   );
 }

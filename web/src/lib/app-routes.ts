@@ -59,8 +59,10 @@ const PADROES: readonly RegExp[] = [
 function limpar(path: string): string {
   const semQuery = path.split('?')[0]?.split('#')[0] ?? '/';
   const semBase = semQuery === '/app' || semQuery === '/app/' ? '/' : semQuery.startsWith('/app/') ? semQuery.slice(4) : semQuery;
-  if (semBase === '/' || semBase === '') return '/';
-  return semBase.endsWith('/') ? semBase : `${semBase}/`;
+  const comBarra = semBase === '/' || semBase === '' ? '/' : semBase.endsWith('/') ? semBase : `${semBase}/`;
+  if (comBarra === '/pt/') return '/';
+  if (comBarra.startsWith('/pt/')) return comBarra.slice(3);
+  return comBarra;
 }
 
 /** `true` só quando o app React tem uma tela para o caminho. */

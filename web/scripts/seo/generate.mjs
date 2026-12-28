@@ -14,6 +14,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { loadData, WEB_ROOT } from './data.mjs';
 import { SEO, coverPath, isoDate, route } from './config.mjs';
+import {
+  CORE_BILINGUAL_ROUTES,
+  blogArticlePath,
+  buildHreflangAlternates,
+  pairBlogArticles,
+  ptPathFor,
+} from './bilingual.mjs';
 import { CRITICAL_CSS } from './html.mjs';
 import { writeAppPages } from './app-pages.mjs';
 import {
@@ -229,23 +236,99 @@ function main() {
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Not found | ${SEO.siteName}</title><meta name="robots" content="noindex"><style>${CRITICAL_CSS}</style></head><body><main><h1>404 — page not found</h1><p><a href="/">Back to the top</a> · <a href="/search/">Search</a> · <a href="/covers/">Covers</a></p></main></body></html>`,
   );
 
-  const sitemapUrls = pages.map((page) => ({
-    path: page.path,
-    lastmod: page.meta.lastmod,
-    priority: page.meta.priority,
-    changefreq: page.meta.changefreq,
-    images: page.meta.images ?? [],
-  }));
+  const siteLastmod = isoDate(data.site.generatedAt);
+  const sitemapMap = new Map();
+  const addSitemapUrl = (entry) => {
+    const normalized = route(entry.path);
+    if (!sitemapMap.has(normalized)) {
+      sitemapMap.set(normalized, { ...entry, path: normalized });
+    }
+  };
+
+  for (const item of CORE_BILINGUAL_ROUTES) {
+    const enPath = route(item.path);
+    const ptPath = route(ptPathFor(item.path));
+    const alternates = buildHreflangAlternates(enPath, ptPath);
+    addSitemapUrl({ path: enPath, lastmod: siteLastmod, priority: item.priority, changefreq: item.changefreq, alternates });
+    addSitemapUrl({ path: ptPath, lastmod: siteLastmod, priority: item.priority, changefreq: item.changefreq, alternates });
+  }
+
+  for (const song of data.site.songs ?? []) {
+    const enCover = route(coverPath(song));
+    const ptCover = route(ptPathFor(enCover));
+    const coverAlts = buildHreflangAlternates(enCover, ptCover);
+    const coverImages = [song.thumb, song.thumbFallback].filter(Boolean);
+    const songMod = isoDate(song.publish) || siteLastmod;
+    addSitemapUrl({ path: enCover, lastmod: songMod, priority: 0.9, changefreq: 'weekly', images: coverImages, alternates: coverAlts });
+    addSitemapUrl({ path: ptCover, lastmod: songMod, priority: 0.9, changefreq: 'weekly', images: coverImages, alternates: coverAlts });
+
+    const enSongRx = route(`/reactions/${song.key}/`);
+    const ptSongRx = route(ptPathFor(enSongRx));
+    const rxAlts = buildHreflangAlternates(enSongRx, ptSongRx);
+    addSitemapUrl({ path: enSongRx, lastmod: songMod, priority: 0.7, changefreq: 'weekly', alternates: rxAlts });
+    addSitemapUrl({ path: ptSongRx, lastmod: songMod, priority: 0.7, changefreq: 'weekly', alternates: rxAlts });
+  }
+
+  const blogPairs = pairBlogArticles(data.articles);
+  for (const [, pair] of blogPairs) {
+    const hasBoth = pair.pt !== null && pair.en !== null;
+    const alternates = hasBoth
+      ? buildHreflangAlternates(blogArticlePath(pair.en), blogArticlePath(pair.pt))
+      : undefined;
+    if (pair.en !== null) {
+      addSitemapUrl({ path: blogArticlePath(pair.en), lastmod: isoDate(pair.en.date) || siteLastmod, priority: 0.7, changefreq: 'monthly', alternates });
+    }
+    if (pair.pt !== null) {
+      addSitemapUrl({ path: blogArticlePath(pair.pt), lastmod: isoDate(pair.pt.date) || siteLastmod, priority: 0.7, changefreq: 'monthly', alternates });
+    }
+  }
+
+  for (const page of pages) {
+    if (page.meta.type === 'article') continue;
+    addSitemapUrl({
+      path: page.path,
+      lastmod: page.meta.lastmod || siteLastmod,
+      priority: page.meta.priority,
+      changefreq: page.meta.changefreq,
+      images: page.meta.images ?? [],
+    });
+  }
+
+  const sitemapUrls = [...sitemapMap.values()];
+  const corePaths = new Set(CORE_BILINGUAL_ROUTES.flatMap((r) => [route(r.path), route(ptPathFor(r.path))]));
 
   write('sitemap.xml', renderSitemap(sitemapUrls));
-  write('sitemaps/covers.xml', renderSitemap(sitemapUrls.filter((url) => url.path === '/' || url.path.startsWith('/cover/') || url.path.startsWith('/covers/'))));
-  write('sitemaps/reacoes.xml', renderSitemap(sitemapUrls.filter((url) => url.path.startsWith('/reactions/'))));
+  write(
+    'sitemaps/pages.xml',
+    renderSitemap(
+      sitemapUrls.filter((url) => corePaths.has(url.path) || url.path.startsWith('/blog/')),
+    ),
+  );
+  write(
+    'sitemaps/covers.xml',
+    renderSitemap(
+      sitemapUrls.filter(
+        (url) =>
+          url.path === '/' ||
+          url.path === '/pt/' ||
+          url.path.startsWith('/cover/') ||
+          url.path.startsWith('/pt/cover/') ||
+          url.path.startsWith('/covers/') ||
+          url.path.startsWith('/pt/covers/'),
+      ),
+    ),
+  );
+  write(
+    'sitemaps/reacoes.xml',
+    renderSitemap(sitemapUrls.filter((url) => url.path.startsWith('/reactions/') || url.path.startsWith('/pt/reactions/'))),
+  );
   write(
     'sitemap-index.xml',
     renderSitemapIndex([
-      { path: '/sitemap.xml', lastmod: isoDate(data.site.generatedAt) },
-      { path: '/sitemaps/covers.xml', lastmod: isoDate(data.site.generatedAt) },
-      { path: '/sitemaps/reacoes.xml', lastmod: isoDate(data.site.generatedAt) },
+      { path: '/sitemap.xml', lastmod: siteLastmod },
+      { path: '/sitemaps/pages.xml', lastmod: siteLastmod },
+      { path: '/sitemaps/covers.xml', lastmod: siteLastmod },
+      { path: '/sitemaps/reacoes.xml', lastmod: siteLastmod },
     ]),
   );
 
@@ -271,7 +354,7 @@ function main() {
     })),
     ...data.articles.map((article) => ({
       title: article.title,
-      path: route(article.language === 'en' ? `/blog/en/${article.slug}` : `/blog/${article.slug}`),
+      path: route(blogArticlePath(article)),
       date: article.date,
       description: article.excerpt,
     })),
