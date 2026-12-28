@@ -4,7 +4,7 @@
  * para componentes React re-renderizarem ao trocar o idioma e evento
  * `langchange` no `document` para o carrossel 3D.
  */
-import { useSyncExternalStore } from 'react';
+import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { KEYS, readString, writeString } from './storage.js';
 
 export type Lang = 'pt' | 'en';
@@ -15,7 +15,7 @@ export type Dict = {
 
 export const PT: Dict = {
   'nav.home': 'Início',
-  'page.home': "MAPHRASQUAD - Maphra's fan club",
+  'page.home': 'MAPHRASQUAD — Fã-clube e arquivo da MAPHRA',
   'page.updates': 'Novidades',
   'page.search': 'Busca universal',
   'page.blog': 'Blog',
@@ -104,6 +104,11 @@ export const PT: Dict = {
   'carousel.ctaFallback': 'Ver as reações →',
   'home.mobileCta': 'ver as {n} reações',
   'home.mobileSwipeHint': 'deslize para os lados',
+  'home.h1Sub': 'covers vocais, reações e arquivo de fãs da MAPHRA',
+  'home.editorialTitle': 'Sobre o arquivo não oficial de fãs da MAPHRA',
+  'home.editorialP1': 'O maphrasquad-fan.club reúne em um só lugar os covers vocais da MAPHRA no YouTube, reações catalogadas por música e canal, análises vocais técnicas, remixes, mashups e a biografia da artista.',
+  'home.editorialP2': 'Criado pela comunidade para facilitar a descoberta, o arquivo também oferece galeria temática de artes geradas por IA, rankings, linha do tempo, fórum aberto sem shadowban e artigos em português e inglês.',
+  'home.editorialLinksTitle': 'Explore o arquivo',
   'carousel.hint': 'Role o mouse ou deslize para o lado',
   'search.label': 'Busca universal',
   'search.placeholder': 'Buscar',
@@ -588,6 +593,11 @@ export const EN: Dict = {
   'carousel.ctaFallback': 'See reactions →',
   'home.mobileCta': 'see the {n} reactions',
   'home.mobileSwipeHint': 'swipe sideways',
+  'home.h1Sub': "MAPHRA's vocal covers, reactions & fan archive",
+  'home.editorialTitle': 'About the unofficial MAPHRA fan archive',
+  'home.editorialP1': 'maphrasquad-fan.club gathers MAPHRA’s viral YouTube vocal covers, indexed YouTube reaction videos sorted by song and channel, vocal coach analyses, remixes, mashups and her biography in one place.',
+  'home.editorialP2': 'Built by fans for discovery, the archive also features a themed AI-art gallery, community rankings, timeline updates, an open forum with no shadowbans and bilingual articles in English and Portuguese.',
+  'home.editorialLinksTitle': 'Explore the archive',
   'carousel.hint': 'Scroll or swipe sideways',
   'search.label': 'Universal search',
   'search.placeholder': 'Search',
@@ -985,7 +995,24 @@ const DICTS: Readonly<Record<Lang, Dict>> = { pt: PT, en: EN };
 
 const listeners = new Set<() => void>();
 
+const LangContext = createContext<Lang | null>(null);
+
+export function LangProvider({ value, children }: { readonly value: Lang | null; readonly children: ReactNode }): ReactNode {
+  return createElement(LangContext.Provider, { value }, children);
+}
+
+function detectLangFromUrl(): Lang | null {
+  if (typeof window === 'undefined') return null;
+  const pathname = window.location.pathname;
+  if (pathname === '/pt' || pathname === '/pt/' || pathname.startsWith('/pt/')) return 'pt';
+  if (/^\/blog\/[^/]+-en\/?$/.test(pathname)) return 'en';
+  return null;
+}
+
 function detectLang(): Lang {
+  // Prefixo explicito da URL (/pt/) sempre vence para respeitar rotas bilíngues e SEO.
+  const fromUrl = detectLangFromUrl();
+  if (fromUrl !== null) return fromUrl;
   // Preferencia salva manda; sem ela o site abre em INGLES (padrao do site).
   const stored = readString(KEYS.lang);
   if (stored === 'pt' || stored === 'en') return stored;
@@ -1009,9 +1036,11 @@ export function subscribeLang(listener: () => void): () => void {
   };
 }
 
-/** Hook React reativo ao idioma atual. */
+/** Hook React reativo ao idioma atual (usa LangContext no SSR/prerender). */
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribeLang, lang, lang);
+  const ctx = useContext(LangContext);
+  const storeLang = useSyncExternalStore(subscribeLang, lang, () => ctx ?? 'en');
+  return ctx ?? storeLang;
 }
 
 /** Traduz uma chave; chave desconhecida devolve o proprio id (nunca texto vazio). */

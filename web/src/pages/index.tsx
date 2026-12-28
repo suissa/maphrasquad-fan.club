@@ -15,6 +15,7 @@ import { compact } from '../lib/format.js';
 import { esc } from '../lib/escape.js';
 import { coverPath } from '../lib/coverUrl.js';
 import { formatNumber, t, useLang } from '../lib/i18n.js';
+import { localizeHref } from '../lib/i18n-routes.js';
 import { HeartLike } from '../components/HeartLike.js';
 import { CountUpNumber } from '../components/CountUpNumber.js';
 import { CoversCarousel } from '../components/CoversCarousel.js';
@@ -310,13 +311,14 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
 
   return (
     <>
+      <div className="home-stage">
       {/*
-       * Home sem logo no hero: a marca fica so no cabecalho (o logo do topo),
-       * como pedido. O <h1> continua no DOM, oculto, para SEO e leitor de tela;
+       * Home sem logo no hero: a marca fica so no cabecalho (o logo do topo).
+       * O <h1> semântico descreve o arquivo para leitores de tela e buscadores;
        * as estatisticas sobem e colam no carrossel.
        */}
       <section className="hero hero--compact hero--bare">
-        <h1 className="hero__title hero__title--sr">maphrasquad</h1>
+        <h1 className="hero__title hero__title--sr">maphrasquad — {t('home.h1Sub', atual)}</h1>
         <div className="hero__stats-wrap">
           <div className="hero__stats hero__stats--glued fade-up">
           <div className="stat">
@@ -362,7 +364,7 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
           />
           <p className="mobile-home__swipe-hint">{t('home.mobileSwipeHint', atual)}</p>
         </div>
-        <a className="mobile-home__cta" href={activeMobileCover?.href ?? '/covers/'}>
+        <a className="mobile-home__cta" href={activeMobileCover?.href ?? localizeHref('/covers/', atual)}>
           {t('home.mobileCta', atual).replace(
             '{n}',
             formatNumber(activeMobileCover?.reactions ?? reactions, atual),
@@ -370,7 +372,43 @@ export function CoversPage({ catalog }: { catalog: SiteCatalog }): React.ReactEl
         </a>
       </section>
       ) : null}
+      </div>
+      <HomeEditorial />
     </>
+  );
+}
+
+function HomeEditorial(): React.ReactElement {
+  const atual = useLang();
+  const quickLinks = [
+    { href: '/biography/', label: t('nav.bio', atual) },
+    { href: '/covers/', label: t('nav.covers', atual) },
+    { href: '/reactions/', label: t('nav.reactions', atual) },
+    { href: '/analysis/', label: t('nav.analysis', atual) },
+    { href: '/compilations/', label: t('nav.compilations', atual) },
+    { href: '/remixes/', label: t('nav.remixes', atual) },
+    { href: '/mashups/', label: t('nav.mashups', atual) },
+    { href: '/gallery/', label: t('nav.gallery', atual) },
+    { href: '/blog/', label: t('nav.articles', atual) },
+    { href: '/forum/', label: t('nav.forum', atual) },
+  ];
+  return (
+    <section className="home-editorial" aria-labelledby="home-editorial-title">
+      <div className="home-editorial__inner">
+        <h2 id="home-editorial-title" className="home-editorial__title">
+          {t('home.editorialTitle', atual)}
+        </h2>
+        <p className="home-editorial__text">{t('home.editorialP1', atual)}</p>
+        <p className="home-editorial__text">{t('home.editorialP2', atual)}</p>
+        <nav className="home-editorial__links" aria-label={t('home.editorialLinksTitle', atual)}>
+          {quickLinks.map((link) => (
+            <a key={link.href} href={localizeHref(link.href, atual)}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </section>
   );
 }
 
@@ -473,21 +511,7 @@ export function DesktopCoverFlowPage({ catalog }: { catalog: SiteCatalog }): Rea
           )}
         </a>
       </section>
-      <section className="info-site" aria-label="Informações do site Maphra Squad">
-        <h2>Maphra Squad Fan Club — O maior acervo de imagens sobre a Maphra geradas por IA</h2>
-        <p>
-          O maphrasquad-fan.club reúne o maior acervo de imagens sobre a Maphra geradas por IA nas categorias:
-          Action-figures, Animes, Cartoons, Games, Marvel, Memes, Memes-br, Movies, Reactions, Series,
-          Game-of-thrones-Universe (Series/Game-of-thrones-Universe), The-Witcher-Universe (Series/The-Witcher-Universe),
-          Series-br e Videos.
-        </p>
-        <p>
-          Além da galeria completa com curtidas e álbuns organizados por categoria, o site oferece arquivo de covers vocais
-          da Maphra, contagem de visualizações e reações do YouTube, análises vocais, compilações de reactions, remixes,
-          mashups, blog e artigos em português e inglês, fórum da comunidade, linha do tempo (timeline), rankings,
-          desafios, página oficial do canal e painel de analytics.
-        </p>
-      </section>
+      <HomeEditorial />
     </>
   );
 }

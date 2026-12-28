@@ -46,12 +46,13 @@ const CHAVES: Readonly<Record<string, string>> = {
   '/account/': 'nav.account',
 };
 
-/** `/app/x` e `/x` são a mesma tela: o app é servido nos dois prefixos. */
+/** `/app/x`, `/pt/x` e `/x` são a mesma tela: o app é servido nos dois idiomas. */
 function semPrefixoApp(path: string): string {
   const limpo = path.split('?')[0]?.split('#')[0] ?? '/';
-  if (limpo === '/app' || limpo === '/app/') return '/';
-  if (limpo.startsWith('/app/')) return limpo.slice(4);
-  return limpo === '' ? '/' : limpo;
+  const semApp = limpo === '/app' || limpo === '/app/' ? '/' : limpo.startsWith('/app/') ? limpo.slice(4) : limpo;
+  if (semApp === '/pt' || semApp === '/pt/') return '/';
+  if (semApp.startsWith('/pt/')) return semApp.slice(3);
+  return semApp === '' ? '/' : semApp;
 }
 
 function comBarraFinal(path: string): string {

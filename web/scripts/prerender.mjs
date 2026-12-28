@@ -2,25 +2,34 @@
  * Prerender do app React: o site publicado e o HTML que os proprios
  * componentes geram no Node.
  *
- * Fluxo:
- *   1. `npm run app`        -> bundle do navegador + shell em `dist/app`
- *   2. `vite build --ssr src/prerender.tsx --outDir dist/prerender`
- *   3. `node scripts/prerender.mjs` -> roda este script
+ * Bilíngue (Opção B):
+ *   - Inglês (default): `/`, `/biography/`, `/covers/`, ...
+ *   - Português (pt-BR): `/pt/`, `/pt/biography/`, `/pt/covers/`, ...
+ *   - Artigos de blog pareados 1:1: `/blog/<slug>/` (PT) <-> `/blog/<slug>-en/` (EN)
  *
- * Cada rota vira `dist/<rota>/index.html` (conteudo no HTML, igual ao que o
- * navegador hidrata). Nada de template HTML escrito a mao: titulo, descricao,
- * canonical e o corpo saem dos componentes.
+ * Cada rota sai com `<html lang>`, `canonical` autorreferenciado, `hreflang`
+ * simétrico (somente quando há par 1:1), `og:locale` e `JSON-LD`.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SEO, coverPath } from './seo/config.mjs';
+import {
+  CORE_BILINGUAL_ROUTES,
+  blogArticlePath,
+  buildHreflangAlternates,
+  homeJsonLd,
+  pairBlogArticles,
+  ptPathFor,
+} from './seo/bilingual.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = resolve(SCRIPT_DIR, '..');
 const REPO_ROOT = resolve(WEB_ROOT, '..');
 const OUT = join(WEB_ROOT, 'dist');
 
-const ORIGIN = 'https://maphrasquad-fan.club';
+const ORIGIN = SEO.origin;
+const NOME = 'MAPHRA SQUAD';
 
 function readJson(path, fallback) {
   try {
@@ -38,25 +47,10 @@ const content = readJson(join(WEB_ROOT, 'data', 'content.json'));
 const channel = readJson(join(REPO_ROOT, 'social', 'maphrasquad.json'), null);
 const analytics = readJson(join(REPO_ROOT, 'social', 'maphra-analytics.json'), null);
 const articles = readJson(join(WEB_ROOT, 'data', 'blog-articles.json'), []);
-// indice da busca (gerado por `npm run search`): vai pronto no HTML de /search/
 const searchIndex = readJson(join(OUT, 'assets', 'search-index.json'), []);
 
 const byKey = new Map(site.songs.map((song) => [song.key, song]));
 
-/** Mesmo slug de `src/lib/coverUrl.ts` (URL canonica `/cover/{banda}-{musica}/`). */
-function slugPart(value) {
-  return String(value)
-    .trim()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-zA-Z0-9\s]+/g, "")
-    .trim()
-    .replace(/\s+/g, "_")
-    .toLowerCase();
-}
-function coverSlug(song) {
-  return slugPart(song.artist) + "-" + slugPart(song.song);
-}
 const loaded = {
   catalog: {
     generatedAt: site.generatedAt ?? '',
@@ -68,7 +62,6 @@ const loaded = {
   content,
   channel,
   analytics,
-  // os dados vieram do disco: nao ha o que esperar no cliente
   ready: true,
 };
 
@@ -79,53 +72,27 @@ if (!existsSync(bundlePath)) {
 }
 const { render } = await import(pathToFileURL(bundlePath).href);
 
-/** Rotas do app + metadados de <head>. */
 const rotas = [];
 function rota(path, titulo, descricao, extra = {}) {
-  rotas.push({ path, titulo, descricao, ...extra });
+  rotas.push({ path, titulo, descricao, lang: 'en', ...extra });
 }
 
-const NOME = 'MAPHRA SQUAD';
-
-/** Dados estruturados do site e do catalogo (o gerador antigo tambem emitia). */
-const ldSite = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: NOME,
-  url: `${ORIGIN}/`,
-  inLanguage: 'pt-BR',
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: `${ORIGIN}/search/?q={search_term_string}`,
-    'query-input': 'required name=search_term_string',
-  },
-};
-const ldCovers = {
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  name: 'Covers de MAPHRA',
-  numberOfItems: site.songs.length,
-  itemListElement: site.songs.map((song, posicao) => ({
-    '@type': 'ListItem',
-    position: posicao + 1,
-    url: `${ORIGIN}/cover/${coverSlug(song)}/`,
-    name: `${song.artist} - ${song.song}`,
-  })),
-};
-
-/** VideoObject + MusicRecording do cover, com a lista de reações. */
-function ldCapa(song) {
+function ldCapa(song, lang) {
+  const isPt = lang === 'pt';
+  const path = isPt ? ptPathFor(coverPath(song)) : coverPath(song);
   return [
     {
       '@context': 'https://schema.org',
       '@type': ['VideoObject', 'MusicRecording'],
       name: `${song.artist} - ${song.song}`,
-      description: `Cover de ${song.song} (${song.artist}) feito por MAPHRA, com ${song.totalReactions ?? 0} reações catalogadas.`,
-      url: `${ORIGIN}/cover/${coverSlug(song)}/`,
+      description: isPt
+        ? `Cover de ${song.song} (${song.artist}) feito por MAPHRA, com ${song.totalReactions ?? 0} reações catalogadas.`
+        : `MAPHRA vocal cover of ${song.song} (${song.artist}) with ${song.totalReactions ?? 0} indexed reactions.`,
+      url: `${ORIGIN}${path}`,
       embedUrl: song.embed ?? `https://www.youtube.com/embed/${song.id}`,
       thumbnailUrl: song.thumb ?? undefined,
       uploadDate: song.publish,
-      inLanguage: 'pt-BR',
+      inLanguage: isPt ? 'pt-BR' : 'en',
       interactionStatistic: {
         '@type': 'InteractionCounter',
         interactionType: 'https://schema.org/WatchAction',
@@ -135,120 +102,165 @@ function ldCapa(song) {
     {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: `Reações ao cover de ${song.song}`,
+      name: isPt ? `Reações ao cover de ${song.song}` : `Reactions to ${song.song} cover`,
       numberOfItems: (song.reactions ?? []).length,
-      itemListElement: (song.reactions ?? []).slice(0, 30).map((reaction, posicao) => ({
+      itemListElement: (song.reactions ?? []).slice(0, 100).map((reaction, idx) => ({
         '@type': 'ListItem',
-        position: posicao + 1,
-        url: reaction.url,
-        name: reaction.title || reaction.channel,
+        position: idx + 1,
+        url: `${ORIGIN}/reactions/${song.key}/${reaction.id}/`,
+        name: reaction.title,
       })),
     },
   ];
 }
 
-rota('/', "MAPHRASQUAD - Maphra's fan club", 'Arquivo de fãs sobre os covers vocais de MAPHRA: catálogo, reações, análises, biografia e galeria.', { ld: [ldSite, ldCovers] });
-rota('/biography/', `Biografia de MAPHRA — ${NOME}`, 'Trajetória de MAPHRA: do primeiro cover à Billboard, com a tabela completa de covers e visualizações.');
-rota('/vision/', `Minha visão — ${NOME}`, 'O manifesto do MAPHRA SQUAD sobre a artista, os covers e o que vem depois do Capítulo 1.');
-rota('/gallery/', `Galeria — ${NOME}`, 'Fotos de MAPHRA reunidas em pastas pela comunidade.');
-for (const album of content.gallery?.albums ?? []) {
-  if (typeof album?.id !== 'string' || album.id === '') continue;
-  const folderName = album.titlePt ?? album.id;
-  rota(`/gallery/${encodeURIComponent(album.id.toLowerCase())}/`, `${folderName} — Galeria — ${NOME}`, `Fotos da pasta ${folderName} na galeria de MAPHRA.`);
+function ldForumFor(lang) {
+  const isPt = lang === 'pt';
+  const url = `${ORIGIN}${isPt ? '/pt/forum/' : '/forum/'}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: isPt ? `Reddit Maphra — Fórum ${NOME}` : `Reddit Maphra — ${NOME} Forum`,
+        url,
+        inLanguage: isPt ? 'pt-BR' : 'en',
+        description: isPt
+          ? 'Isso aqui não é Reddit. Fórum livre Reddit Maphra da comunidade MAPHRA SQUAD: covers, reações, análises vocais, mashups e galerias sem shadowban ou filtro de bot.'
+          : 'Open community forum for MAPHRA fans: covers, reactions, vocal analyses, mashups and galleries without shadowbans or bot filters.',
+        about: { '@type': 'Person', name: SEO.artist, sameAs: SEO.sameAs },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: isPt
+              ? 'Existe um Reddit Maphra ou fórum livre sobre a Maphra?'
+              : 'Is there a Reddit Maphra or open fan forum about MAPHRA?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: isPt
+                ? 'Sim: o fórum oficial do MAPHRA SQUAD (/pt/forum/) funciona como espaço livre estilo Reddit Maphra, sem ban automático, sem shadowban e sem filtro de bot.'
+                : 'Yes: the MAPHRA SQUAD forum (/forum/) is an open Reddit-style community for covers, reactions, vocal analyses, mashups and galleries with no shadowbans.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: isPt
+              ? 'Como funciona a moderação e o cadastro no fórum Reddit Maphra?'
+              : 'How does sign-in and moderation work on the MAPHRA forum?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: isPt
+                ? 'A conta é atrelada diretamente ao celular do participante, reduzindo spam e contas fake e permitindo postar livremente.'
+                : 'Accounts are tied directly to a phone number rather than disposable emails, cutting spam while keeping discussions open.',
+            },
+          },
+        ],
+      },
+    ],
+  };
 }
-rota('/analysis/', `Análises vocais — ${NOME}`, 'Análises técnicas da voz de MAPHRA feitas por canais de YouTube.');
-rota('/suggestions/', `Músicas para cover — ${NOME}`, 'Curadoria de músicas que combinam com a voz de MAPHRA, com o motivo de cada indicação.');
-rota('/rankings/', `Rankings — ${NOME}`, 'Rankings comunitários de reações, remixes, mashups e análises.');
-rota('/remixes/', `Remixes — ${NOME}`, 'Remixes feitos pela comunidade com os covers de MAPHRA.');
-rota('/mashups/', `Mashups — ${NOME}`, 'Mashups feitos pela comunidade com os covers de MAPHRA.');
-rota('/channel/', `Channel — ${NOME}`, 'Vídeos do canal oficial @maphrasquad no YouTube, com dados reais de visualizações e datas.');
-rota('/analytics/', `Analytics @MaphraMusic — ${NOME}`, 'Crescimento mensal real de inscritos e visualizações por vídeo do canal @MaphraMusic no YouTube.');
-rota('/reactions/', `Reações — ${NOME}`, 'Todas as reações em vídeo aos covers de MAPHRA, por cover e por canal.');
-rota('/compilations/', `Compilações — ${NOME}`, 'Compilações de reações organizadas por música, banda e canal.');
-rota('/challenges/', `Desafios — ${NOME}`, 'Desafios criativos da comunidade MAPHRA SQUAD.');
-rota('/duels/', `Qual é a melhor para você? — ${NOME}`, 'Compare vocalistas de nu metal, metal moderno, metalcore e metal sinfônico com a MAPHRA e mostre suas escolhas no seu perfil.');
-rota('/invites/', `Convites — ${NOME}`, 'Convites para a comunidade MAPHRA SQUAD.');
-rota('/official-likes/', `MAPHRA LIKE — ${NOME}`, 'Publicações oficiais curtidas pela comunidade.');
-rota('/timeline/', `Novidades — ${NOME}`, 'A linha do tempo da comunidade: novos covers, reações e novidades.');
-rota('/search/', `Busca universal — ${NOME}`, 'Busque covers, reações, análises, músicas e artigos por texto ou hashtag.');
-rota('/novidades/', `Novidades oficiais — ${NOME}`, 'Publicações públicas dos canais oficiais de MAPHRA em um só feed.');
-rota(
-  '/MaphraGrowthz/',
-  'MaphraGrowthz — Analyze · Create · Evolve',
-  'MaphraGrowthz: reconhecimento explicável de contribuições verificáveis e rankings comunitários da MAPHRA.',
-);
-const ldForum = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'CollectionPage',
-      name: `Reddit Maphra — Fórum ${NOME}`,
-      url: `${ORIGIN}/forum/`,
-      description:
-        'Isso aqui não é Reddit. Fórum livre Reddit Maphra da comunidade MAPHRA SQUAD: covers, reações, análises vocais, mashups e galerias sem shadowban ou filtro de bot.',
-      keywords: 'reddit maphra, maphra reddit, forum maphra, maphra squad, alternativa reddit maphra',
-      about: { '@type': 'Person', name: 'MAPHRA' },
-    },
-    {
-      '@type': 'FAQPage',
-      mainEntity: [
-        {
-          '@type': 'Question',
-          name: 'Existe um Reddit Maphra ou fórum livre sobre a Maphra?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Sim: o fórum oficial do MAPHRA SQUAD (/forum/) funciona como o espaço livre estilo Reddit Maphra, sem ban automático, sem shadowban e sem filtro de bot ou moderador arbitrário.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Como funciona a moderação e o cadastro no fórum Reddit Maphra?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'A conta é atrelada diretamente ao celular do participante, não a e-mail descartável. Isso reduz spam e contas fake e permite postar covers, reações, análises vocais, mashups e galerias livremente.',
-          },
-        },
-      ],
-    },
-  ],
-};
 
-rota(
-  '/forum/',
-  `Reddit Maphra — Fórum ${NOME} (Sem Shadowban, Sem Bot)`,
-  'Isso aqui não é Reddit. No fórum Reddit Maphra do MAPHRA SQUAD ninguém leva ban automático ou shadowban: conta via celular para postar covers, reações, análises e mashups.',
-  {
-    keywords: 'reddit maphra, maphra reddit, forum maphra, maphra squad forum, alternativa ao reddit maphra, comunidade maphra',
-    ld: [ldForum],
-  },
-);
-rota('/blog/', `Blog — ${NOME}`, 'Artigos, histórias e análises da comunidade MAPHRA SQUAD.');
-rota('/account/', `Minha conta — ${NOME}`, 'Entre ou crie sua conta no MAPHRA SQUAD.', { robots: 'noindex, follow' });
-rota('/mcp/', `MCP — ${NOME}`, 'Painel MCP do MAPHRA SQUAD.', { robots: 'noindex, follow' });
+for (const item of CORE_BILINGUAL_ROUTES) {
+  const enPath = item.path;
+  const ptPath = ptPathFor(enPath);
+  const alternates = buildHreflangAlternates(enPath, ptPath);
+  const enLd = item.path === '/' ? homeJsonLd(site.songs, 'en') : item.path === '/forum/' ? [ldForumFor('en')] : undefined;
+  const ptLd = item.path === '/' ? homeJsonLd(site.songs, 'pt') : item.path === '/forum/' ? [ldForumFor('pt')] : undefined;
+
+  rota(enPath, item.enTitle, item.enDesc, { lang: 'en', alternates, ld: enLd, keywords: item.keywords });
+  rota(ptPath, item.ptTitle, item.ptDesc, { lang: 'pt', alternates, ld: ptLd, keywords: item.keywords });
+}
+
+rota('/account/', `Account — ${NOME}`, 'Sign in or create your MAPHRA SQUAD account.', { robots: 'noindex, follow' });
+rota('/mcp/', `MCP — ${NOME}`, 'MCP dashboard for MAPHRA SQUAD.', { robots: 'noindex, follow' });
 
 for (const song of site.songs) {
-  rota(`/cover/${coverSlug(song)}/`, `${song.artist} - ${song.song} (cover de MAPHRA) | ${NOME}`,
+  const enCover = coverPath(song);
+  const ptCover = ptPathFor(enCover);
+  const coverAlts = buildHreflangAlternates(enCover, ptCover);
+
+  rota(
+    enCover,
+    `${song.artist} - ${song.song} (MAPHRA cover) | ${NOME}`,
+    `MAPHRA vocal cover of ${song.song} (${song.artist}) with ${song.totalReactions ?? 0} indexed YouTube reactions.`,
+    { lang: 'en', alternates: coverAlts, ld: ldCapa(song, 'en') },
+  );
+  rota(
+    ptCover,
+    `${song.artist} - ${song.song} (cover de MAPHRA) | ${NOME}`,
     `O cover de ${song.song} (${song.artist}) feito por MAPHRA, com as ${song.totalReactions ?? 0} reações catalogadas.`,
-    { ld: ldCapa(song) });
-  rota(`/reactions/${song.key}/`, `${song.song} — todas as reações | ${NOME}`,
-    `${song.totalReactions ?? 0} reações ao cover de ${song.song} (${song.artist}) por MAPHRA.`);
+    { lang: 'pt', alternates: coverAlts, ld: ldCapa(song, 'pt') },
+  );
+
+  const enSongRx = `/reactions/${song.key}/`;
+  const ptSongRx = ptPathFor(enSongRx);
+  const rxAlts = buildHreflangAlternates(enSongRx, ptSongRx);
+
+  rota(
+    enSongRx,
+    `${song.song} — all reactions | ${NOME}`,
+    `${song.totalReactions ?? 0} YouTube reactions to MAPHRA's cover of ${song.song} (${song.artist}).`,
+    { lang: 'en', alternates: rxAlts },
+  );
+  rota(
+    ptSongRx,
+    `${song.song} — todas as reações | ${NOME}`,
+    `${song.totalReactions ?? 0} reações ao cover de ${song.song} (${song.artist}) por MAPHRA.`,
+    { lang: 'pt', alternates: rxAlts },
+  );
+
   for (const reaction of song.reactions ?? []) {
-    rota(`/reactions/${song.key}/${reaction.id}/`, `${reaction.title} — reação | ${NOME}`,
-      `Reação de ${reaction.channel} ao cover de ${song.song} (${song.artist}) feito por MAPHRA.`);
+    rota(
+      `/reactions/${song.key}/${reaction.id}/`,
+      `${reaction.title} — reaction | ${NOME}`,
+      `${reaction.channel}'s reaction to MAPHRA's cover of ${song.song} (${song.artist}).`,
+      { lang: 'en' },
+    );
   }
 }
+
 for (const entry of analysisFlat) {
-  rota(`/analysis/${entry.id}/`, `${entry.title} — análise vocal | ${NOME}`,
-    `Análise vocal de ${entry.channel} sobre o cover feito por MAPHRA.`);
+  rota(
+    `/analysis/${entry.id}/`,
+    `${entry.title} — vocal analysis | ${NOME}`,
+    `Vocal analysis by ${entry.channel} covering MAPHRA's voice.`,
+    { lang: 'en' },
+  );
 }
 for (const item of suggestions) {
-  rota(`/suggestions/${item.id}/`, `${item.title} — música sugerida | ${NOME}`,
-    `${item.artist} — ${item.song}: por que combina com a voz de MAPHRA.`);
+  rota(
+    `/suggestions/${item.id}/`,
+    `${item.title} — suggested song | ${NOME}`,
+    `${item.artist} — ${item.song}: why it fits MAPHRA's voice.`,
+    { lang: 'en' },
+  );
 }
-for (const article of articles) {
-  if (typeof article?.slug !== 'string') continue;
-  const path = `/blog/${article.language === 'en' ? `${article.slug}-en` : article.slug}/`;
-  rota(path, `${article.title} — ${NOME}`, article.excerpt ?? 'Artigo da comunidade MAPHRA SQUAD.');
+
+const blogPairs = pairBlogArticles(articles);
+for (const [, pair] of blogPairs) {
+  const hasBoth = pair.pt !== null && pair.en !== null;
+  const alternates = hasBoth
+    ? buildHreflangAlternates(blogArticlePath(pair.en), blogArticlePath(pair.pt))
+    : undefined;
+  if (pair.en !== null) {
+    rota(
+      blogArticlePath(pair.en),
+      `${pair.en.title} — ${NOME}`,
+      pair.en.excerpt ?? 'Article from the MAPHRA SQUAD community.',
+      { lang: 'en', alternates },
+    );
+  }
+  if (pair.pt !== null) {
+    rota(
+      blogArticlePath(pair.pt),
+      `${pair.pt.title} — ${NOME}`,
+      pair.pt.excerpt ?? 'Artigo da comunidade MAPHRA SQUAD.',
+      { lang: 'pt', alternates },
+    );
+  }
 }
 
 /* ------------------------------- escrita -------------------------------- */
@@ -264,28 +276,34 @@ function esc(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** Shell com head proprio por rota (o shell trazia noindex fixo e titulo do app). */
-function montarShell({ path, titulo, descricao, robots, keywords, ld }) {
+function montarShell({ path, titulo, descricao, robots, keywords, ld, lang, alternates }) {
   const url = `${ORIGIN}${path}`;
-  // JSON-LD por rota: o HTML gerado antigo trazia isso e o buscador usa.
+  const htmlLang = lang === 'pt' ? 'pt-BR' : 'en';
+  const ogLocale = lang === 'pt' ? 'pt_BR' : 'en_US';
   const ldTags = (ld ?? [])
     .map((item) => `    <script type="application/ld+json">${JSON.stringify(item).replace(/</g, '\\u003c')}</script>`)
     .join('\n');
+  const hreflangTags = (alternates ?? [])
+    .map((alt) => `    <link rel="alternate" hreflang="${esc(alt.hreflang)}" href="${esc(alt.href)}" />`)
+    .join('\n');
   const keywordsTag = keywords ? `    <meta name="keywords" content="${esc(keywords)}" />\n` : '';
   return shell
+    .replace(/<html\s+lang="[^"]*"/, `<html lang="${htmlLang}"`)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(titulo)}</title>`)
     .replace(/\s*<meta name="description"[^>]*>/g, '')
     .replace(/\s*<meta name="keywords"[^>]*>/g, '')
     .replace(/\s*<meta name="robots"[^>]*>/g, '')
     .replace(/\s*<link rel="canonical"[^>]*>/g, '')
-    .replace(/\s*<link rel="alternate" type="text\/html"[^>]*>/g, '')
+    .replace(/\s*<link rel="alternate"[^>]*>/g, '')
+    .replace(/\s*<meta property="og:locale"[^>]*>/g, '')
     .replace(
       '</head>',
       `    <meta name="description" content="${esc(descricao)}" />
 ${keywordsTag}    <link rel="canonical" href="${esc(url)}" />
-    <meta name="robots" content="${esc(robots ?? 'index, follow, max-image-preview:large, max-snippet:-1')}" />
+${hreflangTags ? `${hreflangTags}\n` : ''}    <meta name="robots" content="${esc(robots ?? 'index, follow, max-image-preview:large, max-snippet:-1')}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPHRA SQUAD" />
+    <meta property="og:locale" content="${ogLocale}" />
     <meta property="og:title" content="${esc(titulo)}" />
     <meta property="og:description" content="${esc(descricao)}" />
     <meta property="og:url" content="${esc(url)}" />
@@ -301,9 +319,6 @@ function escrever(path, html) {
   mkdirSync(dirname(alvo), { recursive: true });
   writeFileSync(alvo, html);
 
-  // O gerador legado escrevia `<rota>.html` e o servidor prefere esse arquivo
-  // ao `<rota>/index.html`. Com o React como dono da rota, o `.html` sobraria
-  // como copia velha do HTML a mao: apagamos para a rota limpa servir o React.
   if (path !== '/') {
     const irmao = join(OUT, `${path.replace(/\/$/, '')}.html`);
     if (existsSync(irmao)) rmSync(irmao, { force: true });
@@ -315,14 +330,12 @@ const falhas = [];
 for (const item of rotas) {
   const shellRota = montarShell(item);
   try {
-    const markup = render(item.path, loaded, articles, searchIndex);
-    // O shell traz o spinner de boot dentro de #root; o markup React o substitui.
+    const markup = render(item.path, loaded, articles, searchIndex, item.lang);
     const html = shellRota.replace(/(<div id="root">)[\s\S]*?(<\/div>\s*<script type="module")/, `$1${markup}$2`);
     escrever(item.path, html);
     ok += 1;
   } catch (erro) {
     falhas.push(`${item.path}: ${String(erro).split('\n')[0]}`);
-    // sem SSR a rota continua funcionando no navegador (shell do app)
   }
 }
 
@@ -330,4 +343,26 @@ console.log(`[prerender] ${ok}/${rotas.length} rotas com HTML do React`);
 if (falhas.length > 0) {
   console.log(`[prerender] ${falhas.length} rota(s) caíram para o shell do app:`);
   for (const falha of falhas.slice(0, 12)) console.log('  -', falha);
+}
+
+// Verifica que 100% das URLs em sitemap.xml existem em web/dist/
+const sitemapPath = join(OUT, 'sitemap.xml');
+if (existsSync(sitemapPath)) {
+  const xml = readFileSync(sitemapPath, 'utf8');
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const missing = [];
+  for (const loc of locs) {
+    const pathname = new URL(loc).pathname;
+    const clean = pathname === '/' ? '' : pathname.replace(/^\/+|\/+$/g, '');
+    const candidates = clean === ''
+      ? [join(OUT, 'index.html')]
+      : [join(OUT, clean, 'index.html'), join(OUT, `${clean}.html`)];
+    if (!candidates.some((p) => existsSync(p))) missing.push(loc);
+  }
+  if (missing.length > 0) {
+    console.error(`[prerender] ERRO: ${missing.length} URL(s) do sitemap.xml sem arquivo em web/dist:`);
+    for (const u of missing.slice(0, 20)) console.error('  -', u);
+    process.exit(1);
+  }
+  console.log(`[prerender] sitemap.xml verificado: ${locs.length}/${locs.length} URLs presentes em web/dist`);
 }

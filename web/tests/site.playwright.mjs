@@ -486,8 +486,8 @@ test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async
 
   // bandeiras oficiais carregadas (brazil-flag.png e eua-flag.png)
   const flags = await page.evaluate(() => {
-    const pt = document.querySelector('.lang-toggle button[data-lang="pt"] img');
-    const en = document.querySelector('.lang-toggle button[data-lang="en"] img');
+    const pt = document.querySelector('.lang-toggle [data-lang="pt"] img');
+    const en = document.querySelector('.lang-toggle [data-lang="en"] img');
     return {
       ptSrc: pt?.getAttribute('src') ?? '',
       ptW: pt instanceof HTMLImageElement ? pt.naturalWidth : 0,
@@ -506,17 +506,17 @@ test('app: idioma usa bandeiras oficiais e traduz a interface de verdade', async
   assert.match((await page.textContent('.mobile-home__cta')) ?? '', /see the \d+ reactions/i);
 
   // clicar na bandeira do Brasil traduz a UI inteira para PT
-  await page.click('.lang-toggle button[data-lang="pt"]');
+  await page.click('.lang-toggle [data-lang="pt"]');
   await page.waitForTimeout(250);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'pt-BR');
   assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang-v2')), 'pt');
-  assert.equal(await page.locator('.lang-toggle button[data-lang="pt"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.lang-toggle [data-lang="pt"]').getAttribute('aria-current'), 'true');
   assert.match((await page.textContent('.mobile-home__stats')) ?? '', /Visualiza/i, 'stats deve traduzir para Visualizacoes');
   assert.match((await page.textContent('.mobile-home__cta')) ?? '', /ver as \d+ reações/i, 'CTA mobile deve traduzir');
   assert.match((await page.getAttribute('#q', 'placeholder')) ?? '', /Buscar/i, 'placeholder da busca deve traduzir');
 
   // clicar na bandeira dos EUA volta para EN
-  await page.click('.lang-toggle button[data-lang="en"]');
+  await page.click('.lang-toggle [data-lang="en"]');
   await page.waitForTimeout(250);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
   assert.equal(await page.evaluate(() => localStorage.getItem('maphra-lang-v2')), 'en');
@@ -620,7 +620,7 @@ test('app: home monta o hero e o carrossel como o site original', async () => {
   });
   assert.ok((logoTopo ?? 0) > 0, 'logo do cabecalho precisa carregar');
   // o titulo continua no DOM (oculto), para SEO e leitor de tela
-  assert.equal((await page.textContent('.hero__title'))?.trim(), 'maphrasquad');
+  assert.match((await page.textContent('.hero__title'))?.trim() ?? '', /^maphrasquad\b/i);
 
   // tres stats, com views
   assert.equal(await page.locator('.hero__stats .stat').count(), 3);

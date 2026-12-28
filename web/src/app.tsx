@@ -62,7 +62,8 @@ import { UniversalSearch } from './components/UniversalSearch.js';
 import { AccountMenu, LangSwitch, MobileMenu, type NavGroup } from './components/HeaderActions.js';
 import { NotificationBell } from './components/NotificationBell.js';
 import { PageLoader } from './components/PageLoader.js';
-import { t, useLang } from './lib/i18n.js';
+import { LangProvider, t, useLang, type Lang } from './lib/i18n.js';
+import { localizeHref, stripLangPrefix } from './lib/i18n-routes.js';
 import { pageTitle } from './lib/page-title.js';
 import { useReveal } from './features/reveal.js';
 import { useEmbers } from './features/embers.js';
@@ -129,47 +130,48 @@ function asSiteCatalog(catalog: Catalog): SiteCatalog {
 }
 
 function buildNavGroups(lang: ReturnType<typeof useLang>): readonly NavGroup[] {
+  const lh = (href: string): string => localizeHref(href, lang);
   return [
     {
       key: 'maphra',
       label: t('nav.maphra', lang),
       items: [
-        { href: '/biography/', label: t('nav.bio', lang) },
-        { href: '/covers/', label: t('nav.musics', lang) },
-        { href: '/channel/', label: t('nav.channel', lang) },
-        { href: '/analytics/', label: t('nav.analytics', lang) },
+        { href: lh('/biography/'), label: t('nav.bio', lang) },
+        { href: lh('/covers/'), label: t('nav.musics', lang) },
+        { href: lh('/channel/'), label: t('nav.channel', lang) },
+        { href: lh('/analytics/'), label: t('nav.analytics', lang) },
       ],
     },
     {
       key: 'contents',
       label: t('nav.contents', lang),
       items: [
-        { href: '/blog/', label: t('nav.articles', lang) },
-        { href: '/remixes/', label: t('nav.remixes', lang) },
-        { href: '/mashups/', label: t('nav.mashups', lang) },
-        { href: '/music-videos/', label: t('nav.musicVideos', lang) },
-        { href: '/analysis/', label: t('nav.analysis', lang) },
-        { href: '/reactions/', label: t('nav.reactions', lang) },
-        { href: '/compilations/', label: t('nav.compilations', lang) },
-        { href: '/gallery/', label: t('nav.gallery', lang) },
-        { href: '/timeline/', label: t('nav.news', lang) },
-        { href: '/rankings/', label: t('nav.rankings', lang) },
-        { href: '/challenges/', label: t('nav.challenges', lang) },
-        { href: '/duels/', label: t('nav.duels', lang) },
+        { href: lh('/blog/'), label: t('nav.articles', lang) },
+        { href: lh('/remixes/'), label: t('nav.remixes', lang) },
+        { href: lh('/mashups/'), label: t('nav.mashups', lang) },
+        { href: lh('/music-videos/'), label: t('nav.musicVideos', lang) },
+        { href: lh('/analysis/'), label: t('nav.analysis', lang) },
+        { href: lh('/reactions/'), label: t('nav.reactions', lang) },
+        { href: lh('/compilations/'), label: t('nav.compilations', lang) },
+        { href: lh('/gallery/'), label: t('nav.gallery', lang) },
+        { href: lh('/timeline/'), label: t('nav.news', lang) },
+        { href: lh('/rankings/'), label: t('nav.rankings', lang) },
+        { href: lh('/challenges/'), label: t('nav.challenges', lang) },
+        { href: lh('/duels/'), label: t('nav.duels', lang) },
       ],
     },
     {
       key: 'maphragrowthz',
       label: t('nav.maphraGrowthz', lang),
       items: [
-        { href: '/MaphraGrowthz/', label: t('nav.manual', lang) },
-        { href: '/official-likes/', label: t('nav.officialLikes', lang) },
+        { href: lh('/MaphraGrowthz/'), label: t('nav.manual', lang) },
+        { href: lh('/official-likes/'), label: t('nav.officialLikes', lang) },
       ],
     },
     {
       key: 'forum',
       label: t('nav.forum', lang),
-      href: '/forum/',
+      href: lh('/forum/'),
     },
   ];
 }
@@ -214,7 +216,7 @@ function Nav(): ReactElement {
 
   return (
     <header className="site-header">
-      <a className="brand" href="/" aria-label="maphrasquad">
+      <a className="brand" href={localizeHref('/', atual)} aria-label="maphrasquad">
         <picture className="brand__logo">
           <img src="/assets/logo-mark-thrash-flat.png" alt="maphrasquad" width={1919} height={488} />
         </picture>
@@ -322,7 +324,7 @@ function Routes({ path, initial, articles, search }: {
 }
 
 function RouteView({
-  path,
+  path: rawPath,
   catalog,
   content,
   channel,
@@ -338,6 +340,7 @@ function RouteView({
   readonly articles?: readonly BlogArticle[] | undefined;
   readonly search?: readonly SearchResult[] | undefined;
 }): ReactElement {
+  const path = stripLangPrefix(rawPath);
   const site = asSiteCatalog(catalog);
   if (path === '/admin/' || path === '/admin') return <AdminPage />;
   if (path === '/' || path === '/covers/') return <CoversPage catalog={site} />;
@@ -465,8 +468,10 @@ function RouteView({
  * e `<main class="index">`. Sem isso o conteúdo ficava fora do fluxo e a página
  * aparecia vazia, mesmo com o CSS certo carregado.
  */
-function classesDaRota(path: string): { body: string; main: string } {
-  if (path === '/' || path === '/covers/' || path === '/desktop/') return { body: 'page-fixed', main: 'index' };
+function classesDaRota(rawPath: string): { body: string; main: string } {
+  const path = stripLangPrefix(rawPath);
+  if (path === '/' || path === '/covers/') return { body: 'page-home', main: 'index' };
+  if (path === '/desktop/') return { body: 'page-fixed', main: 'index' };
   // O forum tem cabecalho proprio: no celular ele mostra o logo da marca,
   // como a home. A classe existe so para o CSS mirar essa rota.
   if (path === '/forum/') return { body: 'page-forum', main: '' };
@@ -524,6 +529,12 @@ function Casca({ initial, articles, search }: {
   // Transição entre rotas (preset `fadeFromRight` / `fadeFromLeft`).
   useLayoutEffect(() => {
     if (path === displayPath) return;
+    // Troca apenas de idioma na mesma rota (/x/ <-> /pt/x/): atualiza no lugar
+    // sem clonar a pagina inteira na transicao de saida.
+    if (stripLangPrefix(path) === stripLangPrefix(displayPath)) {
+      setDisplayPath(path);
+      return;
+    }
     const el = mainRef.current;
     const html = el?.innerHTML ?? '';
     const dir = directionRef.current;
@@ -602,9 +613,9 @@ function Casca({ initial, articles, search }: {
           <a href="/gallery/">{t('nav.gallery', atual)}</a>
           <span className="footer__sep">·</span>
           */}
-          <a href="/biography/">{t('nav.bio', atual)}</a>
+          <a href={localizeHref('/biography/', atual)}>{t('nav.bio', atual)}</a>
           <span className="footer__sep">·</span>
-          <a href="/covers/">{t('nav.covers', atual)}</a>
+          <a href={localizeHref('/covers/', atual)}>{t('nav.covers', atual)}</a>
         </nav>
         <p className="footer__legal">© {new Date().getFullYear()} maphrasquad — {t('footer.legal', atual)}</p>
       </footer>
@@ -629,16 +640,20 @@ export function PrerenderApp({
   initial,
   articles,
   search,
+  lang,
 }: {
   readonly path: string;
   readonly initial: Loaded;
   readonly articles?: readonly BlogArticle[] | undefined;
   readonly search?: readonly SearchResult[] | undefined;
+  readonly lang?: Lang | undefined;
 }): ReactElement {
   return (
-    <RouterProvider initialPath={path}>
-      <Casca initial={initial} articles={articles} search={search} />
-    </RouterProvider>
+    <LangProvider value={lang ?? null}>
+      <RouterProvider initialPath={path}>
+        <Casca initial={initial} articles={articles} search={search} />
+      </RouterProvider>
+    </LangProvider>
   );
 }
 

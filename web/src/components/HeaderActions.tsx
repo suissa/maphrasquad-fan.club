@@ -6,41 +6,54 @@
  * componentes React e dispara `langchange` para o carrossel 3D.
  * O menu hamburger reaproveita as classes `.nav`/`.nav a` do `styles/site.css`.
  */
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react';
 import { setLang, t, useLang, type Lang } from '../lib/i18n.js';
+import { toLangPath } from '../lib/i18n-routes.js';
+import { useRouter } from '../lib/router.js';
 import { useSession } from './SessionBox.js';
 
 export function LangSwitch(): ReactElement {
   const atual = useLang();
+  const { path, navigate } = useRouter();
+  const ptHref = toLangPath(path, 'pt') ?? '/pt/';
+  const enHref = toLangPath(path, 'en') ?? '/';
 
-  const selecionar = (destino: Lang): void => {
+  const selecionar = (event: ReactMouseEvent<HTMLAnchorElement>, destino: Lang): void => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
     setLang(destino);
+    const mapped = toLangPath(path, destino);
+    if (mapped !== null && mapped !== path) {
+      navigate(mapped);
+    }
   };
 
   return (
     <div className="lang-toggle" role="group" aria-label={t('lang.label', atual)}>
-      <button
-        type="button"
+      <a
+        href={ptHref}
+        hrefLang="pt-BR"
         data-lang="pt"
         className={atual === 'pt' ? 'is-active' : undefined}
-        aria-pressed={atual === 'pt'}
+        aria-current={atual === 'pt' ? 'true' : undefined}
         aria-label="Português"
         title="Português"
-        onClick={() => selecionar('pt')}
+        onClick={(event) => selecionar(event, 'pt')}
       >
         <img src="/assets/brazil-flag.png" alt="PT" width={24} height={24} />
-      </button>
-      <button
-        type="button"
+      </a>
+      <a
+        href={enHref}
+        hrefLang="en"
         data-lang="en"
         className={atual === 'en' ? 'is-active' : undefined}
-        aria-pressed={atual === 'en'}
+        aria-current={atual === 'en' ? 'true' : undefined}
         aria-label="English"
         title="English"
-        onClick={() => selecionar('en')}
+        onClick={(event) => selecionar(event, 'en')}
       >
         <img src="/assets/eua-flag.png" alt="EN" width={24} height={24} />
-      </button>
+      </a>
     </div>
   );
 }
@@ -190,34 +203,37 @@ export function MobileMenu({ groups, path }: MobileMenuProps): ReactElement {
         className={aberto ? 'menu-drawer is-open' : 'menu-drawer'}
         hidden={!aberto}
       >
-        <nav className="nav" aria-label="Principal (mobile)">
-          {groups.map((group) =>
-            group.items && group.items.length > 0 ? (
-              <div key={group.key} className="mobile-nav-group">
-                <span className="mobile-nav-group__title">{group.label}</span>
-                {group.items.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className={path === link.href ? 'is-active' : undefined}
-                    aria-current={path === link.href ? 'page' : undefined}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
-            ) : group.href ? (
-              <a
-                key={group.key}
-                href={group.href}
-                className={path === group.href ? 'is-active' : undefined}
-                aria-current={path === group.href ? 'page' : undefined}
-              >
-                {group.label}
-              </a>
-            ) : null,
-          )}
-        </nav>
+        {/* Só monta o menu mobile quando aberto: evita duplicar toda a arvore de links no HTML/DOM inicial. */}
+        {aberto ? (
+          <nav className="nav" aria-label="Principal (mobile)">
+            {groups.map((group) =>
+              group.items && group.items.length > 0 ? (
+                <div key={group.key} className="mobile-nav-group">
+                  <span className="mobile-nav-group__title">{group.label}</span>
+                  {group.items.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className={path === link.href ? 'is-active' : undefined}
+                      aria-current={path === link.href ? 'page' : undefined}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              ) : group.href ? (
+                <a
+                  key={group.key}
+                  href={group.href}
+                  className={path === group.href ? 'is-active' : undefined}
+                  aria-current={path === group.href ? 'page' : undefined}
+                >
+                  {group.label}
+                </a>
+              ) : null,
+            )}
+          </nav>
+        ) : null}
       </div>
     </>
   );
