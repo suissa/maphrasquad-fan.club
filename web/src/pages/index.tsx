@@ -559,11 +559,12 @@ export function GalleryPage({
   const atual = useLang();
   const ready = useContentReady();
   const [cmsAlbums, setCmsAlbums] = useState<readonly GalleryAlbum[]>([]);
+  const [cmsLoading, setCmsLoading] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
-    // CMS is optional for the public gallery. Bound the request so a
-    // slow/unavailable PostgreSQL instance cannot keep page navigation busy.
+    // Bound the request so a slow/unavailable API cannot keep navigation busy.
     const timeout = window.setTimeout(() => controller.abort(), 5000);
+    setCmsLoading(true);
     void fetch('/api/gallery/cms', { credentials: 'same-origin', signal: controller.signal })
       .then(async response => response.ok ? await response.json() as { albums?: Array<{id:string;titleEn:string;titlePt:string;description:string|null;descriptionPt:string|null;photos:Array<{id:string;src:string;altEn:string;altPt:string}>}> } : null)
       .then(payload => {
@@ -573,24 +574,36 @@ export function GalleryPage({
           description: atual === 'en' ? item.description : item.descriptionPt,
           photos: item.photos.map(photo => ({ id: photo.id, src: photo.src, alt: atual === 'en' ? photo.altEn : photo.altPt })),
         })));
-      }).catch(() => undefined);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        window.clearTimeout(timeout);
+        if (!controller.signal.aborted) setCmsLoading(false);
+      });
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [atual]);
   const baseGallery = content.gallery;
   const gallery = useMemo(() => {
-    if (baseGallery === null) return null;
-    const cmsById = new Map(cmsAlbums.map(item => [item.id, item]));
-    const existingIds = new Set(baseGallery.albums.map(item => item.id));
+    if (baseGallery === null) {
+      if (cmsAlbums.length === 0) return null;
+      return {
+        title: atual === 'en' ? 'Gallery' : 'Galeria',
+        albums: [...cmsAlbums],
+        photos: cmsAlbums.flatMap(item => item.photos),
+      };
+    }
+    const cmsByKey = new Map(cmsAlbums.map(item => [item.id.toLowerCase(), item]));
+    const existingKeys = new Set(baseGallery.albums.map(item => item.id.toLowerCase()));
     const albums = baseGallery.albums.map(item => {
-      const managed = cmsById.get(item.id);
+      const managed = cmsByKey.get(item.id.toLowerCase());
       return managed ? { ...item, photos: [...item.photos, ...managed.photos] } : item;
     });
     return {
       ...baseGallery,
-      albums: [...albums, ...cmsAlbums.filter(item => !existingIds.has(item.id))],
+      albums: [...albums, ...cmsAlbums.filter(item => !existingKeys.has(item.id.toLowerCase()))],
       photos: [...baseGallery.photos, ...cmsAlbums.flatMap(item => item.photos)],
     };
-  }, [baseGallery, cmsAlbums]);
+  }, [baseGallery, cmsAlbums, atual]);
   const [aberta, setAberta] = useState<string | null>(null);
 
   const selectedAlbum = useMemo<GalleryAlbum | undefined>(() => {
@@ -670,6 +683,9 @@ export function GalleryPage({
   }
 
   if (selectedAlbum === undefined) {
+    if (cmsLoading) {
+      return <ContentLoading />;
+    }
     return (
       <article>
         <a className="gal-back-link" href="/gallery/">
