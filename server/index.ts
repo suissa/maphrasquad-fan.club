@@ -84,8 +84,20 @@ import { getReachMetrics } from './reach.js';
 import { ensureCmsSchema, cmsOverview, cmsListPosts, cmsSavePost, cmsListGalleries, cmsCreateGallery, cmsAddPhoto, cmsPhoto, cmsPublicPosts, cmsPublicGalleries } from './cms-postgres.js';
 import { countMatchingTopThree, normalizeCompleteRanking } from './profile-ranking.js';
 import { asDreamUserId, createDreamStore, DreamValidationError, parseDreamInput } from './dream.js';
-import { asOriginalTempPath, asRawImageBuffer, ImageOptimizationError, optimizeGalleryImage } from './image-optimizer.js';
+import { asOriginalTempPath, asRawImageBuffer, ImageOptimizationError, optimizeGalleryImage, type ImageWidthPx } from './image-optimizer.js';
 import { asLikedGalleryUserId, createLikedGalleryResolver } from './liked-gallery.js';
+import {
+  asOfficialGalleryActorId,
+  asOfficialGalleryByteSize,
+  asOfficialGalleryDimension,
+  asOfficialGalleryFilename,
+  asOfficialGalleryId,
+  asOfficialGalleryMime,
+  asOfficialGalleryPhotoId,
+  createOfficialGalleryStore,
+  OFFICIAL_GALLERY_PHOTO_MAX_WIDTH_PX,
+  OfficialGalleryError,
+} from './official-gallery.js';
 import {
   asNotificationActorId, asNotificationBody, asNotificationHref, asNotificationId,
   asNotificationRecipientId, asNotificationTitle, createNotificationStore, type NotificationStreamEvent
@@ -142,10 +154,12 @@ const officialLikes = createOfficialLikeStore(dbI);
 const vocalDuels = createVocalDuelStore(dbI);
 const dreamStore = createDreamStore(dbI);
 const notifications = createNotificationStore(dbI);
+const officialGallery = createOfficialGalleryStore(dbI);
 const likedGallery = createLikedGalleryResolver({
   repoRoot: ROOT,
   listHeartEntries: (uid) => likedGalleryEntriesOf(identityOf(null, uid)),
   findArtMeta: (artId) => stmtArtMeta.get(artId) as { id: string; user_id: string; filename: string | null } | undefined,
+  findOfficialPhotoMeta: (photoId) => officialGallery.getPhotoMeta(photoId),
   findNickByUserId: (uid) => (stmtProfileNickByUser.get(uid) as { nick: string | null } | undefined)?.nick ?? null,
 });
 officialIntegrations.scheduleDaily();
@@ -2827,10 +2841,47 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
     }
     if (url.pathname === '/api/gallery/cms' && req.method === 'GET') {
+      const sqliteAlbums = [...officialGallery.listPublicAlbums()];
+      if (!process.env.DATABASE_URL) {
+        return sendJSON(res, 200, { albums: sqliteAlbums });
+      }
       try {
         await ensureCmsSchema();
-        return sendJSON(res, 200, { albums: await cmsPublicGalleries() });
-      } catch (err) { return sendJSON(res, (err as {status?:number}).status || 503, { error: errMsg(err) }); }
+        const pgAlbums = await cmsPublicGalleries();
+        const bySlug = new Map<string, Record<string, unknown>>();
+        for (const album of sqliteAlbums) {
+          bySlug.set(album.id.toLowerCase(), { ...album, photos: [...album.photos] });
+        }
+        for (const album of pgAlbums) {
+          const key = String(album.id).toLowerCase();
+          const existing = bySlug.get(key);
+          if (existing) {
+            const existingPhotos = Array.isArray(existing.photos) ? existing.photos : [];
+            existing.photos = [...existingPhotos, ...album.photos];
+          } else {
+            bySlug.set(key, album);
+          }
+        }
+        return sendJSON(res, 200, { albums: [...bySlug.values()] });
+      } catch {
+        return sendJSON(res, 200, { albums: sqliteAlbums });
+      }
+    }
+
+    const officialPhotoMatch = url.pathname.match(/^\/api\/official-gallery\/photos\/([a-f0-9-]{8,64})$/i);
+    if (officialPhotoMatch && req.method === 'GET') {
+      const photoId = asOfficialGalleryPhotoId(officialPhotoMatch[1]);
+      if (!photoId) return sendJSON(res, 400, { error: 'photo id invalido' });
+      const photo = officialGallery.getPhoto(photoId);
+      if (!photo) return sendJSON(res, 404, { error: 'photo not found' });
+      res.writeHead(200, {
+        'Content-Type': photo.mime,
+        'Content-Length': photo.sizeBytes,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      });
+      res.end(photo.data);
+      return;
     }
 
     const cmsPhotoMatch = url.pathname.startsWith('/api/cms/gallery-photos/') ? [url.pathname, url.pathname.slice('/api/cms/gallery-photos/'.length)] : null;
@@ -2853,7 +2904,147 @@ const server = http.createServer(async (req: IncomingMessage, res: ServerRespons
       const denyReviewer = () => sendJSON(res, 403, { error: 'acao nao permitida neste painel: apenas visualizacao e aprovacao/rejeicao' });
 
 
+      const saveOfficialGalleryPhoto = async (rawGalleryId: string, body: Record<string, unknown>, actorId: string) => {
+        const galleryId = asOfficialGalleryId(rawGalleryId);
+        if (!galleryId) throw new OfficialGalleryError('galeria oficial invalida', 400);
+        if (!officialGallery.getGalleryById(galleryId)) {
+          throw new OfficialGalleryError('galeria oficial nao encontrada', 404);
+        }
+        const declaredMime = String(body.mimeType || body.mime || 'image/jpeg');
+        if (!declaredMime.startsWith('image/')) {
+          throw new OfficialGalleryError('apenas imagens sao permitidas', 400);
+        }
+        const rawData = String(body.dataBase64 ?? body.data ?? '');
+        const b64 = rawData.includes(',') ? rawData.slice(rawData.indexOf(',') + 1) : rawData;
+        if (!b64 || !/^[A-Za-z0-9+/\s]*={0,2}$/.test(b64)) {
+          throw new OfficialGalleryError('imagem invalida', 400);
+        }
+        const rawBuf = Buffer.from(b64, 'base64');
+        if (!rawBuf.length) {
+          throw new OfficialGalleryError('imagem invalida', 400);
+        }
+        const rawFilename = String(body.filename || 'foto').slice(0, 140);
+        const tmpOriginalPath = join(tmpdir(), `maphra-official-orig-${randomUUID()}`);
+        await writeFile(tmpOriginalPath, rawBuf);
+        let optimized;
+        try {
+          optimized = await optimizeGalleryImage(asRawImageBuffer(rawBuf), rawFilename, {
+            maxWidth: OFFICIAL_GALLERY_PHOTO_MAX_WIDTH_PX as unknown as ImageWidthPx,
+            originalTempPath: asOriginalTempPath(tmpOriginalPath),
+          });
+        } catch (err) {
+          const status = err instanceof ImageOptimizationError ? err.status : 400;
+          throw new OfficialGalleryError(err instanceof Error ? err.message : 'imagem invalida', status);
+        }
+        const saved = officialGallery.addPhoto(
+          galleryId,
+          {
+            filename: asOfficialGalleryFilename(optimized.filename),
+            mime: asOfficialGalleryMime(optimized.mime),
+            width: asOfficialGalleryDimension(optimized.width),
+            height: asOfficialGalleryDimension(optimized.height),
+            sizeBytes: asOfficialGalleryByteSize(optimized.size),
+            data: optimized.data,
+            altPt: body.altPt,
+            altEn: body.altEn,
+          },
+          asOfficialGalleryActorId(actorId),
+        );
+        return {
+          photo: saved,
+          originalSize: optimized.originalSize,
+          savedBytes: optimized.savedBytes,
+          format: optimized.format,
+          originalDeleted: optimized.originalDeleted,
+        };
+      };
+
+      if (url.pathname === '/api/admin/official-galleries') {
+        if (req.method === 'GET') {
+          return sendJSON(res, 200, { galleries: officialGallery.listGalleries() });
+        }
+        if (req.method === 'POST') {
+          if (!isFullAdmin) return denyReviewer();
+          try {
+            const body = await readBody(req, 16 * 1024);
+            const gallery = officialGallery.createGallery(
+              body,
+              asOfficialGalleryActorId(session.user.id),
+            );
+            return sendJSON(res, 201, { gallery });
+          } catch (err) {
+            return sendJSON(
+              res,
+              err instanceof OfficialGalleryError ? err.status : errCode(err),
+              { error: errMsg(err) },
+            );
+          }
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
+      const officialGalleryPhotosMatch = url.pathname.match(/^\/api\/admin\/official-galleries\/([a-f0-9-]{8,64})\/photos$/i);
+      if (officialGalleryPhotosMatch) {
+        const galleryId = asOfficialGalleryId(officialGalleryPhotosMatch[1]);
+        if (!galleryId) return sendJSON(res, 400, { error: 'galeria oficial invalida' });
+        if (req.method === 'GET') {
+          try {
+            return sendJSON(res, 200, { photos: officialGallery.listPhotos(galleryId) });
+          } catch (err) {
+            return sendJSON(
+              res,
+              err instanceof OfficialGalleryError ? err.status : errCode(err),
+              { error: errMsg(err) },
+            );
+          }
+        }
+        if (req.method === 'POST') {
+          if (!isFullAdmin) return denyReviewer();
+          try {
+            const body = await readBody(req, 18 * 1024 * 1024);
+            const result = await saveOfficialGalleryPhoto(galleryId, body, session.user.id);
+            return sendJSON(res, 201, result);
+          } catch (err) {
+            return sendJSON(
+              res,
+              err instanceof OfficialGalleryError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)),
+              { error: errMsg(err) },
+            );
+          }
+        }
+        return sendJSON(res, 405, { error: 'method not allowed' });
+      }
+
       if (url.pathname.startsWith('/api/admin/cms/')) {
+        if (!process.env.DATABASE_URL && url.pathname.startsWith('/api/admin/cms/galleries')) {
+          try {
+            if (url.pathname === '/api/admin/cms/galleries' && req.method === 'GET') {
+              return sendJSON(res, 200, { galleries: officialGallery.listGalleries() });
+            }
+            if (url.pathname === '/api/admin/cms/galleries' && req.method === 'POST') {
+              if (!isFullAdmin) return denyReviewer();
+              const body = await readBody(req, 16 * 1024);
+              const gallery = officialGallery.createGallery(
+                body,
+                asOfficialGalleryActorId(session.user.id),
+              );
+              return sendJSON(res, 201, { gallery });
+            }
+            const fallbackPhotoMatch = url.pathname.match(/^\/api\/admin\/cms\/galleries\/([a-f0-9-]{8,64})\/photos$/i);
+            if (fallbackPhotoMatch && req.method === 'POST') {
+              if (!isFullAdmin) return denyReviewer();
+              const body = await readBody(req, 18 * 1024 * 1024);
+              const result = await saveOfficialGalleryPhoto(fallbackPhotoMatch[1], body, session.user.id);
+              return sendJSON(res, 201, { photo: result.photo });
+            }
+          } catch (err) {
+            return sendJSON(
+              res,
+              err instanceof OfficialGalleryError ? err.status : (errMsg(err) === 'payload too large' ? 413 : errCode(err)),
+              { error: errMsg(err) },
+            );
+          }
+        }
         try {
           await ensureCmsSchema();
           if (url.pathname === '/api/admin/cms/overview' && req.method === 'GET') {

@@ -44,10 +44,20 @@ export interface ProfileArtMeta {
   readonly filename: string | null;
 }
 
+export interface OfficialPhotoMeta {
+  readonly id: string;
+  readonly slug: string;
+  readonly titleEn: string;
+  readonly titlePt: string;
+  readonly altEn: string;
+  readonly altPt: string;
+}
+
 export interface LikedGalleryDeps {
   readonly repoRoot: string;
   readonly listHeartEntries: (userId: LikedGalleryUserId) => readonly GalleryHeartEntry[];
   readonly findArtMeta: (artId: string) => ProfileArtMeta | undefined;
+  readonly findOfficialPhotoMeta?: (photoId: string) => OfficialPhotoMeta | undefined;
   readonly findNickByUserId: (userId: string) => string | null;
 }
 
@@ -165,6 +175,19 @@ export function createLikedGalleryResolver(deps: LikedGalleryDeps): LikedGallery
           src: staticPhoto.src,
           alt: staticPhoto.alt,
           album: staticPhoto.album,
+          likedAt: entry.createdAt as LikedGalleryTimestamp,
+          kind: 'gallery',
+        });
+        continue;
+      }
+
+      const officialPhoto = deps.findOfficialPhotoMeta?.(entry.targetId);
+      if (officialPhoto) {
+        items.push({
+          id: officialPhoto.id as LikedGalleryItemId,
+          src: `/api/official-gallery/photos/${encodeURIComponent(officialPhoto.id)}` as LikedGalleryImageSrc,
+          alt: (officialPhoto.altPt || officialPhoto.altEn || officialPhoto.titlePt || 'galeria oficial') as LikedGalleryAlt,
+          album: officialPhoto.slug as LikedGalleryAlbumId,
           likedAt: entry.createdAt as LikedGalleryTimestamp,
           kind: 'gallery',
         });

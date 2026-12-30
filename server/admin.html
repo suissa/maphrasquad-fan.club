@@ -65,6 +65,13 @@
   .hidden{display:none !important}
   .ranking-review__image{display:block;max-width:min(100%,520px);max-height:300px;object-fit:contain;border-radius:10px;margin:10px 0}
   .ranking-review__description{white-space:pre-wrap;overflow-wrap:anywhere}
+  .og-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+  .og-form{display:grid;gap:10px}
+  .og-form label{display:grid;gap:4px;font-size:12px;color:var(--silver-dim)}
+  .og-form input,.og-form textarea,.og-form select{width:100%}
+  .og-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
+  .og-thumbs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:var(--ink)}
+  .og-ok{color:var(--teal);font-size:13px;min-height:18px;margin:0}
   a{color:var(--amethyst-bright)}
 </style>
 </head>
@@ -105,6 +112,65 @@
         </div>
         <button class="ghost" id="btn-sair">Sair</button>
       </div>
+    </div>
+
+    <h2>Galerias oficiais</h2>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <p class="sub" style="margin:0">Galerias criadas aqui vão direto para a página oficial <a href="/gallery/" target="_blank" rel="noopener">/gallery/</a>. Galerias dos usuários ficam apenas nos seus próprios perfis.</p>
+        <button class="ghost" id="btn-og-refresh" type="button">Atualizar galerias</button>
+      </div>
+      <div id="og-admin-forms" class="og-grid hidden" style="margin-bottom:18px">
+        <form id="og-create-form" class="og-form" style="background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px">
+          <h3 style="margin:0 0 2px;color:var(--bone)">Criar nova galeria oficial</h3>
+          <label>Título (Português) *
+            <input id="og-title-pt" type="text" required maxlength="120" placeholder="Ex.: Bastidores 2026" />
+          </label>
+          <label>Título (Inglês)
+            <input id="og-title-en" type="text" maxlength="120" placeholder="Opcional (usa o título em PT se vazio)" />
+          </label>
+          <label>Slug da URL
+            <input id="og-slug" type="text" maxlength="80" placeholder="Opcional (ex.: bastidores-2026)" />
+          </label>
+          <label>Descrição (Português)
+            <textarea id="og-desc-pt" rows="2" maxlength="500" placeholder="Resumo opcional da galeria"></textarea>
+          </label>
+          <label>Descrição (Inglês)
+            <textarea id="og-desc-en" rows="2" maxlength="500" placeholder="Opcional"></textarea>
+          </label>
+          <div class="row">
+            <button id="btn-og-create" type="submit">Criar galeria</button>
+          </div>
+          <p class="og-ok" id="og-create-ok"></p>
+          <p class="erro" id="og-create-err" style="margin:0"></p>
+        </form>
+
+        <form id="og-upload-form" class="og-form" style="background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px">
+          <h3 style="margin:0 0 2px;color:var(--bone)">Adicionar fotos à galeria oficial</h3>
+          <label>Galeria de destino *
+            <select id="og-select" required>
+              <option value="">Selecione uma galeria</option>
+            </select>
+          </label>
+          <label>Imagens (pode escolher várias) *
+            <input id="og-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple required />
+          </label>
+          <label>Texto alternativo (Português)
+            <input id="og-alt-pt" type="text" maxlength="180" placeholder="Opcional" />
+          </label>
+          <label>Texto alternativo (Inglês)
+            <input id="og-alt-en" type="text" maxlength="180" placeholder="Opcional" />
+          </label>
+          <div class="row">
+            <button id="btn-og-upload" type="submit">Enviar fotos</button>
+          </div>
+          <p class="sub" style="margin:0">Otimização automática: até 1600px de largura, menor arquivo entre WebP e JPG.</p>
+          <p class="og-ok" id="og-upload-ok"></p>
+          <p class="erro" id="og-upload-err" style="margin:0"></p>
+        </form>
+      </div>
+      <p class="erro" id="og-list-err"></p>
+      <div id="og-list" class="reach-list"></div>
     </div>
 
     <h2>Comunidade</h2>
@@ -505,13 +571,226 @@
   function isAllowedRole(role) {
     return role === 'admin' || role === 'reviewer';
   }
+  var currentRole = '';
+  function loadOfficialGalleryPhotos(galleryId, targetBox) {
+    targetBox.textContent = 'Carregando fotos...';
+    api('/api/admin/official-galleries/' + encodeURIComponent(galleryId) + '/photos').then(function (data) {
+      targetBox.replaceChildren();
+      var list = data.photos || [];
+      if (!list.length) {
+        var empty = document.createElement('p');
+        empty.className = 'sub';
+        empty.style.margin = '8px 0 0';
+        empty.textContent = 'Nenhuma foto enviada ainda nesta galeria.';
+        targetBox.appendChild(empty);
+        return;
+      }
+      var grid = document.createElement('div');
+      grid.className = 'og-thumbs';
+      list.forEach(function (photo) {
+        var link = document.createElement('a');
+        link.href = photo.src;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.title = photo.altPt || photo.filename;
+        var img = document.createElement('img');
+        img.src = photo.src;
+        img.alt = photo.altPt || photo.altEn || photo.filename;
+        img.loading = 'lazy';
+        link.appendChild(img);
+        grid.appendChild(link);
+      });
+      targetBox.appendChild(grid);
+    }).catch(function (e) {
+      targetBox.textContent = 'Erro ao carregar fotos: ' + e.message;
+    });
+  }
+  function loadOfficialGalleries(selectId) {
+    el('og-list-err').textContent = '';
+    api('/api/admin/official-galleries').then(function (data) {
+      var list = data.galleries || [];
+      var select = el('og-select');
+      var prev = selectId || select.value;
+      select.replaceChildren();
+      var defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = list.length ? 'Selecione uma galeria' : 'Crie uma galeria primeiro';
+      select.appendChild(defOpt);
+      list.forEach(function (g) {
+        var opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = g.titlePt + ' (' + g.photoCount + ')';
+        if (prev && g.id === prev) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      var box = el('og-list');
+      box.replaceChildren();
+      if (!list.length) {
+        var empty = document.createElement('p');
+        empty.className = 'sub';
+        empty.textContent = 'Nenhuma galeria oficial criada pelo admin ainda.';
+        box.appendChild(empty);
+        return;
+      }
+      list.forEach(function (g) {
+        var card = document.createElement('article');
+        card.className = 'cmt';
+        card.style.marginBottom = '0';
+        var head = document.createElement('div');
+        head.className = 'cmt__head';
+        head.style.justifyContent = 'space-between';
+        var left = document.createElement('div');
+        left.style.display = 'grid';
+        left.style.gap = '2px';
+        var title = document.createElement('span');
+        title.className = 'cmt__author';
+        title.textContent = g.titlePt + (g.titleEn && g.titleEn !== g.titlePt ? ' / ' + g.titleEn : '');
+        var meta = document.createElement('span');
+        meta.textContent = '/' + g.slug + '/ · ' + g.photoCount + (g.photoCount === 1 ? ' foto' : ' fotos') + ' · ' + when(g.createdAt);
+        left.appendChild(title);
+        left.appendChild(meta);
+        var actions = document.createElement('div');
+        actions.className = 'row';
+        var openLink = document.createElement('a');
+        openLink.href = '/gallery/' + encodeURIComponent(g.slug) + '/';
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = 'Abrir na galeria oficial';
+        openLink.style.fontSize = '12.5px';
+        var previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'ghost';
+        previewBtn.textContent = 'Ver fotos';
+        previewBtn.style.padding = '5px 12px';
+        previewBtn.style.fontSize = '12px';
+        var thumbBox = document.createElement('div');
+        thumbBox.className = 'hidden';
+        previewBtn.onclick = function () {
+          if (thumbBox.classList.contains('hidden')) {
+            thumbBox.classList.remove('hidden');
+            previewBtn.textContent = 'Fechar fotos';
+            loadOfficialGalleryPhotos(g.id, thumbBox);
+          } else {
+            thumbBox.classList.add('hidden');
+            previewBtn.textContent = 'Ver fotos';
+          }
+        };
+        actions.appendChild(openLink);
+        actions.appendChild(previewBtn);
+        head.appendChild(left);
+        head.appendChild(actions);
+        card.appendChild(head);
+        if (g.descriptionPt) {
+          var desc = document.createElement('p');
+          desc.className = 'sub';
+          desc.style.margin = '6px 0 0';
+          desc.textContent = g.descriptionPt;
+          card.appendChild(desc);
+        }
+        card.appendChild(thumbBox);
+        box.appendChild(card);
+      });
+    }).catch(function (e) {
+      el('og-list-err').textContent = e.message;
+    });
+  }
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('Não foi possível ler ' + file.name)); };
+      reader.readAsDataURL(file);
+    });
+  }
   function enter(u) {
+    currentRole = u.role || '';
     el('login').classList.add('hidden');
     el('painel').classList.remove('hidden');
+    var forms = el('og-admin-forms');
+    if (forms) forms.classList.toggle('hidden', currentRole !== 'admin');
     var roleText = u.role === 'reviewer' ? 'admin aprovador' : u.role;
     el('quem').textContent = 'Sessão: ' + (u.name || u.email || u.phone) + ' (' + roleText + ')';
+    loadOfficialGalleries();
     loadStats(); loadUsers(); loadReach(); loadComments(); loadForumReports(); loadForumEvents(); loadRankingQueue(); loadRankingEvents();
   }
+  el('btn-og-refresh').onclick = function () { loadOfficialGalleries(); };
+  el('og-create-form').onsubmit = function (ev) {
+    ev.preventDefault();
+    el('og-create-ok').textContent = '';
+    el('og-create-err').textContent = '';
+    var btn = el('btn-og-create');
+    btn.disabled = true;
+    api('/api/admin/official-galleries', {
+      method: 'POST',
+      body: {
+        titlePt: el('og-title-pt').value.trim(),
+        titleEn: el('og-title-en').value.trim(),
+        slug: el('og-slug').value.trim(),
+        descriptionPt: el('og-desc-pt').value.trim(),
+        descriptionEn: el('og-desc-en').value.trim()
+      }
+    }).then(function (data) {
+      var created = data.gallery;
+      el('og-create-form').reset();
+      el('og-create-ok').textContent = 'Galeria "' + created.titlePt + '" criada! Já disponível em /gallery/' + created.slug + '/';
+      loadOfficialGalleries(created.id);
+    }).catch(function (e) {
+      el('og-create-err').textContent = e.message;
+    }).then(function () {
+      btn.disabled = false;
+    });
+  };
+  el('og-upload-form').onsubmit = function (ev) {
+    ev.preventDefault();
+    el('og-upload-ok').textContent = '';
+    el('og-upload-err').textContent = '';
+    var galleryId = el('og-select').value;
+    var files = Array.prototype.slice.call(el('og-files').files || []);
+    if (!galleryId) { el('og-upload-err').textContent = 'Escolha uma galeria oficial.'; return; }
+    if (!files.length) { el('og-upload-err').textContent = 'Escolha pelo menos uma imagem.'; return; }
+    var altPt = el('og-alt-pt').value.trim();
+    var altEn = el('og-alt-en').value.trim();
+    var btn = el('btn-og-upload');
+    btn.disabled = true;
+    var sent = 0;
+    var savedTotal = 0;
+    function next(index) {
+      if (index >= files.length) {
+        var kb = Math.max(0, Math.round(savedTotal / 1024));
+        el('og-files').value = '';
+        el('og-alt-pt').value = '';
+        el('og-alt-en').value = '';
+        el('og-upload-ok').textContent = sent + (sent === 1 ? ' foto enviada' : ' fotos enviadas') + ' para a galeria oficial (economia: ' + kb + ' KB).';
+        loadOfficialGalleries(galleryId);
+        btn.disabled = false;
+        return;
+      }
+      var file = files[index];
+      el('og-upload-ok').textContent = 'Enviando ' + (index + 1) + ' de ' + files.length + ' (' + file.name + ')...';
+      readFileAsDataUrl(file).then(function (dataUrl) {
+        return api('/api/admin/official-galleries/' + encodeURIComponent(galleryId) + '/photos', {
+          method: 'POST',
+          body: {
+            filename: file.name,
+            mimeType: file.type || 'image/jpeg',
+            dataBase64: dataUrl,
+            altPt: altPt,
+            altEn: altEn
+          }
+        });
+      }).then(function (res) {
+        sent += 1;
+        savedTotal += Number(res.savedBytes || 0);
+        next(index + 1);
+      }).catch(function (e) {
+        el('og-upload-err').textContent = 'Falha em ' + file.name + ': ' + e.message;
+        if (sent > 0) loadOfficialGalleries(galleryId);
+        btn.disabled = false;
+      });
+    }
+    next(0);
+  };
   el('btn-users').onclick = loadUsers;
   el('btn-wa-send').onclick = function () {
     el('login-erro').textContent = '';
